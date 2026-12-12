@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Drawn by icon\make-icon.ps1; the shortcuts and the installer use it too -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageReference Include="System.Management" Version="9.0.11" />
+  </ItemGroup>
+
+  <!-- build.ps1 passes -p:ActivationSecret from a file outside the repository; without it the launcher never starts the app -->
+  <ItemGroup>
+    <AssemblyMetadata Include="ActivationSecret" Value="$(ActivationSecret)" />
+  </ItemGroup>
+
+</Project>
