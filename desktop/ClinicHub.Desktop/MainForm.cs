@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -45,15 +46,20 @@ internal sealed class MainForm : Form
         }
         try
         {
+            WriteLog($"Starting on {Environment.OSVersion}, culture {CultureInfo.CurrentCulture.Name}, WebView2 {WebViewVersion() ?? "not installed"}");
             await _services.StartAsync();
+            WriteLog("PostgreSQL and the API are up");
             await ShowAppAsync();
+            WriteLog("The app is open");
         }
         catch (Exception exception)
         {
             WriteError(exception);
-            MessageBox.Show(this, $"تعذر تشغيل البرنامج.\nالتفاصيل في الفولدر:\n{_layout.Logs}", "ClinicHub",
+            MessageBox.Show(this, $"تعذر تشغيل البرنامج.\n{exception.Message}\n\nهيفتحلك دلوقتي فولدر التفاصيل:\n{_layout.Logs}", "ClinicHub",
                 MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1,
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+            // Opened for the user: ProgramData is a hidden folder, so the path alone is hard to follow
+            Process.Start(new ProcessStartInfo(_layout.Logs) { UseShellExecute = true });
             Close();
         }
     }
@@ -74,7 +80,7 @@ internal sealed class MainForm : Form
 
     private async Task ShowAppAsync()
     {
-        if (!IsWebViewInstalled())
+        if (WebViewVersion() is null)
         {
             // Edge is on every supported Windows even where the WebView2 runtime is missing
             Process.Start(new ProcessStartInfo(AppServices.AppUri.AbsoluteUri) { UseShellExecute = true });
@@ -93,15 +99,16 @@ internal sealed class MainForm : Form
         _status.Visible = false;
     }
 
-    private static bool IsWebViewInstalled()
+    private static string? WebViewVersion()
     {
         try
         {
-            return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString());
+            var version = CoreWebView2Environment.GetAvailableBrowserVersionString();
+            return string.IsNullOrEmpty(version) ? null : version;
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            return false;
+            return null;
         }
     }
 
@@ -129,9 +136,11 @@ internal sealed class MainForm : Form
         Close();
     }
 
-    private void WriteError(Exception exception)
+    private void WriteError(Exception exception) => WriteLog(exception.ToString());
+
+    private void WriteLog(string text)
     {
         Directory.CreateDirectory(_layout.Logs);
-        File.AppendAllText(Path.Combine(_layout.Logs, "desktop.log"), $"{DateTime.Now:u} {exception}{Environment.NewLine}");
+        File.AppendAllText(Path.Combine(_layout.Logs, "desktop.log"), string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:u} {text}{Environment.NewLine}"));
     }
 }
