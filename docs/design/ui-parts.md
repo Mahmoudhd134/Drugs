@@ -19,7 +19,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - A `button` of `type="button"`. It never sends a form.
 - **Kinds** (P1): `main`, `money`, `normal`, `quiet`, `danger`; `filled` danger only inside its window. `danger` on a page always has an icon.
-- **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. A promise that fails ends the work; saying what happened is the page's.
+- **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. A promise that fails ends the work; saying what happened is the page's. After 3 seconds without an answer «ما زلنا نحاول. لا تضغط مرة أخرى.» stands beside the button, read out once, until the answer comes.
 - **Disabled.** `disabledReason` sets `aria-disabled="true"`, never `disabled`: Tab reaches it, a press does nothing, the reason is written beside it and tied by `aria-describedby`.
 - **IconButton**: an icon alone, `name` is its accessible name and its tooltip.
 - **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. An act carries its own item in its `onPress`, so it can't act on the next one.
@@ -50,7 +50,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 `menu/Menu.tsx`. A button (`aria-haspopup="menu"`) and a `menu` of `menuitem`s.
 
-- Enter, Space or ArrowDown opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu.
+- Enter, Space, ArrowDown or a press opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu. When its act takes the menu's button away, at once or after an answer, the focus goes to what took its place, else to the section's heading.
 - `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
 - With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
 - It is whole on the screen, whichever side its button is on.
@@ -65,7 +65,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - The focus goes to the title, without a ring; with `forGood` to the button that changes nothing. Tab stays inside. Closed, it returns to what opened it, or to the page's heading when that is gone.
 - Esc, the close button, the leaving button and a press outside call `onClose`; a press outside does nothing while `typed`.
-- **Enter does the act only when the focus is on its button.** In a field it does nothing.
+- **Enter does the act when the focus is on its button, and in the PIN field.** In any other field it does nothing.
 - The act works like a Button (promise, working). While it works nothing closes the window. The page closes it when the answer came.
 - `forGood` writes «لا يمكن الرجوع.» alone above the buttons.
 - The act first at the start side, then the leaving button. On the phone a sheet from the bottom; a tall body scrolls, the title and the buttons stay.
@@ -73,11 +73,11 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## Panel
 
-`panel/Panel.tsx`. A `complementary` region named by its title; the page beside it goes on working, so it isn't modal and Tab leaves it.
+`panel/Panel.tsx`. A `complementary` region named by its title; on the computer the page beside it goes on working, so it isn't modal and Tab leaves it.
 
 - With `hasFields` the focus goes to the first field, else to the title without a ring. Closed: back to what opened it.
 - Esc closes it, unless something over it (a list, a menu, a window) is open: that closes first.
-- Computer: `width-panel`, at the end side, under the bar; the page narrows (Frame). Tablet: over the page's end side. Phone: everything under the top bar, with a back button named «رجوع» in place of the close button.
+- Computer: `width-panel`, at the end side, under the bar; the page narrows (Frame). Tablet: over the page's end side, and the page waits: nothing on it takes a press, the focus or a screen reader, except its result; a press on it calls `onClose`, like the close button. Phone: everything under the top bar, with a back button named «رجوع» in place of the close button.
 - `buttons` stay at the bottom, above the on-screen keyboard. `returnTo` is the first button in it.
 - Closing never asks. Keeping what was typed is the page's.
 

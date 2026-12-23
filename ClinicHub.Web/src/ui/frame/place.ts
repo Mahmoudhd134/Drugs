@@ -1,7 +1,10 @@
 import {createContext, useContext} from "react";
 
-/** The open panel, as wide as it is; `fills`: on the phone it is everything under the bar. */
-export type PanelPlace = { width: number; fills: boolean };
+/**
+ * The open panel, as wide as it is. `fills`: on the phone it is everything under the bar. `isOver`: on the tablet it lies
+ * over the page, which waits until it is closed.
+ */
+export type PanelPlace = { width: number; fills: boolean; isOver: boolean };
 
 /** What lies over the page, in pixels: measured, since texts wrap and people enlarge them. */
 export type FramePlace = {

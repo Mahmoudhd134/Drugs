@@ -43,6 +43,7 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
     const resultRoom = useRef<HTMLDivElement>(null);
     const body = useRef<HTMLDivElement>(null);
     const head = useRef<HTMLDivElement>(null);
+    const behind = useRef<HTMLDivElement>(null);
 
     usePanelFocus({open, onClose, hasFields, panel, heading});
 
@@ -53,7 +54,9 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
             const width = element.offsetWidth;
             const isWhole = width >= document.documentElement.clientWidth;
             setFills(isWhole);
-            setPanel({width, fills: isWhole});
+            // Drawn on the tablet alone
+            const cover = behind.current && getComputedStyle(behind.current);
+            setPanel({width, fills: isWhole, isOver: cover?.position === "fixed" && cover.display !== "none"});
             setHeadHeight(head.current && getComputedStyle(head.current).position === "sticky" ? head.current.offsetHeight : 0);
         };
         measure();
@@ -87,6 +90,9 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
     useKeptClear(body, call + resultHeight + headHeight, 0);
 
     return (
+        <>
+        {/* The tablet's page behind the panel: a press on it is a press on the close button */}
+        {open && <div ref={behind} aria-hidden data-behind onClick={onClose} style={{insetBlockStart: bar ?? undefined}} className="fixed inset-x-0 top-bar-height bottom-0 z-panel hidden tablet:block computer:hidden"/>}
         <aside
             ref={panel}
             aria-labelledby={titleId}
@@ -129,5 +135,6 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
                 </div>
             )}
         </aside>
+        </>
     );
 };

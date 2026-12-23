@@ -33,7 +33,7 @@ Sizes are [names](../../../../ClinicHub.Web/src/ui/theme/names.md). "Phone" is u
 | | When | Computer | Phone |
 |---|---|---|---|
 | Page | takes minutes, or people return to it by a link | the whole area under the bar | the same |
-| Panel | a line's details and work, a booking, search results, waiting items: while the page behind stays readable and usable | `width-panel`, touching the bar, the end side and the bottom; round only at its two start corners (`radius-sheet`). The page narrows and keeps working. On a tablet it lies over the page's end side | everything under the top bar, which stays; no bottom bar. A back button returns to the same line |
+| Panel | a line's details and work, a booking, search results, waiting items: while the page behind stays readable and usable | `width-panel`, touching the bar, the end side and the bottom; round only at its two start corners (`radius-sheet`). The page narrows and keeps working. On a tablet it lies over the page's end side, and the page behind is inactive: a press on it closes the panel like its close button | everything under the top bar, which stays; no bottom bar. A back button returns to the same line |
 | Window | one question that must be answered first, or up to 4 fields | centred, `width-dialog`, page behind darkened | sheet from the bottom, buttons always visible |
 
 One panel at a time. Opening another closes the first with no question; if something was chosen or typed in it, it moves to the strip (L4a, L4c) and nothing is lost. A panel has the person's name at its top and on its button: «احجز لعلي حسن». Never a window over a window: the next step happens inside the same one. From any destination, at most 3 pages deep.

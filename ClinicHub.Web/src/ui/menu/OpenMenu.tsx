@@ -2,6 +2,7 @@ import {type ReactElement, type ReactNode, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import {Menu as Base} from "@base-ui/react/menu";
 import {usePortalPlace} from "../root/portalPlace.ts";
+import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {Press} from "../types.ts";
 
@@ -20,6 +21,9 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
     const [isOpen, setIsOpen] = useState(false);
     const button = useRef<HTMLButtonElement>(null);
     const isChosen = useRef(false);
+    /** Opened by mouse the menu itself has the focus first, and again each time the mouse leaves an item. */
+    const isFresh = useRef(false);
+    useTakenPlace(button);
 
     const choose = (act: Press) => {
         isChosen.current = true;
@@ -35,6 +39,7 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
             open={isOpen}
             onOpenChange={next => {
                 isChosen.current = false;
+                isFresh.current = next;
                 setIsOpen(next);
             }}
             modal={false}
@@ -44,6 +49,10 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
                 <Base.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-dialog outline-none">
                     <Base.Popup
                         finalFocus={() => !isChosen.current}
+                        onFocus={({target, currentTarget}) => {
+                            if (isFresh.current && target === currentTarget) currentTarget.querySelector<HTMLElement>("[role=menuitem]")?.focus({preventScroll: true});
+                            isFresh.current = false;
+                        }}
                         className="enter-fade max-h-[var(--available-height)] max-w-[var(--available-width)] min-w-field-short overflow-y-auto rounded-inner bg-surface p-1 text-ink shadow-panel outline-none data-starting-style:-translate-y-2 data-ending-style:-translate-y-2 data-[side=top]:data-starting-style:translate-y-2 data-[side=top]:data-ending-style:translate-y-2"
                     >
                         {children(choose)}

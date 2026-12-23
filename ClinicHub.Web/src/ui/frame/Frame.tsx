@@ -12,6 +12,7 @@ import {ClinicMark} from "./ClinicMark.tsx";
 import {Destinations} from "./Destinations.tsx";
 import {FrameContext, type PanelPlace} from "./place.ts";
 import type {FrameProps} from "./types.ts";
+import {useBehind} from "./useBehind.ts";
 import {useCallFocus} from "./useCallFocus.ts";
 import {useKeptClear} from "./useKeptClear.ts";
 import {useRoom} from "./useRoom.ts";
@@ -92,6 +93,8 @@ export const Frame = ({
 
     useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: "100dvh", isHeld: true});
     const callFocus = useCallFocus(isCalled, callBox);
+
+    useBehind(page, Boolean(panelPlace?.isOver));
 
     const isBottomGone = keyboard.isOpen && !mainButton;
     const below = isBottomGone ? 0 : sizes.bottom;

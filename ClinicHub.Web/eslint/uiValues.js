@@ -48,6 +48,28 @@ function faultOfClass(name) {
 /** Markers other classes look at (group, peer) make no css of their own. */
 const MARKER = /^(?:group|peer)(?:\/[\w-]+)?$/
 
+/** A number here is no length. */
+const UNITLESS = /^(?:opacity|flex.*|order|zoom|z-index|line-height|font-weight|scale|grid-.*|column-count|orphans|widows|aspect-ratio|--.*)$/
+
+/** Every text or number an expression can become, each with its place. */
+function readValues(node) {
+  switch (node?.type) {
+    case 'Literal':
+      return typeof node.value === 'string' || typeof node.value === 'number' ? [{ node, text: node.value }] : []
+    case 'UnaryExpression':
+      return node.operator === '-' ? readValues(node.argument) : []
+    case 'TemplateLiteral':
+      // What is put in stands for itself elsewhere
+      return [{ node, text: node.quasis.map(part => part.value.cooked).join('var(--tw-x)') }]
+    case 'LogicalExpression':
+      return [...readValues(node.left), ...readValues(node.right)]
+    case 'ConditionalExpression':
+      return [...readValues(node.consequent), ...readValues(node.alternate)]
+    default:
+      return []
+  }
+}
+
 const uiValues = {
   meta: {
     type: 'problem',
@@ -62,6 +84,8 @@ const uiValues = {
   create(context) {
     const { sourceCode } = context
     const classTexts = new Set()
+    /** The values already checked with their property. */
+    const written = new Set()
 
     const checkClasses = (node, text) => {
       classTexts.add(node)
@@ -101,28 +125,37 @@ const uiValues = {
       }
     }
 
+    /** A property of a style object, or a drawing's attribute, checked as the line of css it becomes. */
+    const checkDeclaration = (node, property, value) => {
+      const name = property.startsWith('--') ? property : property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+      const values = readValues(value)
+      // With a value known only at run time the property itself is still read
+      for (const { node: at, text } of values.length > 0 ? values : [{ node, text: '' }]) {
+        written.add(at)
+        for (const fault of faultsOf(`${name}: ${typeof text === 'number' && text !== 0 && !UNITLESS.test(name) ? `${text}px` : text};`))
+          context.report({ node: at, messageId: 'value', data: { what: fault.what, text: `${property}: ${text}` } })
+      }
+    }
+
     return {
       JSXAttribute: node => {
         if (/^(?:className|\w+ClassName)$/.test(node.name.name)) readClasses(node.value)
       },
       'CallExpression[callee.name="cx"]': node => node.arguments.forEach(readClasses),
-      // A style object: `{ width: 12 }` is a size by hand too
-      'JSXAttribute[name.name="style"] Property > Literal[raw=/^\\d/]': node => {
-        const property = node.parent.key.name ?? node.parent.key.value
-        if (node.value !== 0 && !/^(?:opacity|flex\w*|order|zoom|--)/.test(property))
-          context.report({ node, messageId: 'value', data: { what: 'size by hand', text: node.raw } })
-      },
       'JSXAttribute[name.name="style"] Property': node => {
-        const property = String(node.key.name ?? node.key.value)
-        if (/^(?:left|right)$|(?:Left|Right)(?:$|[A-Z])/.test(property))
-          context.report({ node, messageId: 'value', data: { what: 'side, not start or end', text: property } })
+        if (!node.computed) checkDeclaration(node, String(node.key.name ?? node.key.value), node.value)
+      },
+      // The same said to a drawing: `<path fill="white"/>`, `<svg width={24}/>`
+      'JSXAttribute[name.name=/^(?:fill|stroke|color|stopColor|floodColor|width|height|strokeWidth|fontFamily|fontWeight|fontSize)$/]': node => {
+        if (/^[a-z]/.test(node.parent.name.name ?? '') && node.value)
+          checkDeclaration(node, node.name.name, node.value.type === 'JSXExpressionContainer' ? node.value.expression : node.value)
       },
       'Program:exit': () => {
         for (const token of sourceCode.ast.tokens) {
           if (token.type !== 'String' && token.type !== 'Template' && token.type !== 'JSXText') continue
           const node = sourceCode.getNodeByRangeIndex(token.range[0])
           // A sentence for people is no style, an import path neither, and a class was checked by its css
-          if (token.type === 'JSXText' || classTexts.has(node) || classTexts.has(node?.parent) || /Import|Export/.test(node?.parent?.type)) continue
+          if (token.type === 'JSXText' || written.has(node) || written.has(node?.parent) || classTexts.has(node) || classTexts.has(node?.parent) || /Import|Export/.test(node?.parent?.type)) continue
           for (const { what, text } of faultsOf(token.value))
             context.report({ node, messageId: 'value', data: { what, text } })
         }

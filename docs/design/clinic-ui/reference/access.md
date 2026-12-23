@@ -8,7 +8,7 @@ Level AA of WCAG 2.2 is the floor in every theme, day and night.
 
 **X2. Size to press:** at least `target` both ways, everywhere, also for links in lines and for the close button.
 
-**X3. Focus is always visible:** a ring `focus-width` wide in `focus`, `focus-gap` away from the control; `bar-focus` on everything that lies in the bar, the search field and the skip link included, `on-call` on anything in `call`. Never removed, never hidden under a sticky strip: the scroll padding is the sum of all sticky strips on the screen at that moment, inside panels too.
+**X3. Focus is always visible:** a ring `focus-width` wide in `focus`, `focus-gap` away from the control; `bar-focus` on everything that lies in the bar, the search field and the skip link included, `on-call` on anything in `call`. Never removed, never hidden under a sticky strip: the scroll padding is the sum of all sticky strips on the screen at that moment, inside panels too. On a tablet the page behind an open panel is inactive, so nothing under the panel takes the focus.
 
 **X4. Works at 200% zoom, at 320 px wide, and with the person's own text spacing.** Heights are minimums, never fixed around text.
 
