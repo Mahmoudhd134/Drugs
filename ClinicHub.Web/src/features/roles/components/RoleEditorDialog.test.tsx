@@ -64,6 +64,17 @@ const openEditor = async (options: { lang?: "ar" | "en"; role?: Role } = {}) => 
 
 
 describe("role editor: the picker @area:admin", () => {
+    test.each([
+        ["ar", Object.values(AR)],
+        ["en", ["See the drug list and search it", "Open a drug", "Add drugs", "Edit drugs", "Delete drugs", "See the protocol list and search it", "Open a protocol",
+            "Add protocols", "Edit protocols", "Delete protocols", "Write prescriptions"]],
+    ] as const)("%s: the boxes follow the catalog's order @ACC-095", async (lang, labels) => {
+        const {dialog} = await openEditor({lang});
+        const boxes = within(dialog).getAllByRole("checkbox");
+        expect(boxes).toHaveLength(labels.length);
+        labels.forEach((label, i) => expect(boxes[i], label).toHaveAccessibleName(label));
+    });
+
     test("\"New role\": the name (max 100), «الأدوية والبروتوكولات» and «الروشتة», 11 labelled boxes, «المختار: 0 من 11.» @ADM-179", async () => {
         const {dialog, name} = await openEditor();
         expect(within(dialog).getByRole("heading", {name: "دور جديد"})).toBeInTheDocument();
