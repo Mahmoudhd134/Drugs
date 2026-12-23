@@ -61,10 +61,10 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
     test("a colour @LOOK-020", async () => {
         await expectRefused({
             classes: ["bg-[#07495d]", "text-[rgb(0,0,0)]", "border-[oklch(0.5_0.1_200)]"],
-            styles: [`color: "#07495d"`, `background: "rgb(7 73 93)"`, `color: "oklch(0.5 0.1 200)"`, `color: "white"`, `border: "var(--edge-width) solid red"`],
+            styles: [`color: "#07495d"`, `background: "rgb(7 73 93)"`, `color: "oklch(0.5 0.1 200)"`, `color: "white"`, `color: "RED"`, `borderColor: "red"`, `border: "var(--edge-width) solid red"`, `boxShadow: "0 0 var(--space-1) black"`],
             css: ["color: #fff;", "background: rgba(0, 0, 0, .5);", "color: oklch(0.5 0.1 200);", "border-color: red;"],
         });
-        await expectAllowed({classes: ["bg-main", "text-on-main", "border-main-edge"], styles: [`color: "var(--ink)"`], css: ["color: var(--ink);", "background: none;"]});
+        await expectAllowed({classes: ["bg-main", "text-on-main", "border-main-edge"], styles: [`color: "var(--ink)"`, `color: "currentColor"`, `background: "transparent"`], css: ["color: var(--ink);", "background: none;"]});
     });
 
     test("a size @LOOK-021", async () => {
@@ -79,7 +79,7 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
     test("a time, a font and a weight @LOOK-021", async () => {
         await expectRefused({
             classes: ["duration-[150ms]", "font-[Arial]", "font-[700]"],
-            styles: [`transition: "opacity 150ms"`, `fontFamily: "Arial"`, `fontWeight: 700`, `fontWeight: "bold"`],
+            styles: [`transition: "opacity 150ms"`, `fontFamily: "Arial"`, `fontWeight: 700`, `fontWeight: "700"`, `fontWeight: "bold"`],
             css: ["transition: opacity 150ms;", "animation-duration: .2s;", "font-family: Arial;", "font-weight: 700;", "font-weight: bold;"],
         });
         await expectAllowed({
@@ -91,7 +91,7 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
     test("a left or a right side @LOOK-022", async () => {
         await expectRefused({
             classes: ["ml-2", "mr-2", "pl-2", "pr-2", "left-0", "right-0", "text-left", "text-right", "border-l", "border-r", "rounded-l-inner", "rounded-tr-inner", "float-left"],
-            styles: [`marginLeft: 0`, `paddingRight: 0`, `left: 0`, `borderLeft: 0`, `textAlign: "right"`],
+            styles: [`marginLeft: 0`, `paddingRight: 0`, `left: 0`, `borderLeft: 0`, `textAlign: "right"`, `float: "left"`],
             css: ["margin-left: 0;", "padding-right: 0;", "left: 0;", "text-align: right;", "float: left;", "border-left: 0;", "border-top-left-radius: 0;"],
         });
         await expectAllowed({
@@ -134,11 +134,12 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
         const passed: string[] = [];
         for (const code of [
             `<div className={open ? "bg-red-500" : "bg-main"}/>`, `<div className={open && "bg-red-500"}/>`, `<div className={cx("p-4", open && "bg-red-500")}/>`,
-            "<div className={`p-4 bg-red-500`}/>", `<Other panelClassName="bg-red-500"/>`, `<svg fill="#07495d"/>`, `<svg width={24}/>`, `<svg width="24px"/>`,
+            "<div className={`p-4 bg-red-500`}/>", `<Other panelClassName="bg-red-500"/>`, `<svg fill="#07495d"/>`, `<path stroke="white"/>`, `<svg width={24}/>`, `<svg width="24px"/>`,
         ]) if ((await lint(`export const A = ({open}: {open: boolean}) =>\n    ${code};`)).length !== 1) passed.push(code);
         expect(passed).toEqual([]);
         expect(await lint(`const classes = cx("bg-red-500");`)).toHaveLength(1);
         expect(await lint(`const colour = "#07495d";`, "src/ui/sample/look.ts")).toHaveLength(1);
+        expect(await lint(`export const A = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16"/></svg>;`)).toEqual([]);
         // A class put together from pieces can't be checked
         expect(await lint("export const A = ({tone}: {tone: string}) => <div className={`bg-${tone}`}/>;")).toHaveLength(1);
         expect(await lint(`export const A = ({tone}: {tone: string}) => <div className={"bg-" + tone}/>;`)).toHaveLength(1);

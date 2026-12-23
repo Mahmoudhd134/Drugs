@@ -1,0 +1,200 @@
+import {act, fireEvent, screen, waitFor} from "@testing-library/react";
+import {CalendarPlus} from "lucide-react";
+import {describe, expect, test, vi} from "vitest";
+import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../testUi.tsx";
+import {Button} from "./Button.tsx";
+import {IconButton} from "./IconButton.tsx";
+import {PressGuard} from "./PressGuard.tsx";
+import type {ButtonKind} from "./types.ts";
+
+const theButton = (name = "احجز علي حسن") => screen.getByRole("button", {name});
+
+describe("Button @area:ux", () => {
+    test.each<ButtonKind>(["main", "money", "normal", "quiet", "danger"])("%s: a real button named by its words, that sends no form @PART-020", async kind => {
+        const onPress = vi.fn();
+        const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+        const {user} = await show(<form onSubmit={onSubmit}><Button kind={kind} icon={CalendarPlus} onPress={onPress}>احجز علي حسن</Button></form>);
+        expect(theButton().tagName).toBe("BUTTON");
+        expect(theButton()).toHaveAttribute("type", "button");
+        expectIcon(theButton());
+        await user.click(theButton());
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test("danger on a page has an icon, also when the page gives none @PART-020", async () => {
+        await show(<Button kind="danger" onPress={vi.fn()}>أوقف الدخول</Button>);
+        expectIcon(theButton("أوقف الدخول"));
+    });
+
+    test.each([["ar", "امسح السطر"], ["en", "Clear the line"]] as const)("%s: an icon alone is read by its name, and its tooltip shows the same @PART-022", async (lang, name) => {
+        const onPress = vi.fn();
+        const {user} = await show(<IconButton icon={CalendarPlus} name={name} onPress={onPress}/>, {lang});
+        expectIcon(theButton(name));
+        expect(tooltip(name)).toBeUndefined();
+        await user.hover(theButton(name));
+        await waitFor(() => expect(tooltip(name)).toBeDefined());
+        await user.click(theButton(name));
+        expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    test("disabled: reached by Tab, its reason beside it and tied to it, and no press does anything @PART-024", async () => {
+        const onPress = vi.fn();
+        const {user} = await show(<Button onPress={onPress} disabledReason="لم يتغير شيء">احفظ السعر</Button>);
+        const button = theButton("احفظ السعر");
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        expect(button).not.toHaveAttribute("disabled");
+        expect(screen.getByText("لم يتغير شيء")).toBeVisible();
+        expect(button).toHaveAccessibleDescription("لم يتغير شيء");
+        await user.tab();
+        expect(button).toHaveFocus();
+        await user.keyboard("{Enter}");
+        await user.keyboard(" ");
+        await user.click(button);
+        expect(onPress).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ["ar", "ما زلنا نحاول. لا تضغط مرة أخرى."],
+        ["en", "Still trying. Don't press again."],
+    ] as const)("%s: no answer after 3 seconds is said once; at 2.9 seconds not yet @PART-027", async (lang, words) => {
+        const clock = stopClock();
+        const {user} = await show(<Button onPress={() => anAnswer().promise}>احجز علي حسن</Button>, {lang});
+        const heard = listen();
+        await user.click(theButton());
+        await clock.pass(2_900);
+        expect(screen.queryByText(words)).not.toBeInTheDocument();
+        await clock.pass(100);
+        expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+        await clock.pass(10_000);
+        expect(heard.filter(text => text.includes(words))).toHaveLength(1);
+    });
+
+    test("an answer within 3 seconds: nothing is said later @PART-027", async () => {
+        const clock = stopClock();
+        const answer = anAnswer();
+        const {user} = await show(<Button onPress={() => answer.promise}>احجز علي حسن</Button>);
+        await user.click(theButton());
+        await clock.pass(2_900);
+        await answer.come();
+        await clock.pass(5_000);
+        expect(theButton()).toBeInTheDocument();
+        expect(screen.queryByText("ما زلنا نحاول. لا تضغط مرة أخرى.")).not.toBeInTheDocument();
+    });
+
+    test("pressed again by mouse, touch, Enter and Space while it works: once @PART-030", async () => {
+        const answer = anAnswer();
+        const onPress = vi.fn(() => answer.promise);
+        const {user} = await show(<Button onPress={onPress}>احجز علي حسن</Button>);
+        await user.click(theButton());
+        await user.click(theButton());
+        await user.pointer({keys: "[TouchA]", target: theButton()});
+        await user.keyboard("{Enter}");
+        await user.keyboard(" ");
+        expect(onPress).toHaveBeenCalledTimes(1);
+        await answer.come();
+        await user.click(theButton());
+        expect(onPress).toHaveBeenCalledTimes(2);
+    });
+
+    test("two presses before anything is drawn again: once @PART-030", async () => {
+        const onPress = vi.fn(() => anAnswer().promise);
+        await show(<Button onPress={onPress}>احجز علي حسن</Button>);
+        act(() => {
+            theButton().click();
+            theButton().click();
+        });
+        expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    test("working for the page's own reason: presses do nothing @PART-030", async () => {
+        const onPress = vi.fn();
+        const {user} = await show(<Button onPress={onPress} working>احجز علي حسن</Button>);
+        expect(theButton()).toHaveAttribute("aria-busy", "true");
+        await user.click(theButton());
+        await user.keyboard("{Enter}");
+        expect(onPress).not.toHaveBeenCalled();
+    });
+});
+
+const Lines = ({onEnter}: { onEnter: (name: string) => void | Promise<void> }) => (
+    <PressGuard>
+        <ul>
+            {["علي حسن", "منى سعيد"].map(name => (
+                <li key={name} data-line=""><Button size="line" name={`أدخل ${name}`} onPress={() => onEnter(name)}>أدخل</Button></li>
+            ))}
+        </ul>
+    </PressGuard>
+);
+
+/** Enter kept down: the browser repeats the key, and each repeat nobody stops presses the focused button. */
+const repeatEnter = () => act(async () => {
+    const focused = document.activeElement as HTMLElement;
+    if (fireEvent.keyDown(focused, {key: "Enter", code: "Enter", repeat: true})) focused.click();
+});
+
+describe("PressGuard @area:ux", () => {
+    test.each([["Enter", "{Enter}"], ["Space", " "]])("%s 0.9 seconds after an act that ended well does nothing on any line; at 1 second it acts @PART-034", async (_key, key) => {
+        const clock = stopClock();
+        const onEnter = vi.fn(async () => undefined);
+        const {user} = await show(<Lines onEnter={onEnter}/>);
+        await user.tab();
+        await user.keyboard(key);
+        expect(onEnter.mock.calls).toEqual([["علي حسن"]]);
+        await clock.pass(900);
+        await user.keyboard(key);
+        await user.tab();
+        expect(theButton("أدخل منى سعيد")).toHaveFocus();
+        await user.keyboard(key);
+        expect(onEnter).toHaveBeenCalledTimes(1);
+        await clock.pass(100);
+        await user.keyboard(key);
+        expect(onEnter.mock.calls).toEqual([["علي حسن"], ["منى سعيد"]]);
+    });
+
+    test("the second counts from the answer, not from the press @PART-034", async () => {
+        const clock = stopClock();
+        const answer = anAnswer();
+        const onEnter = vi.fn(() => answer.promise);
+        const {user} = await show(<Lines onEnter={onEnter}/>);
+        await user.tab();
+        await user.keyboard("{Enter}");
+        await clock.pass(2_000);
+        await answer.come();
+        await clock.pass(900);
+        await user.keyboard("{Enter}");
+        expect(onEnter).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+        ["an act done at once", () => undefined],
+        ["an act with an answer", async () => undefined],
+    ])("Enter held for 5 seconds, %s: once @PART-035", async (_what, act) => {
+        const clock = stopClock();
+        const onEnter = vi.fn(act);
+        const {user} = await show(<Lines onEnter={onEnter}/>);
+        await user.tab();
+        await user.keyboard("{Enter>}");
+        for (let i = 0; i < 10; i++) {
+            await clock.pass(500);
+            await repeatEnter();
+        }
+        await user.keyboard("{/Enter}");
+        expect(onEnter).toHaveBeenCalledTimes(1);
+    });
+
+    test("an act that failed: the same button, in its place, acts again at once by mouse @PART-037", async () => {
+        const clock = stopClock();
+        const answer = anAnswer();
+        const onEnter = vi.fn<(name: string) => Promise<void>>().mockReturnValueOnce(answer.promise).mockResolvedValue(undefined);
+        const {user} = await show(<Lines onEnter={onEnter}/>);
+        const button = theButton("أدخل علي حسن");
+        await user.click(button);
+        await answer.fail();
+        await clock.pass(0);
+        expect(theButton("أدخل علي حسن")).toBe(button);
+        expect(button).not.toHaveAttribute("aria-busy", "true");
+        await user.click(button);
+        expect(onEnter.mock.calls).toEqual([["علي حسن"], ["علي حسن"]]);
+    });
+});
