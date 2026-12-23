@@ -11,7 +11,7 @@ export const DoctorCall = ({call, more = 0, act, onNoReply}: DoctorCallProps) =>
         <PressGuard>
             <div
                 data-line
-                className={cx(call && "on-the-call relative flex min-h-full w-full flex-col justify-center gap-x-4 gap-y-1 px-3 py-1 text-on-call computer:flex-row computer:items-center computer:justify-between")}
+                className={cx(call && "on-the-call relative flex min-h-full w-full flex-col justify-center gap-x-4 gap-y-1 px-3 py-1 text-on-call computer:flex-row computer:flex-wrap computer:items-center computer:justify-between")}
             >
                 {call && (
                     <div key={call.id} aria-hidden className="absolute inset-0 arrive-fade">

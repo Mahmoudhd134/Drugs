@@ -31,6 +31,8 @@ export default tseslint.config(
       ],
     },
   },
+  // The gallery's examples keep small components beside their list; nothing reloads them in place
+  { files: ['e2e/harness/**'], rules: { 'react-refresh/only-export-components': 'off' } },
   moduleBorders,
   uiValues,
 )

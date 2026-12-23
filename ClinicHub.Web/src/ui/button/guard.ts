@@ -26,8 +26,8 @@ export const createGuard = () => {
 
     const swallow = (event: Event) => {
         event.stopPropagation();
-        // Only of the click: of the press before it, it would stop the focus
-        if (event.type === "click" || event.type === "auxclick") event.preventDefault();
+        // The press before the click moves the focus: out of a field someone types in, never; into one, as usual
+        if (event.type === "click" || event.type === "auxclick" || (event.type === "mousedown" && !isTypedIn(event.target))) event.preventDefault();
     };
     const areKeysDeaf = (event: Event) => performance.now() < keysUntil && event.target instanceof Node && !!list?.contains(event.target);
 
