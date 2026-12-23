@@ -88,5 +88,6 @@ public class TemplateMigrationTests(BareAppFixture app) : IntegrationTest(app)
     }
 
     /// <summary>Every other table's rows (<see cref="TableRows"/>); Attachments comes from a later migration: going down drops it.</summary>
-    private Task<List<string>> OtherTablesRowsAsync() => TableRows.SnapshotAsync(App, "PrescriptionTemplates", "Attachments");
+    private Task<List<string>> OtherTablesRowsAsync() =>
+        TableRows.SnapshotAsync(App, ["PrescriptionTemplates", "Attachments", .. TableRows.CoreFoundationTables]);
 }
