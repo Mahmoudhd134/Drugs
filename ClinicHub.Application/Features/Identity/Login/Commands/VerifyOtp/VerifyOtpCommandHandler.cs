@@ -61,14 +61,11 @@ internal sealed class VerifyOtpCommandHandler(
     private async Task<Error> ConsumeCodeAsync(string phone, string code, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        var latest = await db.OtpCodes.AsNoTracking()
-            .Where(c => c.Phone == phone)
-            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+        var latest = await db.OtpCodes.AsNoTracking().LatestOf(phone).FirstOrDefaultAsync(cancellationToken);
 
         if (latest is null || latest.ConsumedAt is not null)
             return IdentityErrors.InvalidCode;
-        if (latest.Attempts >= otp.MaxAttempts)
+        if (LoginRules.IsDead(latest, otp))
             return IdentityErrors.TooManyAttempts;
         if (latest.ExpiresAt <= now)
             return IdentityErrors.CodeExpired;
