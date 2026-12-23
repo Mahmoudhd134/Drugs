@@ -28,6 +28,7 @@ import {
     manualItem,
     openDesigner,
     openDesignerWithPaper,
+    expectSectionOpen,
     openSection,
     putTemplate,
     staticItem,
@@ -63,7 +64,7 @@ test.describe("The settings' sections, on the screen @area:admin", () => {
             const {designer, pt} = await openDesignerWithPaper(page, data, lang, layoutL(), paperPng());
 
             await designer.box("m").click();
-            await expect(designer.section("item")).toHaveAttribute("aria-expanded", "true");
+            await expectSectionOpen(designer, "item");
             await expect(designer.field(pt.x)).toBeVisible();
 
             // Selecting brought the section into view in its column (contract § 4.3.1), and the page never moved
@@ -113,7 +114,7 @@ test.describe("The settings' sections, on the screen @area:admin", () => {
                 const main = page.locator("main");
 
                 // The sheet's pair, both on: a custom size
-                await expect(designer.section("page")).toHaveAttribute("aria-expanded", "true");
+                await expectSectionOpen(designer, "page");
                 await expectLevel(designer.field(pt.pageWidth), designer.field(pt.pageHeight), "the sheet's width and height");
                 await expectNoCutOrOverlap(main, `the sheet's section at ${width} px`);
                 await noHorizontalScroll(page, `the sheet's section at ${width} px`);
@@ -121,7 +122,7 @@ test.describe("The settings' sections, on the screen @area:admin", () => {
 
                 // The item's two pairs
                 await designer.box("m").click();
-                await expect(designer.section("item")).toHaveAttribute("aria-expanded", "true");
+                await expectSectionOpen(designer, "item");
                 await expect(designer.field(pt.x)).toBeVisible();
                 await expectLevel(designer.field(pt.x), designer.field(pt.y), "the item's X and Y");
                 await expectLevel(designer.field(pt.width), designer.field(pt.height), "the item's width and height");

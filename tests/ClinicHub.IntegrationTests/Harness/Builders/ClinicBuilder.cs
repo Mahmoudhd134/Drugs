@@ -1,11 +1,17 @@
 using System.Runtime.CompilerServices;
+using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Roles.Queries.GetRoles;
+using ClinicHub.Application.Features.Identity.Users;
+using ClinicHub.Application.Features.Platform.Clinics;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.CreateClinic;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.DeleteClinic;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.SuspendClinic;
+using ClinicHub.Application.Features.Platform.Provisioning;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ClinicHub.IntegrationTests.Harness.Builders;
 
@@ -28,6 +34,7 @@ public sealed class ClinicBuilder(AppFixture app)
     private string ownerName = Unique.Name("Owner", "المالك");
     private bool suspended;
     private bool deleted;
+    private bool trial;
 
     public ClinicBuilder Named(string value)
     {
@@ -56,10 +63,26 @@ public sealed class ClinicBuilder(AppFixture app)
         return this;
     }
 
+    /// <summary>A trial clinic: no command makes one, so it is provisioned as the dev seed does.</summary>
+    public ClinicBuilder Trial()
+    {
+        trial = true;
+        return this;
+    }
+
+    private async Task<ClinicDetails> ProvisionTrialAsync()
+    {
+        await using var scope = app.Factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var phone = services.GetRequiredService<IPhoneNormalizer>().Normalize(ownerPhone, services.GetRequiredService<PlatformSettings>().DefaultRegion);
+        return await services.GetRequiredService<ITransactionRunner>().RunAsync(
+            token => services.GetRequiredService<IClinicProvisioner>().ProvisionAsync(name, phone, ownerName, isTrial: true, token), _ => true);
+    }
+
     public async Task<ClinicHandle> CreateAsync()
     {
-        var details = (await app.SendAsync(new CreateClinicCommand(name, new CreateClinicOwner(ownerPhone, ownerName))))
-            .ShouldSucceed();
+        var details = trial ? await ProvisionTrialAsync()
+            : (await app.SendAsync(new CreateClinicCommand(name, new CreateClinicOwner(ownerPhone, ownerName)))).ShouldSucceed();
         var roles = (await app.SendAsync(new GetRolesQuery(), details.Id)).ShouldSucceed();
         var owner = details.Owners.Single();
         var userId = await app.QueryDbAsync(db =>

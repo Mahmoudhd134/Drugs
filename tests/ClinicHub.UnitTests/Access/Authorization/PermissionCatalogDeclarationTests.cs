@@ -27,6 +27,7 @@ public class PermissionCatalogDeclarationTests
     }
 
     [Fact]
+    [Trait("Case", "ACC-092")]
     public void The_resources_follow_the_given_order()
     {
         PermissionCatalog.Build(typeof(Good), [typeof(Good.Prescriptions), typeof(Good.Drugs)]).Select(p => p.Key)
@@ -35,6 +36,7 @@ public class PermissionCatalogDeclarationTests
 
     [Fact]
     [Trait("Case", "ACC-007")]
+    [Trait("Case", "ACC-093")]
     public void A_resource_class_left_out_of_the_order_or_listed_twice_throws()
     {
         Should.Throw<InvalidOperationException>(() => PermissionCatalog.Build(typeof(Good), [typeof(Good.Drugs)]))

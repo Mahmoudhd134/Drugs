@@ -16,6 +16,10 @@ Sources: [access business](../../features/access/business.md), [access tech](../
 | ACC-007 | Given a bad declaration (key not `resource.action`, duplicate key, unknown requirement, resource class without a module, key prefix ≠ class), when the catalog is built, then it throws (the app refuses to start) | P2 | unit | [access tech § Backend](../../features/access/tech.md#backend) |
 | ACC-008 | Given the SPA's `permissions.ts`, then it holds exactly the backend's 11 keys | P1 | unit | [access tech § Frontend](../../features/access/tech.md#frontend-srcfeaturesaccess) |
 | ACC-009 | Given every permission key, resource and module, then `en.ts` and `ar.ts` have its label (`permissions.*`, `permissionResources.*`, `permissionModules.*`); e.g. `drugs.delete` = «حذف الأدوية» | P2 | unit | [access § القواعد](../../features/access/business.md#القواعد-التشغيلية) |
+| ACC-092 | Given `Permissions` split over one file per module, when the catalog is built, then its keys are in the order of ACC-001, taken from the written list of resources, not from the files | P0 | unit | [access tech § Backend](../../features/access/tech.md#backend) |
+| ACC-093 | Given a resource class missing from that list, or in it twice, when the catalog is built, then it throws (the app refuses to start) and names the class | P1 | unit | [access tech § Backend](../../features/access/tech.md#backend) |
+| ACC-094 | Given the SPA's permission files joined, then the 11 keys are in the API's order | P2 | unit | [access tech § Frontend](../../features/access/tech.md#frontend-srcfeaturesaccess) |
+| ACC-095 | Given the role editor in Arabic and in English, then its 11 boxes are in the order of ACC-001 | P1 | ui | [access tech § API](../../features/access/tech.md#api) |
 
 ## Default roles and who can do what
 

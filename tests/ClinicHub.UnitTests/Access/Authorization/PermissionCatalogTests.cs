@@ -18,6 +18,7 @@ public class PermissionCatalogTests
     ];
 
     [Fact]
+    [Trait("Case", "ACC-092")]
     public void The_catalog_has_the_11_keys_in_order()
     {
         PermissionCatalog.All.Select(p => p.Key).ShouldBe(CatalogOrder);
