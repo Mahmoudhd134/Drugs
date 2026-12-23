@@ -72,7 +72,7 @@ through xUnit (`DosingRules`) and Vitest (`normalizeDosing`/`dosingErrors`).
 | DOSE-051 | Given custom frequency with no text, or only spaces, then invalid (`frequencyText`) | P0 | unit+api | [dosing § القواعد](../../features/dosing/business.md#القواعد-التشغيلية) |
 | DOSE-052 | Given custom text of 200 characters (after trim), then valid; 201 characters, then API `invalidDosing` | P1 | api | [dosing tech § Data model](../../features/dosing/tech.md#data-model) |
 | DOSE-053 | Given the custom text field, when typing or pasting more than 200 characters, then the field stops at 200 | P2 | ui | [dosing tech § Data model](../../features/dosing/tech.md#data-model) |
-| DOSE-054 | Given custom text containing a NUL, then API `invalidDosing` | P2 | api | [drugs tech § Backend](../../features/drugs/tech.md#backend-clinichubapplicationfeaturescatalogdrugs) |
+| DOSE-054 | Given custom text containing a NUL, then API `invalidDosing` | P2 | api | [drugs tech § Backend](../../features/drugs/tech.md#backend-clinichubapplicationfeaturescatalogdrugs-catalogcategories) |
 | DOSE-055 | Given days / weeks / months with 0 / 1 / 365 / 366, then invalid / valid / valid / invalid; without a number, invalid (`durationValue`) | P0 | unit+api | [dosing § القواعد](../../features/dosing/business.md#القواعد-التشغيلية) |
 | DOSE-056 | Given an unknown code (unit "spoon", frequency "weekly", duration "years", eye "top"), then API `invalidDosing` | P1 | api | [dosing tech § Data model](../../features/dosing/tech.md#data-model) |
 | DOSE-057 | Given a code in another case ("Drop", "Daily"), then API `invalidDosing` (codes are exact) | P2 | api | [dosing tech § Data model](../../features/dosing/tech.md#data-model) |

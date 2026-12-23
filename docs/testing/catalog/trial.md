@@ -56,6 +56,7 @@ A trial clinic has `IsTrial = true`; no endpoint makes one, so the tests provisi
 | TRIAL-034 | Given a start outside Development on an empty database, then no trial clinic is made | P0 | api | [platform-admin tech § Dev seed](../../features/platform-admin/tech.md#dev-seed) |
 | TRIAL-035 | Given a Development start before the shared catalog is loaded, then no trial clinic is made, and the start after loading makes both (as CAT-230 for the demo clinics) | P2 | api | [platform-admin tech § Dev seed](../../features/platform-admin/tech.md#dev-seed) |
 | TRIAL-036 | Given the seeded "Trial 1" and "Trial 2", then each has the template's two own drugs and its protocol with both lines, as any new clinic | P1 | api | [platform-admin tech § Dev seed](../../features/platform-admin/tech.md#dev-seed) |
+| TRIAL-037 | Given a Development start whose seed fails at its last clinic, then nothing of it stays, neither the clinics before it nor the template's sample, and the next start seeds everything | P1 | api | [platform-admin tech § Dev seed](../../features/platform-admin/tech.md#dev-seed) |
 
 ## Migration `AddCoreFoundation`
 

@@ -65,6 +65,10 @@ public sealed class ModuleBorders
     private readonly CSharpCompilation _compilation;
     private readonly HashSet<string> _modules;
     private readonly HashSet<INamedTypeSymbol> _entities = new(SymbolEqualityComparer.Default);
+    /// <summary>The entities and what EF stores through them: an owned type, a navigation, a value kept as JSON.</summary>
+    private readonly HashSet<INamedTypeSymbol> _stored = new(SymbolEqualityComparer.Default);
+    /// <summary>The name of the <c>DbSet</c> property of an entity that has one.</summary>
+    private readonly Dictionary<INamedTypeSymbol, string> _tables = new(SymbolEqualityComparer.Default);
     private readonly ConcurrentDictionary<string, byte> _crossings = new();
     private readonly ConcurrentDictionary<string, byte> _problems = new();
 
@@ -132,7 +136,11 @@ public sealed class ModuleBorders
         foreach (var type in _compilation.GetSymbolsWithName(_ => true, SymbolFilter.Type).OfType<INamedTypeSymbol>())
         {
             foreach (var set in type.GetMembers().OfType<IPropertySymbol>())
-                if (RowOf(set) is { } row) Store(row, $"table {set.Name}");
+                if (RowOf(set) is { } row)
+                {
+                    Store(row, $"table {set.Name}");
+                    _tables.TryAdd(row, set.Name);
+                }
             foreach (var configuration in type.AllInterfaces.Where(i => i.Name == "IEntityTypeConfiguration"))
                 if (configuration.TypeArguments[0] is INamedTypeSymbol configured && configured.Locations.Any(l => l.IsInSource))
                     Store(configured, $"configured by {Name(type)}");
@@ -148,14 +156,13 @@ public sealed class ModuleBorders
                     Store(built, $"built in {tree.FilePath}");
         }
 
-        // EF also stores what a stored type holds: an owned type, a navigation, a value kept as JSON
-        var stored = new HashSet<INamedTypeSymbol>(_entities, SymbolEqualityComparer.Default);
-        for (var queue = new Queue<INamedTypeSymbol>(stored); queue.TryDequeue(out var type);)
+        _stored.UnionWith(_entities);
+        for (var queue = new Queue<INamedTypeSymbol>(_stored); queue.TryDequeue(out var type);)
         {
             if (PlaceOf(type) is { Contract: true })
                 _problems.TryAdd($"{Name(type)}: a contract never holds a stored type", 0);
             foreach (var part in type.GetMembers().OfType<IPropertySymbol>().SelectMany(p => Parts(p.Type)))
-                if (part.TypeKind is TypeKind.Class or TypeKind.Struct && part.Locations.Any(l => l.IsInSource) && stored.Add(part))
+                if (part.TypeKind is TypeKind.Class or TypeKind.Struct && part.Locations.Any(l => l.IsInSource) && _stored.Add(part))
                     queue.Enqueue(part);
         }
     }
@@ -167,6 +174,10 @@ public sealed class ModuleBorders
     }
 
     private static bool IsEfSet(ITypeSymbol? type) => type is INamedTypeSymbol { Name: "DbSet", TypeArguments.Length: 1 };
+
+    /// <summary>A query over rows: <c>IQueryable</c> and all that is one (<c>DbSet</c>, an ordered or an including query).</summary>
+    private static bool IsQuery(INamedTypeSymbol type) =>
+        type.Name is "IQueryable" or "DbSet" || type.AllInterfaces.Any(i => i.Name == "IQueryable");
 
     private static INamedTypeSymbol? RowOf(IPropertySymbol property) =>
         IsEfSet(property.Type) ? ((INamedTypeSymbol)property.Type).TypeArguments[0] as INamedTypeSymbol : null;
@@ -189,8 +200,8 @@ public sealed class ModuleBorders
             if (from is null) continue;
             foreach (var (used, to) in UsesOf(model, node))
             {
-                if (here.Contract && (_entities.Contains(used) || used.Name is "IQueryable" or "DbSet"))
-                    _problems.TryAdd($"{Name(from)}: a contract never holds an entity, an IQueryable or a DbSet ({used.Name})", 0);
+                if (here.Contract && (_stored.Contains(used) || IsQuery(used)))
+                    _problems.TryAdd($"{Name(from)}: a contract never shows a stored type or a query ({used.Name})", 0);
                 if (PlaceOf(used) is { } there && there.Module != here.Module && !there.Contract)
                     _crossings.TryAdd($"{Name(from)} -> {to}", 0);
             }
@@ -210,6 +221,9 @@ public sealed class ModuleBorders
                 continue;
             }
             if (symbol.ContainingType is { } owner) yield return (Outermost(owner), Name(owner));
+            // db.Set<Row>() reads the table as its DbSet property does; a table without one is written with its entity's name
+            if (symbol is IMethodSymbol { Name: "Set", ContainingType.Name: "DbContext", TypeArguments: [INamedTypeSymbol set] })
+                yield return (set, $"table {_tables.GetValueOrDefault(set, set.Name)}");
             if (symbol is not IPropertySymbol property) continue;
             if (RowOf(property) is { } row) yield return (row, $"table {property.Name}");
             // A navigation reads the other entity's table even when nothing of it is named
