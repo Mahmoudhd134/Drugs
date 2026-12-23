@@ -22,7 +22,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. A promise that fails ends the work; saying what happened is the page's.
 - **Disabled.** `disabledReason` sets `aria-disabled="true"`, never `disabled`: Tab reaches it, a press does nothing, the reason is written beside it and tied by `aria-describedby`.
 - **IconButton**: an icon alone, `name` is its accessible name and its tooltip.
-- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`. An act carries its own item in its `onPress`, so it can't act on the next one.
+- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. An act carries its own item in its `onPress`, so it can't act on the next one.
 
 ## Fields
 
@@ -30,13 +30,13 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - **For all.** The label is above and tied; `help` and `error` are tied by `aria-describedby`; an error sets `aria-invalid="true"` and has an icon. The help stays with the error. `readOnly` shows the value as text, with «—» for none. No placeholder text acts as a label.
 - **TextField**: `phone` is `type="tel"`, `dir="ltr"`, and gives `onChange` only digits and a leading `+`, whatever was typed or pasted (Arabic digits, spaces, dashes). `pin` hides its digits, brings the number keyboard, and accepts Arabic digits. `long` is a `textarea` that grows.
-- **NumberField**: the number keyboard, no arrow buttons. It takes Arabic digits and shows 0 to 9, with a comma for thousands after leaving. Empty is `null`. The unit is beside it and part of its accessible description.
+- **NumberField**: the number keyboard, no arrow buttons. It takes Arabic digits and shows 0 to 9, with a comma for thousands after leaving. Empty is `null`. The unit is beside it and part of its accessible description. Digits past `decimals` are refused («12.5» in a field of whole numbers is 12, not 125), and a minus can be typed only when `min` is below zero. A number past `min` or `max` is given as typed, never corrected in silence: the page says what is wrong.
 - **MoneyField**: a number whose unit is the currency; a screen reader hears the currency's full name.
 - **ChoiceField**: a `radiogroup` named by the label, one stop for Tab, arrows move and choose; in Arabic the left arrow goes on. A chosen option has a filled mark, the edge of `main` and its tint. Nothing is chosen in advance. A note is tied to its option.
 - **SelectField**: a button that opens a list (`combobox` with a `listbox`). Arrows, Home, End, typing a letter, Enter, Esc.
-- **SearchField**: a `combobox`. The list opens when something is typed. ArrowDown goes to the first result, Enter chooses the marked one and nothing else (with none marked it does nothing), Esc closes the list and keeps the text. `undefined` results: «جارٍ التحميل» in the list. The number of results is read out. The page searches; the part doesn't filter.
+- **SearchField**: a `combobox`. The list opens when something is typed. ArrowDown goes to the first result, Enter chooses the marked one and nothing else (with none marked it does nothing), Esc closes the list and keeps the text. `undefined` results: «جارٍ التحميل» in the list. The number of results is read out. The page searches; the part doesn't filter. When results change, the mark stays on its item, and goes when the item is gone: it never passes to another. With nothing found, Tab or ArrowDown goes to the button in `nothingFound`.
 - **SwitchField**: `role="switch"` with `aria-checked`, its word beside it. **CheckboxField**: `role="checkbox"`. In both a press on the label counts.
-- **DateField**: the near days are choices («اليوم», «غدًا», then «الخميس 24 ديسمبر»), the last is «يوم آخر», which opens the typed date and the month. Typed: day, month and year are three stops (`spinbutton`), each with its name; a wrong date can't be typed. The month is a `grid`: arrows by day, Page Up and Page Down by month, Home and End in the week; the week starts on Saturday in Arabic and on Sunday in English; days outside `min` and `max` can't be chosen. Days are `YYYY-MM-DD`.
+- **DateField**: the near days are choices («اليوم», «غدًا», then «الخميس 24 ديسمبر»), the last is «يوم آخر», which opens the typed date and the month under them and gives `null` until a day is chosen there. Typed: day, month and year are three stops (`spinbutton`), each with its name; a wrong date can't be typed. The month is a `grid`: arrows by day, Page Up and Page Down by month, Home and End in the week; the week starts on Saturday in Arabic and on Sunday in English; days outside `min` and `max` can't be chosen. A typed day gives `null` while it is incomplete or outside `min` and `max`; outside them the part says which days can be chosen when the typed date is left. Days are `YYYY-MM-DD`.
 
 ## State mark
 
@@ -96,7 +96,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - The live region is there from the first load, empty. A new `id` is read out: the sentence only. `failed` is an alert.
 - A check, a cross or a question mark, then the number, the sentence, the way back, at most two next steps, the close button.
 - `unknown` says neither done nor failed; its act is «تأكد الآن». It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
-- **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself.
+- **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself. When the pressed button goes with its result, the focus stays on the message, on none of its buttons.
 
 ## The doctor's call
 
@@ -104,6 +104,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - «مطلوب الآن», the number, the name, the doctor, then the two buttons. Read out once for each `id`, politely.
 - It takes no focus and moves nothing: the Frame keeps the page where it was, also when it comes and goes.
+- It guards its place like a line in a PressGuard: after an act the next call, or what comes back in the bar, isn't pressed by a second press.
+- It stays in the page with `call: null`, so that the next call is read out.
 - It breathes 4 times, then stays lit. With reduced motion it is lit at once.
 - `more` shows «+1». Its ring is `on-call`.
 - **CalledLine** goes round the person's line: an edge in the call's colour while `called`; it changes no size.
@@ -145,6 +147,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 | In the address | |
 |---|---|
 | `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `booking`; none: a list of links to them |
+| `example` | the title of one example: it stands alone, without its section and heading. The Frame's examples fill the page, so they are opened this way |
 | `lang` | `ar` unless said, or `en` |
 | `look` | `nasim` unless said, or `nabd` |
 | `answer` | what a promise does: `ok` unless said, `fail`, `never` |

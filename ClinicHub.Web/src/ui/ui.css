@@ -10,7 +10,7 @@
 @import "./theme/looks/nabd.css";
 @import "./theme/names.css";
 
-@source "./**/*.tsx";
+@source "./**/*.{ts,tsx}";
 
 @utility outlined {
   border-width: var(--edge-width);
@@ -176,4 +176,46 @@
   [data-clinic-ui] [data-kept-clear] [data-stays] :where(*) {
     scroll-margin-block: 0;
   }
+
+/* Buttons on the doctor's call keep their form and take its colours */
+@utility on-the-call {
+  --ring: var(--on-call);
+  --main-ink: var(--ink);
+  --main-edge: var(--call-edge);
+}
+
+/* The changes of state: which properties move, in one time */
+@utility press-change {
+  transition: color var(--time-press) var(--ease-in-place), background-color var(--time-press) var(--ease-in-place), border-color var(--time-press) var(--ease-in-place), scale var(--time-press) var(--ease-in-place);
+}
+
+@utility message-change {
+  transition: opacity var(--time-small) var(--ease-in-place), translate var(--time-small) var(--ease-in-place);
+}
+
+@utility arrive-fade {
+  transition: opacity var(--time-move) var(--ease-in-place);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* The ring round a thing that holds what is focused: a choice round its mark */
+@utility focus-ring-within {
+  &:has(:focus-visible) {
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: var(--focus-gap);
+  }
+}
+
+/* For a switch and a round mark only */
+@utility fully-round {
+  border-radius: 100vmax;
+}
+
+/* A list that opens under its field: as wide as the field, never past the screen. The three come from Base UI */
+@utility field-list {
+  inline-size: var(--anchor-width);
+  max-inline-size: var(--available-width);
+  max-block-size: var(--available-height);
 }

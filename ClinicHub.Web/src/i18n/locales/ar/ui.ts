@@ -43,6 +43,15 @@ const ui: typeof en = {
         calledNow: "مطلوب الآن",
         noReply: "لا رد",
         moreCalls: "+{{count, count}}",
+        results_zero: "لا نتائج",
+        results_one: "نتيجة واحدة",
+        results_two: "نتيجتان",
+        results_few: "{{count, count}} نتائج",
+        results_many: "{{count, count}} نتيجة",
+        results_other: "{{count, count}} نتيجة",
+        dayFrom: "اختر {{from}} أو يومًا بعده.",
+        dayUntil: "اختر {{until}} أو يومًا قبله.",
+        dayBetween: "اختر يومًا من {{from}} إلى {{until}}.",
     },
 };
 

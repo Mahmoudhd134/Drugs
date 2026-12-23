@@ -5,6 +5,10 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import moduleBorders from './eslint/moduleBorders.js'
 import uiValues from './eslint/uiValues.js'
+import { refuseSwitchingOff } from './eslint/lintComments.js'
+
+// No comment switches these off; a comment that names another rule keeps working
+refuseSwitchingOff('src', ['modules/borders', 'ui/values'])
 
 export default tseslint.config(
   { ignores: ['dist', 'dist-harness'] },

@@ -1,4 +1,73 @@
-import {UiRoot} from "../../../src/ui/root/UiRoot.tsx";
-import {Button} from "../../../src/ui/button/Button.tsx";
+import {useState} from "react";
+import {type Look, UiRoot} from "../../../src/ui/root/UiRoot.tsx";
+import type {Example} from "./Example.ts";
 
-export const Gallery = () => <UiRoot><Button onPress={() => undefined}>احجز</Button></UiRoot>;
+/*
+ * Every part in every state, for Playwright and for a person's eyes (docs/design/ui-parts.md § The gallery). Nothing here is
+ * part of the app.
+ */
+
+const params = new URLSearchParams(window.location.search);
+const looks: readonly Look[] = ["nasim", "nabd"];
+const look = looks.find(name => name === params.get("look"));
+const wait = Number(params.get("wait") ?? 600);
+
+const files = import.meta.glob<Example[]>("./examples/*.tsx", {import: "examples", eager: true});
+const examplesOf = Object.fromEntries(Object.entries(files).map(([path, examples]) => [path.replace(/^.*\/|\.tsx$/g, ""), examples]));
+
+/** The promise the address asks for. */
+const answer = () => new Promise<void>((done, fail) => {
+    if (params.get("answer") === "never") return;
+    window.setTimeout(params.get("answer") === "fail" ? () => fail(new Error("the gallery's failing answer")) : done, wait);
+});
+/** A failing answer is what the address asked for, not an error of the page. */
+window.addEventListener("unhandledrejection", event => {
+    if (params.get("answer") === "fail") event.preventDefault();
+});
+
+const addressOf = (changes: Record<string, string>) => {
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(changes)) next.set(name, value);
+    return `?${next.toString()}`;
+};
+
+const Index = () => (
+    <nav aria-label="Parts" className="p-6">
+        <ul className="flex flex-col gap-2">
+            {Object.keys(examplesOf).map(part => (
+                <li key={part}><a className="text-main-ink focus-ring" href={addressOf({part})}>{part}</a></li>
+            ))}
+        </ul>
+    </nav>
+);
+
+const Examples = ({examples, alone}: { examples: readonly Example[]; alone: boolean }) => {
+    const [log, setLog] = useState<string[]>([]);
+    const tools = {answer, log: (line: string) => setLog(lines => [...lines, line])};
+    return (
+        <>
+            {alone ? examples.map(({title, show}) => <div key={title}>{show(tools)}</div>) : (
+                <main className="flex flex-col gap-8 p-4">
+                    {examples.map(({title, show}) => (
+                        <section key={title} aria-label={title} className="flex flex-col gap-3">
+                            <h2 dir="ltr" className="text-support text-ink-soft">{title}</h2>
+                            {show(tools)}
+                        </section>
+                    ))}
+                </main>
+            )}
+            <output data-testid="log" dir="ltr" className="block whitespace-pre-line p-4 text-small text-ink-soft">{log.join("\n")}</output>
+        </>
+    );
+};
+
+export const Gallery = () => {
+    const part = params.get("part") ?? "";
+    const title = params.get("example");
+    const examples = (examplesOf[part] ?? []).filter(example => title === null || example.title === title);
+    return (
+        <UiRoot look={look}>
+            {examples.length > 0 ? <Examples examples={examples} alone={title !== null}/> : <Index/>}
+        </UiRoot>
+    );
+};

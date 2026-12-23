@@ -23,9 +23,9 @@ round) and, at most, runs the one test being written ([below](#running-a-single-
 
 | Tier | When | On CI | ≈ |
 |---|---|---|---|
-| `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 8 jobs |
-| `full` | when the code and its tests are together on the branch, every pull request but into `main`, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 16 jobs |
-| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts); a pull request mutates only what it touched ([below](#what-a-pull-request-into-main-mutates)) | 24 to 28 min, 27 jobs; less on a pull request that touches few critical files |
+| `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 9 jobs |
+| `full` | when the code and its tests are together on the branch, every pull request but into `main`, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 17 jobs |
+| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts); a pull request mutates only what it touched ([below](#what-a-pull-request-into-main-mutates)) | 24 to 28 min, 28 jobs; less on a pull request that touches few critical files |
 
 The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotnet build ClinicHub.sln`:
 [CLAUDE.md](../../CLAUDE.md), [tech overview](../tech/overview.md#development-workflow)).
@@ -101,6 +101,7 @@ All at once; none stops the others (so one run reports every failure).
 | Start | picks the tier's jobs, the random seed | 5 s |
 | Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 3 min |
 | Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 1 min |
+| Module borders | The lists of old uses between modules didn't grow since the base branch (`tests/tools/crossings/crossings.ps1`, [module borders](../design/architecture.md#module-borders)) | 1 min |
 | Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 5 to 6 min each |
 | Vitest report | `full`/`release`: merges the parts (`--merge-reports`) and runs the coverage gates on all the tests, which a part alone can't (`vite.config.ts` turns its thresholds off under `--shard`) | 1 min |
 | E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 8 min |
@@ -130,7 +131,7 @@ All at once; none stops the others (so one run reports every failure).
 
 `tests/tools/mutation/mutation-plan.ps1` compares the pull request with its target:
 
-- a critical file is mutated when its own code or its own tests changed: for the backend the integration tests of its area
+- a critical file is mutated when its own code or its own tests changed: for the backend every integration test that asserts what the file decides
   (`tests/tools/mutation/critical-files.json`), for the frontend the test files next to it (`<name>.test.ts`,
   `<name>.<topic>.test.ts`);
 - **all** the files of a side are mutated when a shared piece changed: its Stryker config, the test harness, a lock file or
@@ -139,7 +140,7 @@ All at once; none stops the others (so one run reports every failure).
   accepts the skip only because Start planned nothing: a planned job that doesn't run fails.
 
 `./ci.ps1 -Tier release` always mutates every critical file. A new critical file goes into its Stryker config **and**
-`critical-files.json` (the plan fails when they differ or a file is gone), a frontend one with its minutes, which only balance
+`critical-files.json` (the plan fails when they differ, or when a path in it matches no file), a frontend one with its minutes, which only balance
 the parts.
 
 ## Running the tests locally: `test.ps1`

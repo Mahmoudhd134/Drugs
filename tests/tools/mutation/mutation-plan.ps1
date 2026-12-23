@@ -9,8 +9,8 @@
     included): the critical files whose code or own tests changed, and every critical file of a side when a shared piece
     of it changed (its Stryker config, test harness, lock file, the workflow). critical-files.json holds these lists.
     A frontend file's own tests are the ones next to it: <name>.test.ts(x) and <name>.<topic>.test.ts(x).
-  Fails when critical-files.json and a Stryker config list different files, or a listed file is gone: a file missing
-  here would otherwise never be mutated again and nobody would see it.
+  Fails when critical-files.json and a Stryker config list different files, or when a path in critical-files.json
+  matches no file of the repository: a moved file or test would otherwise stop counting and nobody would see it.
 
 .OUTPUTS
   <Out>: { backend: [file], frontend: [{ part: "1/4", files: "a.ts,b.ts" }], skipped: [file], why: "…" }
@@ -47,6 +47,14 @@ foreach ($side in @(@('backend', $backend, ''), @('frontend', $frontend, 'Clinic
         if (-not (Test-Path -LiteralPath (Join-Path $Root "$($side[2])$file"))) { throw "critical file not found: $($side[2])$file" }
     }
 }
+
+# Every path of the lists stands for at least one file
+$repositoryFiles = @(git -c core.quotePath=false -C $Root ls-files)
+if ($LASTEXITCODE -ne 0 -or $repositoryFiles.Count -eq 0) { throw "git lists no files in $Root" }
+$paths = @($lists.shared.both) + @($lists.shared.backend) + @($lists.shared.frontend) +
+    @($backend | ForEach-Object { $lists.backend.$_ }) | Select-Object -Unique
+$dead = @($paths | Where-Object { $glob = $_; -not ($repositoryFiles | Where-Object { Test-Glob $_ $glob } | Select-Object -First 1) })
+if ($dead.Count -gt 0) { throw "critical-files.json names paths that match no file: $($dead -join ', ')" }
 
 $why = 'every critical file'
 $chosenBackend = $backend

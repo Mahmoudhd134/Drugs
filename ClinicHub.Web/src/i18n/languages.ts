@@ -1,5 +1,5 @@
 // Single source of truth for the languages the app supports.
-// To add a language: add it here, add a locale file under ./locales,
+// To add a language: add it here, add its folder under ./locales (a file per module and an index.ts, as en),
 // and register it in ./index.ts.
 export const LANGUAGES = [
     {code: "en", label: "English", dir: "ltr"},
