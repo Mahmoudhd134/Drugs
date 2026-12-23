@@ -28,7 +28,8 @@ The lint rule `modules/borders` over small samples, with a list of its own.
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
-| MOD-020 | Given a file of `features/a` that uses a file of `features/b` outside `contract`, not in the list (import, type import, re-export, `import()`, `import("…").T`, `import.meta.glob`, whatever way the path is written), then the lint fails and names the file; so does a path known only at run time | P0 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
+| MOD-020 | Given a file of `features/a` that uses a file of `features/b` outside `contract`, not in the list (import, type import, re-export, `import()`, `import("…").T`, `import.meta.glob`, whatever way the path is written), then the lint fails and names the file; so does a path known only at run time; every kind of script file is checked | P0 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 | MOD-021 | Given a use of another module's `contract`, of the own module, of anything outside `src/features` or of a package, then it passes; test files and files outside `src/features` are not checked | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 | MOD-022 | Given a listed use, then it is allowed from that file to that file only | P0 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 | MOD-023 | Given a list entry whose file no longer uses its target, then the lint fails and names it; an entry whose file is gone, repeated or out of order stops the lint | P0 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
+| MOD-024 | Given a comment that switches the rule off, by its name, with every other rule or by setting it, for a line or a file, then it is refused and named by its line; a comment about another rule stays | P0 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |

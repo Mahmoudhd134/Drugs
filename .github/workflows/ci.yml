@@ -233,6 +233,9 @@ jobs:
           filter: blob:none
       - name: The lists of old uses only shrink
         run: pwsh -NoProfile -File tests/tools/crossings/crossings.ps1 -Root "$GITHUB_WORKSPACE" -Base "origin/${GITHUB_BASE_REF:-main}"
+      - name: The check itself (self-test)
+        if: ${{ !cancelled() }}
+        run: pwsh -NoProfile -File tests/tools/crossings/selftest.ps1
 
   # Vitest in parallel parts, by file: the designer's tests alone outgrew one job. The coverage gates need all the tests, so
   # each part only collects (vite.config.ts turns the thresholds off under --shard) and vitest-report merges and judges.

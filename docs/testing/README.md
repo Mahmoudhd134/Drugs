@@ -101,7 +101,7 @@ All at once; none stops the others (so one run reports every failure).
 | Start | picks the tier's jobs, the random seed | 5 s |
 | Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 3 min |
 | Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 1 min |
-| Module borders | The lists of old uses between modules didn't grow since the base branch (`tests/tools/crossings/crossings.ps1`, [module borders](../design/architecture.md#module-borders)) | 1 min |
+| Module borders | The lists of old uses between modules didn't grow since the base branch (`tests/tools/crossings/crossings.ps1`, with its `selftest.ps1`; [module borders](../design/architecture.md#module-borders)) | 1 min |
 | Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 5 to 6 min each |
 | Vitest report | `full`/`release`: merges the parts (`--merge-reports`) and runs the coverage gates on all the tests, which a part alone can't (`vite.config.ts` turns its thresholds off under `--shard`) | 1 min |
 | E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 8 min |
