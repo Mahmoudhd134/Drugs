@@ -55,6 +55,7 @@ public static class DependencyInjection
         // Application services shared by use cases (and the Api's authorization handlers)
         services.AddScoped<IMembershipService, MembershipService>();
         services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IClinicPermissionList, ClinicPermissionList>();
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<IIdentitySeeder, IdentitySeeder>();
         services.AddScoped<IUserAccounts, UserAccounts>();

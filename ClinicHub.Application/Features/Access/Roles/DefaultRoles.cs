@@ -21,11 +21,11 @@ public static class DefaultRoles
 
     private static readonly string[] AssistantDenied = [Permissions.Drugs.Delete, Permissions.Protocols.Delete];
 
-    /// <summary>Name → permissions; null = the Owner role (every permission, no rows).</summary>
+    /// <summary>Name → permissions; null = the Owner role (every permission of the clinic, no rows).</summary>
     public static readonly IReadOnlyList<(string Name, IReadOnlyList<string> Permissions)> Templates =
     [
         (Owner, null),
-        (Doctor, PermissionCatalog.All.Select(p => p.Key).ToList()),
-        (Assistant, PermissionCatalog.All.Select(p => p.Key).Except(AssistantDenied).ToList()),
+        (Doctor, ClinicPermissions.Ordinary),
+        (Assistant, ClinicPermissions.Ordinary.Except(AssistantDenied).ToList()),
     ];
 }

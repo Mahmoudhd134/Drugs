@@ -3,11 +3,14 @@ using ClinicHub.Application.Features.Access.Authorization;
 
 namespace ClinicHub.Application.Features.Access.Contract;
 
-/// <summary>The caller's permissions in the request's clinic: known keys only, expanded (Owner = every key).</summary>
+/// <summary>The caller's permissions in the request's clinic: the clinic's own keys only, expanded (Owner = every one of them).</summary>
 public sealed record PermissionSet
 {
     public static readonly PermissionSet None = new(new HashSet<string>(), false);
-    public static readonly PermissionSet All = new(PermissionCatalog.Keys, true);
+    /// <summary>Every permission of an ordinary clinic.</summary>
+    public static readonly PermissionSet All = new(ClinicPermissions.Of(isTrial: false), true);
+    /// <summary>Every permission of a trial clinic.</summary>
+    public static readonly PermissionSet AllInTrial = new(ClinicPermissions.Of(isTrial: true), true);
 
     private PermissionSet(IReadOnlySet<string> keys, bool isAll)
     {
@@ -17,11 +20,13 @@ public sealed record PermissionSet
 
     /// <summary>
     /// The union of role permissions plus what they require (<see cref="RequiresAttribute"/>), so e.g.
-    /// <c>drugs.update</c> also grants <c>drugs.details</c>; keys no longer in the catalog are dropped.
+    /// <c>drugs.update</c> also grants <c>drugs.details</c>; keys the clinic doesn't have are dropped
+    /// (<see cref="ClinicPermissions"/>; also those no longer in the catalog).
     /// </summary>
-    public static PermissionSet Of(IEnumerable<string> keys) => new(PermissionCatalog.WithRequirements(keys), false);
+    public static PermissionSet Of(IEnumerable<string> keys, bool isTrial = false) =>
+        new(PermissionCatalog.WithRequirements(keys).Where(ClinicPermissions.Of(isTrial).Contains).ToHashSet(), false);
 
-    /// <summary>Every permission (Owner, or the super admin in the template clinic).</summary>
+    /// <summary>Every permission of the clinic (Owner, or the super admin in the template clinic).</summary>
     public bool IsAll { get; }
 
     public IReadOnlySet<string> Keys { get; }

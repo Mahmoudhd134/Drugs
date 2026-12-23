@@ -23,7 +23,7 @@ public static partial class PermissionCatalog
 
     private static readonly Dictionary<string, PermissionDefinition> ByKey = All.ToDictionary(p => p.Key);
 
-    /// <summary>Every key, for "all permissions" (Owner).</summary>
+    /// <summary>Every registered key; what a clinic has of them: <see cref="ClinicPermissions"/>.</summary>
     public static readonly IReadOnlySet<string> Keys = ByKey.Keys.ToHashSet();
 
     public static bool IsKnown(string key) => key is not null && ByKey.ContainsKey(key);

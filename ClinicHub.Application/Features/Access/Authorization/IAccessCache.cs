@@ -5,12 +5,12 @@ namespace ClinicHub.Application.Features.Access.Authorization;
 
 /// <summary>
 /// A staff member's access, as cached. <see cref="IsClinicDeleted"/> = the clinic is soft deleted;
-/// <see cref="IsOwner"/> = one of <see cref="RoleIds"/> is the Owner role.
+/// <see cref="IsTrial"/> = it is a trial clinic; <see cref="IsOwner"/> = one of <see cref="RoleIds"/> is the Owner role.
 /// </summary>
 [ImmutableObject(true)]
 public sealed record StaffAccess(
     int StaffId, int UserId, int ClinicId, string FullName, bool IsActive, string ClinicStatus, bool IsClinicDeleted,
-    bool IsOwner, IReadOnlyList<int> RoleIds);
+    bool IsTrial, bool IsOwner, IReadOnlyList<int> RoleIds);
 
 [ImmutableObject(true)]
 public sealed record RoleAccess(int RoleId, int ClinicId, IReadOnlyList<string> Permissions);
