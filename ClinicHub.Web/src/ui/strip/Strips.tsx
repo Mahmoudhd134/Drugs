@@ -1,5 +1,6 @@
 import {Button} from "../button/Button.tsx";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import type {StripsProps} from "./types.ts";
 
 export const Strips = ({items, most = 3, rest, onOpenRest}: StripsProps) => {
@@ -10,7 +11,7 @@ export const Strips = ({items, most = 3, rest, onOpenRest}: StripsProps) => {
         <ul className="flex min-h-row-strip flex-col justify-center gap-x-6 rounded-control bg-surface px-4 py-1 shadow-raised computer:flex-row computer:items-center computer:justify-start">
             {items.slice(0, Math.max(most, 1)).map(({id, text, act}, index) => (
                 <li key={id} className={cx("min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 computer:flex-nowrap", index === 0 ? "flex" : "hidden computer:flex")}>
-                    <span className="min-w-field-short flex-1 wrap-break-word computer:flex-initial">{text}</span>
+                    <span className="min-w-field-short flex-1 wrap-break-word computer:flex-initial"><Words>{text}</Words></span>
                     {act && <span className="shrink-0"><Button size="line" onPress={act.onPress}>{act.label}</Button></span>}
                 </li>
             ))}

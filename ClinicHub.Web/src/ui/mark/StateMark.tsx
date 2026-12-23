@@ -1,5 +1,6 @@
 import {CircleMinus, TriangleAlert} from "lucide-react";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import type {Icon} from "../types.ts";
 import type {MarkTone, StateMarkProps} from "./types.ts";
 
@@ -19,7 +20,7 @@ export const StateMark = ({children, tone = "plain", icon}: StateMarkProps) => {
     return (
         <span className={cx("inline-flex w-fit max-w-full items-center gap-1 text-support font-label", TONES[tone])}>
             {Icon && <Icon className="size-4" aria-hidden/>}
-            <span className="min-w-0 wrap-break-word">{children}</span>
+            <span className="min-w-0 wrap-break-word"><Words>{children}</Words></span>
         </span>
     );
 };

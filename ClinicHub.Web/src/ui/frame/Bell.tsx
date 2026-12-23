@@ -14,8 +14,8 @@ export const Bell = ({count, onPress}: BellProps) => {
             onPress={onPress}
             badge={count > 0 && (
                 // From the middle of the icon to its outer upper corner and beyond: a quarter of it is covered
-                <span aria-hidden dir="ltr" className="tabular absolute start-1/2 bottom-1/2 flex min-w-4 justify-center fully-round bg-bar-count px-1 text-small leading-tight font-number text-on-bar-count">
-                    {count > MOST ? `${MOST}+` : count}
+                <span aria-hidden className="tabular absolute start-1/2 bottom-1/2 flex min-w-4 justify-center fully-round bg-bar-count px-1 text-small leading-tight font-number text-on-bar-count">
+                    <bdi dir="ltr">{count > MOST ? `${MOST}+` : count}</bdi>
                 </span>
             )}
         />

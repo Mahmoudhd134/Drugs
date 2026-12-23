@@ -1,5 +1,6 @@
 import type {ReactNode, Ref} from "react";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {Icon, Press} from "../types.ts";
 import {IN_BAR} from "./look.ts";
@@ -7,7 +8,7 @@ import {useOnePress} from "./pressed.ts";
 
 export const BarButton = ({children, onPress}: { children: string; onPress: Press }) => (
     <button type="button" onClick={useOnePress(onPress)} className={cx(IN_BAR, "inline-flex min-h-control min-w-target px-3 py-1")}>
-        {children}
+        <span className="min-w-0"><Words>{children}</Words></span>
     </button>
 );
 

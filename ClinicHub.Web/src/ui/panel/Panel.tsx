@@ -10,6 +10,7 @@ import {useKeptClear} from "../frame/useKeptClear.ts";
 import {useRoom} from "../frame/useRoom.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {useKept} from "../root/useKept.ts";
+import {Words} from "../text/Words.tsx";
 import type {PanelProps} from "./types.ts";
 import {usePanelFocus} from "./usePanelFocus.ts";
 
@@ -88,6 +89,12 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
     useRoom(resultRoom, isKnown ? resultHeight : null, {scroller, filled: content, whole: "100%", isHeld: false});
 
     useKeptClear(body, call + resultHeight + headHeight, 0);
+    useKeptClear(head, call + resultHeight, 0);
+    // What comes over the panel's top moves nothing, but the button of the way back may not keep the focus unseen
+    useLayoutEffect(() => {
+        const focused = head.current?.querySelector("button:focus-visible");
+        if (call + resultHeight > 0) focused?.scrollIntoView({block: "nearest", behavior: "instant"});
+    }, [call, resultHeight]);
 
     return (
         <>
@@ -113,13 +120,14 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
                     <div ref={resultRoom} className="shrink-0"/>
                     <div
                         ref={head}
+                        data-kept-clear
                         className={cx("flex shrink-0 items-start gap-2 px-4 py-2 tablet:ps-6 computer:sticky computer:top-0 computer:z-sticky", caller ? "bg-caller-soft" : "bg-surface")}
                     >
                         <div className="tablet:hidden">
                             <IconButton icon={dir === "rtl" ? ArrowRight : ArrowLeft} name={t("ui.back")} onPress={onClose}/>
                         </div>
                         <h2 ref={heading} id={titleId} tabIndex={-1} className="min-w-0 flex-1 py-1 text-section font-strong wrap-break-word outline-none">
-                            {title}
+                            <Words>{title}</Words>
                         </h2>
                         <div className="hidden tablet:block">
                             <IconButton icon={X} name={t("ui.close")} onPress={onClose}/>

@@ -8,6 +8,7 @@ import {returnFocus} from "../root/focus.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {useKept} from "../root/useKept.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
+import {Words} from "../text/Words.tsx";
 import type {WindowProps} from "./types.ts";
 import {useScrolls} from "./useScrolls.ts";
 
@@ -96,7 +97,7 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
         <>
             <div className="flex shrink-0 items-start gap-3 ps-6 pe-4 pt-4">
                 <Dialog.Title ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 py-1 text-section font-strong wrap-break-word outline-none">
-                    {title}
+                    <Words>{title}</Words>
                 </Dialog.Title>
                 <IconButton icon={X} name={t("ui.close")} onPress={onLeave}/>
             </div>
@@ -107,7 +108,7 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
                 onKeyDown={onKeyDown}
                 className="focus-ring-inside min-h-control-big shrink overflow-y-auto px-6 py-2"
             >
-                <Dialog.Description render={<div/>}>{children}</Dialog.Description>
+                <Dialog.Description render={<div/>}><Words>{children}</Words></Dialog.Description>
             </div>
             <div className="flex shrink-0 flex-col gap-4 px-6 pt-4 pb-6">
                 {forGood && <p className="font-label">{t("ui.cannotUndo")}</p>}

@@ -5,6 +5,7 @@ import {DoctorCall} from "../call/DoctorCall.tsx";
 import type {DoctorCallProps} from "../call/types.ts";
 import {cx} from "../cx.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
+import {Words} from "../text/Words.tsx";
 import {BarButton} from "./BarButton.tsx";
 import {Bell} from "./Bell.tsx";
 import {BottomBar} from "./BottomBar.tsx";
@@ -159,7 +160,7 @@ export const Frame = ({
                                 <>
                                     <span className="hidden computer:block"><BarButton onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>
                                     {bell && <Bell {...bell}/>}
-                                    <bdi className="hidden px-2 computer:block">{person}</bdi>
+                                    <span className="hidden px-2 computer:block"><Words>{person}</Words></span>
                                 </>
                             )}
                             <span className="hidden whitespace-nowrap computer:block"><BarButton onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>

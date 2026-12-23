@@ -1,6 +1,7 @@
 import {type FocusEvent, type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 import {CircleAlert} from "lucide-react";
+import {Words} from "../text/Words.tsx";
 import {type FieldIds, partOfField, type Texts, useFieldIds} from "./fieldIds.ts";
 
 /** The label above, the help under it, the control, then the error. */
@@ -23,11 +24,11 @@ export const FieldFrame = ({ids, group, label, help, error, optional, onLeave, c
             <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap gap-x-2">
                     {group
-                        ? <span id={ids.label} className="font-label">{label}</span>
-                        : <label id={ids.label} htmlFor={ids.control} className="font-label">{label}</label>}
+                        ? <span id={ids.label} className="font-label"><Words>{label}</Words></span>
+                        : <label id={ids.label} htmlFor={ids.control} className="font-label"><Words>{label}</Words></label>}
                     {optional && <span id={ids.optional} className="text-ink-soft">{t("ui.optional")}</span>}
                 </div>
-                {help && <p id={ids.help} className="text-support text-ink-soft">{help}</p>}
+                {help && <p id={ids.help} className="text-support text-ink-soft"><Words>{help}</Words></p>}
             </div>
             {children}
             {error && <FieldError id={ids.error}>{error}</FieldError>}
@@ -38,7 +39,7 @@ export const FieldFrame = ({ids, group, label, help, error, optional, onLeave, c
 export const FieldError = ({id, children}: { id: string; children: ReactNode }) => (
     <div className="flex items-start gap-2 text-support text-danger-ink">
         <CircleAlert aria-hidden className="size-icon"/>
-        <p id={id} className="min-w-0 wrap-anywhere">{children}</p>
+        <p id={id} className="min-w-0 wrap-anywhere"><Words>{children}</Words></p>
     </div>
 );
 
@@ -49,7 +50,7 @@ export const ReadOnlyField = ({children, ltr, label, ...texts}: Texts & { childr
         <div role="group" aria-labelledby={ids.label} aria-describedby={ids.describedBy}>
             <FieldFrame ids={ids} group label={label} help={texts.help} error={texts.error} optional={texts.optional}>
                 <p className="whitespace-pre-wrap wrap-anywhere">
-                    {children === "" || children === null || children === undefined ? "—" : <bdi dir={ltr ? "ltr" : undefined}>{children}</bdi>}
+                    {children === "" || children === null || children === undefined ? "—" : typeof children === "string" && !ltr ? <Words>{children}</Words> : <bdi dir={ltr ? "ltr" : undefined}>{children}</bdi>}
                 </p>
             </FieldFrame>
         </div>
