@@ -84,8 +84,8 @@ public class TrialClinicTests(AppFixture app) : IntegrationTest(app)
         foreach (var (method, url, body, status) in new (HttpMethod, string, object, HttpStatusCode)[]
         {
             (HttpMethod.Put, AdminRoutes.Clinic(clinic.Id), new { name = Unique.Name("Renamed", "عيادة") }, HttpStatusCode.OK),
-            (HttpMethod.Post, AdminRoutes.Suspend(clinic.Id), null, HttpStatusCode.OK),
-            (HttpMethod.Post, AdminRoutes.Activate(clinic.Id), null, HttpStatusCode.OK),
+            (HttpMethod.Post, AdminRoutes.Suspend(clinic.Id), null, HttpStatusCode.NoContent),
+            (HttpMethod.Post, AdminRoutes.Activate(clinic.Id), null, HttpStatusCode.NoContent),
             (HttpMethod.Delete, AdminRoutes.Clinic(clinic.Id), null, HttpStatusCode.NoContent),
         })
         {
