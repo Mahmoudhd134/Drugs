@@ -77,5 +77,5 @@ docs/
 | Shared drug catalog and categories | [tech](features/shared-catalog/tech.md) | [business](features/shared-catalog/business.md) |
 | Prescription templates (print designer and printing) | [tech](features/prescription-templates/tech.md) | [business](features/prescription-templates/business.md) |
 | Attachments (stored files, used by other features) | [tech](features/attachments/tech.md) | [business](features/attachments/business.md) |
-| Foundation (being built) | [tech](features/foundation/tech.md) | with its first screens |
+| Foundation (being built) | [tech](features/foundation/tech.md) | [business](features/foundation/business.md) |
 | Operations (being built) | [tech](features/operations/tech.md) | with its first screens |

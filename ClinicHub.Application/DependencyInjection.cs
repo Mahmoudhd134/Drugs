@@ -73,6 +73,7 @@ public static class DependencyInjection
 
         // What the modules ask of each other
         services.AddScoped<IActCheck, ActCheck>();
+        services.AddScoped<IOpenFeatures, EveryFeatureOpen>();
         services.AddScoped<IActiveStaff, ActiveStaff>();
         services.AddScoped<ILoginLimits, LoginLimits>();
         services.AddScoped<ICurrentClinic, CurrentClinicReader>();
@@ -91,6 +92,7 @@ public static class DependencyInjection
         services.AddScoped<IWaitingForYou, TemporaryWaitingForYou>();
         services.AddScoped<IApprovals, TemporaryApprovals>();
         services.AddScoped<IVersions, TemporaryVersions>();
+        services.AddScoped<IFoundationEntryWriter, FoundationEntryWriter>();
 
         // The infrastructure's six requests, in the same way, and the self-check
         services.AddScoped<ISending, TemporarySending>();

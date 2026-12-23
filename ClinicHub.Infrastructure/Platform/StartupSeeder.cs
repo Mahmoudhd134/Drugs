@@ -221,8 +221,8 @@ public sealed class StartupSeeder(
     }
 
     /// <summary>
-    /// "Trial 1" and "Trial 2": trial clinics with the template copy, the dev owner and the assistant as Assistant. Through
-    /// the provisioner, in the seed's transaction: no command creates a trial clinic.
+    /// "Trial 1" and "Trial 2": trial clinics with the template copy, the dev owner and the assistant with a trial clinic's
+    /// ready Assistant role. Through the provisioner, in the seed's transaction: no command creates a trial clinic.
     /// </summary>
     private async Task SeedTrialClinicsAsync(string ownerPhone, User assistant)
     {
