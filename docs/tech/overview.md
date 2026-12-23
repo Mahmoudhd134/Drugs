@@ -818,7 +818,7 @@ dotnet build ClinicHub.sln             # all projects; use -c Release if Rider i
 ```
 
 Tests: tiers, reports, gates and how to add a test at each level are in the [testing README](../testing/README.md);
-what to test is the [test catalog](../testing/test-catalog.md). The test runs build in Release and use their own
+what to test is the [test catalog](../testing/catalog/README.md). The test runs build in Release and use their own
 databases (`drags_it_*`, `drags_e2e_*`), never `drags`, so Rider can keep running the API. Still check UI changes in
 the browser at `http://localhost:5173` (Arabic and English, phone width).
 
@@ -874,7 +874,7 @@ Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.
    `pages/`; lazy route in `CLINIC_ROUTES` (`app/App.tsx`) and a nav item in `NAV_ITEMS` (`app/navigation.tsx`); strings in a file of its own in `locales/en/` **and** `locales/ar/`, joined in both `index.ts`.
 3. Check RTL (switch to Arabic) and mobile width.
 4. Docs: `docs/features/<feature>/tech.md` + `business.md`, and update the overviews.
-5. Test cases: add the feature's cases to the [test catalog](../testing/test-catalog.md) (the area's next IDs, or a new
+5. Test cases: add the feature's cases to the [test catalog](../testing/catalog/README.md) (the area's next IDs, or a new
    area for a new feature) and fix the cases whose behavior changed.
 6. Tests at each case's level (`unit`, `api`, `ui`, `e2e`), tagged with the case IDs
    ([testing README § Adding a test](../testing/README.md#adding-a-test)), in the same commit as the code and docs.

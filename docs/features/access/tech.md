@@ -289,7 +289,7 @@ prescription page).
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[ACC](../../testing/test-catalog.md#acc--permissions-and-access) (the permission catalog, default roles, endpoint
+[ACC](../../testing/catalog/acc.md) (the permission catalog, default roles, endpoint
 gating, the 403 codes, changes while the user works, gating in the UI, `/me`); a change here adds or fixes its cases
 and tests.
 

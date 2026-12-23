@@ -1,6 +1,6 @@
 /**
  * The expected texts of the prescription journeys (RX), written out like support/texts.ts (never imported from the
- * locale files, so a changed message fails a test). Messages: the RX cases of docs/testing/test-catalog.md and
+ * locale files, so a changed message fails a test). Messages: the RX cases of docs/testing/catalog/ and
  * docs/features/prescription/business.md "الرسائل التي تظهر للمستخدم" (which quote ar.ts and en.ts); plain labels
  * (buttons, titles) as the locale files have them. A name inside a message sits in the bidi isolates U+2068/U+2069.
  * Dosing sentences are always Arabic (DOSE-040): see RX_SENTENCES.

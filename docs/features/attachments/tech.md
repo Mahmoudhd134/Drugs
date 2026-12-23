@@ -220,6 +220,6 @@ In `ClinicHub.Web/src/features/attachments/`, with no barrel file (a feature imp
 - A soft-deleted clinic keeps its rows and files. Attachments aren't copied from the template clinic to a new one.
 
 ## Testing notes
-Catalog area **ATT**, cases ATT-001 to ATT-186 for the backend and ATT-200 to ATT-284 for the components ([test catalog](../../testing/test-catalog.md)); trait `attachments`. The components are tested with Vitest next to the code on a fake adapter (`src/test/pages/attachments.tsx`), and in a real browser on the harness page (`e2e/attachments/`); StrykerJS covers `functions.ts`. Backend unit tests: `tests/ClinicHub.UnitTests/Attachments/`. API tests:
+Catalog area **ATT**, cases ATT-001 to ATT-186 for the backend and ATT-200 to ATT-284 for the components ([test catalog](../../testing/catalog/README.md)); trait `attachments`. The components are tested with Vitest next to the code on a fake adapter (`src/test/pages/attachments.tsx`), and in a real browser on the harness page (`e2e/attachments/`); StrykerJS covers `functions.ts`. Backend unit tests: `tests/ClinicHub.UnitTests/Attachments/`. API tests:
 `tests/ClinicHub.IntegrationTests/Attachments/`, through test-only controllers on the real pipeline (real Kestrel for the over-limit paths, since TestServer enforces no body limit). ATT-098 (the real IIS
 limit) is a `manual` case for the dress rehearsal. Mutation by `-Mutate`: `AttachmentService`, the type checks, `AttachmentSettings`, `AttachmentSettingsValidation`, the provider and the upload filter.

@@ -146,7 +146,7 @@ Catalog calls never send a clinic: it comes from the token. The SPA picks the cl
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[ISO](../../testing/test-catalog.md#iso--clinic-isolation) (catalog routes across clinics, the clinic from the token
+[ISO](../../testing/catalog/iso.md) (catalog routes across clinics, the clinic from the token
 only, the template clinic, the database guards, timestamps); a change here adds or fixes its cases and tests.
 
 | Level | Tests |
