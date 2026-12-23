@@ -1,6 +1,9 @@
 import {type ReactNode, useState} from "react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
+import {DateField} from "../../../../src/ui/field/DateField.tsx";
+import {SelectField} from "../../../../src/ui/field/SelectField.tsx";
 import {TextField} from "../../../../src/ui/field/TextField.tsx";
+import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Window} from "../../../../src/ui/window/Window.tsx";
 import type {WindowProps} from "../../../../src/ui/window/types.ts";
 import type {Example, ExampleTools} from "../Example.ts";
@@ -77,7 +80,31 @@ const Fields = ({tools, say}: { tools: ExampleTools; say: Say }) => {
     );
 };
 
+const Openings = ({tools, say}: { tools: ExampleTools; say: Say }) => {
+    const [reason, setReason] = useState("");
+    const [day, setDay] = useState<string | null>(null);
+    return (
+        <Opener
+            tools={tools}
+            label={say("انقل الحجز", "Move the booking")}
+            window={{
+                title: say("نقل حجز منى", "Move Mona's booking"),
+                act: {label: say("انقل الحجز", "Move the booking")},
+                children: (
+                    <Lines>
+                        <SelectField label={say("السبب", "Reason")} value={reason} onChange={setReason}
+                                     options={[{value: "doctor", label: say("اعتذار الدكتور", "The doctor can't come")}, {value: "patient", label: say("طلب المريض", "The patient asked")}]}/>
+                        <DateField label={say("اليوم", "Day")} value={day} onChange={setDay} today="2026-12-24" near={["2026-12-24", "2026-12-25"]}/>
+                        <Menu items={[{id: "print", label: say("اطبع", "Print"), onPress: () => tools.log("print")}, {id: "copy", label: say("انسخ", "Copy"), onPress: () => tools.log("copy")}]}/>
+                    </Lines>
+                ),
+            }}
+        />
+    );
+};
+
 export const examples: Example[] = [
+    {title: "With a list, a day and a menu", show: tools => <InLanguage>{say => <Openings tools={tools} say={say}/>}</InLanguage>},
     {
         title: "Main act",
         show: tools => <InLanguage>{say => (
