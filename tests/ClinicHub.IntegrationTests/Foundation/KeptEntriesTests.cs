@@ -1,0 +1,132 @@
+using System.Net;
+using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Common.Results;
+using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Domain.Foundation;
+using ClinicHub.IntegrationTests.Foundation.TestHost;
+using ClinicHub.IntegrationTests.Harness.Assertions;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Shouldly;
+
+namespace ClinicHub.IntegrationTests.Foundation;
+
+/// <summary>
+/// What is kept and shown nowhere: the change history, access lines, what waits for a person, approvals (foundation tech
+/// § Mechanisms and their temporary answers, § Data model).
+/// </summary>
+[Collection(FoundationCollection.Name)]
+[Trait("Area", "access")]
+public class KeptEntriesTests(FoundationAppFixture app) : FoundationTest(app)
+{
+    private static readonly string[] FourKinds =
+        [FoundationEntryKind.Access, FoundationEntryKind.Approval, FoundationEntryKind.Change, FoundationEntryKind.Waiting];
+
+    private Task<Result> ChangeAsync(Caller caller, string subject, ExampleEnd end = ExampleEnd.Succeed) =>
+        Host.AsAsync<ISender, Result>(caller, sender => sender.Send(new ExampleChangePrice(subject, end)));
+
+    private Task<Result<ApprovalState>> StateAsync(Caller caller, string subject) =>
+        Host.AsAsync<IApprovals, Result<ApprovalState>>(caller, approvals => approvals.GetAsync(subject));
+
+    [Fact]
+    [Trait("Case", "ANS-011")]
+    public async Task Each_of_the_four_is_saved_with_its_clinic_person_time_and_kind()
+    {
+        var trial = await Data.Clinic().Trial();
+        var staff = await Data.Staff(trial).WithRole("Owner");
+        Clock.Advance(TimeSpan.FromMinutes(5));
+
+        (await ChangeAsync(Caller.Of(staff), "service:8")).ShouldSucceed();
+
+        var entries = await Host.EntriesAsync(trial.Id);
+        entries.Select(e => e.Kind).ShouldBe([.. FourKinds, ExampleModules.Kind], ignoreOrder: true);
+        foreach (var entry in entries.Where(e => e.Kind != ExampleModules.Kind))
+            (entry.StaffId, entry.At, entry.Number).ShouldBe((staff.Id, Clock.GetUtcNow().UtcDateTime, null), entry.Kind);
+    }
+
+    [Theory]
+    [Trait("Case", "ANS-012")]
+    [InlineData(ExampleEnd.Fail)]
+    [InlineData(ExampleEnd.Throw)]
+    public async Task When_what_caused_them_is_rolled_back_none_is_left(ExampleEnd end)
+    {
+        var trial = await Data.Clinic().Trial();
+        var owner = Caller.Of(trial.Owner);
+
+        if (end == ExampleEnd.Fail) (await ChangeAsync(owner, "service:8", end)).ShouldBeRefused(HttpStatusCode.Conflict, "conflict");
+        else (await Should.ThrowAsync<InvalidOperationException>(() => ChangeAsync(owner, "service:8", end))).Message.ShouldBe("The example command throws.");
+
+        (await Host.EntriesAsync(trial.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-013")]
+    public async Task One_clinic_never_reads_or_settles_what_another_kept()
+    {
+        var (first, second) = (await Data.Clinic().Trial(), await Data.Clinic().Trial());
+        (await ChangeAsync(Caller.Of(first.Owner), "service:8")).ShouldSucceed();
+        var kept = await RowsAsync(first.Id);
+        var other = Caller.Of(second.Owner);
+
+        var state = await StateAsync(other, "service:8");
+        (state.IsSuccess && state.Data == ApprovalState.Waiting).ShouldBeFalse("nothing waits in this clinic");
+        await Host.AsAsync<IWaitingForYou, Result>(other, waiting => waiting.SettleAsync("service:8"));
+        (await Host.AsAsync<IAppDbContext, int>(other, db => db.FoundationEntries.CountAsync())).ShouldBe(0);
+
+        // The same subject in both: each its own
+        (await ChangeAsync(other, "service:8")).ShouldSucceed();
+        (await StateAsync(other, "service:8")).ShouldSucceed().ShouldBe(ApprovalState.Waiting);
+        (await RowsAsync(first.Id)).ShouldBe(kept);
+        (await Host.EntriesAsync(second.Id)).Count.ShouldBe(5);
+    }
+
+    private async Task<List<string>> RowsAsync(int clinicId) =>
+        (await Host.EntriesAsync(clinicId)).Select(e => $"{e.Id} {e.Kind} {e.StaffId} {e.At:O} {e.Subject} {e.Number} {e.Data}").ToList();
+
+    [Fact]
+    [Trait("Case", "ANS-014")]
+    public async Task A_patients_data_is_not_opened_when_its_access_line_cannot_be_saved()
+    {
+        var trial = await Data.Clinic().Trial();
+        var staff = Caller.Of(await StaffHoldingAsync(trial, Permissions.Patients.List));
+        Task<Result<string>> OpenAsync() => Host.AsAsync<ISender, Result<string>>(staff, sender => sender.Send(new ExampleOpenFile(1)));
+
+        (await OpenAsync()).ShouldSucceed().ShouldBe(ExampleOpenFile.Contents);
+        (await Host.EntriesAsync(trial.Id)).ShouldHaveSingleItem("saved by the time it opens").Kind.ShouldBe(FoundationEntryKind.Access);
+
+        // The database itself refuses the next line
+        await App.OutsideTheApp.ExecuteAsync("""ALTER TABLE "FoundationEntries" ADD CONSTRAINT "CK_Example_NoAccess" CHECK ("Kind" <> 'access') NOT VALID""");
+        try
+        {
+            string opened = null;
+            try
+            {
+                var result = await OpenAsync();
+                if (result.IsSuccess) opened = result.Data;
+            }
+            catch (DbUpdateException)
+            {
+                // Refused by the exception: as good as by an error
+            }
+            opened.ShouldBeNull();
+        }
+        finally
+        {
+            await App.OutsideTheApp.ExecuteAsync("""ALTER TABLE "FoundationEntries" DROP CONSTRAINT "CK_Example_NoAccess" """);
+        }
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-015")]
+    public async Task An_approval_waits_and_stays_so()
+    {
+        var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
+
+        (await Host.AsAsync<IApprovals, Result<ApprovalState>>(owner, approvals => approvals.AskAsync(ExampleChangePriceHandler.Approval("service:8"))))
+            .ShouldSucceed().ShouldBe(ApprovalState.Waiting);
+
+        Clock.Advance(TimeSpan.FromDays(30));
+        (await StateAsync(owner, "service:8")).ShouldSucceed().ShouldBe(ApprovalState.Waiting);
+    }
+}

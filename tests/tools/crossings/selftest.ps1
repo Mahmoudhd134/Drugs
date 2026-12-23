@@ -2,7 +2,8 @@
 .SYNOPSIS
   Self-test of crossings.ps1 on a small repository of its own: a list that stays, shrinks or renames passes; an added
   entry, also one hidden behind a removed or a renamed one, a repeated one and a list written in another way fail, and
-  the entry is named; what the base branch did since doesn't count. Each for the backend's and the web app's list.
+  the entry is named; what the base branch did since doesn't count. Each for the backend's and the web app's list; then
+  the list of names (the requests without an act), where a rename is an added entry too.
   Exit 1 when the script misbehaves.
 #>
 $ErrorActionPreference = 'Stop'
@@ -12,6 +13,7 @@ $repo = Join-Path ([IO.Path]::GetTempPath()) ("clinichub-crossings-selftest-" + 
 $failures = New-Object System.Collections.ArrayList
 $backend = 'tests/ClinicHub.UnitTests/Architecture/ModuleCrossings.cs'
 $web = 'ClinicHub.Web/eslint/moduleCrossings.js'
+$requests = 'tests/ClinicHub.UnitTests/Architecture/RequestsWithoutAct.cs'
 
 function Invoke-Quiet([string[]] $arguments) {
     $ErrorActionPreference = 'Continue'
@@ -22,13 +24,14 @@ function Invoke-Quiet([string[]] $arguments) {
 function Set-List([string] $path, [string[]] $entries, [string] $before = '') {
     $file = Join-Path $repo $path
     New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
-    $lines = if ($path -eq $backend) {
+    $lines = if ($path -ne $web) {
         @('internal static class ModuleCrossings', '{', '    public static readonly string[] All =', '    [') + @($entries | ForEach-Object { "        `"$_`"," }) + @("    ]$before;", '}')
     } else { @('export default [') + @($entries | ForEach-Object { "  '$_'," }) + @("]$before") }
     [IO.File]::WriteAllLines($file, [string[]]$lines)
 }
 
-function Set-Lists([string[]] $entries) { Set-List $backend $entries; Set-List $web $entries }
+$oldNames = @('a.OldCommand', 'b.OldQuery')
+function Set-Lists([string[]] $entries) { Set-List $backend $entries; Set-List $web $entries; Set-List $requests $oldNames }
 
 function Invoke-Tool {
     $ErrorActionPreference = 'Continue'
@@ -39,10 +42,20 @@ function Invoke-Tool {
 # $names: every entry the refusal must name, as the script writes it
 function Test-Change([string] $name, [string[]] $now, [int] $expected, [string[]] $names = @()) {
     Set-Lists $now
+    Test-Result $name $expected $names @($backend, $web)
+}
+
+function Test-Names([string] $name, [string[]] $now, [int] $expected, [string[]] $names = @()) {
+    Set-Lists $old
+    Set-List $requests $now
+    Test-Result $name $expected $names @($requests)
+}
+
+function Test-Result([string] $name, [int] $expected, [string[]] $names, [string[]] $paths) {
     $result = Invoke-Tool
     if ($result.Code -ne $expected) { [void]$failures.Add("$($name): exit $($result.Code), expected $expected"); return }
     $said = @([regex]::Matches($result.Text, '(?m)^(\S+): ((?:added|repeated): .*?)\s*$') | ForEach-Object { "$($_.Groups[1].Value) $($_.Groups[2].Value)" })
-    $wanted = @(foreach ($path in @($backend, $web)) { $names | ForEach-Object { "$path $_" } })
+    $wanted = @(foreach ($path in $paths) { $names | ForEach-Object { "$path $_" } })
     if (($said -join '|') -cne ($wanted -join '|')) { [void]$failures.Add("$($name): said '$($said -join '|')', expected '$($wanted -join '|')'") }
 }
 
@@ -71,6 +84,13 @@ try {
     Test-Change 'renames that only fit in one way' @('a.X -> f.One', 'a.X -> g.Two', 'd.V -> b.Y') 0
     Test-Change 'renames where the first must give way' @('d.V -> c.Z', 'h.W -> c.Z', 'a.X -> b.Y') 0
 
+    Test-Names 'the same names' $oldNames 0
+    Test-Names 'fewer names' @('b.OldQuery') 0
+    Test-Names 'no name left' @() 0
+    Test-Names 'an added name' ($oldNames + 'c.NewCommand') 1 @('added: c.NewCommand')
+    Test-Names 'an added name in the place of a removed one' @('a.NewCommand', 'b.OldQuery') 1 @('added: a.NewCommand')
+    Test-Names 'a repeated name' ($oldNames + 'b.OldQuery') 1 @('repeated: b.OldQuery')
+
     foreach ($path in @($backend, $web)) {
         Set-Lists $old
         Set-List $path $old '.concat(["e.New -> b.Y"])'
@@ -81,7 +101,7 @@ try {
     }
 
     # A list this branch deleted: nothing would be compared any more
-    foreach ($path in @($backend, $web)) {
+    foreach ($path in @($backend, $web, $requests)) {
         Set-Lists $old
         Remove-Item (Join-Path $repo $path)
         if ((Invoke-Tool).Code -eq 0) { [void]$failures.Add("a deleted list ($path) passes") }
@@ -116,5 +136,5 @@ if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Host "  crossings self-test: $_" -ForegroundColor Red }
     exit 1
 }
-Write-Host '  crossings self-test: ok (same, shorter and renamed lists pass; added, repeated and hidden entries fail and are named; both lists)'
+Write-Host '  crossings self-test: ok (same, shorter and renamed lists pass; added, repeated and hidden entries fail and are named; all three lists)'
 exit 0
