@@ -121,7 +121,7 @@ flowchart LR
 ClinicHub.Api/
   Features/
     Identity/      AuthController, MeController, OtpService, SessionService, TokenService, PhoneNormalizer
-    Access/        MembershipService (built in M1.2), PermissionService, Permissions.cs, DefaultRoles.cs, HasPermissionAttribute + handler
+    Access/        MembershipService (built in M1.2), PermissionService, Permissions.<Module>.cs, DefaultRoles.cs, HasPermissionAttribute + handler
     Platform/      Admin*Controllers, ClinicProvisioningService, Seeders/ (IClinicSeeder implementations)
     Drugs/, DrugGroups/   (existing; become the Catalog module)
   Shared/          IClinicContext, ICurrentUser, IClinicOwned, IHasTimestamps, ErrorCodes, PagedResult
@@ -301,7 +301,7 @@ rules in the tech overview apply.
 
 ## 6. Permissions and default roles
 
-`Features/Access/Permissions.cs` (labels in `en.ts`/`ar.ts` under `permissions.*`):
+`Features/Access/Permissions.<Module>.cs` (labels in `en/<module>.ts` and `ar/<module>.ts` under `permissions.*`):
 
 One permission per action, named `resource.action`:
 
@@ -384,8 +384,8 @@ transaction, ordered `IClinicSeeder` steps:
 Any failure rolls back everything. New modules add a seeder (e.g. the default registration form).
 
 *(Built in M1.5.2, [design D5](m1.5-platform-admin.md#d5-provisioning-iclinicprovisioner--ordered-iclinicseeders):
-`POST /admin/clinics` → `CreateClinicCommand` (one transaction through `TransactionBehavior`) → the internal
-`IClinicProvisioner.ProvisionAsync(name, ownerPhone, ownerName)` (`Application/Features/Platform/Provisioning`): it
+`POST /admin/clinics` → `CreateClinicCommand` (one transaction through `TransactionBehavior`) →
+`IClinicProvisioner.ProvisionAsync(name, ownerPhone, ownerName, isTrial)` (`Application/Features/Platform/Provisioning`): it
 inserts the clinic itself (no `ClinicSeeder`), then, inside `IClinicScope.Use(newClinicId)`, runs the
 `IClinicSeeder`s by `Order`: `DefaultRolesSeeder` (10, creates the `DefaultRoles`), `OwnerSeeder` (20, the user through
 `IUserAccounts.GetOrCreateAsync(phone)`, the one way to find or create a user by phone, + `Staff` with the Owner role),

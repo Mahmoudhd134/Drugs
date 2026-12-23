@@ -80,6 +80,8 @@ foreach ($list in $lists) {
     # A repeated entry adds nothing new but makes the list longer
     $repeated = @($now | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
     foreach ($entry in $extra) { Write-Host "$($list.Path): added: $entry" }
+    # A new use may take the place of an old one with the same end: the reviewer sees which
+    foreach ($entry in @($replacedBy.Keys | Sort-Object)) { Write-Host "$($list.Path): $entry => $($replacedBy[$entry])" }
     foreach ($entry in $repeated) { Write-Host "$($list.Path): repeated: $entry" }
     $refused += $extra.Count + $repeated.Count
     Write-Host "$($list.Path): $($before.Count) entries before, $($now.Count) now, $($added.Count - $extra.Count) renamed"

@@ -36,7 +36,7 @@ import {
 import {LONG_CATEGORY_NAME, ORDER_CATEGORIES, sortedNames} from "../../../test/pages/drugsPage.tsx";
 
 // The drug dialog: docs/features/drugs/business.md "إضافة دواء", "الرسائل", tech.md "Frontend" (DrugFormDialog) and
-// "API"; error messages: docs/tech/overview.md "Data fetching" (errors.<code>), ar.ts / en.ts.
+// "API"; error messages: docs/tech/overview.md "Data fetching" (errors.<code>), locales/ar / locales/en.
 
 /** Answers POST/PUT /drugs as the API does: the saved drug (201 for a create). */
 const saveHandlers = () => [

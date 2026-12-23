@@ -840,7 +840,7 @@ what to test is the [test catalog](../testing/catalog/README.md). The test runs 
 databases (`drags_it_*`, `drags_e2e_*`), never `drags`, so Rider can keep running the API. Still check UI changes in
 the browser at `http://localhost:5173` (Arabic and English, phone width).
 
-Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.md` (`deploy.ps1`).
+Small fixes the owner asks for go directly to `main`; everything else on its own branch, merged by a pull request. Production build and IIS deployment: see `DEPLOY.md` (`deploy.ps1`).
 
 ## Known limitations / tech debt
 

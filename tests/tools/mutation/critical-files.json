@@ -1,5 +1,5 @@
 {
-  "about": "What a pull request into main mutates (mutation-plan.ps1): the critical files it touched, or all of a side when a shared piece changed. The files themselves are listed in tests/stryker-config.json and ClinicHub.Web/stryker.config.json; both lists must match this one. A backend file's tests are every integration test that asserts what the file decides, whatever their folder. A path that matches no file fails the plan.",
+  "about": "What a pull request into main mutates (mutation-plan.ps1): the critical files it touched, or all of a side when a shared piece changed. The files themselves are listed in tests/stryker-config.json and ClinicHub.Web/stryker.config.json; both lists must match this one. A backend file's tests are every integration test that asserts what the file decides, whatever their folder. A path that matches no file fails the plan, except under maybeMissing: files that mean the same but needn't exist yet.",
   "shared": {
     "both": [
       ".github/workflows/ci.yml",
@@ -27,14 +27,30 @@
       "ClinicHub.Web/src/test/**"
     ]
   },
+  "maybeMissing": {
+    "both": [],
+    "backend": [
+      "**/Directory.*.props",
+      "**/Directory.*.targets",
+      "**/packages.lock.json",
+      "global.json"
+    ],
+    "frontend": []
+  },
   "backend": {
     "ClinicHub.Infrastructure/Database/ClinicAndTimestampsInterceptor.cs": [
       "tests/ClinicHub.IntegrationTests/Isolation/**",
       "tests/ClinicHub.IntegrationTests/Admin/AdminSearchColumnTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/ClinicScopeContractTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/CreateClinicProvisioningTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/PrescriptionTemplates/TemplateStorageTests.cs",
+      "tests/ClinicHub.IntegrationTests/Attachments/AttachmentDeleteReplaceTests.cs",
       "tests/ClinicHub.IntegrationTests/Attachments/AttachmentPlatformTests.cs",
+      "tests/ClinicHub.IntegrationTests/Attachments/AttachmentServingTests.cs",
+      "tests/ClinicHub.IntegrationTests/Catalog/Drugs/DrugSearchTests.cs",
       "tests/ClinicHub.IntegrationTests/Catalog/SharedCatalog/DrugGuardTests.cs",
-      "tests/ClinicHub.IntegrationTests/Catalog/SharedCatalog/SearchColumnTests.cs"
+      "tests/ClinicHub.IntegrationTests/Catalog/SharedCatalog/SearchColumnTests.cs",
+      "tests/ClinicHub.IntegrationTests/SelfTests/ClockTests.cs"
     ],
     "ClinicHub.Api/Features/Platform/AdminClinicFilter.cs": [
       "tests/ClinicHub.IntegrationTests/Admin/**",
@@ -44,8 +60,9 @@
       "tests/ClinicHub.IntegrationTests/Access/**",
       "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/ClinicLifecycleTests.cs",
-      "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/PrescriptionTemplates/ClinicTemplateReadTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
       "tests/ClinicHub.IntegrationTests/Attachments/AttachmentIsolationTests.cs",
       "tests/ClinicHub.IntegrationTests/Isolation/ClinicFromTokenTests.cs",
       "tests/ClinicHub.IntegrationTests/Isolation/TemplateClinicTests.cs",
@@ -62,6 +79,7 @@
       "tests/ClinicHub.IntegrationTests/Auth/**",
       "tests/ClinicHub.IntegrationTests/Access/AccessChangeTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/CreateClinicProvisioningTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
       "tests/ClinicHub.IntegrationTests/SelfTests/ClockTests.cs"
@@ -69,8 +87,10 @@
     "ClinicHub.Application/Features/Access/StaffMembers/MembershipService.cs": [
       "tests/ClinicHub.IntegrationTests/Auth/**",
       "tests/ClinicHub.IntegrationTests/Access/AccessChangeTests.cs",
+      "tests/ClinicHub.IntegrationTests/Access/MeTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/ClinicLifecycleTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/CreateClinicProvisioningTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
       "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
       "tests/ClinicHub.IntegrationTests/Errors/ProblemShapeTests.cs",

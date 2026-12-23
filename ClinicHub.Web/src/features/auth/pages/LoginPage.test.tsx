@@ -6,7 +6,7 @@ import type {LanguageCode} from "../../../i18n/languages.ts";
 import {LoginPage} from "./LoginPage.tsx";
 
 // The login page: docs/features/auth/tech.md "Frontend" (LoginPage) and "API", business.md «الرسائل التي تظهر
-// للمستخدم» (messages quoted from the catalog: ar.ts / en.ts).
+// للمستخدم» (messages quoted from the catalog: locales/ar / locales/en).
 
 const PHONE = "01001234567";
 
