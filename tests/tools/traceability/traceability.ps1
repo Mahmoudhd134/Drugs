@@ -27,7 +27,8 @@
   Fails (exit 1) when a test names an ID that is not exactly a catalog ID, when a test is skipped or expected to fail
   without a BUG-nnn id, when a Vitest/Playwright known-bug test never runs (test.skip/test.fixme with a BUG-nnn id: a
   declaration always, an in-body conditional one when its bug has no running test), when the catalog repeats an ID
-  (in one file or in two), and,
+  (in one file or in two), when a catalog file can't be read in full (a row of a case table with a badly written ID, an
+  unknown priority or level or a missing cell; a file without a single case, except README.md), and,
   with -Gate, when the coverage of the P0 or P1 cases in scope is below 100% (P2 is reported, not gated; manual cases
   are never counted).
   Writes <OutDir>/traceability.md and traceability.json.
@@ -69,21 +70,42 @@ $idPattern = '[A-Z][A-Z0-9]*-\d{3}'
 # ---- Catalog ----
 $cases = [ordered]@{}
 $duplicates = New-Object System.Collections.ArrayList
+# "file:line what": a row that would be skipped in silence loses its case, and the gate would still pass
+$unreadable = New-Object System.Collections.ArrayList
 if (-not (Test-Path $Catalog -PathType Container)) { throw "The catalog folder $Catalog does not exist" }
 foreach ($file in (Get-ChildItem -Path $Catalog -Filter '*.md' -File | Sort-Object Name)) {
+    $number = 0; $rows = 0; $table = ''
     foreach ($line in [IO.File]::ReadAllLines($file.FullName, $utf8)) {
-        if ($line -notmatch "^\|\s*($idPattern)\s*\|") { continue }
+        $number++
+        if ($line -notmatch '^\s*\|') { $table = ''; continue }
         $cells = $line.Trim().Trim('|') -split '\|'
-        # From the right: the case text may itself hold a "|"
         $id = $cells[0].Trim()
+        # The first line of a table is its header; every other row of a case table is a case, whatever its ID looks like
+        if (-not $table) { $table = 'other'; if ($id -eq 'ID') { $table = 'cases' }; if ($id -cnotmatch "^$idPattern$") { continue } }
+        if ($line -match '^[\s|:-]+$') { continue }
+        if ($table -ne 'cases' -and $id -cnotmatch "^$idPattern$") { continue }
+        $at = "$($file.Name):$number"
+        if ($id -cnotmatch "^$idPattern$") { [void]$unreadable.Add("$at badly written ID '$id'"); continue }
+        if ($cells.Count -lt 5) { [void]$unreadable.Add("$at $id has $($cells.Count) cells, not 5"); continue }
+        $rows++
+        # From the right: the case text may itself hold a "|"
         if ($cases.Contains($id)) { [void]$duplicates.Add("$id ($($cases[$id].File), $($file.Name))"); continue }
         $priority = $cells[$cells.Count - 3].Trim()
         $level = $cells[$cells.Count - 2].Trim()
+        $wrong = @($level -split '\+' | ForEach-Object { $_.Trim() } | Where-Object { ($automated + 'manual') -cnotcontains $_ })
+        if (@($gates.Keys) -cnotcontains $priority) { [void]$unreadable.Add("$at $id has the unknown priority '$priority'") }
+        if ($wrong.Count -gt 0) { [void]$unreadable.Add("$at $id has the unknown level '$level'") }
         $cases[$id] = [pscustomobject]@{
             Id = $id; Area = ($id -split '-')[0]; Priority = $priority; File = $file.Name
             Levels = @($level -split '\+' | ForEach-Object { $_.Trim() })
         }
     }
+    if ($rows -eq 0 -and $file.Name -ne 'README.md') { [void]$unreadable.Add("$($file.Name):1 no readable case") }
+}
+if ($unreadable.Count -gt 0) {
+    # One line each, not in the error: a console may wrap and mark that one
+    $unreadable | ForEach-Object { Write-Host "  $_" }
+    throw "The catalog can't be read in full ($($unreadable.Count) above)"
 }
 if ($cases.Count -eq 0) { throw "No case found in $Catalog" }
 # IDs are stable and never reused (design D2)

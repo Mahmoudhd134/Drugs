@@ -101,7 +101,7 @@ All at once; none stops the others (so one run reports every failure).
 | Start | picks the tier's jobs, the random seed | 5 s |
 | Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 3 min |
 | Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 1 min |
-| Module borders | The lists of old uses between modules didn't grow since the base branch (`tests/tools/crossings/crossings.ps1`, [module borders](../design/architecture.md#module-borders)) | 1 min |
+| Module borders | The lists of old uses between modules didn't grow since the base branch (`tests/tools/crossings/crossings.ps1`, with its `selftest.ps1`; [module borders](../design/architecture.md#module-borders)) | 1 min |
 | Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 5 to 6 min each |
 | Vitest report | `full`/`release`: merges the parts (`--merge-reports`) and runs the coverage gates on all the tests, which a part alone can't (`vite.config.ts` turns its thresholds off under `--shard`) | 1 min |
 | E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 8 min |
@@ -300,7 +300,7 @@ cosmetic) and level (where it is cheapest to test). It is the source of the test
 the expected values of the docs, never from what the app does today.
 
 - Every test names the cases it proves (the tags above); a case may need several tests (one per level for `api+e2e`).
-- `tests/tools/traceability` reads the tags and every file of the catalog folder (an ID in two files fails): the gate (`full`/`release`, `-Gate`) is **100% of the P0
+- `tests/tools/traceability` reads the tags and every file of the catalog folder (an ID in two files fails, and so does a row it can't read or a file without a case, with file and line): the gate (`full`/`release`, `-Gate`) is **100% of the P0
   and P1 cases** covered; P2 is reported, not gated. E2E covers P0 and P1 cases only: a P2 case whose level includes
   `e2e` is covered by a component or `api` test where that is cheap, else left open (reported).
 - Run it alone: `./tests/tools/traceability/traceability.ps1 [-Gate] [-Areas AUTH] [-Levels api]` (scope = "only my

@@ -203,9 +203,17 @@ public class TrialClinicTests(AppFixture app) : IntegrationTest(app)
 
         var list = (await (await admin.GetAsync($"{AdminRoutes.Clinics}?search={Uri.EscapeDataString(mark)}")).ReadNodeAsync())["items"]!.AsArray();
         list.Count.ShouldBe(2, "both are listed");
-        Shape(list[1]).ShouldBe(Shape(list[0]));
+        // The rows themselves, not only their keys: they differ in what names the clinic and its time, and in nothing else
+        Row(trial.Id).ShouldBe(Row(ordinary.Id));
         foreach (var route in new Func<int, string>[] { AdminRoutes.Clinic, AdminRoutes.Roles, AdminRoutes.Staff })
             Shape(await ReadAsync(route(trial.Id))).ShouldBe(Shape(await ReadAsync(route(ordinary.Id))), route(trial.Id));
+
+        string Row(int id)
+        {
+            var row = list.Single(r => r!["id"]!.GetValue<int>() == id)!.DeepClone().AsObject();
+            foreach (var own in new[] { "id", "name", "createdAt" }) row.Remove(own).ShouldBeTrue(own);
+            return row.ToJsonString();
+        }
 
         async Task<JsonNode> ReadAsync(string url)
         {

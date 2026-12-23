@@ -123,21 +123,47 @@ public sealed class ModuleBorders
     private Place? PlaceOf(ISymbol symbol) =>
         symbol.DeclaringSyntaxReferences.Select(r => PlaceOf(r.SyntaxTree.FilePath)).FirstOrDefault(p => p is not null);
 
-    /// <summary>What is stored: the rows of a <c>DbSet</c> property, and what an <c>IEntityTypeConfiguration</c> configures.</summary>
+    /// <summary>
+    /// What is stored: the rows of a <c>DbSet</c> property, what an <c>IEntityTypeConfiguration</c> configures, and what the
+    /// model builder is told of (<c>Entity&lt;T&gt;()</c>). Each belongs to a module, and none, nor a type stored through one, to a contract.
+    /// </summary>
     private void FindEntities()
     {
         foreach (var type in _compilation.GetSymbolsWithName(_ => true, SymbolFilter.Type).OfType<INamedTypeSymbol>())
         {
             foreach (var set in type.GetMembers().OfType<IPropertySymbol>())
-                if (RowOf(set) is { } row)
-                {
-                    _entities.Add(row);
-                    if (PlaceOf(row) is null) _problems.TryAdd($"table {set.Name}: {Name(row)} belongs to no module", 0);
-                }
+                if (RowOf(set) is { } row) Store(row, $"table {set.Name}");
             foreach (var configuration in type.AllInterfaces.Where(i => i.Name == "IEntityTypeConfiguration"))
                 if (configuration.TypeArguments[0] is INamedTypeSymbol configured && configured.Locations.Any(l => l.IsInSource))
-                    _entities.Add(configured);
+                    Store(configured, $"configured by {Name(type)}");
         }
+        foreach (var tree in _compilation.SyntaxTrees)
+        {
+            var calls = tree.GetRoot().DescendantNodes().OfType<GenericNameSyntax>().Where(n => n.Identifier.Text == "Entity").ToList();
+            if (calls.Count == 0) continue;
+            var model = _compilation.GetSemanticModel(tree);
+            foreach (var call in calls)
+                if (model.GetSymbolInfo(call).Symbol is IMethodSymbol { ContainingType.Name: "ModelBuilder" } method
+                    && method.TypeArguments[0] is INamedTypeSymbol built)
+                    Store(built, $"built in {tree.FilePath}");
+        }
+
+        // EF also stores what a stored type holds: an owned type, a navigation, a value kept as JSON
+        var stored = new HashSet<INamedTypeSymbol>(_entities, SymbolEqualityComparer.Default);
+        for (var queue = new Queue<INamedTypeSymbol>(stored); queue.TryDequeue(out var type);)
+        {
+            if (PlaceOf(type) is { Contract: true })
+                _problems.TryAdd($"{Name(type)}: a contract never holds a stored type", 0);
+            foreach (var part in type.GetMembers().OfType<IPropertySymbol>().SelectMany(p => Parts(p.Type)))
+                if (part.TypeKind is TypeKind.Class or TypeKind.Struct && part.Locations.Any(l => l.IsInSource) && stored.Add(part))
+                    queue.Enqueue(part);
+        }
+    }
+
+    private void Store(INamedTypeSymbol row, string how)
+    {
+        _entities.Add(row);
+        if (PlaceOf(row) is null) _problems.TryAdd($"{how}: {Name(row)} belongs to no module", 0);
     }
 
     private static bool IsEfSet(ITypeSymbol? type) => type is INamedTypeSymbol { Name: "DbSet", TypeArguments.Length: 1 };
