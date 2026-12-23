@@ -1,7 +1,7 @@
 import {useState} from "react";
-import {DateField} from "../../../../src/ui/field/DateField.tsx";
-import type {DateFieldProps, Day} from "../../../../src/ui/field/types.ts";
-import type {Example, ExampleTools} from "../Example.ts";
+import {DateField} from "../../../../../src/ui/field/DateField.tsx";
+import type {DateFieldProps, Day} from "../../../../../src/ui/field/types.ts";
+import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
 const TODAY: Day = "2026-12-23";

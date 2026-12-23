@@ -1,7 +1,7 @@
 import {useState} from "react";
-import {TextField} from "../../../../src/ui/field/TextField.tsx";
-import type {TextFieldProps} from "../../../../src/ui/field/types.ts";
-import type {Example, ExampleTools} from "../Example.ts";
+import {TextField} from "../../../../../src/ui/field/TextField.tsx";
+import type {TextFieldProps} from "../../../../../src/ui/field/types.ts";
+import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
 type Props = { log: ExampleTools["log"]; ar: string; en: string; start?: string; help?: [string, string]; error?: [string, string] }
