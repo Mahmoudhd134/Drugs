@@ -1,4 +1,133 @@
-import {notBuilt} from "../notBuilt.tsx";
+import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
+import {ArrowLeft, ArrowRight, X} from "lucide-react";
+import {useTranslation} from "react-i18next";
+import {useLanguage} from "../../hooks/useLanguage.ts";
+import {Button} from "../button/Button.tsx";
+import {IconButton} from "../button/IconButton.tsx";
+import {cx} from "../cx.ts";
+import {useFramePlace} from "../frame/place.ts";
+import {useKeptClear} from "../frame/useKeptClear.ts";
+import {useRoom} from "../frame/useRoom.ts";
+import {useKeyboard} from "../root/useKeyboard.ts";
+import {useKept} from "../root/useKept.ts";
 import type {PanelProps} from "./types.ts";
+import {usePanelFocus} from "./usePanelFocus.ts";
 
-export const Panel = (props: PanelProps) => notBuilt("Panel", props);
+export const Panel = (props: PanelProps) => {
+    const {open} = props;
+    // It stays for its way out
+    const [isLeaving, setIsLeaving] = useState(false);
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        setIsLeaving(!open);
+    }
+    const shown = useKept(props, open);
+    return open || isLeaving ? <OpenPanel {...shown} open={open} onGone={setIsLeaving}/> : null;
+};
+
+const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, hasFields = false, onGone}: PanelProps & { onGone: (isLeaving: false) => void }) => {
+    const {t} = useTranslation();
+    const {dir} = useLanguage();
+    const {bar, call, result, setPanel} = useFramePlace();
+    const {covered} = useKeyboard();
+    const titleId = useId();
+    const [fills, setFills] = useState(false);
+    const panel = useRef<HTMLElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const scroller = useRef<HTMLDivElement>(null);
+    const content = useRef<HTMLDivElement>(null);
+    const callRoom = useRef<HTMLDivElement>(null);
+    const resultRoom = useRef<HTMLDivElement>(null);
+    const body = useRef<HTMLDivElement>(null);
+    const head = useRef<HTMLDivElement>(null);
+
+    usePanelFocus({open, onClose, hasFields, panel, heading});
+
+    useLayoutEffect(() => {
+        const element = panel.current;
+        if (!open || !element) return;
+        const measure = () => {
+            const width = element.offsetWidth;
+            const isWhole = width >= document.documentElement.clientWidth;
+            setFills(isWhole);
+            setPanel({width, fills: isWhole});
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        window.addEventListener("resize", measure);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", measure);
+            setPanel(null);
+        };
+    }, [open, setPanel]);
+
+    useEffect(() => {
+        if (open) return;
+        let isStillHere = true;
+        // With reduced motion there is none, and it is gone at once
+        void Promise.allSettled((panel.current?.getAnimations() ?? []).map(({finished}) => finished)).then(() => isStillHere && onGone(false));
+        return () => {
+            isStillHere = false;
+        };
+    }, [open, onGone]);
+
+    const resultHeight = fills ? result : 0;
+    // Before the frame is measured nothing is known of what lies over the panel
+    const isKnown = bar !== null;
+    useRoom(callRoom, isKnown ? call : null, {scroller, filled: content, whole: "100%", isHeld: true});
+    useRoom(resultRoom, isKnown ? resultHeight : null, {scroller, filled: content, whole: "100%", isHeld: false});
+
+    const [headHeight, setHeadHeight] = useState(0);
+    useLayoutEffect(() => {
+        if (head.current) setHeadHeight(getComputedStyle(head.current).position === "sticky" ? head.current.offsetHeight : 0);
+    });
+    useKeptClear(body, call + resultHeight + headHeight, 0);
+
+    return (
+        <aside
+            ref={panel}
+            aria-labelledby={titleId}
+            data-panel={open ? "open" : "leaving"}
+            aria-hidden={!open || undefined}
+            inert={!open}
+            style={{insetBlockStart: bar ?? undefined, insetBlockEnd: covered}}
+            className={cx(
+                "line-between fixed inset-x-0 top-bar-height bottom-0 z-panel flex flex-col overflow-clip bg-surface",
+                "transition-transform duration-move ease-in-place starting:translate-x-full rtl:starting:-translate-x-full",
+                "tablet:start-auto tablet:w-panel tablet:rounded-s-sheet tablet:shadow-panel",
+                !open && "translate-x-full duration-small ease-leave rtl:-translate-x-full",
+            )}
+        >
+            <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div ref={content} className="flex min-h-full flex-col">
+                    <div ref={callRoom} className="shrink-0"/>
+                    <div ref={resultRoom} className="shrink-0"/>
+                    <div
+                        ref={head}
+                        className={cx("flex shrink-0 items-start gap-2 px-4 py-2 tablet:ps-6 computer:sticky computer:top-0 computer:z-sticky", caller ? "bg-caller-soft" : "bg-surface")}
+                    >
+                        <div className="tablet:hidden">
+                            <IconButton icon={dir === "rtl" ? ArrowRight : ArrowLeft} name={t("ui.back")} onPress={onClose}/>
+                        </div>
+                        <h2 ref={heading} id={titleId} tabIndex={-1} className="min-w-0 flex-1 py-1 text-section font-strong wrap-break-word outline-none">
+                            {title}
+                        </h2>
+                        <div className="hidden tablet:block">
+                            <IconButton icon={X} name={t("ui.close")} onPress={onClose}/>
+                        </div>
+                    </div>
+                    <div ref={body} data-kept-clear className="flex-1 px-4 py-4 tablet:px-6">{children}</div>
+                </div>
+            </div>
+            {(returnTo || buttons) && (
+                <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3 tablet:px-6">
+                    {returnTo && <Button onPress={returnTo.onPress}>{returnTo.label}</Button>}
+                    {buttons}
+                </div>
+            )}
+        </aside>
+    );
+};

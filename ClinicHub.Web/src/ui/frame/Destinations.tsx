@@ -1,0 +1,28 @@
+import {useTranslation} from "react-i18next";
+import {cx} from "../cx.ts";
+import {IN_BAR} from "./look.ts";
+import {followInside} from "./pressed.ts";
+import type {FrameProps} from "./types.ts";
+
+/** The computer's, in words. Below its width the bottom bar has them: css shows one of the two. */
+export const Destinations = ({destinations, current, onNavigate}: Pick<FrameProps, "destinations" | "current" | "onNavigate">) => {
+    const {t} = useTranslation();
+    return (
+        <nav aria-label={t("ui.mainMenu")} className="hidden max-w-1/3 shrink-0 computer:block">
+            <ul className="flex flex-wrap items-center gap-x-2">
+                {destinations.map(({id, label, href}) => (
+                    <li key={id}>
+                        <a
+                            href={href}
+                            aria-current={id === current ? "page" : undefined}
+                            onClick={event => followInside(event, href, onNavigate)}
+                            className={cx(IN_BAR, "inline-flex min-h-control min-w-target px-3 whitespace-nowrap", id === current ? "bg-bar-lift font-strong text-on-bar-lift" : "font-label")}
+                        >
+                            {label}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+};
