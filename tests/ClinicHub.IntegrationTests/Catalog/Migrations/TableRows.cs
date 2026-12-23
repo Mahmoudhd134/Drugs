@@ -11,6 +11,10 @@ public static class TableRows
     /// </summary>
     private static readonly Dictionary<string, string[]> AddedLater = new() { ["Clinics"] = ["IsTrial"] };
 
+    /// <summary>The tables of <c>AddCoreFoundation</c>: gone below it, so a test that goes there leaves them out.</summary>
+    public static readonly string[] CoreFoundationTables =
+        ["ClinicLooks", "FoundationEntries", "OutcomeReports", "SelfCheck", "SendRequests", "TimedTasks"];
+
     /// <summary>
     /// Every public table but <paramref name="except"/> as <c>name=count:checksum</c>, sorted, over all its rows and columns
     /// (by name, whatever their order) but those of <see cref="AddedLater"/>: equal snapshots = no row changed. Reads the

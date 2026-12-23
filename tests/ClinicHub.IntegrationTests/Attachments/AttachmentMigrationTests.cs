@@ -105,5 +105,6 @@ public class AttachmentMigrationTests(BareAppFixture app) : IntegrationTest(app)
     }
 
     /// <summary>Every other table's rows (<see cref="TableRows"/>).</summary>
-    private Task<List<string>> OtherTablesRowsAsync() => TableRows.SnapshotAsync(App, "Attachments");
+    private Task<List<string>> OtherTablesRowsAsync() =>
+        TableRows.SnapshotAsync(App, ["Attachments", .. TableRows.CoreFoundationTables]);
 }
