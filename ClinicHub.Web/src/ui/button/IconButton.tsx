@@ -1,4 +1,33 @@
-import {notBuilt} from "../notBuilt.tsx";
-import type {IconButtonProps} from "./types.ts";
+import {cx} from "../cx.ts";
+import {Tooltip} from "../tooltip/Tooltip.tsx";
+import type {ButtonSize, IconButtonProps} from "./types.ts";
+import {usePress} from "./usePress.ts";
+import {WorkingMark} from "./WorkingMark.tsx";
 
-export const IconButton = (props: IconButtonProps) => notBuilt("IconButton", props);
+const SIZES: Record<ButtonSize, string> = {
+    line: cx("min-h-control-line min-w-control-line"),
+    normal: cx("min-h-control min-w-control"),
+    big: cx("min-h-control-big min-w-control-big"),
+};
+
+export const IconButton = ({icon: Icon, name, onPress, size = "normal", ref}: IconButtonProps) => {
+    const {isWorking, handlers} = usePress(onPress, false);
+    return (
+        <Tooltip text={name}>
+            <button
+                ref={ref}
+                type="button"
+                aria-label={name}
+                aria-busy={isWorking || undefined}
+                className={cx(
+                    "focus-ring inline-flex shrink-0 items-center justify-center rounded-control text-main-ink press-change hover:bg-main-soft active:bg-main-soft-strong",
+                    SIZES[size],
+                    isWorking ? "cursor-default" : "active:scale-98",
+                )}
+                {...handlers}
+            >
+                {isWorking ? <WorkingMark sizeClassName="size-icon"/> : <Icon className="size-icon" aria-hidden/>}
+            </button>
+        </Tooltip>
+    );
+};
