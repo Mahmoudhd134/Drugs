@@ -24,7 +24,7 @@ internal sealed class TemporaryWaitingForYou(ICurrentClinic clinic, IAppDbContex
     {
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
-        await About(subject).ExecuteDeleteAsync(cancellationToken);
+        await About(subject).ExecuteUpdateAsync(s => s.SetProperty(e => e.Kind, FoundationEntryKind.Settled), cancellationToken);
         return Result.Success();
     }
 
