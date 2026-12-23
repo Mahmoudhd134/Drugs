@@ -1,7 +1,7 @@
 # Testing
 
 The one guide to the automated tests: when to run them, how to read the results, how to add a test. Why they are built
-this way: [M1.6 test foundation](../design/m1.6-test-foundation.md). What to test: the [test catalog](test-catalog.md).
+this way: [M1.6 test foundation](../design/m1.6-test-foundation.md). What to test: the [test catalog](catalog/README.md), one file per module.
 Bugs found by tests: [known bugs](known-bugs.md). Before the client's test: [dress rehearsal](dress-rehearsal.md).
 
 | Level (catalog) | Tool | Where | Tags |
@@ -23,9 +23,9 @@ round) and, at most, runs the one test being written ([below](#running-a-single-
 
 | Tier | When | On CI | ≈ |
 |---|---|---|---|
-| `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 5 min, 4 jobs |
-| `full` | a step's report run (T2), every pull request but into `main` (step → feature), before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 8 min, 11 jobs |
-| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS | the slowest file |
+| `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 8 jobs |
+| `full` | when the code and its tests are together on the branch, every pull request but into `main`, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 16 jobs |
+| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts); a pull request mutates only what it touched ([below](#what-a-pull-request-into-main-mutates)) | 24 to 28 min, 27 jobs; less on a pull request that touches few critical files |
 
 The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotnet build ClinicHub.sln`:
 [CLAUDE.md](../../CLAUDE.md), [tech overview](../tech/overview.md#development-workflow)).
@@ -38,10 +38,10 @@ pull request or branch cancels the older one.
 
 ### Day to day
 
-1. **While working**, after each change: commit, then `./ci.ps1` (`step`, ≈ 4.5 min). A failure: read
+1. **While working**, after each change: commit, then `./ci.ps1` (`step`, ≈ 10 min). A failure: read
    `artifacts/ci/summary.md` (and the traces under `artifacts/ci/`), fix, commit, run again. Changed important logic?
    Add `-Mutate <that file>`. While writing one test, run only that test on the laptop (seconds).
-2. **A full check without a pull request** (a step's report run, T2): `./ci.ps1 -Tier full`.
+2. **A full check without a pull request**: `./ci.ps1 -Tier full`.
 3. **At the end:** open the pull request (`gh pr create --base <target> --fill`); its automatic `full` run is the gate
    (`gh pr checks --watch`). Don't run `./ci.ps1 -Tier full` right before it or on its branch: the pull request runs it
    anyway (on the branch merged with its target). A fix: commit and push, the pull request runs again. Green, and the
@@ -73,10 +73,24 @@ the GitHub CLI signed in (`gh auth login`). The same by hand: Actions → CI →
 
 | Merge | CI |
 |---|---|
-| track → step branch | the track's own `step` runs while it works; the merge itself: none |
-| step branch ready, and each fix round | `./ci.ps1 -Tier full` as a **report run**: every job runs to the end, a failure report, not a gate |
-| step → feature (pull request) | `full`, **required** green |
-| feature → `main` (pull request, after rebasing on `main`) | `release` (`full` + mutation), **required** green, + the user's merge OK |
+| track → the feature's branch | the track's own `step` runs while it works; the merge itself: none |
+| code and tests together on the feature's branch, and each fix round | `./ci.ps1 -Tier full`: every job runs to the end, so one run reports every failure |
+| before each review of the whole | `./ci.ps1 -Tier release` |
+| feature → `main` (pull request, with `main` merged in) | `release` (`full` + mutation of what it touched), **required** green, + the user's merge OK |
+
+### Who does what
+
+Each role is a session of its own, up to 10 agents at work at once over all of them:
+
+| Role | Does | Never |
+|---|---|---|
+| Code | the code and its docs; build, `tsc`, eslint | writes or changes the tests of its own code |
+| Tests | the catalog's cases and their tests, from the docs and the contract, not from the code | changes the app's code |
+| Review | reads the whole change with fresh agents, after a green run: fit to the docs, bugs, clinic isolation, the tests' worth | fixes what it finds |
+| Trial | uses the app as the clinic does, from the business docs only: Arabic, English, phone | reads the code |
+
+At most three review cycles: two over the whole change, each by fresh agents, the third over the fixes only. A bug first gets
+a failing test, then its fix. What is still open after the third goes to the user.
 
 ### Jobs
 
@@ -85,31 +99,48 @@ All at once; none stops the others (so one run reports every failure).
 | Job | Runs | ≈ (`full`) |
 |---|---|---|
 | Start | picks the tier's jobs, the random seed | 5 s |
-| Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 2 min |
-| Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 2 min |
-| Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 10 to 20 min each |
+| Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 3 min |
+| Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 1 min |
+| Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 5 to 6 min each |
 | Vitest report | `full`/`release`: merges the parts (`--merge-reports`) and runs the coverage gates on all the tests, which a part alone can't (`vite.config.ts` turns its thresholds off under `--shard`) | 1 min |
-| E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 4 min |
-| E2E (1/6 … 6/6) | `full`/`release`: the three main Playwright projects (`ar-desktop`, `en-desktop`, `ar-phone`) in 6 shards, each with its own API and database | 5 min each |
-| E2E (template) | `full`/`release`: `ar-desktop-template` alone (`--no-deps`): its `dependencies` in `playwright.config.ts` would keep the whole suite in one shard | 1.5 min |
-| E2E (shared-catalog) | `full`/`release`: `ar-desktop-shared-catalog` alone (`--no-deps`), for the same reason | 3 min |
-| Mutation (`<file>`) | `release`, so every pull request into `main` (the 6 critical files), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | minutes per file |
-| Mutation (frontend pure logic) | `release` (every pull request into `main`): StrykerJS (`npm run test:mutation`), 85% overall | |
-| Gates | merges the e2e reports (fails if the tests reported differ from the `--list` of the tier, so a lost shard or a project no job runs fails it), traceability (`step`: the report; `full`/`release`: the self-test and the gate); fails when any job failed (or, on `release`, a mutation job was skipped). **The one required check** | 1 min |
+| E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 8 min |
+| E2E (1/6 … 6/6) | `full`/`release`: the three main Playwright projects (`ar-desktop`, `en-desktop`, `ar-phone`) in 6 shards of about the same time (`PWTEST_SHARD_WEIGHTS` in `ci.yml`, from a measured run), each with its own API and database | 8 to 10 min each |
+| E2E (template) | `full`/`release`: `ar-desktop-template` alone (`--no-deps`): its `dependencies` in `playwright.config.ts` would keep the whole suite in one shard | 2 min |
+| E2E (shared-catalog) | `full`/`release`: `ar-desktop-shared-catalog` alone (`--no-deps`), for the same reason | 4 min |
+| Mutation (`<file>`) | `release` (the 6 critical files; a pull request: [those it touched](#what-a-pull-request-into-main-mutates)), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | 7 to 26 min; the longest, `VerifyOtpCommandHandler` and `ClinicAndTimestampsInterceptor`, set the time of `release` |
+| Mutation (frontend 1/4 … 4/4) | `release`, with the same rule: StrykerJS on a part of the pure-logic files, parts of about the same time | 6 to 14 min each |
+| Mutation report (frontend) | merges the parts and judges them as one: 85% overall, and every planned file scored in one part (a lost part fails) | 1 min |
+| Gates | merges the e2e reports (fails if the tests reported differ from the `--list` of the tier, so a lost shard or a project no job runs fails it), traceability (`step`: the report; `full`/`release`: the self-test and the gate); fails when any job failed (or a mutation job that Start had planned was skipped). **The one required check** | 1 min |
 
 - The run's summary page shows the tier, the seed, the counts, the coverage gates, the e2e totals, the mutation scores
   and the traceability table; the artifacts (14 days): `backend`, `frontend` (results and coverage), `e2e-report` (the
-  merged Playwright report, traceability), `e2e-failures-<part>`, `mutation-<file>`, `mutation-frontend`.
+  merged Playwright report, traceability), `e2e-failures-<part>`, `mutation-<file>`, `mutation-frontend-<part>`.
 - Same as the laptop: random test order (the seed is on the summary page; `./test.ps1 -Seed <seed>` reproduces it),
   time zone `Africa/Cairo`, no retries. Different: Linux (file names are case sensitive), PostgreSQL pulled from
   `mirror.gcr.io` (`CLINICHUB_POSTGRES_IMAGE`; locally `postgres:17`), Chromium without Playwright's extra fonts (the
   app's fonts come from Google Fonts), 3 Playwright workers per job.
 - `step` on CI runs **every** integration test (they take ≈ 30 s there), not the areas `test.ps1` picks from the diff.
-- The free plan runs 20 jobs at once: a `full` run takes 12, so runs of several sessions at the same moment queue a
-  few minutes; `step` (4 jobs) is the one to use while working.
+- The free plan runs 20 jobs at once: a `full` run needs 13 at once, a `release` with every critical file 23 (a few
+  wait some minutes), so runs of several sessions at the same moment queue; `step` (6 at once) is the one to use while working.
 - A push to the branch of an open pull request (drafts too) also starts that pull request's run (`full`; into `main`:
   `release`): on such a branch, `./ci.ps1` with the same tier would run it twice, so wait for the pull request's run instead (`gh pr checks --watch`);
   other tiers' runs come on top of it (and may queue behind it).
+
+### What a pull request into `main` mutates
+
+`tests/tools/mutation/mutation-plan.ps1` compares the pull request with its target:
+
+- a critical file is mutated when its own code or its own tests changed: for the backend the integration tests of its area
+  (`tests/tools/mutation/critical-files.json`), for the frontend the test files next to it (`<name>.test.ts`,
+  `<name>.<topic>.test.ts`);
+- **all** the files of a side are mutated when a shared piece changed: its Stryker config, the test harness, a lock file or
+  project file, the workflow itself (`shared` in `critical-files.json`);
+- nothing touched: the mutation jobs are skipped. The run's summary lists the files left out and why the others ran, and Gates
+  accepts the skip only because Start planned nothing: a planned job that doesn't run fails.
+
+`./ci.ps1 -Tier release` always mutates every critical file. A new critical file goes into its Stryker config **and**
+`critical-files.json` (the plan fails when they differ or a file is gone), a frontend one with its minutes, which only balance
+the parts.
 
 ## Running the tests locally: `test.ps1`
 
@@ -256,17 +287,19 @@ the same on the laptop).
 `ClinicHub.Web/stryker.config.json` (`mutate`: dosing, taper and sentence logic, the prescription text and lines, the
 permission choice, the error reader, …) against the Vitest tests; the run fails below 85% overall. The same files
 (`PURE_LOGIC` in `vite.config.ts`) carry the per-file coverage thresholds of `test:coverage`. A new pure-logic module
-with rules goes into both lists.
+with rules goes into both lists and into `tests/tools/mutation/critical-files.json`. On CI the files run in parts and the
+merged report holds the 85%.
 
 ## The test catalog and traceability
 
-The [test catalog](test-catalog.md) lists everything the client could check, one behavior per case, taken from the
+The [test catalog](catalog/README.md) (`docs/testing/catalog/<area>.md`, joined by its README: how to read it, the open
+questions, the summary) lists everything the client could check, one behavior per case, taken from the
 business and tech docs: ID (`AUTH-012`), priority (P0 acceptance-critical, P1 important rule or message, P2 edge or
 cosmetic) and level (where it is cheapest to test). It is the source of the tests: a test is written from a case, with
 the expected values of the docs, never from what the app does today.
 
 - Every test names the cases it proves (the tags above); a case may need several tests (one per level for `api+e2e`).
-- `tests/tools/traceability` reads the tags and the catalog: the gate (`full`/`release`, `-Gate`) is **100% of the P0
+- `tests/tools/traceability` reads the tags and every file of the catalog folder (an ID in two files fails): the gate (`full`/`release`, `-Gate`) is **100% of the P0
   and P1 cases** covered; P2 is reported, not gated. E2E covers P0 and P1 cases only: a P2 case whose level includes
   `e2e` is covered by a component or `api` test where that is cheap, else left open (reported).
 - Run it alone: `./tests/tools/traceability/traceability.ps1 [-Gate] [-Areas AUTH] [-Levels api]` (scope = "only my
@@ -286,11 +319,11 @@ the expected values of the docs, never from what the app does today.
 
 **Every later step adds its cases and tests**, in the same commit as its code and docs:
 1. Update the feature's `business.md` / `tech.md` (the rule comes first).
-2. Add the new behaviors to the catalog (the area's next free number; IDs are never reused; a new area only for a new
-   feature) and fix the cases whose behavior changed; update the catalog's summary counts.
+2. Add the new behaviors to the area's file in the catalog (its next free number; IDs are never reused; a new area, so a
+   new file, only for a new feature) and fix the cases whose behavior changed; update the summary counts in the catalog's README.
 3. Write a test at each case's level ([Adding a test](#adding-a-test)), tagged with the case IDs.
-4. Run `./ci.ps1` (the `step` tier on CI) after each round; `./ci.ps1 -Tier full` at the end of the step, and the pull
-   requests before merging ([Continuous integration](#continuous-integration-github-actions)).
+4. Run `./ci.ps1` (the `step` tier on CI) after each round; `./ci.ps1 -Tier full` when the code and its tests are together, and the pull
+   request before merging ([Continuous integration](#continuous-integration-github-actions)).
 
 ## Adding a test
 
