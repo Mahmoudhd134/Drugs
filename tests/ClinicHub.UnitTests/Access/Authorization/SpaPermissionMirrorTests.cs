@@ -21,7 +21,7 @@ public class SpaPermissionMirrorTests
 
         spaKeys.ShouldBeUnique();
         spaKeys.ShouldBe(PermissionCatalog.Keys, ignoreOrder: true, $"the SPA's permissions vs the Permissions class ({SpaSources.ReaderHint})");
-        spaKeys.Count.ShouldBe(11);
+        spaKeys.Count.ShouldBe(43);
     }
 
     [Theory]

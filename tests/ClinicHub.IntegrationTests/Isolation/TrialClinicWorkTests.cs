@@ -56,21 +56,20 @@ public class TrialClinicWorkTests(AppFixture app) : IntegrationTest(app)
 
     [Fact]
     [Trait("Case", "TRIAL-023")]
-    public async Task The_default_roles_of_a_trial_clinic_hold_and_allow_what_they_do_in_any()
+    public async Task The_older_permissions_allow_and_refuse_in_a_trial_clinic_what_they_do_in_any()
     {
         var trial = await Data.Clinic().Trial();
         var rows = await CatalogRoutes.TargetAsync(Data, trial);
-        var assistant = await Login.WithRoleAsync(trial, "Assistant");
-        var doctor = await Login.WithRoleAsync(trial, "Doctor");
+        var owner = await Login.OwnerAsync(trial);
+        var noDeletes = await Login.WithPermissionsAsync(trial, [.. PermissionKeys.Assistant]);
 
-        (await (await Login.OwnerAsync(trial)).MeAsync()).Permissions.ShouldBe(PermissionKeys.CatalogOrder);
-        (await doctor.MeAsync()).Permissions.ShouldBe(PermissionKeys.CatalogOrder);
-        (await assistant.MeAsync()).Permissions.ShouldBe(PermissionKeys.Assistant);
-        await (await CatalogRoutes.CallAsync(assistant, "PUT /drugs/{id}", rows)).ShouldBeOkAsync();
+        (await owner.MeAsync()).Permissions.Take(11).ShouldBe(PermissionKeys.CatalogOrder);
+        (await noDeletes.MeAsync()).Permissions.ShouldBe(PermissionKeys.Assistant);
+        await (await CatalogRoutes.CallAsync(noDeletes, "PUT /drugs/{id}", rows)).ShouldBeOkAsync();
         foreach (var delete in new[] { "DELETE /protocols/{id}", "DELETE /drugs/{id}" })
         {
-            await (await CatalogRoutes.CallAsync(assistant, delete, rows)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-            await (await CatalogRoutes.CallAsync(doctor, delete, rows)).ShouldBeAsync(HttpStatusCode.NoContent);
+            await (await CatalogRoutes.CallAsync(noDeletes, delete, rows)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            await (await CatalogRoutes.CallAsync(owner, delete, rows)).ShouldBeAsync(HttpStatusCode.NoContent);
         }
     }
 
