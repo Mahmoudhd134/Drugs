@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import tseslint from 'typescript-eslint'
 import crossings from './moduleCrossings.js'
 
 /**
@@ -11,7 +12,9 @@ import crossings from './moduleCrossings.js'
 const WEB_ROOT = path.resolve(import.meta.dirname, '..')
 const FEATURES = path.join(WEB_ROOT, 'src', 'features')
 const ARROW = ' -> '
-const TEST_FILE = /\.test\.tsx?$/
+const EXTENSIONS = ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs']
+const CODE_FILE = /\.[cm]?[jt]sx?$/
+const TEST_FILE = /\.test\.[cm]?[jt]sx?$/
 
 const allowed = readCrossings()
 
@@ -26,7 +29,7 @@ function readCrossings() {
       return
     }
     if (i > 0 && crossings[i - 1] >= entry) problems.push(`"${entry}" is repeated or out of order`)
-    if (TEST_FILE.test(from) || !/\.tsx?$/.test(from)) problems.push(`"${from}" is not a file the rule checks`)
+    if (TEST_FILE.test(from) || !CODE_FILE.test(from)) problems.push(`"${from}" is not a file the rule checks`)
     else if (!fs.existsSync(path.join(FEATURES, from))) problems.push(`"${from}" does not exist: remove its entries`)
     byFile.set(from, [...(byFile.get(from) ?? []), to])
   })
@@ -50,7 +53,8 @@ function absolutePath(specifier, importer) {
 
 /** The file behind an import, with its extension or index file when the import leaves them out. */
 function resolveFile(target) {
-  const candidates = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map(suffix => target + suffix)
+  const suffixes = ['', ...EXTENSIONS.map(ext => `.${ext}`), ...EXTENSIONS.map(ext => `/index.${ext}`)]
+  const candidates = suffixes.map(suffix => target + suffix)
   return candidates.find(file => fs.statSync(file, { throwIfNoEntry: false })?.isFile()) ?? target
 }
 
@@ -119,6 +123,8 @@ const moduleBorders = {
         if (node.source) checkImport(node, node.source)
       },
       ImportExpression: node => checkImport(node, node.source),
+      // import x = require("…")
+      TSExternalModuleReference: node => checkImport(node, node.expression),
       // The type `import("…").Name`
       TSImportType: node => checkImport(node, node.argument.type === 'TSLiteralType' ? node.argument.literal : node.argument),
       CallExpression: node => {
@@ -138,8 +144,10 @@ const moduleBorders = {
 
 /** Tests are left out: they may set up any module they need, and nothing in the app depends on them. */
 export default {
-  files: ['src/features/**/*.{ts,tsx}'],
-  ignores: ['**/*.test.{ts,tsx}'],
+  files: [`src/features/**/*.{${EXTENSIONS}}`],
+  ignores: [`**/*.test.{${EXTENSIONS}}`],
+  // Also for the files the app's own rules leave out (they take .ts and .tsx only)
+  languageOptions: { parser: tseslint.parser },
   plugins: { modules: { rules: { borders: moduleBorders } } },
   rules: { 'modules/borders': 'error' },
 }

@@ -4,6 +4,10 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import moduleBorders from './eslint/moduleBorders.js'
+import { refuseSwitchingOff } from './eslint/lintComments.js'
+
+// No comment switches these off; a comment that names another rule keeps working
+refuseSwitchingOff('src', ['modules/borders'])
 
 export default tseslint.config(
   { ignores: ['dist', 'dist-harness'] },
