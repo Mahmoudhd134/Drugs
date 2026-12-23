@@ -49,9 +49,9 @@ const ui: typeof en = {
         results_few: "{{count, count}} نتائج",
         results_many: "{{count, count}} نتيجة",
         results_other: "{{count, count}} نتيجة",
-        dayFrom: "اختر {{from}} أو يومًا بعده.",
-        dayUntil: "اختر {{until}} أو يومًا قبله.",
-        dayBetween: "اختر يومًا من {{from}} إلى {{until}}.",
+        dayFrom: "اختر {{first}} أو يومًا بعده.",
+        dayUntil: "اختر {{last}} أو يومًا قبله.",
+        dayBetween: "اختر يومًا من {{first}} إلى {{last}}.",
     },
 };
 

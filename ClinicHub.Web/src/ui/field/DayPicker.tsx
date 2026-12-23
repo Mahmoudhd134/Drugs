@@ -84,8 +84,8 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
     };
 
     const words = (day: Day) => dayInWords(day, today, language);
-    const limits = min && max ? t("ui.dayBetween", {from: words(min), until: words(max)})
-        : min ? t("ui.dayFrom", {from: words(min)}) : max ? t("ui.dayUntil", {until: words(max)}) : null;
+    const limits = min && max ? t("ui.dayBetween", {first: words(min), last: words(max)})
+        : min ? t("ui.dayFrom", {first: words(min)}) : max ? t("ui.dayUntil", {last: words(max)}) : null;
     const name = named ? {"aria-labelledby": ids.label} : {"aria-label": t("ui.chooseDay")};
     const wrong = isOut && !typing;
     const limitsId = `${ids.control}-limits`;
