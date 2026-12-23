@@ -145,6 +145,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 | In the address | |
 |---|---|
 | `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `booking`; none: a list of links to them |
+| `example` | the title of one example: it stands alone, without its section and heading. The Frame's examples fill the page, so they are opened this way |
 | `lang` | `ar` unless said, or `en` |
 | `look` | `nasim` unless said, or `nabd` |
 | `answer` | what a promise does: `ok` unless said, `fail`, `never` |

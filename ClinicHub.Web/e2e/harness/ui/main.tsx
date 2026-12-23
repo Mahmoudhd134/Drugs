@@ -1,6 +1,8 @@
 import {StrictMode} from "react";
 import {createRoot} from "react-dom/client";
-import "../../../src/i18n/index.ts";
+import i18n from "../../../src/i18n/index.ts";
 import {Gallery} from "./Gallery.tsx";
+import "./page.css";
 
+await i18n.changeLanguage(new URLSearchParams(window.location.search).get("lang") === "en" ? "en" : "ar");
 createRoot(document.getElementById("root")!).render(<StrictMode><Gallery/></StrictMode>);
