@@ -102,7 +102,11 @@ foreach ($file in (Get-ChildItem -Path $Catalog -Filter '*.md' -File | Sort-Obje
     }
     if ($rows -eq 0 -and $file.Name -ne 'README.md') { [void]$unreadable.Add("$($file.Name):1 no readable case") }
 }
-if ($unreadable.Count -gt 0) { throw "The catalog can't be read in full: $($unreadable -join '; ')" }
+if ($unreadable.Count -gt 0) {
+    # One line each, not in the error: a console may wrap and mark that one
+    $unreadable | ForEach-Object { Write-Host "  $_" }
+    throw "The catalog can't be read in full ($($unreadable.Count) above)"
+}
 if ($cases.Count -eq 0) { throw "No case found in $Catalog" }
 # IDs are stable and never reused (design D2)
 if ($duplicates.Count -gt 0) { throw "Duplicate case IDs in $($Catalog): $(($duplicates | Sort-Object -Unique) -join ', ')" }
