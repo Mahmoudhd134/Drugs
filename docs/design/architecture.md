@@ -508,7 +508,7 @@ handler calls it, and the dev seed for its trial clinics; everyone else sends th
 
 | | A module is | Its contract | Open to every module |
 |---|---|---|---|
-| Backend | a folder of `ClinicHub.Application/Features`, with its counterparts in Domain, Infrastructure and Api | `Features/<Module>/Contract` | `Common` |
+| Backend | a folder of `ClinicHub.Application/Features`, with its counterparts in Domain, Infrastructure (also `Database/Configurations/<Module>`) and Api (`Features/Drugs` and `Features/Protocols` belong to Catalog) | `Features/<Module>/Contract` | `Common` in Domain, Application and `Database/Configurations`; the rest of `Infrastructure/Database` and the migrations; `Controllers`, `Errors` and `Shared` in Api; the files at a project's root |
 | Web app | a folder of `ClinicHub.Web/src/features` | `features/<module>/contract` | everything outside `src/features`: `api`, `components`, `hooks`, `utils`, `i18n`, `app`, and the test helpers |
 
 - **What a contract holds.** Backend: interfaces and small records, never an entity, an `IQueryable` or a `DbSet`; the module's own classes
@@ -521,7 +521,24 @@ handler calls it, and the dev seed for its trial clinics; everyone else sends th
   shrink: never add an entry; when a use is gone, its entry goes in the same commit.
 - Something that belongs to no module goes to a shared place, not into a contract.
 
-In the web app ESLint checks it (`modules/borders` in `ClinicHub.Web/eslint/moduleBorders.js`, part of `npx eslint src`), over imports, type
+**In the backend** a unit test checks it (`tests/ClinicHub.UnitTests/Architecture/`: the check is `ModuleBorders.cs`, its cases `ModuleBordersTests.cs`).
+It compiles the source files of the four projects, without the migrations, and asks what each name stands for, so it sees more than `using` lines. It
+refuses:
+
+- a use of another module's type outside its contract, wherever it stands: a signature, a base type, an attribute, a method body, a lambda, a
+  constant, `nameof`, and a type that is never written (`var`, `new()`, a member of a value handed over);
+- a read of another module's table through `IAppDbContext`, or through a navigation to its entity;
+- a contract that holds a class, a struct, an entity, an `IQueryable` or a `DbSet`;
+- a folder that is no module and no shared place, and a table whose entity belongs to no module;
+- a name it can't resolve, since that could hide a use.
+
+The list is `ModuleCrossings.cs` in the same folder (240 uses when the rule came in), one `from -> to` line each, sorted, from top-level type to
+top-level type, without the leading `ClinicHub.`. A table has its own line, `-> table <DbSet>`: an entry for the entity doesn't open its table. An
+entry that no longer matches a use fails the test, as does one repeated or out of order. No list allows the last three points above. Shared places
+are not checked: they may name any module's types. The check needs the package `Microsoft.CodeAnalysis.CSharp`, which only the unit test project
+references; the application doesn't ship it.
+
+**In the web app** ESLint checks it (`modules/borders` in `ClinicHub.Web/eslint/moduleBorders.js`, part of `npx eslint src`), over imports, type
 imports, re-exports, `import()` and `import.meta.glob`, on the resolved path. The list is `ClinicHub.Web/eslint/moduleCrossings.js`, one
 `from -> to` line each, sorted, with paths below `src/features`. An entry whose file no longer uses its target is an error in that file; an
 entry whose file no longer exists, or that is repeated or out of order, stops the lint with a message. A path built at run time is refused,
