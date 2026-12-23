@@ -84,7 +84,9 @@ describe("what the calculation measures with @area:ux", () => {
         expect(distance(row.a, row.b)).toBeCloseTo(row.normal, 9);
         expect(distance(row.a, row.b, "protan")).toBeCloseTo(row.protan, 9);
         expect(distance(row.a, row.b, "deutan")).toBeCloseTo(row.deutan, 9);
-        lch(row.a).forEach((part, i) => expect(part).toBeCloseTo(row.lch[i], 9));
+        // A grey has no hue: the angle of a strength of nearly nothing is what the machine's last digits make it
+        const isGrey = row.lch[1] < 1e-6;
+        lch(row.a).slice(0, isGrey ? 2 : 3).forEach((part, i) => expect(part).toBeCloseTo(row.lch[i], 9));
     });
 
     test.each(expected.rooms.map(row => [`${row.hex} as ${row.name}, ${row.mode}`, row] as const))(

@@ -51,7 +51,8 @@ const setLook = (page: Page, look: string) => page.evaluate(name => {
 }, look);
 
 const axe = async (page: Page, onlyColours: boolean) => {
-    const builder = new AxeBuilder({page});
+    // The stops round an open menu that send the focus on at once: focusFaults sees one that keeps it
+    const builder = new AxeBuilder({page}).exclude("[data-base-ui-focus-guard]");
     const {violations} = await (onlyColours ? builder.withRules(["color-contrast", "link-in-text-block"]) : builder.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])).analyze();
     return violations.flatMap(({id, nodes}) => nodes.map(node => `${id}: ${node.target.join(" ")} ${node.html.slice(0, 120)}`));
 };

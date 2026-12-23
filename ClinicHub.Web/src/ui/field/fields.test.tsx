@@ -86,18 +86,18 @@ describe("every kind of field @area:ux", () => {
     });
 
     test.each(withFieldProps)("%s: only an optional one says so @PART-043", async (_kind, {role, field}) => {
-        const {again} = await show(field({optional: true}));
+        const {again, container} = await show(field({optional: true}));
         await screen.findByRole(role, {name: name => plain(name).startsWith(LABEL)});
-        expect(document.body).toHaveTextContent(/^خانة التجربة ?\(اختياري\)/);
+        expect(container).toHaveTextContent(/^خانة التجربة ?\(اختياري\)/);
         again(field({}));
         await theField(role);
-        expect(document.body).not.toHaveTextContent("(اختياري)");
-        expect(document.body).not.toHaveTextContent("*");
+        expect(container).not.toHaveTextContent("(اختياري)");
+        expect(container).not.toHaveTextContent("*");
     });
 
     test("in English it says (optional) @PART-043", async () => {
-        await show(<TextField label="Notes" optional value="" onChange={nothing}/>, {lang: "en"});
-        expect(document.body).toHaveTextContent(/^Notes ?\(optional\)/);
+        const {container} = await show(<TextField label="Notes" optional value="" onChange={nothing}/>, {lang: "en"});
+        expect(container).toHaveTextContent(/^Notes ?\(optional\)/);
     });
 });
 

@@ -276,7 +276,7 @@ export const galleryPage = () => {
         if (!e || e === document.body || met.has(e)) return null;
         met.add(e);
         const faults: string[] = [];
-        if (e.matches("[aria-hidden=true],[data-base-ui-focus-guard]")) return faults;
+        if (e.matches("[aria-hidden=true],[data-base-ui-focus-guard]")) return [`the focus rests on a stop that is hidden from a screen reader: ${e.outerHTML.slice(0, 80)}`];
         if (!ring()) faults.push(`${nameOf(e)} shows no ring`);
         const over = covered(e);
         if (over) faults.push(`${nameOf(e)} has the focus and is ${over}`);

@@ -60,7 +60,9 @@ test.describe("Parts: the panel @area:ux", () => {
     test("on a tablet the page behind it can't be reached, and a press on it closes the panel and does nothing else @PART-118", async ({page}) => {
         await page.setViewportSize(SIZES.tablet);
         await openScene(page, "Page");
-        const behind = page.locator("main button", {hasText: "حجز جديد"});
+        // At the start side, where the panel leaves the page to be seen
+        await tell(page, {menu: true});
+        const behind = page.locator("main [aria-haspopup=menu]");
         const {left, right, top, bottom} = await rectOf(behind);
         await tell(page, {panel: "fields"});
         await expect(panelOf(page)).toBeVisible();
@@ -76,11 +78,13 @@ test.describe("Parts: the panel @area:ux", () => {
                 expect(await page.evaluate(() => document.activeElement!.closest("main") === null), `${key} ${press} doesn't come to the page`).toBe(true);
             }
         }
+        expect(left, "the press isn't on the panel").toBeGreaterThan((await rectOf(panelOf(page))).right);
         await page.mouse.click((left + right) / 2, (top + bottom) / 2);
         await expect(panelOf(page), "a press on the page closes the panel").toBeHidden();
-        expect(await logOf(page), "and does nothing else").toEqual([]);
+        await settle(page);
+        await expect(page.getByRole("menu"), "and does nothing else").toBeHidden();
         await behind.click();
-        await expect.poll(() => logOf(page), {message: "then the page works again"}).toEqual(["new"]);
+        await expect(page.getByRole("menu"), "then the page works again").toBeVisible();
     });
 
     test("on a tablet the page's result can still be read and pressed behind the panel @PART-118", async ({page}) => {

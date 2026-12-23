@@ -105,9 +105,10 @@ test.describe("Today's pages beside the parts' css @area:ux", () => {
         await expectUntouchedByParts(page, "a new clinic");
         for (const tab of [t.tabOverview, t.tabRoles, t.tabStaff]) {
             await page.goto(`/admin/clinics/${clinic.id}`);
-            await page.getByRole("tab", {name: tab, exact: true}).click();
+            const chosen = page.getByRole("tab", {name: tab, exact: true});
+            await chosen.click();
+            await expect(chosen).toHaveAttribute("aria-selected", "true");
             await expect(page.getByRole("progressbar")).toHaveCount(0);
-            await expect(page.getByRole("tabpanel").filter({visible: true})).toBeVisible();
             await expectUntouchedByParts(page, tab);
         }
     });
