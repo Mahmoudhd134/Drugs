@@ -99,16 +99,16 @@ trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is save
 | `IWaysOfWorking` | The point's suggested way. A point nobody declared (`IWorkingPoint`) throws and names it |
 | `IStopping` | May stop, may not delete, no uses |
 | `IChangeLog`, `IWaitingForYou`, `IApprovals`, `IAccessLog` | Saved in the caller's transaction and shown nowhere; an approval stays `Waiting`. When an access line can't be saved, the data isn't opened |
-| `IVersions` | One draft per thing; publishing gives numbers from 1 up; an earlier number still reads the same; a draft is never given as published. A draft changed since it was read: `changedByOther` |
+| `IVersions` | One draft per thing; publishing gives numbers from 1 up; an earlier number still reads the same; a draft is never given as published. What someone else changed or published since it was read: `changedByOther` |
 
 What is saved is a row of `FoundationEntries`, written by `IFoundationEntryWriter` (the drafts and versions by `TemporaryVersions` itself), saved at once in the
 caller's transaction when one is open. A row that can't be saved throws, so whoever writes an access line before opening the data never opens it.
 
 - **Waiting:** one row per subject: adding it again replaces the row, and settling it deletes the row. Settling what isn't there is a success.
 - **Approvals:** `GetAsync` for a subject nobody asked about is `notFound`.
-- **Drafts:** `SaveDraftAsync` takes the `ChangedAt` the person saw, or null when they saw no draft. Anything else than what is there now is `changedByOther`: also a
-  draft that was published or started in the meantime. Each save's `ChangedAt` is later than the one before, to the microsecond.
-- **Publishing** turns the draft's own row into the version, so no draft is left and the next one starts with `seen` null. Without a draft it is `changedByOther`:
+- **Drafts:** `SaveDraftAsync` takes what the person had open (`SeenVersion`): the draft's `ChangedAt`, or with no draft the newest published number (null = nothing published). Anything else than what is there now is `changedByOther`: also a
+  draft that was started or published in the meantime, and a first save made on an older number. Each save's `ChangedAt` is later than the one before, to the microsecond.
+- **Publishing** turns the draft's own row into the version, so no draft is left, and the next one starts from its number. Without a draft it is `changedByOther`:
   someone published it first.
 - **Two people at once:** the change and the publishing are single updates that expect the draft as it was read, and the unique indexes stop two first drafts. The second
   person gets `changedByOther`, and a transaction they had open goes on.
