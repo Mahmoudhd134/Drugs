@@ -16,6 +16,6 @@ internal sealed class CreateClinicCommandHandler(
         // Valid: checked by the validator
         var phone = phoneNormalizer.Normalize(command.Owner.Phone, platform.DefaultRegion);
         return await provisioner.ProvisionAsync(command.Name.Trim(), phone, command.Owner.FullName.Trim(),
-            cancellationToken);
+            isTrial: false, cancellationToken);
     }
 }

@@ -26,7 +26,7 @@ internal sealed class SessionService(
     public async Task<List<ContextDto>> GetContextsAsync(User user, CancellationToken cancellationToken)
     {
         var clinics = await memberships.GetEnterableClinicsAsync(user.Id, cancellationToken);
-        var contexts = clinics.Select(c => ContextDto.ForClinic(c.ClinicId, c.ClinicName, false, c.Roles)).ToList();
+        var contexts = clinics.Select(c => ContextDto.ForClinic(c.ClinicId, c.ClinicName, false, c.Roles, c.IsTrial)).ToList();
 
         if (user.IsSuperAdmin)
         {

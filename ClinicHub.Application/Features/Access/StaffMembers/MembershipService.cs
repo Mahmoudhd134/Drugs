@@ -22,7 +22,7 @@ internal sealed class MembershipService(IAppDbContext db) : IMembershipService
             // Deleted clinics explicitly (no query filter on Clinics, design D4)
             .Where(x => x.Clinic.Status == ClinicStatus.Active && !x.Clinic.IsTemplate && x.Clinic.DeletedAt == null)
             .OrderBy(x => x.Clinic.Name).ThenBy(x => x.Clinic.Id)
-            .Select(x => new MemberClinic(x.Clinic.Id, x.Clinic.Name, x.Staff.Roles
+            .Select(x => new MemberClinic(x.Clinic.Id, x.Clinic.Name, x.Clinic.IsTrial, x.Staff.Roles
                 .OrderByDescending(r => r.Role.IsOwner).ThenBy(r => r.Role.Name)
                 .Select(r => r.Role.Name).ToList()))
             .ToListAsync(cancellationToken);

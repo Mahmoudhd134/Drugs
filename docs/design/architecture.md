@@ -141,10 +141,9 @@ in `permissions.ts` changed):
   them to a background job when one exists.
 - **An exception after a consumed code** (e.g. the database fails while the session is saved) now rolls the
   consumption back too, so the code stays usable; before, it was already committed. Only on a 500.
-- **Catalog order**: `PermissionCatalog.All` follows `GetNestedTypes()`, which in practice returns the resource
-  classes in their declaration order in `Permissions.cs` (catalog, then prescription). .NET doesn't guarantee that
-  order: `/permissions` and `DefaultRoles` don't depend on it for correctness, and the role editor can sort by
-  module if it ever changes.
+- **Catalog order**: `PermissionCatalog.All` follows `Permissions.Resources`, the written list of the resource classes (catalog, then
+  prescription), since reflection gives no order across the files of a partial class. A class missing from the list, or
+  listed twice, stops the app at startup.
 - **Parallel wrong guesses** (unchanged from before): the handler reads `Attempts` before its atomic update, so
   the last of several parallel wrong guesses may answer `invalidCode` instead of `tooManyAttempts`. The limit
   itself holds (the update is conditional).
@@ -428,7 +427,7 @@ ClinicHub.Application/
       DrugErrors.cs
     Protocols/ …
    Identity/
-    IdentityErrors.cs            ← the only file at a module root (Access also has Permissions.cs)
+    IdentityErrors.cs            ← the only file at a module root (Access also has Permissions*.cs and its attributes)
     Login/                       phone + OTP → session start
       IOtpLock.cs  IOtpSender.cs  OtpHash.cs
       Commands/RequestOtp/  Commands/VerifyOtp/  Queries/GetOtpMode/
@@ -442,7 +441,9 @@ ClinicHub.Application/
       Queries/GetMe/
    Access/
     AccessErrors.cs
-    Permissions.cs               every permission (one class) + RequiresAttribute + PermissionModuleAttribute
+    Permissions.cs               the partial class and the order of its resources (Resources)
+    Permissions.Catalog.cs  Permissions.Prescription.cs   every permission, one file per module
+    RequiresAttribute.cs  PermissionModuleAttribute.cs
     Authorization/
       PermissionCatalog.cs  PermissionSet.cs  IPermissionService.cs  PermissionService.cs  IAccessCache.cs
       Queries/GetPermissions/
@@ -466,10 +467,10 @@ endpoints too); only their admin controllers are Platform's. `RoleRules` and `St
 (no interface, like `ClinicQueries`): `IQueryable` extensions the commands compose and run themselves
 (`db.Roles.WithName(name).AnyAsync()`, `db.Staff.ActiveOwners()`…) plus in-memory rules; they never run a query.
 Role names are compared case-insensitively with provider-neutral LINQ (`Name.ToLower()` in SQL against the new
-name lowered with the invariant culture), so Application references no database provider. The provisioner is internal: only the `CreateClinicCommand` handler
-calls it (so it always runs in that command's transaction); everyone else, the dev seed included, sends the command.
+name lowered with the invariant culture), so Application references no database provider. The provisioner always runs in its caller's transaction: the `CreateClinicCommand`
+handler calls it, and the dev seed for its trial clinics; everyone else sends the command.
 
-- **A module root holds only `<Module>Errors.cs`** (Access also holds `Permissions.cs`, § 7.1). Everything else
+- **A module root holds only `<Module>Errors.cs`** (Access also holds `Permissions*.cs` and its two attributes, § 7.1). Everything else
   lives in a **sub-feature folder**: `Module/SubFeature/{Commands,Queries}/UseCase/`, with the sub-feature's
   shared types (DTOs, services, interfaces, helpers) at the sub-feature root.
 - **Sub-feature folder names never equal a type name.** Namespaces follow folders, so a namespace
@@ -501,6 +502,33 @@ calls it (so it always runs in that command's transaction); everyone else, the d
 - No shared interfaces or base validators between create and update: each use case has its own validator
   and handler, even if a few lines repeat.
 
+#### Module borders
+
+**One module uses another only through its contract folder**, in the backend and in the web app:
+
+| | A module is | Its contract | Open to every module |
+|---|---|---|---|
+| Backend | a folder of `ClinicHub.Application/Features`, with its counterparts in Domain, Infrastructure and Api | `Features/<Module>/Contract` | `Common` |
+| Web app | a folder of `ClinicHub.Web/src/features` | `features/<module>/contract` | everything outside `src/features`: `api`, `components`, `hooks`, `utils`, `i18n`, `app`, and the test helpers |
+
+- **What a contract holds.** Backend: interfaces and small records, never an entity, an `IQueryable` or a `DbSet`; the module's own classes
+  implement the interfaces and are registered under them as usual. Web app: the hooks, components, types and functions the module offers to others.
+- **To use another module**, import from its contract. If the contract doesn't offer what you need, add the smallest thing that answers the
+  question there, and let the module that owns the data do the work. Create the folder when something first lives in it, never empty.
+- **Reading another module's tables is a use of that module too**, even though `IAppDbContext` reaches them all: ask its contract instead.
+- A type-only use counts like any other.
+- **Uses older than the rule** are a written list, from type to type in the backend and from file to file in the web app. The list may only
+  shrink: never add an entry; when a use is gone, its entry goes in the same commit.
+- Something that belongs to no module goes to a shared place, not into a contract.
+
+In the web app ESLint checks it (`modules/borders` in `ClinicHub.Web/eslint/moduleBorders.js`, part of `npx eslint src`), over imports, type
+imports, re-exports, `import()` and `import.meta.glob`, on the resolved path. The list is `ClinicHub.Web/eslint/moduleCrossings.js`, one
+`from -> to` line each, sorted, with paths below `src/features`. An entry whose file no longer uses its target is an error in that file; an
+entry whose file no longer exists, or that is repeated or out of order, stops the lint with a message. A path built at run time is refused,
+since its module is unknown. Test files (`*.test.ts(x)`, `src/test`, `e2e`) are not checked: a test may set up any module it needs, and
+nothing in the app depends on it. Files outside `src/features` are not checked either: `src/app` and the layouts put the modules together.
+Don't pass one module's code to another through a shared file, and don't switch the rule off with a comment.
+
 ---
 
 ## 4. Infrastructure
@@ -523,7 +551,7 @@ calls it (so it always runs in that command's transaction); everyone else, the d
   as config), `TokenService` (+ the claim names, `AuthClaims`, and the key and validation, `JwtValidation`), `DisplayOtpSender`, `OtpLock`. `CurrentUser`
   is in the Api: it reads `HttpContext`, and Infrastructure has no ASP.NET reference.
 - `StartupSeeder` (`IStartupSeeder`: template clinic, super admins through Application's `IIdentitySeeder`, dev data:
-  template content, then the demo clinics through `CreateClinicCommand` (`ISender`), M1.5 design D6).
+  template content, then the demo clinics through `CreateClinicCommand` (`ISender`), M1.5 design D6, and the trial clinics through `IClinicProvisioner`).
 
 ---
 
@@ -636,16 +664,14 @@ frontend `permissions.ts`. Keys are stored in the database, so they never change
 
 **Changed in M1.4 (part 3, done), so it scales to hundreds of permissions:**
 
-1. **`Permissions` is one class in `Access/Permissions.cs`**, its resource classes grouped by module with
-   `[PermissionModule]`, one `// --- <module> ---` section per module (catalog, then prescription; Access's own
-   resources join in M1.5). Usage is unchanged (`Permissions.Drugs.Create`).
+1. **`Permissions` is one partial class in `Access/`**, one file per module (`Permissions.Catalog.cs`,
+   `Permissions.Prescription.cs`), its resource classes marked with `[PermissionModule]` and listed in catalog order in
+   `Permissions.Resources` (`Permissions.cs`). Usage is unchanged (`Permissions.Drugs.Create`).
 
    ```cs
-   // Application/Features/Access/Permissions.cs
-   public static class Permissions
+   // Application/Features/Access/Permissions.Catalog.cs
+   public static partial class Permissions
    {
-       // --- catalog ---
-
        [PermissionModule("catalog")]
        public static class Drugs
        {
@@ -677,7 +703,7 @@ require (`PermissionCatalog.WithRequirements`), so a role can never hold `drugs.
 
 - One use case = one command or query + handler (+ validator) in its own folder.
 - Handlers return `Result`; expected failures are `Error`s from the feature's error class, never exceptions.
-- Error codes are stable API contracts; the frontend translates them (`errors.<code>` in `en.ts` and `ar.ts`).
+- Error codes are stable API contracts; the frontend translates them (`errors.<code>` in `locales/en/errors.ts` and `locales/ar/errors.ts`).
 - Handlers use `IAppDbContext`; purpose-built query interfaces only for SQL/SP/other stores.
 - Controllers contain no logic: `Send` and map.
 - Every error response is ProblemDetails from `ApiProblemFactory`; success responses are plain data.

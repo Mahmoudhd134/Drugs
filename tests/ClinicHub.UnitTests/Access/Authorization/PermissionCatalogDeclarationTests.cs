@@ -27,6 +27,24 @@ public class PermissionCatalogDeclarationTests
     }
 
     [Fact]
+    public void The_resources_follow_the_given_order()
+    {
+        PermissionCatalog.Build(typeof(Good), [typeof(Good.Prescriptions), typeof(Good.Drugs)]).Select(p => p.Key)
+            .ShouldBe(["prescriptions.create", "drugs.list", "drugs.update"]);
+    }
+
+    [Fact]
+    [Trait("Case", "ACC-007")]
+    public void A_resource_class_left_out_of_the_order_or_listed_twice_throws()
+    {
+        Should.Throw<InvalidOperationException>(() => PermissionCatalog.Build(typeof(Good), [typeof(Good.Drugs)]))
+            .Message.ShouldContain("Prescriptions");
+        Should.Throw<InvalidOperationException>(() =>
+                PermissionCatalog.Build(typeof(Good), [typeof(Good.Drugs), typeof(Good.Prescriptions), typeof(Good.Drugs)]))
+            .Message.ShouldContain("Drugs");
+    }
+
+    [Fact]
     [Trait("Case", "ACC-007")]
     public void A_key_that_is_not_resource_dot_action_throws()
     {

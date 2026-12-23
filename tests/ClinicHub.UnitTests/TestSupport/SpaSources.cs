@@ -4,7 +4,8 @@ namespace ClinicHub.UnitTests.TestSupport;
 
 /// <summary>
 /// The SPA files the backend must agree with, copied next to the test assembly by the csproj (<c>spa/</c>):
-/// <c>features/access/permissions.ts</c> and the locale files <c>en.ts</c> / <c>ar.ts</c>. Read as text (no TypeScript
+/// <c>features/access/permissions.&lt;module&gt;.ts</c> and the locale files <c>en/&lt;module&gt;.ts</c> / <c>ar/&lt;module&gt;.ts</c>
+/// (not the files that join them: a module left out there fails in Vitest). Read as text (no TypeScript
 /// toolchain here), relying on how these files are written by convention (no formatter enforces it): one key per line,
 /// 4 spaces per nesting level, a nested object opened by <c>key: {</c> at the end of its line. A key written otherwise
 /// (two keys on one line, 2-space indent) is not seen: see <see cref="ReaderHint"/>.
@@ -15,29 +16,40 @@ public static partial class SpaSources
     public const string ReaderHint =
         "if the key does exist, SpaSources may not read the way it is written (one key per line, 4-space indent): see TestSupport/SpaSources.cs";
 
-    public static string Read(string fileName) =>
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "spa", fileName));
-
-    /// <summary>The permission keys of <c>PERMISSIONS</c> in <c>permissions.ts</c> (its <c>"resource.action"</c> literals).</summary>
-    public static IReadOnlyList<string> PermissionKeys()
+    /// <summary>The module files of a copied folder: every file but the index that joins them.</summary>
+    private static IReadOnlyList<(string Name, string Text)> Modules(string folder)
     {
-        var text = Read("permissions.ts");
-        var start = text.IndexOf("export const PERMISSIONS = {", StringComparison.Ordinal);
-        var end = text.IndexOf("} as const;", start, StringComparison.Ordinal);
-        if (start < 0 || end < 0) throw new InvalidDataException("permissions.ts: no `export const PERMISSIONS = { … } as const;`");
-        return KeyLiteral().Matches(text[start..end]).Select(m => m.Groups[1].Value).ToList();
+        var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "spa", folder), "*.ts")
+            .Where(path => Path.GetFileName(path) != "index.ts")
+            .Order(StringComparer.Ordinal)
+            .Select(path => ($"{folder}/{Path.GetFileName(path)}", File.ReadAllText(path)))
+            .ToList();
+        return files.Count > 0 ? files : throw new InvalidDataException($"spa/{folder}: no module file");
     }
 
+    /// <summary>The permission keys of every module file (its <c>"resource.action"</c> literals).</summary>
+    public static IReadOnlyList<string> PermissionKeys() => Modules("permissions").SelectMany(file =>
+    {
+        var start = PermissionsStart().Match(file.Text);
+        var end = start.Success ? file.Text.IndexOf("} as const;", start.Index, StringComparison.Ordinal) : -1;
+        if (end < 0) throw new InvalidDataException($"{file.Name}: no `export const …_PERMISSIONS = {{ … }} as const;`");
+        return KeyLiteral().Matches(file.Text[start.Index..end]).Select(m => m.Groups[1].Value);
+    }).ToList();
+
     /// <summary>
-    /// Every text of a locale file by its dotted key (<c>errors.notFound</c>, <c>permissions.drugs.list</c>), like the
-    /// Vitest <c>flatten</c>: the keys of the file's object literal, nested by their indentation.
+    /// Every text of a language (<c>en</c>, <c>ar</c>) by its dotted key (<c>errors.notFound</c>,
+    /// <c>permissions.drugs.list</c>), like the Vitest <c>flatten</c>: the keys of each module file's object literal,
+    /// nested by their indentation.
     /// </summary>
-    public static IReadOnlySet<string> LocaleKeys(string fileName)
+    public static IReadOnlySet<string> LocaleKeys(string language) =>
+        Modules($"locales/{language}").SelectMany(file => FileKeys(file.Name, file.Text)).ToHashSet(StringComparer.Ordinal);
+
+    private static HashSet<string> FileKeys(string fileName, string text)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var path = new List<string>();
         var inside = false;
-        foreach (var line in Read(fileName).Split('\n').Select(l => l.TrimEnd('\r')))
+        foreach (var line in text.Split('\n').Select(l => l.TrimEnd('\r')))
         {
             if (!inside)
             {
@@ -59,7 +71,10 @@ public static partial class SpaSources
     [GeneratedRegex(@"""([a-z][a-zA-Z]*\.[a-z][a-zA-Z]*)""")]
     private static partial Regex KeyLiteral();
 
-    [GeneratedRegex(@"^const \w+(: \w+)? = \{\s*$")]
+    [GeneratedRegex(@"^export const \w+_PERMISSIONS = \{", RegexOptions.Multiline)]
+    private static partial Regex PermissionsStart();
+
+    [GeneratedRegex(@"^const \w+(: typeof \w+)? = \{\s*$")]
     private static partial Regex LocaleStart();
 
     [GeneratedRegex(@"^(?<indent>(    )+)(?:(?<name>[A-Za-z_$][\w$]*)|""(?<quoted>[^""]+)""):(?<rest>.*)$")]

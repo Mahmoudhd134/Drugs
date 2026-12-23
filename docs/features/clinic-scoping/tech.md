@@ -17,6 +17,7 @@ contracts are unchanged.
 | Name | varchar(256) | required |
 | Status | varchar(20) | `active` / `suspended` (`ClinicStatus`): suspended clinics are left out of the login contexts, a switch to one answers 403 `clinicSuspended`, and every clinic request is refused with 403 `clinicSuspended` (per-request check since M1.3; admin suspend since M1.5, effective from the next request) |
 | IsTemplate | boolean | only one template: partial unique index `WHERE "IsTemplate"` |
+| IsTrial | boolean, default false | a trial clinic. Set when the clinic is inserted, never changed after (`init` property; EF throws when a changed value is saved, `AfterSaveBehavior = Throw`); the template can't be one (check constraint `CK_Clinics_TemplateNotTrial`). No endpoint or command accepts it; read in `ClinicAccess` ([access](../access/tech.md)) and in the context answer ([login](../auth/tech.md#api)). A trial clinic behaves like any other |
 | DeletedAt | timestamptz null | *(M1.5.1)* set = soft deleted: hidden everywhere, nobody can enter it (`noAccess`); no EF query filter, checked explicitly ([platform admin](../platform-admin/tech.md#data-model)) |
 | CreatedAt, UpdatedAt | timestamptz | UTC |
 
@@ -108,7 +109,8 @@ No new endpoints, no contract changes. Behavior inside a clinic:
     start with a copy of the template (since M1.5.2, [platform admin](../platform-admin/tech.md#dev-seed));
     "Demo clinic" also gets 10,000 "Drug number N". It enters each clinic with `IClinicScope.Use(clinicId)`
     while inserting its rows. The dev seed runs in one transaction, so a crash can't leave a half-seeded DB
-    that later starts would skip.
+    that later starts would skip. Then two trial clinics (`IsTrial`), "Trial 1" and "Trial 2", through
+    `IClinicProvisioner` ([platform admin](../platform-admin/tech.md#dev-seed)).
 
 - *(M1.7b)* `IClinicContext.WritingSharedCatalog` (read by the interceptor through
   `AppDbContext.IsWritingSharedCatalog`) is true only inside `IClinicScope.UseSharedCatalog()`: it sets the flag for a

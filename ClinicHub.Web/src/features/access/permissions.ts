@@ -1,26 +1,14 @@
+import {CATALOG_PERMISSIONS} from "./permissions.catalog.ts";
+import {PRESCRIPTION_PERMISSIONS} from "./permissions.prescription.ts";
+
 /**
- * Every permission, one per action (`resource.action`). Mirrors the backend catalog:
- * keep in sync with the `Permissions` class (ClinicHub.Application, Features/Access/Permissions.cs).
- * Labels: `permissions.<key>` in the locales.
+ * Every permission, one per action (`resource.action`), in one file per module (`permissions.<module>.ts`) joined here.
+ * Mirrors the backend catalog: keep in sync with the `Permissions` class (ClinicHub.Application,
+ * Features/Access/Permissions.<Module>.cs). Labels: `permissions.<key>` in the locales.
  */
 export const PERMISSIONS = {
-    drugs: {
-        list: "drugs.list",
-        details: "drugs.details",
-        create: "drugs.create",
-        update: "drugs.update",
-        delete: "drugs.delete",
-    },
-    protocols: {
-        list: "protocols.list",
-        details: "protocols.details",
-        create: "protocols.create",
-        update: "protocols.update",
-        delete: "protocols.delete",
-    },
-    prescriptions: {
-        create: "prescriptions.create",
-    },
+    ...CATALOG_PERMISSIONS,
+    ...PRESCRIPTION_PERMISSIONS,
 } as const;
 
 type Resources = typeof PERMISSIONS;

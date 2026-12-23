@@ -20,13 +20,13 @@ clinic-context policy; several attributes = all required). Checks inside use cas
 `AuthorizationBehavior` (architecture § 7, option B); until then a handler can read
 `IPermissionService.GetAsync()` and return `CommonErrors.Forbidden`.
 
-**Add a permission**: one constant in the `Permissions` class (`Application/Features/Access/Permissions.cs`,
-resource classes grouped by module under a `// --- <module> ---` divider), with `[Requires(...)]` for the permissions it needs. A new
+**Add a permission**: one constant in the `Permissions` class (`Application/Features/Access/Permissions.<Module>.cs`,
+one file per module), with `[Requires(...)]` for the permissions it needs. A new
 resource is a nested class with `[PermissionModule("<module>")]` named after the resource (`Drugs` holds
-only `drugs.*`): the catalog refuses to start otherwise. Then the same key in `ClinicHub.Web/src/features/access/permissions.ts`, and its label
-under `permissions.<resource>.<action>` in `en.ts` and `ar.ts`. Decide whether the default roles get it
+only `drugs.*`) and listed in `Permissions.Resources` (`Permissions.cs`), the order of the API and the role editor: the catalog refuses to start otherwise. Then the same key in `ClinicHub.Web/src/features/access/permissions.<module>.ts` (a new file is joined in `permissions.ts`), and its label
+under `permissions.<resource>.<action>` in `locales/en/access.ts` and `locales/ar/access.ts`. Decide whether the default roles get it
 (`DefaultRoles`: Doctor gets everything, Assistant everything except the deletes). A new resource also
-needs `permissionResources.<resource>`, and a new module `permissionModules.<module>` (both in `en.ts` and `ar.ts`;
+needs `permissionResources.<resource>`, and a new module `permissionModules.<module>` (in the same two files;
 otherwise the role editor shows the raw name).
 
 **Gate a button**: change its name: `Button` → `PermissionButton` (also `PermissionIconButton`,
@@ -103,7 +103,7 @@ always `noAccess` (even when it is also suspended).
 
 ## Backend
 
-Rules and use cases in `ClinicHub.Application/Features/Access`: `Permissions.cs` and `AccessErrors` at the root,
+Rules and use cases in `ClinicHub.Application/Features/Access`: `Permissions` (`Permissions*.cs`), its two attributes and `AccessErrors` at the root,
 then `Authorization/` (catalog, permission set and service, cache interface, `Queries/GetPermissions`), `Roles/`
 (`DefaultRoles`; since M1.5.3 also the role use cases, `RoleDto`, `RoleErrors`, `RoleRules`) and `StaffMembers/`
 (memberships; since M1.5.3 also the staff use cases, `StaffMemberDto`, `StaffErrors`, `StaffRules`). Their admin
@@ -113,8 +113,8 @@ endpoint checks in `ClinicHub.Api/Features/Access`.
 
 | Piece | Layer | Role |
 |---|---|---|
-| `Permissions` | Application | `public static class` in `Features/Access/Permissions.cs`, every resource class grouped by module (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). The single source of truth |
-| `PermissionCatalog` | Application | `All` (`PermissionDefinition(Key, Module, Resource, Action, Requires)`), built once by reflection from `Permissions` in declaration order and validated (format `resource.action`, unique, requirements known, every resource class has a module, every key's prefix matches its class). Built in `AddApplication`, so a bad declaration stops the app at startup. `IsKnown`, `Keys`, `ByResource()`, `WithRequirements(keys)` (transitive closure: `PermissionSet.Of` when reading, `RoleRules.SetPermissions` when a role is saved) |
+| `Permissions` | Application | `public static partial class` in `Features/Access`, one file per module, `Permissions.<Module>.cs` (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). `Permissions.cs` holds `Resources`, the resource classes in catalog order. The single source of truth |
+| `PermissionCatalog` | Application | `All` (`PermissionDefinition(Key, Module, Resource, Action, Requires)`), built once by reflection from `Permissions`, resources in the order of `Permissions.Resources` and each one's keys in declaration order, and validated (every resource class listed once, format `resource.action`, unique, requirements known, every resource class has a module, every key's prefix matches its class). Built in `AddApplication`, so a bad declaration stops the app at startup. `IsKnown`, `Keys`, `ByResource()`, `WithRequirements(keys)` (transitive closure: `PermissionSet.Of` when reading, `RoleRules.SetPermissions` when a role is saved) |
 | `DefaultRoles` | Application | Templates Owner (`IsOwner`), Doctor (all), Assistant (all but `drugs.delete`, `protocols.delete`); names and permissions only (`Templates`). Clinic provisioning's `DefaultRolesSeeder` (M1.5.2) creates them, so every new clinic, the dev ones included, gets them |
 | `IAccessCache` / `AccessCache` | Application / Infrastructure | Singleton. The only code that knows cache keys, tags and the library (below) |
 | `IPermissionService` / `PermissionService` | Application | Scoped, computed once per request. `CheckClinicAccessAsync()` (null or the `Error`: `AccessErrors.NoAccess`, `AccessErrors.ClinicSuspended`, `CommonErrors.Forbidden`), `GetAsync()` → `PermissionSet` |
@@ -160,7 +160,7 @@ filter on purpose (read only, by id), like `MembershipService`. Cached records a
 | `GetStaffAsync(staffId, userId, clinicId)` | `access:staff:{staffId}:{userId}:{clinicId}` | `staff:{staffId}`, `user:{userId}`, `clinic:{clinicId}` | `StaffAccess { StaffId, UserId, ClinicId, FullName, IsActive, ClinicStatus, IsClinicDeleted, IsOwner, RoleIds }` or null |
 | `GetRolePermissionsAsync(roleId, clinicId)` | `access:role:{roleId}:{clinicId}` | `role:{roleId}`, `clinic:{clinicId}` | `RoleAccess { RoleId, ClinicId, Permissions }` or null |
 | `GetUserAsync(userId)` | `access:user:{userId}` | `user:{userId}` | `UserAccess { UserId, IsSuperAdmin }` (template context, and the `PlatformAdmin` policy) |
-| `GetClinicAsync(clinicId)` | `access:clinic:{clinicId}` | `clinic:{clinicId}` | `ClinicAccess { ClinicId, Status, IsTemplate, IsDeleted }` (template context only) |
+| `GetClinicAsync(clinicId)` | `access:clinic:{clinicId}` | `clinic:{clinicId}` | `ClinicAccess { ClinicId, Status, IsTemplate, IsTrial, IsDeleted }` (template context only) |
 
 The user and clinic ids passed with a staff/role id come from the token. They are the entry's tags
 (HybridCache takes tags before the value is loaded) **and part of its key** (a deviation from the HLD's
@@ -205,7 +205,7 @@ whatever its `Status`.
 
 | Piece | Use |
 |---|---|
-| `permissions.ts` | `PERMISSIONS.drugs.create`… (mirrors the backend `Permissions` class; keep in sync), `Permission` union type, `PermissionRule` (`permission` / `anyOf` / `allOf`, all must hold) |
+| `permissions.ts` | `PERMISSIONS.drugs.create`… (joins one file per module, `permissions.<module>.ts`; mirrors the backend `Permissions` class; keep in sync), `Permission` union type, `PermissionRule` (`permission` / `anyOf` / `allOf`, all must hold) |
 | `usePermissions()` | `{ can, canAll, canAny, allows(rule), ready, failed, retry }` from `useAuth().me` (a `Set`); re-renders on a context switch (`/me` is cached per context). `ready` = `/me` answered; `failed` = it failed (network/5xx) |
 | `components/Can.tsx` | `<Can permission… fallback?>` renders children only when allowed |
 | `withPermission.tsx` | `withPermission(Component)` adds the rule props + `whenDenied: "hide" \| "disable"` (default hide); disabled controls get the `access.noPermissionTooltip` tooltip (the shared `TapTooltip`: on hover, and on a touch screen on tap at once, staying ~5 s) on a wrapping `span` (a disabled button has no mouse events), which also takes the ref, so an outer `Tooltip` anchors on it (its own title is then replaced by "no permission") |
@@ -262,7 +262,7 @@ whatever its `Status`.
 `Platform:DevAssistantPhone` (`+201000000003` in `appsettings.Development.json`): staff
 "Dev Assistant" with **Assistant** in "Demo clinic" (no deletes) and a custom **Viewer** role in
 "Second demo clinic" (`drugs.list`, `drugs.details`, `protocols.list`, `protocols.details`: read only, no
-prescription page).
+prescription page). The trial clinics "Trial 1" and "Trial 2" have the same owner, and "Dev Assistant" with **Assistant**.
 
 ## Edge cases & limitations
 - Cache staleness: with no invalidation (direct DB edits; the admin endpoints invalidate since M1.5.1, roles and

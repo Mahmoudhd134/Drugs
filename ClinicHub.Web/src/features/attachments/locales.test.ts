@@ -1,6 +1,6 @@
 import {describe, expect, test} from "vitest";
-import ar from "../../i18n/locales/ar.ts";
-import en from "../../i18n/locales/en.ts";
+import ar from "../../i18n/locales/ar/index.ts";
+import en from "../../i18n/locales/en/index.ts";
 
 // The attachments block of the locale files: contract § 2 "Screen structure and names", "Sizes and texts".
 
