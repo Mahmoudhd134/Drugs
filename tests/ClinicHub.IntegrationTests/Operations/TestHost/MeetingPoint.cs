@@ -10,8 +10,8 @@ public sealed class MeetingPoint : DbCommandInterceptor
 {
     private volatile Meeting meeting;
 
-    /// <summary>From now on, the first <paramref name="callers"/> callers (database contexts) meet at their first command on <paramref name="table"/>.</summary>
-    public Meeting Expect(string table, int callers) => meeting = new Meeting(table, callers);
+    /// <summary>From now on, the first <paramref name="callers"/> callers (database contexts) meet at their first command on <paramref name="table"/>. Dispose it in the test: one nobody came to would hold the next test's calls.</summary>
+    public Meeting Expect(string table, int callers) => meeting = new Meeting(table, callers, over: () => meeting = null);
 
     public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
         InterceptionResult<int> result, CancellationToken cancellationToken = default)
@@ -37,7 +37,7 @@ public sealed class MeetingPoint : DbCommandInterceptor
     private Task ArriveAsync(DbCommand command, DbContext caller) => meeting?.ArriveAsync(command.CommandText, caller) ?? Task.CompletedTask;
 }
 
-public sealed class Meeting(string table, int callers)
+public sealed class Meeting(string table, int callers, Action over) : IDisposable
 {
     private readonly HashSet<DbContext> arrived = [];
     private readonly TaskCompletionSource everyone = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -54,4 +54,6 @@ public sealed class Meeting(string table, int callers)
                 everyone.TrySetResult();
         return everyone.Task.WaitAsync(OperationsKit.Patience, $"{callers} callers to meet at {table}");
     }
+
+    public void Dispose() => over();
 }

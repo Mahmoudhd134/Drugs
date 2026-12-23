@@ -78,7 +78,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     {
         var (clinic, request) = await AskedAsync();
         MoveTo(Trial, request.DueAt);
-        var meeting = app.MeetingPoint.Expect("TimedTasks", callers: 2);
+        using var meeting = app.MeetingPoint.Expect("TimedTasks", callers: 2);
 
         await Task.WhenAll(Trial.RunBackgroundRoundAsync(), Trial.RunBackgroundRoundAsync());
 

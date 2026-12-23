@@ -115,7 +115,7 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
     {
         int? clinicId = inAClinic ? (await Data.Clinic()).Id : null;
         var message = new MessageToSend(OperationsKit.NewKey(), "+201000000001", Text, Tomorrow);
-        var meeting = app.MeetingPoint.Expect("SendRequests", callers: 2);
+        using var meeting = app.MeetingPoint.Expect("SendRequests", callers: 2);
 
         var answers = await Task.WhenAll(SendAsync(App.Factory, clinicId, message), SendAsync(App.Factory, clinicId, message));
 
@@ -137,7 +137,7 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
         var carrier = new ExampleCarrier();
         await using var copy = app.CreateCopy(carrier: carrier);
         var message = new MessageToSend(OperationsKit.NewKey(), "+201000000001", Text, Tomorrow);
-        var meeting = app.MeetingPoint.Expect("SendRequests", callers: 2);
+        using var meeting = app.MeetingPoint.Expect("SendRequests", callers: 2);
 
         await Task.WhenAll(SendAsync(copy, clinicId, message), SendAsync(copy, clinicId, message));
 
@@ -204,7 +204,7 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
             return answer;
         }, commit: _ => false));
         await losing.UntilAsync(asked.Task, "the first request");
-        var arrival = app.MeetingPoint.Expect("SendRequests", callers: 1);
+        using var arrival = app.MeetingPoint.Expect("SendRequests", callers: 1);
         var winning = SendAsync(App.Factory, clinic.Id, second);
         await winning.UntilAsync(arrival.Held, "the second request to reach the table");
         rollBack.SetResult();
