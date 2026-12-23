@@ -22,7 +22,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. A promise that fails ends the work; saying what happened is the page's.
 - **Disabled.** `disabledReason` sets `aria-disabled="true"`, never `disabled`: Tab reaches it, a press does nothing, the reason is written beside it and tied by `aria-describedby`.
 - **IconButton**: an icon alone, `name` is its accessible name and its tooltip.
-- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`. An act carries its own item in its `onPress`, so it can't act on the next one.
+- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. An act carries its own item in its `onPress`, so it can't act on the next one.
 
 ## Fields
 
@@ -96,7 +96,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - The live region is there from the first load, empty. A new `id` is read out: the sentence only. `failed` is an alert.
 - A check, a cross or a question mark, then the number, the sentence, the way back, at most two next steps, the close button.
 - `unknown` says neither done nor failed; its act is «تأكد الآن». It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
-- **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself.
+- **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself. When the pressed button goes with its result, the focus stays on the message, on none of its buttons.
 
 ## The doctor's call
 
@@ -104,6 +104,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - «مطلوب الآن», the number, the name, the doctor, then the two buttons. Read out once for each `id`, politely.
 - It takes no focus and moves nothing: the Frame keeps the page where it was, also when it comes and goes.
+- It guards its place like a line in a PressGuard: after an act the next call, or what comes back in the bar, isn't pressed by a second press.
+- It stays in the page with `call: null`, so that the next call is read out.
 - It breathes 4 times, then stays lit. With reduced motion it is lit at once.
 - `more` shows «+1». Its ring is `on-call`.
 - **CalledLine** goes round the person's line: an edge in the call's colour while `called`; it changes no size.

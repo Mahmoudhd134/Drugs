@@ -20,7 +20,7 @@ export const IconButton = ({icon: Icon, name, onPress, size = "normal", ref}: Ic
                 aria-label={name}
                 aria-busy={isWorking || undefined}
                 className={cx(
-                    "focus-ring inline-flex shrink-0 items-center justify-center rounded-control text-main-ink press-change hover:bg-main-soft active:bg-main-soft-strong",
+                    "focus-ring inline-flex w-fit shrink-0 items-center justify-center rounded-control text-main-ink press-change hover:bg-main-soft active:bg-main-soft-strong",
                     SIZES[size],
                     isWorking ? "cursor-default" : "active:scale-98",
                 )}
