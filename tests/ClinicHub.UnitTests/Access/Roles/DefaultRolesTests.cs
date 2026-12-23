@@ -6,7 +6,7 @@ namespace ClinicHub.UnitTests.Access.Roles;
 
 /// <summary>
 /// The roles every clinic starts with (access tech § Backend, access business § الأدوار الافتراضية): Owner (every
-/// permission, no rows), Doctor (all), Assistant (all but the two deletes).
+/// permission, no rows), Doctor (the 11 of an ordinary clinic), Assistant (those but the two deletes).
 /// </summary>
 [Trait("Area", "access")]
 public class DefaultRolesTests
@@ -27,7 +27,7 @@ public class DefaultRolesTests
     public void Doctor_has_all_11_permissions()
     {
         DefaultRoles.Templates.Single(t => t.Name == DefaultRoles.Doctor).Permissions
-            .ShouldBe(PermissionCatalog.All.Select(p => p.Key).ToList());
+            .ShouldBe(PermissionCatalog.All.Select(p => p.Key).Take(11).ToList());
     }
 
     [Fact]
