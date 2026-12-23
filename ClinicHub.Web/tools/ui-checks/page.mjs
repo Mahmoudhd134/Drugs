@@ -24,7 +24,9 @@ const inspect = () => {
         return style.visibility !== "hidden" && box.width > 1 && box.height > 1 && e.checkVisibility({opacityProperty: true});
     };
     const nameOf = e => (e.getAttribute("aria-label") || e.innerText || e.id || e.tagName).trim().slice(0, 40).replace(/\s+/g, " ");
-    const controls = [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=tab],[role=menuitem],[tabindex="0"]')].filter(visible);
+    const controls = [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=tab],[role=menuitem],[tabindex="0"]')].filter(visible)
+        // The browser's own fields behind a drawn control
+        .filter(e => !e.closest("[aria-hidden=true]"));
     const root = document.querySelector("[data-clinic-ui]") ?? document.documentElement;
     const least = parseFloat(getComputedStyle(root).getPropertyValue("--target")) || 24;
 
