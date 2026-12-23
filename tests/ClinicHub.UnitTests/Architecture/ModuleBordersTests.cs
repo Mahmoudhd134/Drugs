@@ -166,6 +166,18 @@ public class ModuleBordersTests
             .Problems.ShouldNotBeEmpty();
 
     [Theory]
+    [Trait("Case", "MOD-011")]
+    [InlineData("public interface IRows { Microsoft.EntityFrameworkCore.DbSet<{0}> Rows { get; } }", "a DbSet")]
+    [InlineData("public class Map : Microsoft.EntityFrameworkCore.IEntityTypeConfiguration<{0}> { public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<{0}> b) { } }", "a configuration class")]
+    [InlineData("public class Map { void M(Microsoft.EntityFrameworkCore.ModelBuilder b) => b.Entity<{0}>(); }", "the model builder")]
+    [InlineData("public interface IRows { Microsoft.EntityFrameworkCore.DbSet<Holder> Rows { get; } } public class Holder { public List<{0}> Stored { get; } }", "a stored type that holds it")]
+    public void A_stored_type_declared_in_a_contract_is_refused(string stored, string how) =>
+        new ModuleBorders(Sample("",
+                ("ClinicHub.Application/Features/Beta/Contract/Stored.cs", "namespace ClinicHub.Application.Features.Beta.Contract; public record Stored(int Id);"),
+                ("ClinicHub.Domain/Beta/Map.cs", $"namespace ClinicHub.Domain.Beta; {stored.Replace("{0}", "ClinicHub.Application.Features.Beta.Contract.Stored")}")))
+            .Problems.ShouldBe(["Application.Features.Beta.Contract.Stored: a contract never holds a stored type"], how);
+
+    [Theory]
     [Trait("Case", "MOD-012")]
     [InlineData("ClinicHub.Domain/Alpha/Crosser.cs")]
     [InlineData("ClinicHub.Infrastructure/Alpha/Crosser.cs")]
@@ -195,6 +207,16 @@ public class ModuleBordersTests
             public class Loose { }
             public interface IOther { Microsoft.EntityFrameworkCore.DbSet<Loose> LooseRows { get; } }
             """))).Problems.ShouldHaveSingleItem().ShouldContain("LooseRows");
+
+    [Theory]
+    [Trait("Case", "MOD-013")]
+    [InlineData("public class Map : Microsoft.EntityFrameworkCore.IEntityTypeConfiguration<Common.Loose> { public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Common.Loose> b) { } }")]
+    [InlineData("public class Map { void M(Microsoft.EntityFrameworkCore.ModelBuilder b) => b.Entity<Common.Loose>(); }")]
+    public void A_table_without_a_DbSet_whose_entity_belongs_to_no_module_is_refused(string map) =>
+        new ModuleBorders(Sample("",
+                ("ClinicHub.Domain/Common/Loose.cs", "namespace ClinicHub.Domain.Common; public class Loose { }"),
+                ("ClinicHub.Domain/Beta/Map.cs", $"namespace ClinicHub.Domain.Beta; {map}")))
+            .Problems.ShouldHaveSingleItem().ShouldEndWith("Domain.Common.Loose belongs to no module");
 
     [Fact]
     public void A_name_the_check_does_not_understand_is_refused_not_skipped() =>

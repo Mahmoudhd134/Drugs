@@ -299,7 +299,7 @@ cosmetic) and level (where it is cheapest to test). It is the source of the test
 the expected values of the docs, never from what the app does today.
 
 - Every test names the cases it proves (the tags above); a case may need several tests (one per level for `api+e2e`).
-- `tests/tools/traceability` reads the tags and every file of the catalog folder (an ID in two files fails): the gate (`full`/`release`, `-Gate`) is **100% of the P0
+- `tests/tools/traceability` reads the tags and every file of the catalog folder (an ID in two files fails, and so does a row it can't read or a file without a case, with file and line): the gate (`full`/`release`, `-Gate`) is **100% of the P0
   and P1 cases** covered; P2 is reported, not gated. E2E covers P0 and P1 cases only: a P2 case whose level includes
   `e2e` is covered by a component or `api` test where that is cheap, else left open (reported).
 - Run it alone: `./tests/tools/traceability/traceability.ps1 [-Gate] [-Areas AUTH] [-Levels api]` (scope = "only my

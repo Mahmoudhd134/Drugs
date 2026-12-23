@@ -18,9 +18,9 @@ The check runs once over the real source and over small samples of two modules.
 | MOD-008 | Given module A reading a table of module B through `IAppDbContext`, also in a nested query and with none of B's types named, then it is caught; an entry for the entity's type does not open its table, and a navigation to B's entity is a use too | P0 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 | MOD-009 | Given a module reading its own tables, then it passes | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 | MOD-010 | Given a use of another module's `Contract`, or of `Common`, then it passes without an entry | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
-| MOD-011 | Given a `Contract` folder with an entity, an `IQueryable`, a `DbSet` or a class in it, then the check fails: interfaces and small records only | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
+| MOD-011 | Given a `Contract` folder with an entity, an `IQueryable`, a `DbSet`, a class or any stored type (also a record) in it, then the check fails: interfaces and small records only | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 | MOD-012 | Given a use in the module's part of Domain, Infrastructure (its folder and its entity configurations) or Api, then it is caught as in Application | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
-| MOD-013 | Given a folder that is no module and no shared place, or a table whose entity belongs to no module, then the check fails (nothing new goes unwatched) | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
+| MOD-013 | Given a folder that is no module and no shared place, or a table whose entity belongs to no module (also one without a `DbSet`), then the check fails (nothing new goes unwatched) | P1 | unit | [architecture § 3.7](../../design/architecture.md#module-borders) |
 
 ## Web app (`src/test/moduleBorders.test.ts`)
 

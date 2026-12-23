@@ -202,9 +202,7 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
 
         await SeedAsync(dev);
 
-        // The template is filled when empty, as before trial clinics: only its own two drugs and one protocol may come
-        var after = await App.RowCountsAsync();
-        (after with { Drugs = before.Drugs, Protocols = before.Protocols, ProtocolItems = before.ProtocolItems }).ShouldBe(before);
+        (await App.RowCountsAsync()).ShouldBe(before);
         (await App.QueryDbAsync(db => db.Clinics.CountAsync(c => c.IsTrial))).ShouldBe(0);
     }
 
