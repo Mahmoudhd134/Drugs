@@ -467,8 +467,8 @@ endpoints too); only their admin controllers are Platform's. `RoleRules` and `St
 (no interface, like `ClinicQueries`): `IQueryable` extensions the commands compose and run themselves
 (`db.Roles.WithName(name).AnyAsync()`, `db.Staff.ActiveOwners()`…) plus in-memory rules; they never run a query.
 Role names are compared case-insensitively with provider-neutral LINQ (`Name.ToLower()` in SQL against the new
-name lowered with the invariant culture), so Application references no database provider. The provisioner is internal: only the `CreateClinicCommand` handler
-calls it (so it always runs in that command's transaction); everyone else, the dev seed included, sends the command.
+name lowered with the invariant culture), so Application references no database provider. The provisioner always runs in its caller's transaction: the `CreateClinicCommand`
+handler calls it, and the dev seed for its trial clinics; everyone else sends the command.
 
 - **A module root holds only `<Module>Errors.cs`** (Access also holds `Permissions*.cs` and its two attributes, § 7.1). Everything else
   lives in a **sub-feature folder**: `Module/SubFeature/{Commands,Queries}/UseCase/`, with the sub-feature's
@@ -524,7 +524,7 @@ calls it (so it always runs in that command's transaction); everyone else, the d
   as config), `TokenService` (+ the claim names, `AuthClaims`, and the key and validation, `JwtValidation`), `DisplayOtpSender`, `OtpLock`. `CurrentUser`
   is in the Api: it reads `HttpContext`, and Infrastructure has no ASP.NET reference.
 - `StartupSeeder` (`IStartupSeeder`: template clinic, super admins through Application's `IIdentitySeeder`, dev data:
-  template content, then the demo clinics through `CreateClinicCommand` (`ISender`), M1.5 design D6).
+  template content, then the demo clinics through `CreateClinicCommand` (`ISender`), M1.5 design D6, and the trial clinics through `IClinicProvisioner`).
 
 ---
 

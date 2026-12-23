@@ -5,18 +5,19 @@ namespace ClinicHub.Application.Features.Identity.Sessions;
 
 /// <summary>
 /// A context the user can act in: <c>{ type: "clinic", clinicId, clinicName, isTemplate, roles }</c> or
-/// <c>{ type: "platform" }</c>.
+/// <c>{ type: "platform" }</c>. A trial clinic also has <c>isTrial: true</c>; the field is left out everywhere else.
 /// </summary>
 public record ContextDto(
     string Type,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ClinicId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string ClinicName,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? IsTemplate,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<string> Roles)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<string> Roles,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsTrial = false)
 {
     /// <param name="roles">The user's role names there (none in the template clinic).</param>
-    public static ContextDto ForClinic(int clinicId, string clinicName, bool isTemplate, List<string> roles) =>
-        new(ContextTypes.Clinic, clinicId, clinicName, isTemplate, roles);
+    public static ContextDto ForClinic(int clinicId, string clinicName, bool isTemplate, List<string> roles, bool isTrial = false) =>
+        new(ContextTypes.Clinic, clinicId, clinicName, isTemplate, roles, isTrial);
 
     public static readonly ContextDto Platform = new(ContextTypes.Platform, null, null, null, null);
 

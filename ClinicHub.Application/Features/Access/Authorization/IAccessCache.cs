@@ -19,7 +19,7 @@ public sealed record UserAccess(int UserId, bool IsSuperAdmin);
 
 /// <summary><see cref="IsDeleted"/> = the clinic is soft deleted.</summary>
 [ImmutableObject(true)]
-public sealed record ClinicAccess(int ClinicId, string Status, bool IsTemplate, bool IsDeleted);
+public sealed record ClinicAccess(int ClinicId, string Status, bool IsTemplate, bool IsTrial, bool IsDeleted);
 
 /// <summary>
 /// Cached reads for the per-request access checks (implemented in Infrastructure: the only code that

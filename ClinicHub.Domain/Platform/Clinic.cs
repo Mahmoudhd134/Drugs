@@ -11,6 +11,8 @@ public class Clinic : IHasTimestamps
     public string Status { get; set; } = ClinicStatus.Active;
     /// <summary>The hidden clinic holding the default drugs/protocols copied to new clinics (only one).</summary>
     public bool IsTemplate { get; set; }
+    /// <summary>A trial clinic: set when the clinic is created, never changed after; the template can't be one.</summary>
+    public bool IsTrial { get; init; }
     /// <summary>
     /// Set = soft deleted: hidden everywhere and nobody can enter it; its rows are kept. <see cref="Status"/>
     /// is left as it was, so a future restore only clears this.
