@@ -42,6 +42,15 @@ const ui = {
         calledNow: "Called now",
         noReply: "No reply",
         moreCalls: "+{{count, count}}",
+        results_zero: "Nothing found",
+        results_one: "1 result",
+        results_two: "2 results",
+        results_few: "{{count, count}} results",
+        results_many: "{{count, count}} results",
+        results_other: "{{count, count}} results",
+        dayFrom: "Choose {{from}} or a later day.",
+        dayUntil: "Choose {{until}} or an earlier day.",
+        dayBetween: "Choose a day from {{from}} to {{until}}.",
     },
 };
 

@@ -20,7 +20,7 @@ export const DoctorCall = ({call, more = 0, act, onNoReply}: DoctorCallProps) =>
                 )}
                 <div className={cx(call && "relative flex min-w-0 flex-wrap items-center gap-x-3")}>
                     {/* Here from the first load, empty: a call is read out when it comes into it */}
-                    <div role="status" className="min-w-0">
+                    <div role="status" aria-live="polite" className="min-w-0">
                         {call && (
                             <p key={call.id} className="flex min-w-0 flex-wrap items-center gap-x-3">
                                 <span className="font-label">{t("ui.calledNow")}</span>

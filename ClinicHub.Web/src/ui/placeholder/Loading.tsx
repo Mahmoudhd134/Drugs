@@ -28,8 +28,8 @@ export const Loading = ({children, onTooLong}: LoadingProps) => {
         <div className="relative">
             {isShown && children}
             {/* Over the placeholders, so that they don't move. Here from the start, empty, so that its words are read out */}
-            <div role="status" className="absolute inset-x-0 top-1 flex justify-center">
-                {isSaid && <span className="rounded-control bg-surface px-3 text-support text-ink-soft lies-raised">{t("ui.loading")}</span>}
+            <div role="status" aria-live="polite" className="absolute inset-x-0 top-1 flex justify-center">
+                {isSaid && <span className="rounded-control bg-surface px-3 text-support text-ink-soft shadow-raised">{t("ui.loading")}</span>}
             </div>
         </div>
     );

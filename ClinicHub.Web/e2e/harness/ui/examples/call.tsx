@@ -58,7 +58,7 @@ export const examples: Example[] = [
     {
         title: "Called line",
         show: () => <InLanguage>{say => (
-            <div className="line-between rounded-surface bg-surface lies-raised">
+            <div className="line-between rounded-surface bg-surface shadow-raised">
                 {[say("علي حسن", "Ali Hassan"), say("منى سعيد", "Mona Said")].map((name, index) => (
                     <CalledLine key={name} called={index === 0}>
                         <div className="flex min-h-row-list items-center gap-3 px-4">{index + 5}<bdi className="font-strong">{name}</bdi></div>

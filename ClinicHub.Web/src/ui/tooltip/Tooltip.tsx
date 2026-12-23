@@ -10,7 +10,7 @@ export const Tooltip = ({text, children}: TooltipProps) => {
             <Base.Portal container={place}>
                 <Base.Positioner sideOffset={8} className="pointer-events-none z-message">
                     {/* The button has this name already */}
-                    <Base.Popup aria-hidden className="enter-fade max-w-field-short rounded-mark bg-ink px-2 py-1 text-support text-surface lies-panel">
+                    <Base.Popup aria-hidden className="enter-fade max-w-field-short rounded-mark bg-ink px-2 py-1 text-support text-surface shadow-panel">
                         {text}
                     </Base.Popup>
                 </Base.Positioner>

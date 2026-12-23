@@ -32,7 +32,7 @@ export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
             className={cx(
                 "outline-none message-change",
                 result
-                    ? "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-surface px-3 py-1 lies-raised"
+                    ? "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-surface px-3 py-1 shadow-raised"
                     : "-translate-y-2 opacity-0",
             )}
         >
@@ -41,8 +41,8 @@ export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
             {/* Both are here from the first load: a screen reader only hears a change in a place it knows. A new id is a new
                 sentence, also with the same words */}
             <div className="min-w-field-short flex-1 wrap-break-word">
-                <p role="status">{result && result.kind !== "failed" && <span key={result.id}>{result.text}</span>}</p>
-                <p role="alert">{result?.kind === "failed" && <span key={result.id}>{result.text}</span>}</p>
+                <p role="status" aria-live="polite">{result && result.kind !== "failed" && <span key={result.id}>{result.text}</span>}</p>
+                <p role="alert" aria-live="assertive">{result?.kind === "failed" && <span key={result.id}>{result.text}</span>}</p>
             </div>
             {result && (
                 <div key={result.id} ref={buttons} className="contents">

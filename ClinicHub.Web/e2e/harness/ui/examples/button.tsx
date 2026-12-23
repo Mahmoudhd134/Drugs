@@ -13,7 +13,7 @@ const Queue = ({say, log, answer}: ExampleTools & { say: Say }) => {
     const [gone, setGone] = useState<number[]>([]);
     return (
         <PressGuard>
-            <ul className="line-between rounded-surface bg-surface lies-raised">
+            <ul className="line-between rounded-surface bg-surface shadow-raised">
                 {PEOPLE.map(([ar, en], index) => ({name: say(ar, en), number: index + 1})).filter(({number}) => !gone.includes(number)).map(({name, number}) => (
                     <li key={number} data-line className="flex min-h-row-list items-center justify-between gap-3 px-4 py-1">
                         <span>{number} · <bdi>{name}</bdi></span>
