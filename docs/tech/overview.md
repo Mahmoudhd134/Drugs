@@ -198,8 +198,9 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   **provisioned from it** through `CreateClinicCommand` (default roles, owner, a copy of the template's own drugs and
   protocol): "Demo clinic" and "Second demo clinic" (2 own drugs + 1 protocol each; no bulk drugs since M1.7b), the
   `Platform:DevOwnerPhone` user as staff "Dev Owner" (Owner) in both, and `Platform:DevAssistantPhone` as "Dev
-  Assistant" (Assistant in the first, read-only "Viewer" in the second). An empty `DevOwnerPhone` skips only the demo
-  clinics (a warning: a clinic needs an owner; the template is still filled when empty). Without the shared catalog loaded nothing is seeded (no template content, no
+  Assistant" (Assistant in the first, read-only "Viewer" in the second), and two **trial clinics** (`Clinics.IsTrial`), "Trial 1" and "Trial 2", with the same template copy, owner and
+  assistant (Assistant in both). An empty `DevOwnerPhone` skips only the demo
+  and trial clinics (a warning: a clinic needs an owner; the template is still filled when empty). Without the shared catalog loaded nothing is seeded (no template content, no
   demo clinic) and a warning names `data/drug-catalog/tools/load_catalog.py`; the first start after the load seeds all.
 - **Files:** attachments live on the server's disk under `Attachments:Physical:RootPath`, an absolute folder outside the site (env var
   `Attachments__Physical__RootPath`; required outside Development, in Development it defaults to `LocalApplicationData/ClinicHub/attachments`), with
@@ -371,6 +372,7 @@ constraint; the non-GET quirk in [architecture](../design/architecture.md#carry-
 ```
 Clinics (Platform)
 - Id (PK), Name (≤256), Status ("active" | "suspended"), IsTemplate (only one: partial unique index),
+  IsTrial (default false, set on insert only; check constraint: never the template),
   DeletedAt (timestamptz null: set = soft deleted, Status untouched; no query filter), SearchName (filled by the app)
 Categories (Platform)  Id (fixed 1–23 imported), NameEn, NameAr (≤100); no ClinicId (M1.7b)
 SubCategories          Id (fixed 1–182), CategoryId (restrict), NameEn, NameAr; unique (Id, CategoryId)
@@ -541,7 +543,8 @@ Swagger UI is available in Development at `/swagger`.
   and `SearchOther` added; no rows (the shared catalog is loaded by `data/drug-catalog/tools/load_catalog.py`, once);
   down restores the generated columns and fails, rolled back, while shared drugs exist) → `AddPrescriptionTemplates`
   (print templates, step 1: one new empty table, no existing row touched; down drops it) → `AddAttachments` (one new
-  empty table, no existing row touched; down drops it).
+  empty table, no existing row touched; down drops it) → `AddCoreFoundation` (`Clinics.IsTrial`, false for existing rows, and the check
+  constraint `CK_Clinics_TemplateNotTrial`; down drops both; tested up → down → up with data).
   To reset a dev DB: `docker compose down -v && docker compose up -d`, then
   `dotnet ef database update <ef args>`, then `python data/drug-catalog/tools/load_catalog.py --connection
   "host=localhost port=5432 dbname=drags user=drags password=drags"` before the first start (the dev seed's template
@@ -788,8 +791,8 @@ so a `--no-build` update would apply nothing); check with `migrations list`. Add
 
 Login in Development: `Otp:Mode` is `Display`, so the code is shown on the login page (and logged
 by the API). Seeded phones (`appsettings.Development.json`): `01000000002` = "Dev Owner", Owner in
-both demo clinics; `01000000003` = "Dev Assistant", Assistant (no deletes) in "Demo clinic" and
-Viewer (read only) in "Second demo clinic"; `01000000001` = super admin (platform + template clinic). Any other valid number
+both demo clinics and both trial clinics; `01000000003` = "Dev Assistant", Assistant (no deletes) in "Demo clinic" and
+Viewer (read only) in "Second demo clinic", Assistant in "Trial 1" and "Trial 2"; `01000000001` = super admin (platform + template clinic). Any other valid number
 gets a code but no access. API calls need a token:
 
 ```bash

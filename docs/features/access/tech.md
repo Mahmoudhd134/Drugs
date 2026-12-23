@@ -160,7 +160,7 @@ filter on purpose (read only, by id), like `MembershipService`. Cached records a
 | `GetStaffAsync(staffId, userId, clinicId)` | `access:staff:{staffId}:{userId}:{clinicId}` | `staff:{staffId}`, `user:{userId}`, `clinic:{clinicId}` | `StaffAccess { StaffId, UserId, ClinicId, FullName, IsActive, ClinicStatus, IsClinicDeleted, IsOwner, RoleIds }` or null |
 | `GetRolePermissionsAsync(roleId, clinicId)` | `access:role:{roleId}:{clinicId}` | `role:{roleId}`, `clinic:{clinicId}` | `RoleAccess { RoleId, ClinicId, Permissions }` or null |
 | `GetUserAsync(userId)` | `access:user:{userId}` | `user:{userId}` | `UserAccess { UserId, IsSuperAdmin }` (template context, and the `PlatformAdmin` policy) |
-| `GetClinicAsync(clinicId)` | `access:clinic:{clinicId}` | `clinic:{clinicId}` | `ClinicAccess { ClinicId, Status, IsTemplate, IsDeleted }` (template context only) |
+| `GetClinicAsync(clinicId)` | `access:clinic:{clinicId}` | `clinic:{clinicId}` | `ClinicAccess { ClinicId, Status, IsTemplate, IsTrial, IsDeleted }` (template context only) |
 
 The user and clinic ids passed with a staff/role id come from the token. They are the entry's tags
 (HybridCache takes tags before the value is loaded) **and part of its key** (a deviation from the HLD's
@@ -262,7 +262,7 @@ whatever its `Status`.
 `Platform:DevAssistantPhone` (`+201000000003` in `appsettings.Development.json`): staff
 "Dev Assistant" with **Assistant** in "Demo clinic" (no deletes) and a custom **Viewer** role in
 "Second demo clinic" (`drugs.list`, `drugs.details`, `protocols.list`, `protocols.details`: read only, no
-prescription page).
+prescription page). The trial clinics "Trial 1" and "Trial 2" have the same owner, and "Dev Assistant" with **Assistant**.
 
 ## Edge cases & limitations
 - Cache staleness: with no invalidation (direct DB edits; the admin endpoints invalidate since M1.5.1, roles and

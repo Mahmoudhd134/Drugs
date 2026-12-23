@@ -560,6 +560,11 @@ namespace ClinicHub.Infrastructure.Migrations
                     b.Property<bool>("IsTemplate")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsTrial")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -586,7 +591,10 @@ namespace ClinicHub.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("\"IsTemplate\"");
 
-                    b.ToTable("Clinics");
+                    b.ToTable("Clinics", t =>
+                        {
+                            t.HasCheckConstraint("CK_Clinics_TemplateNotTrial", "NOT (\"IsTemplate\" AND \"IsTrial\")");
+                        });
                 });
 
             modelBuilder.Entity("ClinicHub.Domain.Prescriptions.PrescriptionTemplate", b =>

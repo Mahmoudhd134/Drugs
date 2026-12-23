@@ -3,7 +3,7 @@ using ClinicHub.Application.Common.Results;
 namespace ClinicHub.Application.Features.Access.StaffMembers;
 
 /// <param name="Roles">The user's role names in the clinic (Owner first, then by name).</param>
-internal sealed record MemberClinic(int ClinicId, string ClinicName, List<string> Roles);
+internal sealed record MemberClinic(int ClinicId, string ClinicName, bool IsTrial, List<string> Roles);
 
 /// <summary>A user's staff memberships across clinics, for login and context checks (read only, across clinics).</summary>
 internal interface IMembershipService

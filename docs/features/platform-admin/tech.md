@@ -166,7 +166,7 @@ type StaffMember = { id: number; userId: number; phone: string; fullName: string
 | `SuspendClinicCommand`, `ActivateClinicCommand` | Application | Set `Status` when it differs; always queue `InvalidateClinicAsync(clinicId)` post-commit |
 | `DeleteClinicCommand` | Application | `Clinic.Delete(now)` (`TimeProvider`), `Status` untouched; queues `InvalidateClinicAsync(clinicId)` post-commit |
 | `CreateClinicCommand` (+ `CreateClinicOwner`) | Application (`Commands/CreateClinic`) | Validator: `ValidName()` on the name and on `Owner.FullName`, `ValidPhone()` on `Owner.Phone`, `Owner` not null (`invalidRequest`). Handler: normalizes the phone, trims, calls `IClinicProvisioner`. One transaction (`TransactionBehavior`): a failed result or an exception rolls everything back. **No cache invalidation** (below) |
-| `IClinicProvisioner` / `ClinicProvisioner` | Application (`Features/Platform/Provisioning`), **internal**, scoped | `ProvisionAsync(name, ownerPhone, ownerName)`: inserts the `Clinic` (not clinic-owned: no clinic context needed), then inside `IClinicScope.Use(newId)` runs every `IClinicSeeder` by `Order` and returns `ClinicDetails` (`ClinicQueries.SelectDetails`, read in the same transaction). Never opens or checks a transaction: only the command's handler calls it |
+| `IClinicProvisioner` / `ClinicProvisioner` | Application (`Features/Platform/Provisioning`; public interface, internal class), scoped | `ProvisionAsync(name, ownerPhone, ownerName, isTrial)`: inserts the `Clinic` with its `IsTrial` (not clinic-owned: no clinic context needed), then inside `IClinicScope.Use(newId)` runs every `IClinicSeeder` by `Order` and returns `ClinicDetails` (`ClinicQueries.SelectDetails`, read in the same transaction). Never opens or checks a transaction, the caller has one open. Callers: the command's handler (`isTrial: false`) and the dev seed's trial clinics |
 | `IClinicSeeder` (+ `ClinicSeedContext(ClinicId, OwnerPhone, OwnerName)`) | Application (`Provisioning`), internal; each seeder registered as `IClinicSeeder`, scoped | `Order` + `SeedAsync(context)`; runs inside the new clinic and the provisioning transaction. A new module adds one (e.g. M2.1's default form) |
 | `DefaultRolesSeeder` (10) | `Provisioning/Seeders` | Creates the roles of `DefaultRoles.Templates` (Owner, Doctor, Assistant) with their permissions; their clinic is the current one (filled on insert) |
 | `OwnerSeeder` (20) | `Provisioning/Seeders` | The owner's user through `IUserAccounts.GetOrCreateAsync(phone)` (an existing user is reused: one user row per phone), the clinic's Owner role (query filter: the new clinic's), and a `Staff` row (`FullName` = the owner name given here; a staff name is per clinic) with that role |
@@ -241,6 +241,9 @@ all-or-nothing transaction. When the shared catalog isn't loaded (no «العي�
 3. **"Second demo clinic"**: the same command (same owner), then the read-only **"Viewer"** role (`drugs.list`,
    `drugs.details`, `protocols.list`, `protocols.details`) and the assistant as Viewer. Its catalog is the template copy
    (2 own drugs, 1 protocol).
+4. **"Trial 1"** and **"Trial 2"**: trial clinics (`IsTrial`, [clinic scoping](../clinic-scoping/tech.md#data-model)), through
+   `IClinicProvisioner` in the seed's transaction (`CreateClinicCommand` has no such field): the same owner, "Dev Assistant"
+   with the Assistant role, the template copy.
 
 Dev order on a fresh database: `dotnet ef database update`, then `load_catalog.py`, then the first start (a first start
 before the load seeds the clinics without the template sample).
@@ -248,7 +251,7 @@ before the load seeds the clinics without the template sample).
 The commands join the seed's transaction through savepoints (`TransactionRunner`); their post-commit actions would run
 at once, before the seed commits (none: a create needs no invalidation). Dev phones are normalized first
 (`ConfigPhones`: invalid → startup error naming the setting); the same phone in both settings stays the owner only; an
-empty `DevAssistantPhone` skips the assistant; an empty `DevOwnerPhone` skips only the demo clinics, with a warning on
+empty `DevAssistantPhone` skips the assistant; an empty `DevOwnerPhone` skips only the demo and trial clinics, with a warning on
 every start (a clinic needs an owner; the template is still filled when empty). Outside Development: unchanged
 (template ensured, empty; super admins seeded). Logged when something was seeded: "Development data seeded in N ms"
 (under 1 s on a fresh dev DB since M1.7b).
