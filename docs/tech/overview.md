@@ -20,6 +20,7 @@ Drug and protocol **content is not translated**: it is stored once, as typed.
 | Backend | ASP.NET Core 9 (controllers), MediatR 13, FluentValidation 12, EF Core 9, PostgreSQL (Npgsql), JWT bearer auth, HybridCache, libphonenumber-csharp |
 | Frontend | React 19, TypeScript 5.8, Vite 6, MUI 7 (+ icons), TanStack Query 5, React Router 6 |
 | i18n | i18next + react-i18next + browser language detector; MUI RTL via emotion + `@mui/stylis-plugin-rtl` |
+| Parts for new pages | `src/ui`: our own copies in the way of shadcn/ui on Base UI (`@base-ui/react`), React Aria for dates, Lucide icons, Tailwind with our names only ([parts](../design/ui-parts.md), [rules](../design/clinic-ui/SKILL.md)) |
 | Other UI libs | dnd-kit (drag-to-reorder), Quill 1 (rich-text editor, through our own `QuillEditor` wrapper), react-hot-toast |
 | Hosting | One IIS site: the API serves the built SPA from `wwwroot` (see `DEPLOY.md`) |
 
@@ -156,12 +157,16 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
                                usePrintPrescription, TemplateSheet, TemplateDesigner, TemplateWorkspace, PrintDialog, PrintRoot
   src/features/attachments/    reusable file components, no route and no URLs: useAttachments, AttachmentManager, AttachmentPicker,
                                AttachmentList, AttachmentPreview, attachmentRequests, functions.ts
+  src/ui/                      the parts of new pages (docs/design/ui-parts.md), in force only under a UiRoot; theme/: the values, the looks, the
+                               calculation of a clinic's colours and the script that writes the css. Today's pages don't use them
   src/hooks/                   useLanguage, useDebouncedValue, useFormatDate, useSingleFlight, useDialogSave, useOpeningKey
   src/i18n/                    languages.ts, locales/en/ and locales/ar/ (one file per module, joined by index.ts)
   src/utils/                   clipboard
   src/**/*.test.ts(x)          Vitest unit + component tests, next to the code; src/test/: their helpers (providers,
                                MSW handlers, builders, page harnesses)
-  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks), lintComments.js (no comment switches the project's own rules off)
+  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks), uiValues.js (no value written by hand in
+                               src/ui and new pages; the older folders are a list that only shrinks), lintComments.js (no comment switches these two rules off)
+  tools/ui-checks/             the same check for css files (npm run check:ui) and a check of a running page
   e2e/                         Playwright end-to-end specs per area (auth/, catalog/, prescription/, …); support/:
                                fixtures, API data builders, expected texts, page checks; global-setup.ts (own API + DB);
                                harness/attachments/: a page outside the production build that only wires the attachment components
@@ -770,7 +775,8 @@ Not in storage: the access token (memory only). The refresh token is an `HttpOnl
   `src/features` is open to all. ESLint refuses any other use (type imports, re-exports and `import()` included). The older ones are listed
   file to file in `eslint/moduleCrossings.js`, which may only shrink: remove an entry with its use, never add one
   ([architecture § 3.7](../design/architecture.md#module-borders)).
-- UI built with MUI components + `sx`. Tailwind is installed but not used by current code.
+- Today's pages are built with MUI components + `sx`. New pages use the parts of `src/ui` under a `UiRoot`, and Tailwind classes made
+  of our names only: ESLint (`ui/values`) refuses a value written by hand, a left or right side and an unknown name, and no comment switches it off.
 - Components are named exports; pages are lazy-imported in `App.tsx`.
 - Heavy, rarely used code (the Quill editor) is lazy-loaded.
 - Every icon-only button has a `Tooltip` (and `aria-label`); explain non-obvious fields or options

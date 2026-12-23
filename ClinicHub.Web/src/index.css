@@ -1,2 +1,6 @@
-@import "tailwindcss";
-
+/* Only what the app's own files say: a word in a test, in a tool or in the gallery would become a class of today's pages */
+@import "tailwindcss" source("./");
+@source not "./**/*.test.{ts,tsx}";
+@source not "./test";
+/* The parts of src/ui have their own names and their own sheet (ui/ui.css) */
+@source not "./ui";

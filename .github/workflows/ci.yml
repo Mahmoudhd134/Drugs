@@ -214,6 +214,9 @@ jobs:
       - name: Lint (app)
         if: ${{ !cancelled() }}
         run: npx eslint src
+      - name: The parts' values (the theme's css is what its script writes, nothing written by hand)
+        if: ${{ !cancelled() }}
+        run: npm run check:ui && npm run check:theme
       - name: Type check and lint (e2e specs)
         if: ${{ !cancelled() }}
         run: npx tsc -p e2e && npx eslint e2e playwright.config.ts

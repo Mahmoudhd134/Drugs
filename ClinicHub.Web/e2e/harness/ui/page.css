@@ -1,0 +1,4 @@
+/* The gallery's page has nothing of its own round the UiRoot */
+body {
+  margin: 0;
+}

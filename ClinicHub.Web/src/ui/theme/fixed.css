@@ -1,0 +1,184 @@
+/* Written by build.mjs from fixed.json. Do not edit. What each name is for: names.md */
+@font-face {
+  font-family: "Readex Pro";
+  src: url("./fonts/readex-pro-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 160 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Readex Pro";
+  src: url("./fonts/readex-pro-latin-wght-normal.woff2") format("woff2");
+  font-weight: 160 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+2000-200B,U+2012-206F,U+20AC,U+2212;
+}
+@font-face {
+  font-family: "Rubik";
+  src: url("./fonts/rubik-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Rubik";
+  src: url("./fonts/rubik-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+2000-200B,U+2012-206F,U+20AC,U+2212;
+}
+[data-clinic-ui] {
+  color-scheme: light dark;
+}
+[data-clinic-ui] {
+  --call: #ffad3b;
+  --on-call: #321300;
+  --call-edge: #8a4a10;
+  --logo-plate: #ffffff;
+  --logo-plate-dark: #1b2a30;
+  --text-small: 13px;
+  --text-support: 14.5px;
+  --text-body: 16px;
+  --text-strong: 17.5px;
+  --text-section: 20px;
+  --text-title: 24px;
+  --text-name: 32px;
+  --text-number: 44px;
+  --line-tight: 1.25;
+  --line-body: 1.55;
+  --line-read: 1.7;
+  --measure: 68ch;
+  --weight-body: 400;
+  --weight-label: 500;
+  --weight-strong: 600;
+  --weight-number: 700;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --target: 32px;
+  --control: 40px;
+  --control-big: 48px;
+  --control-line: 32px;
+  --icon: 20px;
+  --tile: 32px;
+  --letter: 32px;
+  --width-field-short: 120px;
+  --row-list: 42px;
+  --row-setting: 56px;
+  --bar-height: 60px;
+  --page-top: 56px;
+  --row-strip: 40px;
+  --bottom-bar: 60px;
+  --width-panel: 384px;
+  --width-dialog: 480px;
+  --width-form: 640px;
+  --width-page: 1240px;
+  --width-list: 1560px;
+  --width-search: 340px;
+  --edge-width: 1px;
+  --focus-width: 3px;
+  --focus-gap: 2px;
+  --shadow-raised: 0 1px 2px rgb(var(--shade) / calc(.06 * var(--shade-strength))), 0 4px 12px -6px rgb(var(--shade) / calc(.14 * var(--shade-strength)));
+  --shadow-panel: 0 1px 2px rgb(var(--shade) / calc(.06 * var(--shade-strength))), 0 14px 32px -14px rgb(var(--shade) / calc(.34 * var(--shade-strength)));
+  --shadow-dialog: 0 2px 6px rgb(var(--shade) / calc(.08 * var(--shade-strength))), 0 28px 68px -18px rgb(var(--shade) / calc(.42 * var(--shade-strength)));
+  --time-press: 140ms;
+  --time-small: 200ms;
+  --time-move: 300ms;
+  --time-breathe: 1500ms;
+  --ease-in-place: cubic-bezier(.22,.9,.3,1);
+  --ease-leave: cubic-bezier(.5,0,.9,.4);
+  --layer-sticky: 10;
+  --layer-panel: 20;
+  --layer-dialog: 30;
+  --layer-message: 40;
+  --danger: #b0163f;
+  --danger-hover: #c02450;
+  --danger-press: #8c0d30;
+  --on-danger: #ffffff;
+  --danger-ink: #980f34;
+  --danger-soft: #fde5ea;
+  --danger-edge: #d05c79;
+  --paid: #0a6644;
+  --paid-hover: #137c55;
+  --paid-press: #085035;
+  --on-paid: #ffffff;
+  --paid-ink: #085035;
+  --paid-soft: #d6f0e2;
+  --paid-edge: #4a9a77;
+  --caller: #464fb6;
+  --caller-hover: #5660c9;
+  --caller-press: #383f9b;
+  --on-caller: #ffffff;
+  --caller-ink: #383f9b;
+  --caller-soft: #e2e5fb;
+  --caller-edge: #7a83d4;
+  --owed-ink: #664500;
+  --owed-soft: #f7eac4;
+  --owed-edge: #9c7a2f;
+  --call-line: #8a4a10;
+  --scrim: rgb(14 14 16 / .5);
+  --shade: 12 50 62;
+  --shade-strength: 1;
+}
+@media (prefers-color-scheme: dark) {
+[data-clinic-ui] {
+  --danger: #f58aa5;
+  --danger-hover: #ff9fb6;
+  --danger-press: #e07592;
+  --on-danger: #3a0716;
+  --danger-ink: #ffb3c4;
+  --danger-soft: #4d2332;
+  --danger-edge: #d2708a;
+  --paid: #6fd3a4;
+  --paid-hover: #85ddb3;
+  --paid-press: #5cc594;
+  --on-paid: #04251a;
+  --paid-ink: #a3e6c6;
+  --paid-soft: #174a3a;
+  --paid-edge: #4da57f;
+  --caller: #aab3fb;
+  --caller-hover: #b9c1ff;
+  --caller-press: #9aa4f4;
+  --on-caller: #141b48;
+  --caller-ink: #cdd3ff;
+  --caller-soft: #303a6e;
+  --caller-edge: #8790e0;
+  --owed-ink: #f2d48a;
+  --owed-soft: #46381a;
+  --owed-edge: #a98a45;
+  --call-line: #ffad3b;
+  --scrim: rgb(0 4 6 / .66);
+  --shade: 0 0 0;
+  --shade-strength: 2.4;
+}
+}
+@media (max-width: 1099px) {
+[data-clinic-ui] {
+  --target: 44px;
+  --control: 46px;
+  --control-line: 44px;
+  --row-list: 56px;
+  --row-strip: 44px;
+  --tile: 44px;
+}
+}
+@media (max-width: 767px) {
+[data-clinic-ui] {
+  --text-support: 15px;
+  --target: 44px;
+  --control: 46px;
+  --control-big: 54px;
+  --row-list: 72px;
+  --bar-height: 56px;
+  --control-line: 44px;
+  --row-strip: 44px;
+  --page-top: 52px;
+  --tile: 44px;
+}
+}

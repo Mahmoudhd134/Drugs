@@ -1,0 +1,35 @@
+import type {ReactNode, Ref} from "react";
+import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
+import {Tooltip} from "../tooltip/Tooltip.tsx";
+import type {Icon, Press} from "../types.ts";
+import {IN_BAR} from "./look.ts";
+import {useOnePress} from "./pressed.ts";
+
+export const BarButton = ({children, onPress}: { children: string; onPress: Press }) => (
+    <button type="button" onClick={useOnePress(onPress)} className={cx(IN_BAR, "inline-flex min-h-control min-w-target px-3 py-1")}>
+        <span className="min-w-0"><Words>{children}</Words></span>
+    </button>
+);
+
+type BarIconButtonProps = {
+    icon: Icon;
+    name: string;
+    onPress: Press;
+    /** On the icon's corner. */
+    badge?: ReactNode;
+    ref?: Ref<HTMLButtonElement>;
+};
+export const BarIconButton = ({icon: Icon, name, onPress, badge, ref}: BarIconButtonProps) => {
+    const press = useOnePress(onPress);
+    return (
+        <Tooltip text={name}>
+            <button ref={ref} type="button" aria-label={name} onClick={press} className={cx(IN_BAR, "inline-flex min-h-control min-w-control shrink-0")}>
+                <span className="relative">
+                    <Icon className="size-icon" aria-hidden/>
+                    {badge}
+                </span>
+            </button>
+        </Tooltip>
+    );
+};

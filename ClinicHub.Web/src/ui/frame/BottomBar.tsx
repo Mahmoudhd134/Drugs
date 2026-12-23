@@ -1,0 +1,98 @@
+import type {Ref} from "react";
+import {Menu as Base} from "@base-ui/react/menu";
+import {Flag, Lock, Menu as MenuIcon} from "lucide-react";
+import {useTranslation} from "react-i18next";
+import {cx} from "../cx.ts";
+import {MENU_ITEM} from "../menu/look.ts";
+import {OpenMenu} from "../menu/OpenMenu.tsx";
+import {Words} from "../text/Words.tsx";
+import {IN_BAR} from "./look.ts";
+import {followInside, isPlainPress} from "./pressed.ts";
+import type {FrameProps} from "./types.ts";
+
+const MOST = 4;
+const PLACE = cx(IN_BAR, "flex min-h-bottom-bar w-full flex-col gap-1 px-1 py-1 text-center text-support");
+const OPEN = cx("bg-bar-lift font-strong text-on-bar-lift");
+
+type BottomBarProps = Pick<FrameProps, "destinations" | "current" | "onNavigate" | "person" | "onLock" | "onReport"> & {
+    /** The on-screen keyboard is open. The place stays, so the page doesn't change its height. */
+    isHidden: boolean;
+    ref: Ref<HTMLDivElement>;
+};
+
+/** The phone's and the tablet's destinations. */
+export const BottomBar = ({destinations, current, onNavigate, person, onLock, onReport, isHidden, ref}: BottomBarProps) => {
+    const {t} = useTranslation();
+    const rest = destinations.slice(MOST);
+    return (
+        <div
+            ref={ref}
+            className={cx(
+                "sticky bottom-0 z-sticky shrink-0 bg-bar text-on-bar [--ring:var(--bar-focus)] group-has-[[data-panel=open]]/frame:invisible computer:hidden",
+                isHidden && "invisible",
+            )}
+        >
+            <nav aria-label={t("ui.mainMenu")}>
+                <ul className="mx-auto flex max-w-form items-stretch gap-1 px-1">
+                    {destinations.slice(0, MOST).map(({id, label, icon: Icon, href}) => (
+                        <li key={id} className="flex min-w-min flex-1">
+                            <a
+                                href={href}
+                                aria-current={id === current ? "page" : undefined}
+                                onClick={event => followInside(event, href, onNavigate)}
+                                className={cx(PLACE, id === current ? OPEN : "font-label")}
+                            >
+                                <Icon className="size-icon" aria-hidden/>
+                                <span className="max-w-full"><Words>{label}</Words></span>
+                            </a>
+                        </li>
+                    ))}
+                    <li className="flex min-w-min flex-1">
+                        <OpenMenu
+                            side="top"
+                            trigger={(
+                                <button type="button" className={cx(PLACE, rest.some(({id}) => id === current) ? OPEN : "font-label")}>
+                                    <MenuIcon className="size-icon" aria-hidden/>
+                                    <span className="max-w-full">{t("ui.more")}</span>
+                                </button>
+                            )}
+                        >
+                            {choose => (
+                                <>
+                                    {rest.map(({id, label, icon: Icon, href}) => (
+                                        <Base.LinkItem
+                                            key={id}
+                                            href={href}
+                                            aria-current={id === current ? "page" : undefined}
+                                            onClick={event => {
+                                                if (!isPlainPress(event)) return;
+                                                event.preventDefault();
+                                                choose(() => onNavigate(href));
+                                            }}
+                                            className={cx(MENU_ITEM, id === current && "font-strong")}
+                                        >
+                                            <Icon className="size-icon text-main-ink" aria-hidden/>
+                                            <span className="min-w-0 wrap-break-word"><Words>{label}</Words></span>
+                                        </Base.LinkItem>
+                                    ))}
+                                    <Base.Item closeOnClick={false} onClick={() => choose(onReport)} className={MENU_ITEM}>
+                                        <Flag className="size-icon text-main-ink" aria-hidden/>
+                                        {t("ui.problemOrRequest")}
+                                    </Base.Item>
+                                    <Base.Separator className="mx-3 my-1 h-edge-width bg-line"/>
+                                    <Base.Group>
+                                        <Base.GroupLabel className="px-3 pt-1 text-support text-ink-soft"><Words>{person}</Words></Base.GroupLabel>
+                                        <Base.Item closeOnClick={false} onClick={() => choose(onLock)} className={MENU_ITEM}>
+                                            <Lock className="size-icon text-main-ink" aria-hidden/>
+                                            {t("ui.lockOrSwitch")}
+                                        </Base.Item>
+                                    </Base.Group>
+                                </>
+                            )}
+                        </OpenMenu>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    );
+};

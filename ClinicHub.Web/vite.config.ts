@@ -31,6 +31,7 @@ const PURE_LOGIC = [
     'src/features/printTemplates/layoutHistory.ts',
     'src/features/printTemplates/testPrintSample.ts',
     'src/features/attachments/functions.ts',
+    'src/ui/theme/derive.ts',
 ]
 
 // https://vite.dev/config/
