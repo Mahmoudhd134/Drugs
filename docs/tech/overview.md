@@ -93,7 +93,7 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
                                clinic id anywhere: the current clinic's template
   Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
   Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
-                               Places/, Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+                               Places/, Looks/ (what a clinic chose for its look, its logo), Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
   Features/Operations/         Contract/ (the six requests), SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
@@ -125,6 +125,7 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
                                net, 500 handler
   Features/Drugs, Protocols/   thin controllers (+ their request records)
   Features/Prescriptions/      PrescriptionTemplateController (the clinic's own read, /prescription-template)
+  Features/Foundation/         ClinicLookController (the clinic's logo, /clinic-look)
   Features/Identity/           AuthController (+ the refresh cookie), MeController, CurrentUser (ICurrentUser
                                from the claims), IdentitySetup (JWT bearer, AuthPolicies, clinic middleware)
   Features/Platform/           AdminClinicsController (api/v1/admin/clinics, PlatformAdmin policy),
@@ -306,7 +307,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   (a platform token whose user is still a super admin; anything else 403 `forbidden`). Read the caller from
   `ICurrentUser` (claims), never from the body.
 - **Permissions:** every clinic action carries `[HasPermission(Permissions.X.Y)]` (implies the clinic
-  policy). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
+  policy). One open to the clinic's whole staff carries `[InClinic]` (the policy alone). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
   class; a new resource class needs `[PermissionModule("…")]` and its line in `Permissions.Resources`, the catalog's order) (+ the SPA
   mirror and labels). Changes to staff, roles, clinics or
   users must call the `IAccessCache.Invalidate*` method from the
@@ -465,6 +466,7 @@ Drugs                       Protocols
 | GET | `/auth/contexts` | Contexts the user can pick |
 | POST | `/auth/logout` | Revokes the session, clears the cookie → 204 |
 | GET | `/me` | User, context, staff, permissions (expanded keys in a clinic context) |
+| GET | `/clinic-look/logo/{id}` | The current clinic's logo file, for all its staff; 404 for any other id and in a clinic that isn't a trial one ([foundation](../features/foundation/tech.md#the-look)) |
 | GET | `/deployment` | `{ isTrialCopy }`, no login ([operations](../features/operations/tech.md)) |
 | GET | `/self-check` | Does it work? 200 or 503, no login ([operations](../features/operations/tech.md)) |
 | GET | `/permissions` | The permissions of an ordinary clinic `[{ key, module, resource, action, requires }]` (any access token) |

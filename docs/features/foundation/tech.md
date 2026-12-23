@@ -126,6 +126,17 @@ In the SPA (`features/foundation/contract`, *to write*):
 | `<StartFrom>` | "Start empty" only |
 | `<ReadyMessage>` | "Copy the text" |
 
+## The look
+A trial clinic's own look: a theme, a colour and a logo (`Features/Foundation/Looks`). The server keeps **the choice only**, a row of `ClinicLooks`, never a shade worked out from it, and no endpoint writes it.
+
+- **With the context:** login, refresh, the context switch and `/me` carry `look: { theme, color, logoId }` in the context the person is in ([auth](../auth/tech.md)). Identity asks
+  `IClinicLooks` (`Contract`), by the clinic's id, since at login the request has no clinic yet. No row, an ordinary clinic (also one that has a row), the template clinic and the
+  platform: no `look` at all. The question is asked for a trial clinic only.
+- **The logo:** `GET /api/v1/clinic-look/logo/{id}` is the file, for every staff member whatever their permissions (`[InClinic]`, and the act of `OpenClinicLogoQuery`:
+  `EveryStaffMember`, `Part.ClinicLook`). Only the id the clinic's own row names opens. Another clinic's, a former logo, no logo and a clinic that isn't a trial one get the same 404
+  `notFound`: the controller turns the act's `notReleased` into it. The headers are those of every file: `attachment`, `nosniff`, `private, no-store`.
+- **Whose file:** an attachment of the module `clinicLogo` whose ref ID is the clinic's id (`ClinicLogo.OwnerOf`). Whoever stores a logo uses the same owner.
+
 ## Data model
 Migration `AddCoreFoundation`: adds only, existing rows keep their data.
 

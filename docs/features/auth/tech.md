@@ -81,6 +81,9 @@ Shapes (`Application/Features/Identity/Sessions/AuthResult.cs`, `ContextDto.cs`,
 `AuthResult { accessToken, expiresAt, context | null, contexts[] }`;
 `Context` = `{ type: "clinic", clinicId, clinicName, isTemplate, roles: string[] }` or `{ type: "platform" }`; a trial clinic
 also has `isTrial: true`, and the field is left out for every other context (the web app doesn't read it);
+the `context` of an `AuthResult` and of `/me`, when it is a trial clinic that chose its look, also has `look: { theme, color, logoId }`: `color` and `logoId`
+are left out when it chose none, and `look` itself for every other context, never null. `contexts` and `GET /auth/contexts` never carry it. It comes from
+`IClinicLooks` ([foundation](../foundation/tech.md#the-look)), one query, asked for a trial clinic only (`ISessionService.WithLookAsync`);
 `Me { user: { id, phone, isSuperAdmin }, context, staff: { id, fullName } | null, permissions }`.
 `roles` lists the user's role names in that clinic and `permissions` the expanded permission keys in a
 clinic context (`[]` otherwise), both since M1.3 ([access](../access/tech.md)).

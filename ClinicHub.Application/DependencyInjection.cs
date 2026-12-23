@@ -6,6 +6,7 @@ using ClinicHub.Application.Features.Access.StaffMembers;
 using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.Files;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Looks;
 using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.Application.Features.Foundation.Temporary;
 using ClinicHub.Application.Features.Identity.Contract;
@@ -78,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<ILoginLimits, LoginLimits>();
         services.AddScoped<ICurrentClinic, CurrentClinicReader>();
         services.AddScoped<IPlaceReader, PlaceReader>();
+        services.AddScoped<IClinicLooks, ClinicLooks>();
 
         // The foundation's mechanisms: each is a temporary answer until it is built, then its line here changes and no module does
         services.AddScoped<IReleases, TemporaryReleases>();
