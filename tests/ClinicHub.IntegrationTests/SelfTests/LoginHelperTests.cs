@@ -1,6 +1,7 @@
 using System.Net;
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.IntegrationTests.Admin;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using Shouldly;
@@ -37,7 +38,7 @@ public class LoginHelperTests(AppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
-    public async Task The_owner_is_in_the_clinic_with_every_permission()
+    public async Task The_owner_is_in_the_clinic_with_every_permission_of_an_ordinary_clinic()
     {
         var clinic = await Data.Clinic();
 
@@ -46,7 +47,7 @@ public class LoginHelperTests(AppFixture app) : IntegrationTest(app)
         var me = await owner.MeAsync();
         me.Context.ClinicId.ShouldBe(clinic.Id);
         me.Staff.Id.ShouldBe(clinic.Owner.Id);
-        me.Permissions.ShouldBe(PermissionCatalog.All.Select(p => p.Key).ToList(), ignoreOrder: true);
+        me.Permissions.ShouldBe(PermissionKeys.CatalogOrder, ignoreOrder: true);
     }
 
     [Fact]
