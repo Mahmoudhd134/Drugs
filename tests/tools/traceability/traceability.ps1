@@ -75,13 +75,30 @@ $unreadable = New-Object System.Collections.ArrayList
 if (-not (Test-Path $Catalog -PathType Container)) { throw "The catalog folder $Catalog does not exist" }
 foreach ($file in (Get-ChildItem -Path $Catalog -Filter '*.md' -File | Sort-Object Name)) {
     $number = 0; $rows = 0; $table = ''
-    foreach ($line in [IO.File]::ReadAllLines($file.FullName, $utf8)) {
+    $lines = [IO.File]::ReadAllLines($file.FullName, $utf8)
+    foreach ($line in $lines) {
         $number++
-        if ($line -notmatch '^\s*\|') { $table = ''; continue }
+        if ($line -notmatch '^\s*\|') {
+            # Markdown shows a line right under a table's rows as one more row; an ID with cells after it is one anywhere
+            if ($line -match '\|' -and ($table -eq 'cases' -or $line -match "^\W*$idPattern\W*\|")) {
+                [void]$unreadable.Add("$($file.Name):$number a row without its leading '|'")
+            }
+            elseif ($line.Trim() -and $table -eq 'cases') { [void]$unreadable.Add("$($file.Name):$number text right under a table's rows") }
+            $table = ''; continue
+        }
         $cells = $line.Trim().Trim('|') -split '\|'
         $id = $cells[0].Trim()
         # The first line of a table is its header; every other row of a case table is a case, whatever its ID looks like
-        if (-not $table) { $table = 'other'; if ($id -eq 'ID') { $table = 'cases' }; if ($id -cnotmatch "^$idPattern$") { continue } }
+        if (-not $table) {
+            # A header has its line of dashes under it; without one this is a row that a blank line cut off its table
+            $next = if ($number -lt $lines.Count) { $lines[$number] } else { '' }
+            if ($next -notmatch '^\s*\|?[\s|:-]*-[\s|:-]*$' -and $id -cnotmatch "^$idPattern$") {
+                [void]$unreadable.Add("$($file.Name):$number a row outside a table, with the ID '$id'")
+                continue
+            }
+            $table = if ($id -eq 'ID' -or $id -cmatch "^$idPattern$") { 'cases' } else { 'other' }
+            if ($id -cnotmatch "^$idPattern$") { continue }
+        }
         if ($line -match '^[\s|:-]+$') { continue }
         if ($table -ne 'cases' -and $id -cnotmatch "^$idPattern$") { continue }
         $at = "$($file.Name):$number"

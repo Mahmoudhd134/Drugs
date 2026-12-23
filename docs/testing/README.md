@@ -639,7 +639,7 @@ P0 and P1 cases only.
   `Testing` environment on its own port (5080 and up) serving the built SPA, on its own database `drags_e2e_<run>`
   (created by the API's startup; any other name is refused, never `drags`), loads the shared drug catalog into it once
   the API answers (`loadCatalog`, `e2e/support/catalogLoad.ts`: `spawnSync("python", …)` without a shell; Python +
-  psycopg needed, see [`test.ps1`](#running-the-tests-testps1)), seeds the template's catalog (2 own drugs in
+  psycopg needed, see [`test.ps1`](#running-the-tests-locally-testps1)), seeds the template's catalog (2 own drugs in
   «العيون › المياه الزرقاء», found through `GET /drug-categories`, and 1 protocol), and at the end stops the API and
   drops the database. Docker's PostgreSQL must be up (it is started when it isn't).
 - Settings on top of `appsettings.Testing.json`: a pool of super admin phones (each test claims its own, so the OTP

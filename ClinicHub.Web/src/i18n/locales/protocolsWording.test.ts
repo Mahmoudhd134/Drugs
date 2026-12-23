@@ -25,7 +25,7 @@ const leftovers = (pattern: RegExp, keys: (key: string) => boolean = () => true)
         texts.filter(([key, text]) => keys(key) && pattern.test(text)).map(([key, text]) => `${file} ${key}: ${text}`));
 
 describe("protocols: no «مجموعة» or \"group\" left in the UI texts @area:i18n", () => {
-    test("every string of en.ts, ar.ts and rxTextAr.ts: no «مجموع» and no \"group\" in any case @GRP-102", () => {
+    test("every English and Arabic text and rxTextAr.ts: no «مجموع» and no \"group\" in any case @GRP-102", () => {
         expect(LOCALES.en.length).toBeGreaterThan(300);
         expect(LOCALES.ar.length).toBe(LOCALES.en.length);
         expect(LOCALES.rxTextAr.length).toBeGreaterThan(50);
