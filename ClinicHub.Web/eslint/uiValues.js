@@ -145,6 +145,9 @@ const uiValues = {
       'JSXAttribute[name.name="style"] Property': node => {
         if (!node.computed) checkDeclaration(node, String(node.key.name ?? node.key.value), node.value)
       },
+      // An icon's size as a number: `<Icon size={24}/>`
+      'JSXAttribute[name.name="size"] > JSXExpressionContainer > Literal[raw=/^\\d/]': node =>
+        context.report({ node, messageId: 'value', data: { what: 'size by hand', text: node.raw } }),
       // The same said to a drawing: `<path fill="white"/>`, `<svg width={24}/>`
       'JSXAttribute[name.name=/^(?:fill|stroke|color|stopColor|floodColor|width|height|strokeWidth|fontFamily|fontWeight|fontSize)$/]': node => {
         if (/^[a-z]/.test(node.parent.name.name ?? '') && node.value)
