@@ -2,9 +2,11 @@ import type {ReactNode} from "react";
 import type {Act, Icon} from "../types.ts";
 import type {DoctorCallProps} from "../call/types.ts";
 import type {SearchFieldProps} from "../field/types.ts";
+import type {MenuItem} from "../menu/types.ts";
 import type {ResultMessageProps} from "../result/types.ts";
 
-export type Destination = { id: string; label: string; icon: Icon; href: string };
+/** Without `href` it has no page yet: its words are plain text. */
+export type Destination = { id: string; label: string; icon: Icon; href?: string };
 
 export type FrameProps = {
     clinic: { name: string; letter: string; logo?: { url: string; isLight: boolean } };
@@ -18,8 +20,11 @@ export type FrameProps = {
     search?: ReactNode;
     bell?: BellProps;
     person: string;
-    onLock: Act["onPress"];
-    onReport: Act["onPress"];
+    /** What the person's name opens (the language, leaving). None: the name is plain text. */
+    account?: readonly MenuItem[];
+    /** «اقفل أو بدّل» and «مشكلة أو طلب»: not there without what they do. */
+    onLock?: Act["onPress"];
+    onReport?: Act["onPress"];
     /** The doctor's call: in the bar, above everything. */
     call?: DoctorCallProps;
     /** An OfflineStrip or the return strip. */
@@ -28,6 +33,8 @@ export type FrameProps = {
     panel?: ReactNode;
     /** On the phone it takes the place of the bottom bar: the main button of a page for one piece of work. */
     mainButton?: ReactNode;
+    /** The page brings its own width, sides and look. */
+    ownLook?: boolean;
     /** The page: a PageTop, then its content. */
     children: ReactNode;
 };

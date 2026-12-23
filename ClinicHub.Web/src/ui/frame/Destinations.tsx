@@ -11,7 +11,9 @@ export const Destinations = ({destinations, current, onNavigate}: Pick<FrameProp
     return (
         <nav aria-label={t("ui.mainMenu")} className="hidden max-w-1/3 shrink-0 computer:block">
             <ul className="flex flex-wrap items-center gap-x-2">
-                {destinations.map(({id, label, href}) => (
+                {destinations.map(({id, label, href}) => href === undefined ? (
+                    <li key={id} className="flex min-h-control items-center px-3 whitespace-nowrap text-on-bar-soft"><span><Words>{label}</Words></span></li>
+                ) : (
                     <li key={id}>
                         <a
                             href={href}

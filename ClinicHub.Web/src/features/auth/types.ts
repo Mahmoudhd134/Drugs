@@ -4,6 +4,8 @@ export type ClinicContext = {
     clinicId: number;
     clinicName: string;
     isTemplate: boolean;
+    /** Only a trial clinic has it: it gets the new frame (`app/ClinicLayout.tsx`). */
+    isTrial?: boolean;
     roles: string[];
 };
 export type PlatformContext = { type: "platform" };

@@ -11,6 +11,7 @@ import {Bell} from "./Bell.tsx";
 import {BottomBar} from "./BottomBar.tsx";
 import {ClinicMark} from "./ClinicMark.tsx";
 import {Destinations} from "./Destinations.tsx";
+import {PersonMenu} from "./PersonMenu.tsx";
 import {FrameContext, type PanelPlace} from "./place.ts";
 import type {FrameProps} from "./types.ts";
 import {useBehind} from "./useBehind.ts";
@@ -35,7 +36,7 @@ const LEAST_SEARCH = .6;
 const heightOf = (element: HTMLElement | null) => Math.ceil(element?.getBoundingClientRect().height ?? 0);
 
 export const Frame = ({
-    clinic, destinations, current, onNavigate, search, bell, person, onLock, onReport, call, strip, panel, mainButton, children,
+    clinic, destinations, current, onNavigate, search, bell, person, account, onLock, onReport, call, strip, panel, mainButton, ownLook, children,
 }: FrameProps) => {
     const {t} = useTranslation();
     const contentId = useId();
@@ -158,12 +159,14 @@ export const Frame = ({
                         <div className={cx("items-center gap-x-2", isCalled ? "hidden computer:flex" : "flex computer:ms-auto")}>
                             {!isCalled && (
                                 <>
-                                    <span className="hidden computer:block"><BarButton onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>
+                                    {onReport && <span className="hidden computer:block"><BarButton onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>}
                                     {bell && <Bell {...bell}/>}
-                                    <span className="hidden px-2 computer:block"><Words>{person}</Words></span>
+                                    {account?.length
+                                        ? <span className="hidden computer:block"><PersonMenu person={person} items={account}/></span>
+                                        : <span className="hidden px-2 computer:block"><Words>{person}</Words></span>}
                                 </>
                             )}
-                            <span className="hidden whitespace-nowrap computer:block"><BarButton onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>
+                            {onLock && <span className="hidden whitespace-nowrap computer:block"><BarButton onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>}
                         </div>
                     </div>
                 </header>
@@ -185,7 +188,7 @@ export const Frame = ({
                             {strip}
                         </div>
                     )}
-                    <div ref={content} data-kept-clear className="mx-auto w-full max-w-list flex-1 px-4 pb-8 computer:px-6">{children}</div>
+                    <div ref={content} data-kept-clear className={cx("flex-1", ownLook ? "flex flex-col" : "mx-auto w-full max-w-list px-4 pb-8 computer:px-6")}>{children}</div>
                     {mainButton && (
                         <div
                             ref={bottom}
@@ -201,8 +204,8 @@ export const Frame = ({
 
                 {!mainButton && (
                     <BottomBar
-                        ref={bottom} destinations={destinations} current={current} onNavigate={onNavigate} person={person} onLock={onLock} onReport={onReport}
-                        isHidden={isBottomGone}
+                        ref={bottom} destinations={destinations} current={current} onNavigate={onNavigate} person={person} account={account}
+                        onLock={onLock} onReport={onReport} isHidden={isBottomGone}
                     />
                 )}
             </div>
