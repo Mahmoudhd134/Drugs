@@ -30,7 +30,8 @@
     "src/features/printTemplates/dragGeometry.ts",
     "src/features/printTemplates/layoutHistory.ts",
     "src/features/printTemplates/testPrintSample.ts",
-    "src/features/attachments/functions.ts"
+    "src/features/attachments/functions.ts",
+    "src/ui/theme/derive.ts"
   ],
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": {

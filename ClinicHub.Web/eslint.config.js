@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import moduleBorders from './eslint/moduleBorders.js'
+import uiValues from './eslint/uiValues.js'
 
 export default tseslint.config(
   { ignores: ['dist', 'dist-harness'] },
@@ -27,4 +28,5 @@ export default tseslint.config(
     },
   },
   moduleBorders,
+  uiValues,
 )

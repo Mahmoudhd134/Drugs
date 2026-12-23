@@ -1,0 +1,103 @@
+import type {ReactNode} from "react";
+
+/** What every field has. */
+export type FieldProps = {
+    label: string;
+    /** One sentence under the label, before the field. It stays when the error shows. */
+    help?: string;
+    /** One sentence under the field. The field is then marked as wrong. */
+    error?: string;
+    /** Writes «(اختياري)» after the label. */
+    optional?: boolean;
+    /** The value as text, with no field. */
+    readOnly?: boolean;
+    /** The field was left: the time to check it. */
+    onLeave?: () => void;
+};
+
+export type TextFieldProps = FieldProps & {
+    value: string;
+    onChange: (value: string) => void;
+    /** `phone` brings the phone keyboard, reads left to right, and cleans Arabic digits, spaces and dashes; `pin` hides digits. */
+    kind?: "text" | "phone" | "pin";
+    /** Several lines, growing with the text. */
+    long?: boolean;
+    /** For an answer of a few letters. */
+    short?: boolean;
+    maxLength?: number;
+};
+
+export type NumberFieldProps = FieldProps & {
+    /** `null`: empty. */
+    value: number | null;
+    onChange: (value: number | null) => void;
+    min?: number;
+    max?: number;
+    /** Digits after the point; none unless said. */
+    decimals?: number;
+    /** A word beside the field («سنة»), never typed. */
+    unit?: string;
+};
+
+/** A number with the currency beside it. */
+export type MoneyFieldProps = Omit<NumberFieldProps, "unit">;
+
+export type Option<T extends string | number> = {
+    value: T;
+    label: string;
+    /** The result in words, under the label. */
+    note?: string;
+};
+
+export type ChoiceFieldProps<T extends string | number> = FieldProps & {
+    options: readonly Option<T>[];
+    /** `null`: nothing chosen yet. */
+    value: T | null;
+    onChange: (value: T) => void;
+    /** `beside` unless said; `under` for options that are sentences. */
+    layout?: "beside" | "under";
+};
+
+/** A list that opens, for 6 to 15 options. */
+export type SelectFieldProps<T extends string | number> = Omit<ChoiceFieldProps<T>, "layout">;
+
+export type SearchFieldProps<T> = FieldProps & {
+    /** What is typed. */
+    text: string;
+    onTextChange: (text: string) => void;
+    /** What was found for the text, best first; `undefined`: still looking. */
+    results: readonly T[] | undefined;
+    /** A key of a result, its name as text, and how it is shown: for a person the name, the age and what tells them apart. */
+    keyOf: (item: T) => string | number;
+    nameOf: (item: T) => string;
+    show: (item: T) => ReactNode;
+    onChoose: (item: T) => void;
+    /** Shown when nothing was found: what was searched, and the next step. */
+    nothingFound?: ReactNode;
+};
+
+export type SwitchFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
+    on: boolean;
+    onChange: (on: boolean) => void;
+    /** The state in words beside the switch («مفتوح», «مقفول»). */
+    words?: { on: string; off: string };
+};
+
+export type CheckboxFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+};
+
+/** A day as `2026-12-24`: no time and no zone. */
+export type Day = string;
+
+export type DateFieldProps = FieldProps & {
+    value: Day | null;
+    onChange: (value: Day | null) => void;
+    /** The near days, as buttons, in order; the rest is behind «يوم آخر». None: the typed date and the calendar at once. */
+    near?: readonly Day[];
+    min?: Day;
+    max?: Day;
+    /** Today, from the page: the part doesn't ask the clock. */
+    today: Day;
+};

@@ -1,0 +1,153 @@
+# The parts of the interface
+
+What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and shows. The types are the contract: `src/ui/<part>/types.ts`; this file says what they can't. How a screen is laid out and worded: [clinic-ui](clinic-ui/SKILL.md) (rule numbers like A4 are from there). Why these libraries: [ui-library](ui-library.md).
+
+## For all parts
+
+- **The root.** Everything stands under one `UiRoot` (`root/UiRoot.tsx`, `look`: `nasim` unless said, or `nabd`). It sets `data-clinic-ui`, `lang` and `dir`, and holds the place where windows, menus and lists are drawn. The values, styles and fonts are in force inside it and nowhere else; a page without it keeps the look it has. Day and night follow the device.
+- **No part knows a module, calls the API or reads the clock.** Texts and data come from the page. A part's own few words are in `i18n/locales/<language>/ui.ts`.
+- **One import for each part,** by file: `import {Button} from "../../ui/button/Button.tsx"`.
+- **Names.** The accessible name is the visible label, unless said below.
+- **Values.** No part and no new page writes a colour, size, time, font or weight: they come from the names in `src/ui/theme/names.md`. The lint (`ui/values`) and `npm run check:ui` refuse anything else.
+- **States** every part shows where they can happen: rest, hover, focus, pressed, working, disabled, error, read-only, empty, long text. Focus is a ring of `focus-width` in the area's ring colour. Every pressed thing is at least `target` both ways.
+- **Movement** is short and never makes anyone wait. With reduced motion everything arrives at once.
+- **Sizes.** Whole and without a sideways scroll from 320 px, in both directions.
+
+## Button
+
+`button/Button.tsx`, `IconButton.tsx`, `PressGuard.tsx`
+
+- A `button` of `type="button"`. It never sends a form.
+- **Kinds** (P1): `main`, `money`, `normal`, `quiet`, `danger`; `filled` danger only inside its window. `danger` on a page always has an icon.
+- **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. A promise that fails ends the work; saying what happened is the page's.
+- **Disabled.** `disabledReason` sets `aria-disabled="true"`, never `disabled`: Tab reaches it, a press does nothing, the reason is written beside it and tied by `aria-describedby`.
+- **IconButton**: an icon alone, `name` is its accessible name and its tooltip.
+- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`. An act carries its own item in its `onPress`, so it can't act on the next one.
+
+## Fields
+
+`field/`: `TextField`, `NumberField`, `MoneyField`, `ChoiceField`, `SelectField`, `SearchField`, `SwitchField`, `CheckboxField`, `DateField`
+
+- **For all.** The label is above and tied; `help` and `error` are tied by `aria-describedby`; an error sets `aria-invalid="true"` and has an icon. The help stays with the error. `readOnly` shows the value as text, with «—» for none. No placeholder text acts as a label.
+- **TextField**: `phone` is `type="tel"`, `dir="ltr"`, and gives `onChange` only digits and a leading `+`, whatever was typed or pasted (Arabic digits, spaces, dashes). `pin` hides its digits, brings the number keyboard, and accepts Arabic digits. `long` is a `textarea` that grows.
+- **NumberField**: the number keyboard, no arrow buttons. It takes Arabic digits and shows 0 to 9, with a comma for thousands after leaving. Empty is `null`. The unit is beside it and part of its accessible description.
+- **MoneyField**: a number whose unit is the currency; a screen reader hears the currency's full name.
+- **ChoiceField**: a `radiogroup` named by the label, one stop for Tab, arrows move and choose; in Arabic the left arrow goes on. A chosen option has a filled mark, the edge of `main` and its tint. Nothing is chosen in advance. A note is tied to its option.
+- **SelectField**: a button that opens a list (`combobox` with a `listbox`). Arrows, Home, End, typing a letter, Enter, Esc.
+- **SearchField**: a `combobox`. The list opens when something is typed. ArrowDown goes to the first result, Enter chooses the marked one and nothing else (with none marked it does nothing), Esc closes the list and keeps the text. `undefined` results: «جارٍ التحميل» in the list. The number of results is read out. The page searches; the part doesn't filter.
+- **SwitchField**: `role="switch"` with `aria-checked`, its word beside it. **CheckboxField**: `role="checkbox"`. In both a press on the label counts.
+- **DateField**: the near days are choices («اليوم», «غدًا», then «الخميس 24 ديسمبر»), the last is «يوم آخر», which opens the typed date and the month. Typed: day, month and year are three stops (`spinbutton`), each with its name; a wrong date can't be typed. The month is a `grid`: arrows by day, Page Up and Page Down by month, Home and End in the week; the week starts on Saturday in Arabic and on Sunday in English; days outside `min` and `max` can't be chosen. Days are `YYYY-MM-DD`.
+
+## State mark
+
+`mark/StateMark.tsx`. A word on its tint, `plain` with none. The word carries the meaning; the icon is hidden from screen readers.
+
+## Count
+
+`count/Count.tsx`. Text with its number in `weight-number`; one piece for a screen reader. The bell's badge is part of the bell.
+
+## Menu
+
+`menu/Menu.tsx`. A button (`aria-haspopup="menu"`) and a `menu` of `menuitem`s.
+
+- Enter, Space or ArrowDown opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu.
+- `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
+- With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
+- It is whole on the screen, whichever side its button is on.
+
+## Tooltip
+
+`tooltip/Tooltip.tsx`. On hover after a moment and on keyboard focus; Esc hides it. It repeats the name of an icon button, so it is hidden from screen readers.
+
+## Window
+
+`window/Window.tsx`. A modal `dialog` named by its title.
+
+- The focus goes to the title, without a ring; with `forGood` to the button that changes nothing. Tab stays inside. Closed, it returns to what opened it, or to the page's heading when that is gone.
+- Esc, the close button, the leaving button and a press outside call `onClose`; a press outside does nothing while `typed`.
+- **Enter does the act only when the focus is on its button.** In a field it does nothing.
+- The act works like a Button (promise, working). While it works nothing closes the window. The page closes it when the answer came.
+- `forGood` writes «لا يمكن الرجوع.» alone above the buttons.
+- The act first at the start side, then the leaving button. On the phone a sheet from the bottom; a tall body scrolls, the title and the buttons stay.
+- Never a window over a window.
+
+## Panel
+
+`panel/Panel.tsx`. A `complementary` region named by its title; the page beside it goes on working, so it isn't modal and Tab leaves it.
+
+- With `hasFields` the focus goes to the first field, else to the title without a ring. Closed: back to what opened it.
+- Esc closes it, unless something over it (a list, a menu, a window) is open: that closes first.
+- Computer: `width-panel`, at the end side, under the bar; the page narrows (Frame). Tablet: over the page's end side. Phone: everything under the top bar, with a back button named «رجوع» in place of the close button.
+- `buttons` stay at the bottom, above the on-screen keyboard. `returnTo` is the first button in it.
+- Closing never asks. Keeping what was typed is the page's.
+
+## Strips
+
+`strip/Strip.tsx`, `Strips.tsx`, `OfflineStrip.tsx`
+
+- **Strip**: one sentence and its button, which is never cut; the sentence wraps on the phone.
+- **Strips**: several in one strip. The computer shows `most`, the phone one, the rest are a button with their number in words. Nothing when `items` is empty.
+- **OfflineStrip**: across the page under the bar, with its icon, `role="status"`.
+
+## Result message
+
+`result/ResultMessage.tsx`. One place on a page (PageTop puts it there).
+
+- The live region is there from the first load, empty. A new `id` is read out: the sentence only. `failed` is an alert.
+- A check, a cross or a question mark, then the number, the sentence, the way back, at most two next steps, the close button.
+- `unknown` says neither done nor failed; its act is «تأكد الآن». It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
+- **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself.
+
+## The doctor's call
+
+`call/DoctorCall.tsx`, `CalledLine.tsx`
+
+- «مطلوب الآن», the number, the name, the doctor, then the two buttons. Read out once for each `id`, politely.
+- It takes no focus and moves nothing: the Frame keeps the page where it was, also when it comes and goes.
+- It breathes 4 times, then stays lit. With reduced motion it is lit at once.
+- `more` shows «+1». Its ring is `on-call`.
+- **CalledLine** goes round the person's line: an edge in the call's colour while `called`; it changes no size.
+
+## Placeholder
+
+`placeholder/Placeholder.tsx`, `Loading.tsx`
+
+- Quiet blocks in the shape and size of what comes, hidden from screen readers.
+- **Loading** shows nothing for 300 ms, then its placeholders, and after 2 seconds «جارٍ التحميل», which is read out. After 10 seconds it calls `onTooLong` once.
+
+## Frame
+
+`frame/Frame.tsx`, `Bell.tsx`, `BackButton.tsx`, `PageTop.tsx`, `BarSearch.tsx`. It is a part: the app's own shell stays as it is until pages move to it.
+
+- **Order in the page and for Tab:** «اذهب إلى المحتوى», the bar (`banner`), the destinations (`navigation`, named «القائمة الرئيسية»), the page (`main`), the panel, the phone's bottom bar.
+- **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». When it is tight the search becomes an icon.
+- **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. `mainButton` takes the bottom bar's place, and so does an open panel. The bottom bar hides while the on-screen keyboard is open.
+- Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
+- **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. What it replaces is hidden from the keyboard.
+- **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its corner, none at zero, «99+» above 99.
+- **BackButton:** a link with the arrow of its direction, named by its word.
+- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away.
+- **BarSearch:** a SearchField in the bar, its label hidden from sight.
+
+## Decisions a part leaves to the page
+
+| [Decision](clinic-ui/reference/build-decisions.md) | How the parts allow it |
+|---|---|
+| 2. An act carries its person | `onPress` closes over the item; PressGuard stops the press, and never redirects it |
+| 5. "We don't know" stays | `Result.kind = "unknown"`, held by the page |
+| 6. What was typed stays | every field's value is the page's; `onClose` only says that the person leaves |
+| 11. A change from outside never moves the line in use | lines are the page's; no part sorts or scrolls them |
+
+## The gallery
+
+`e2e/harness/ui`, outside the app's build. `npm run gallery` opens it alone at `http://localhost:5811/__harness/ui/`; the browser tests find it at `/__harness/ui/index.html`.
+
+| In the address | |
+|---|---|
+| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `booking`; none: a list of links to them |
+| `lang` | `ar` unless said, or `en` |
+| `look` | `nasim` unless said, or `nabd` |
+| `answer` | what a promise does: `ok` unless said, `fail`, `never` |
+| `wait` | how long an answer takes, in milliseconds: 600 unless said |
+
+Every example is a `section` named by its `h2`: the name of its state in English, the same in both languages (`Working`, `Disabled`, `Long text`). What was pressed is added, one line each, to the element with `data-testid="log"`. `booking` is the booking panel in a Frame: search, choices, date, price and the main button.

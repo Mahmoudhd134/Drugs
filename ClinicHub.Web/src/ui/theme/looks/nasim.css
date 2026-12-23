@@ -1,0 +1,70 @@
+/* Written by build.mjs from nasim.json. Do not edit. */
+[data-clinic-ui="nasim"] {
+  --font: "Readex Pro", system-ui, sans-serif;
+  --radius-mark: 8px;
+  --radius-control: 12px;
+  --radius-field: 12px;
+  --radius-inner: 16px;
+  --radius-surface: 22px;
+  --radius-sheet: 30px;
+  --ground: #eff3f4;
+  --ground-top: #cde4ee;
+  --surface: #ffffff;
+  --surface-quiet: #f7f9fa;
+  --sunk: #e7edef;
+  --line: #e2e7ea;
+  --edge: #738085;
+  --ink: #162125;
+  --ink-soft: #4f5b60;
+  --main: #07495d;
+  --main-hover: #1d586d;
+  --main-press: #033b4c;
+  --on-main: #ffffff;
+  --main-ink: #114f63;
+  --main-soft: #d2ebf6;
+  --main-soft-strong: #b0daec;
+  --main-edge: #447d93;
+  --focus: #114f63;
+  --brand: #07495d;
+  --on-brand: #ffffff;
+  --bar: #cde4ee;
+  --on-bar: #162125;
+  --on-bar-soft: #4f5b60;
+  --bar-lift: #ffffff;
+  --on-bar-lift: #114f63;
+  --bar-count: #07495d;
+  --on-bar-count: #ffffff;
+  --bar-focus: #114f63;
+}
+@media (prefers-color-scheme: dark) {
+[data-clinic-ui="nasim"] {
+  --ground: #0f191d;
+  --ground-top: #12242c;
+  --surface: #222d31;
+  --surface-quiet: #1a2529;
+  --sunk: #141f23;
+  --line: #323e42;
+  --edge: #87949a;
+  --ink: #ebf2f5;
+  --ink-soft: #b7c4ca;
+  --main: #8ec8df;
+  --main-hover: #9ad5ec;
+  --main-press: #80b9d1;
+  --on-main: #001e29;
+  --main-ink: #a4dff6;
+  --main-soft: #23424e;
+  --main-soft-strong: #235466;
+  --main-edge: #6ba5bb;
+  --focus: #a4dff6;
+  --brand: #07495d;
+  --on-brand: #ffffff;
+  --bar: #12242c;
+  --on-bar: #ebf2f5;
+  --on-bar-soft: #b7c4ca;
+  --bar-lift: #222d31;
+  --on-bar-lift: #a4dff6;
+  --bar-count: #8ec8df;
+  --on-bar-count: #001e29;
+  --bar-focus: #a4dff6;
+}
+}

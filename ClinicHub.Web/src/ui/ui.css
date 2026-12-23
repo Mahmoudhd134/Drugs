@@ -1,0 +1,144 @@
+/*
+ * The styles of the parts (src/ui). Loaded by UiRoot, so only by a page that uses them, and in force only under its
+ * attribute: a page without a UiRoot keeps the look it has. The values and the names a class may use: theme/names.md.
+ */
+/* The app's own layers first, whichever sheet loads first */
+@layer theme, base, components, utilities, ui-reset, ui-utilities;
+
+@import "./theme/fixed.css";
+@import "./theme/looks/nasim.css";
+@import "./theme/looks/nabd.css";
+@import "./theme/names.css";
+
+@source "./**/*.tsx";
+
+@utility outlined {
+  border-width: var(--edge-width);
+  border-style: solid;
+}
+
+/* The ring of whatever is focused by keyboard. An area with its own ring colour sets --ring (the bar, a call) */
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: var(--focus-gap);
+  }
+}
+
+@utility line-between {
+  & > * + * {
+    border-block-start: var(--edge-width) solid var(--line);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A small thing that is still easy to press: the pressed area grows, not the thing */
+@utility press-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50%;
+    inline-size: max(100%, var(--target));
+    block-size: max(100%, var(--target));
+    translate: -50% -50%;
+  }
+}
+
+@utility enter-fade {
+  transition: opacity var(--time-small) var(--ease-in-place), translate var(--time-small) var(--ease-in-place), scale var(--time-small) var(--ease-in-place);
+  &[data-ending-style] {
+    transition-timing-function: var(--ease-leave);
+  }
+  &[data-starting-style], &[data-ending-style] {
+    opacity: 0;
+  }
+}
+
+@utility turning {
+  animation: ui-turn var(--time-breathe) linear infinite;
+}
+
+@utility breathing {
+  animation: ui-breathe var(--time-breathe) var(--ease-in-place) 4;
+}
+
+@keyframes ui-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes ui-breathe {
+  50% {
+    opacity: .82;
+  }
+}
+
+@layer ui-reset {
+  [data-clinic-ui] {
+    --ring: var(--focus);
+    isolation: isolate;
+    background: var(--ground);
+    color: var(--ink);
+    font: var(--weight-body) var(--text-body) / var(--line-body) var(--font);
+    letter-spacing: normal;
+    text-align: start;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  [data-clinic-ui] :where(*, ::before, ::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  [data-clinic-ui] :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    background: none;
+    border-radius: 0;
+    appearance: none;
+  }
+
+  [data-clinic-ui] :where(button) {
+    cursor: pointer;
+  }
+
+  [data-clinic-ui] :where(h1, h2, h3, h4) {
+    font: inherit;
+  }
+
+  [data-clinic-ui] :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  [data-clinic-ui] :where(ul, ol) {
+    list-style: none;
+  }
+
+  [data-clinic-ui] :where(svg) {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-clinic-ui] :where(*, ::before, ::after) {
+      animation: none !important;
+      transition-property: color, background-color, border-color !important;
+    }
+  }
+}
+
+@layer ui-utilities {
+  [data-clinic-ui] {
+    @tailwind utilities;
+  }
+}

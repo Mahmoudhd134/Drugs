@@ -63,6 +63,7 @@
     "src/features/printTemplates/dragGeometry.ts": 3.6,
     "src/features/printTemplates/layoutHistory.ts": 1.3,
     "src/features/printTemplates/testPrintSample.ts": 0.8,
-    "src/features/attachments/functions.ts": 2.2
+    "src/features/attachments/functions.ts": 2.2,
+    "src/ui/theme/derive.ts": 6
   }
 }

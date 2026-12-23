@@ -16,7 +16,10 @@ docs/
 │   ├── platform-hld.md        ← multi-clinic platform: requirements, data model, API, delivery (MVP milestones and steps)
 │   ├── architecture.md        ← backend layers, MediatR use cases, Result/Error, ProblemDetails (M1.4)
 │   ├── m1.5-platform-admin.md ← design of the platform admin (M1.5)
-│   └── m1.6-test-foundation.md ← design of the automated tests (M1.6)
+│   ├── m1.6-test-foundation.md ← design of the automated tests (M1.6)
+│   ├── ui-parts.md            ← the parts of new pages (src/ui): what each takes and does
+│   ├── ui-library.md          ← the libraries behind them, and why
+│   └── clinic-ui/             ← how a screen is laid out, worded and behaves: SKILL.md first
 ├── testing/
 │   ├── README.md              ← running and writing the tests (test.ps1 tiers, reports, each test level)
 │   ├── catalog/               ← every testable behavior as a case (ID, priority, level), one file per module: the source of the tests

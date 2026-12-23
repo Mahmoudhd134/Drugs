@@ -1,0 +1,70 @@
+/* Written by build.mjs from nabd.json. Do not edit. */
+[data-clinic-ui="nabd"] {
+  --font: Rubik, system-ui, sans-serif;
+  --radius-mark: 10px;
+  --radius-control: 16px;
+  --radius-field: 16px;
+  --radius-inner: 20px;
+  --radius-surface: 28px;
+  --radius-sheet: 36px;
+  --ground: #f5f1f2;
+  --ground-top: #e5dddf;
+  --surface: #ffffff;
+  --surface-quiet: #faf8f8;
+  --sunk: #f0eaeb;
+  --line: #ebe4e6;
+  --edge: #8b787d;
+  --ink: #2b191e;
+  --ink-soft: #634f54;
+  --main: #6e113a;
+  --main-hover: #802448;
+  --main-press: #5d002d;
+  --on-main: #ffffff;
+  --main-ink: #6a0034;
+  --main-soft: #e6daee;
+  --main-soft-strong: #d7c3e4;
+  --main-edge: #9a5c6f;
+  --focus: #6a0034;
+  --brand: #8d1c4c;
+  --on-brand: #ffffff;
+  --bar: #481829;
+  --on-bar: #ffffff;
+  --on-bar-soft: #e6cdd3;
+  --bar-lift: #653343;
+  --on-bar-lift: #ffffff;
+  --bar-count: #ffffff;
+  --on-bar-count: #481829;
+  --bar-focus: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+[data-clinic-ui="nabd"] {
+  --ground: #201317;
+  --ground-top: #351620;
+  --surface: #38242a;
+  --surface-quiet: #2f1e22;
+  --sunk: #27181c;
+  --line: #4c343b;
+  --edge: #a38a91;
+  --ink: #f6eef0;
+  --ink-soft: #cbb9be;
+  --main: #e6c8d0;
+  --main-hover: #f3d5dd;
+  --main-press: #d7bac1;
+  --on-main: #28131a;
+  --main-ink: #fde6ec;
+  --main-soft: #4d3f55;
+  --main-soft-strong: #584365;
+  --main-edge: #cb889c;
+  --focus: #fde6ec;
+  --brand: #8d1c4c;
+  --on-brand: #ffffff;
+  --bar: #3a0b1d;
+  --on-bar: #ffffff;
+  --on-bar-soft: #e6cdd3;
+  --bar-lift: #562536;
+  --on-bar-lift: #ffffff;
+  --bar-count: #ffffff;
+  --on-bar-count: #3a0b1d;
+  --bar-focus: #ffffff;
+}
+}
