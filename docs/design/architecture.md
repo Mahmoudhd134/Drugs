@@ -188,7 +188,7 @@ ClinicHub.Api              → Application, Infrastructure
 | Project | Contains |
 |---|---|
 | **Domain** | Entities (`Drug`, `Protocol`, `ProtocolItem`, `Clinic`, `User`, `OtpCode`, `Session`, `Staff`, `Role`, `RolePermission`, `StaffRole`), owned values (`Dosing`, `TaperStep`), code lists (`DosingCodes`, `ClinicStatus`, `ContextTypes`), pure rules (`DosingRules`), markers (`IClinicOwned`, `IHasTimestamps`), field limits (`FieldLimits`) |
-| **Application** | Use cases (commands, queries, handlers, validators), DTOs, errors, MediatR abstractions and behaviors, `Result`/`Error`, abstractions implemented elsewhere (`IAppDbContext`, `IClinicContext`, `ICurrentUser`, `IAccessCache`, `IOtpSender`, `IOtpLock`, `ITokenService`, `ITransactionRunner`, `IPostCommitActions`, `IStartupSeeder`), `IClinicScope` (implemented in `Features/Platform/Clinics`), application services that are not use cases, each behind an interface (`IPermissionService`, `IMembershipService`, `ISessionService`, `IIdentitySeeder`, `IUserAccounts`, `IPhoneNormalizer`; internal: `IClinicProvisioner` and the `IClinicSeeder`s), the `Permissions` constants and catalog, `DefaultRoles`, the settings classes it reads (`Common/Settings`) |
+| **Application** | Use cases (commands, queries, handlers, validators), DTOs, errors, MediatR abstractions and behaviors, `Result`/`Error`, abstractions implemented elsewhere (`IAppDbContext`, `IClinicContext`, `ICurrentUser`, `IAccessCache`, `IOtpSender`, `IOtpLock`, `ITokenService`, `ITransactionRunner`, `IPostCommitActions`, `IStartupSeeder`), `IClinicScope` (implemented in `Features/Platform/Clinics`), application services that are not use cases, each behind an interface (`IPermissionService`, `IMembershipService`, `ISessionService`, `IIdentitySeeder`, `IUserAccounts`, `IPhoneNormalizer`; `IClinicProvisioner`; internal: the `IClinicSeeder`s), the `Permissions` constants and catalog, `DefaultRoles`, the settings classes it reads (`Common/Settings`) |
 | **Infrastructure** | `AppDbContext` (implements `IAppDbContext`), one `IEntityTypeConfiguration<T>` per entity, the clinic query filter, the clinic/timestamps interceptor, migrations, `TransactionRunner` (also `IPostCommitActions`), `AccessCache` (HybridCache), `TokenService` (JWT) + `AuthClaims`, `DisplayOtpSender` (later SMS), `OtpLock` (advisory lock), `JwtValidation` (the token key and validation, read by the Api), `StartupSeeder` (`IStartupSeeder`; needs EF internals) |
 | **Api** | Thin controllers (+ the refresh cookie in `AuthController`), authentication and authorization setup, `CurrentUser` (claims reader: needs `HttpContext`), `[HasPermission]` and its handlers, the clinic middleware, the `ApiProblemFactory` and every error source, `Result` → HTTP mapping, SPA hosting (`wwwroot`), `Program.cs`, config binding and validation (`AppSettings`), `Database.MigrateAsync()` |
 
@@ -456,7 +456,7 @@ ClinicHub.Application/
     Clinics/                     ClinicErrors.cs  ClinicDto.cs  ClinicQueries.cs (NotDeleted, Manageable, SelectDetails)  ClinicScope.cs
       Commands/CreateClinic/  Commands/RenameClinic/  Commands/SuspendClinic/  Commands/ActivateClinic/  Commands/DeleteClinic/
       Queries/GetClinics/  Queries/GetClinic/
-    Provisioning/                IClinicProvisioner.cs  ClinicProvisioner.cs  IClinicSeeder.cs (+ ClinicSeedContext), all internal
+    Provisioning/                IClinicProvisioner.cs  ClinicProvisioner.cs  IClinicSeeder.cs (+ ClinicSeedContext); internal but for IClinicProvisioner, which the dev seed calls
       Seeders/                   DefaultRolesSeeder.cs  OwnerSeeder.cs  TemplateCatalogSeeder.cs
 ```
 
@@ -549,7 +549,8 @@ nothing in the app depends on it. Files outside `src/features` are not checked e
 Don't pass one module's code to another through a shared file.
 
 No comment switches the rule off. The lint stops when a comment in `src` names it, disables every rule at once, or sets rules for its file
-(`ClinicHub.Web/eslint/lintComments.js`); a comment that names another rule, such as `react-hooks/exhaustive-deps`, works as usual.
+(`ClinicHub.Web/eslint/lintComments.js`); a comment that names another rule, such as `react-hooks/exhaustive-deps`, works as usual. It
+reads the plain text, so a string or a sentence that starts like such a comment stops the lint too: write it in another way.
 
 ---
 

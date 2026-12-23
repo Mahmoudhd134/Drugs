@@ -69,3 +69,6 @@ docs/
 | Protocols (treatment templates; drug groups until M1.7a) | [tech](features/protocols/tech.md) | [business](features/protocols/business.md) |
 | Prescription builder | [tech](features/prescription/tech.md) | [business](features/prescription/business.md) |
 | Platform admin (M1.5: clinics, roles and staff; API and screens) | [tech](features/platform-admin/tech.md) | [business](features/platform-admin/business.md) |
+| Shared drug catalog and categories | [tech](features/shared-catalog/tech.md) | [business](features/shared-catalog/business.md) |
+| Prescription templates (print designer and printing) | [tech](features/prescription-templates/tech.md) | [business](features/prescription-templates/business.md) |
+| Attachments (stored files, used by other features) | [tech](features/attachments/tech.md) | [business](features/attachments/business.md) |
