@@ -1,0 +1,71 @@
+using ClinicHub.IntegrationTests.Harness.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Shouldly;
+using static ClinicHub.IntegrationTests.Catalog.Migrations.RenameMigrationKit;
+
+namespace ClinicHub.IntegrationTests.Catalog.Migrations;
+
+/// <summary>
+/// <c>AddCoreFoundation</c> (tech overview § Migrations; clinic-scoping tech § Data model), down → up → down → up on a
+/// database with rows: it only adds <c>Clinics.IsTrial</c>, false for every row that was there, and its check constraint.
+/// </summary>
+[Collection(CatalogMigrationCollection.Name)]
+[Trait("Area", "admin")]
+public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(app)
+{
+    private const string Migration = "AddCoreFoundation";
+    private const string Previous = "AddAttachments";
+
+    [Fact]
+    [Trait("Case", "TRIAL-040")]
+    [Trait("Case", "TRIAL-041")]
+    [Trait("Case", "TRIAL-042")]
+    public async Task Down_and_up_twice_only_the_mark_goes_and_comes_back_false()
+    {
+        var category = await MigrationData.TestCategoryAsync(App);
+        var clinic = await Data.Clinic();
+        await Data.Staff(clinic);
+        await Data.Protocol(clinic).With(await Data.Drug(clinic).InCategory(category));
+        await Data.Clinic().Suspended();
+        await Data.Clinic().Deleted();
+        var trial = await Data.Clinic().Trial();
+        // Every table and every column but the mark (TableRows)
+        var rows = await TableRows.SnapshotAsync(App);
+        rows.ShouldContain(row => row.StartsWith("Clinics=5:"), "the template and four more");
+        await ShouldHaveTheMarkAsync(trials: 1);
+
+        try
+        {
+            foreach (var time in new[] { "first", "second" })
+            {
+                await MigrateAsync(App, Previous);
+                (await HasColumnAsync(App, "Clinics", "IsTrial")).ShouldBeFalse($"{time} down");
+                (await ConstraintCountAsync()).ShouldBe(0, $"{time} down");
+                (await TableRows.SnapshotAsync(App)).ShouldBe(rows, $"{time} down");
+
+                await MigrateAsync(App, Migration);
+                // The dropped mark doesn't come back: also the clinic that had it is an ordinary one
+                await ShouldHaveTheMarkAsync(trials: 0);
+                (await TableRows.SnapshotAsync(App)).ShouldBe(rows, $"{time} up");
+            }
+        }
+        finally
+        {
+            await MigrateAsync(App, null);
+        }
+
+        (await App.QueryDbAsync(db => db.Clinics.Where(c => c.Id == trial.Id).Select(c => c.IsTrial).SingleAsync())).ShouldBeFalse();
+    }
+
+    private async Task ShouldHaveTheMarkAsync(int trials)
+    {
+        (await App.OutsideTheApp.ScalarAsync<string>(
+            """SELECT data_type || '/' || is_nullable || '/' || column_default FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'Clinics' AND column_name = 'IsTrial'"""))
+            .ShouldBe("boolean/NO/false");
+        (await ConstraintCountAsync()).ShouldBe(1);
+        (await App.OutsideTheApp.ScalarAsync<int>("""SELECT count(*)::int FROM "Clinics" WHERE "IsTrial" """)).ShouldBe(trials);
+    }
+
+    private Task<int> ConstraintCountAsync() => App.OutsideTheApp.ScalarAsync<int>(
+        """SELECT count(*)::int FROM pg_constraint WHERE contype = 'c' AND conrelid = '"Clinics"'::regclass AND conname = 'CK_Clinics_TemplateNotTrial'""");
+}

@@ -1,4 +1,5 @@
 using ClinicHub.IntegrationTests.Catalog;
+using ClinicHub.IntegrationTests.Catalog.Migrations;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -103,23 +104,6 @@ public class AttachmentMigrationTests(BareAppFixture app) : IntegrationTest(app)
             .ShouldBe("r,r", "both foreign keys to Users restrict deletes");
     }
 
-    /// <summary>Every other public table as <c>name=count:checksum</c>, sorted: equal snapshots = no row changed.</summary>
-    private async Task<List<string>> OtherTablesRowsAsync()
-    {
-        var tables = await App.OutsideTheApp.ScalarAsync<string>(
-            """
-            SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables
-            WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name NOT IN ('__EFMigrationsHistory', 'Attachments')
-            """);
-        var rows = new List<string>();
-        foreach (var table in tables.Split(','))
-        {
-            // The table name comes from the catalog above, never input
-            var checksum = await App.OutsideTheApp.ScalarAsync<string>(
-                $"""SELECT count(*)::text || ':' || coalesce(md5(string_agg(t::text, E'\n' ORDER BY t::text)), '') FROM "{table}" t""");
-            rows.Add($"{table}={checksum}");
-        }
-
-        return rows;
-    }
+    /// <summary>Every other table's rows (<see cref="TableRows"/>).</summary>
+    private Task<List<string>> OtherTablesRowsAsync() => TableRows.SnapshotAsync(App, "Attachments");
 }

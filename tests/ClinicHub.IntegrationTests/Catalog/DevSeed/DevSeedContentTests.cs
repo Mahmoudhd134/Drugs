@@ -17,7 +17,8 @@ namespace ClinicHub.IntegrationTests.Catalog.DevSeed;
 /// What the dev seed stores on a fresh Development database with the shared catalog loaded (platform-admin tech
 /// § Dev seed; drugs tech § Edge cases; access tech § Dev seed): the template sample (two own drugs in «العيون», the
 /// protocol "After cataract surgery" on VIGAMOX and Prednisolone), both demo clinics owned by "Dev Owner", "Dev
-/// Assistant" as Assistant in "Demo clinic" and as the custom "Viewer" in "Second demo clinic"; the dev phones' rules
+/// Assistant" as Assistant in "Demo clinic" and as the custom "Viewer" in "Second demo clinic"; the trial clinics "Trial 1"
+/// and "Trial 2" with the same owner and the assistant as Assistant; the dev phones' rules
 /// (the same phone in both settings stays the owner only; an invalid one is a startup error naming its setting); a
 /// restart seeds nothing again. Each test runs the seeder of a Development variant on its reset database (no clinic
 /// but the template), so the next test starts on a reset one.
@@ -28,6 +29,7 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
 {
     [Fact]
     [Trait("Case", "CAT-238")]
+    [Trait("Case", "TRIAL-031")]
     public async Task A_fresh_dev_database_gets_the_documented_template_sample_demo_clinics_and_staff_and_a_restart_adds_nothing()
     {
         var logs = new CapturedLogs();
@@ -67,12 +69,18 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
             .ShouldBe(["|daily|4|1|weeks", "|daily|3|1|weeks", "|daily|2|1|weeks", "|daily|1|1|weeks"], "a taper 4 → 1 times a day, one week each");
 
         var staff = await StaffAsync();
-        staff.Select(s => s.Clinic).Distinct().ShouldBe([StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName], ignoreOrder: true);
+        staff.Select(s => s.Clinic).Distinct().ShouldBe(FourClinics, ignoreOrder: true);
         staff.ShouldContain(new StaffRow(StartupSeeder.DemoClinicName, StartupSeeder.DevOwnerName, DefaultRoles.Owner));
         staff.ShouldContain(new StaffRow(StartupSeeder.SecondDemoClinicName, StartupSeeder.DevOwnerName, DefaultRoles.Owner));
         staff.ShouldContain(new StaffRow(StartupSeeder.DemoClinicName, StartupSeeder.DevAssistantName, DefaultRoles.Assistant));
         staff.ShouldContain(new StaffRow(StartupSeeder.SecondDemoClinicName, StartupSeeder.DevAssistantName, StartupSeeder.DevViewerRoleName));
-        staff.Count(s => s.FullName == StartupSeeder.DevAssistantName).ShouldBe(2, "one role in each demo clinic");
+        foreach (var trial in TrialClinics)
+        {
+            staff.ShouldContain(new StaffRow(trial, StartupSeeder.DevOwnerName, DefaultRoles.Owner));
+            staff.ShouldContain(new StaffRow(trial, StartupSeeder.DevAssistantName, DefaultRoles.Assistant));
+        }
+        staff.Count.ShouldBe(8, "the owner and the assistant in each clinic");
+        staff.Count(s => s.FullName == StartupSeeder.DevAssistantName).ShouldBe(4, "one role in each clinic");
 
         // A restart seeds nothing again
         var before = await App.RowCountsAsync();
@@ -112,7 +120,7 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
 
         (await TemplateContentAsync()).ShouldBe((2, 1));
         (await App.QueryDbAsync(db => db.Clinics.Where(c => !c.IsTemplate).Select(c => c.Name).ToListAsync()))
-            .ShouldBe([StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName], ignoreOrder: true);
+            .ShouldBe(FourClinics, ignoreOrder: true);
         logs.Of<StartupSeeder>(LogLevel.Warning).ShouldBeEmpty();
         Seeded(logs).ShouldHaveSingleItem("the demo clinics were seeded");
     }
@@ -130,6 +138,7 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
         staff.ShouldBe([
             new StaffRow(StartupSeeder.DemoClinicName, StartupSeeder.DevOwnerName, DefaultRoles.Owner),
             new StaffRow(StartupSeeder.SecondDemoClinicName, StartupSeeder.DevOwnerName, DefaultRoles.Owner),
+            .. TrialClinics.Select(trial => new StaffRow(trial, StartupSeeder.DevOwnerName, DefaultRoles.Owner)),
         ], ignoreOrder: true);
         (await App.QueryDbAsync(db => db.Roles.IgnoreQueryFilters().CountAsync(r => r.Name == StartupSeeder.DevViewerRoleName)))
             .ShouldBe(1, "the Viewer role is still created");
@@ -150,6 +159,70 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
         error.Message.ShouldContain(setting);
         (await App.QueryDbAsync(db => db.Clinics.CountAsync(c => !c.IsTemplate))).ShouldBe(0);
     }
+
+    [Fact]
+    [Trait("Case", "TRIAL-030")]
+    [Trait("Case", "TRIAL-032")]
+    [Trait("Case", "TRIAL-036")]
+    public async Task Two_of_the_seeded_clinics_are_trial_ones_with_the_templates_copy_and_a_restart_leaves_them()
+    {
+        await using var dev = DevApp(Unique.Phone(), Unique.Phone());
+        await SeedAsync(dev);
+
+        await SeededClinicsShouldBeAsDocumentedAsync();
+        await SeedAsync(dev);
+        await SeededClinicsShouldBeAsDocumentedAsync();
+    }
+
+    private async Task SeededClinicsShouldBeAsDocumentedAsync()
+    {
+        var clinics = await App.QueryDbAsync(db => db.Clinics.AsNoTracking().ToListAsync());
+        clinics.Where(c => c.IsTrial).Select(c => c.Name).ShouldBe(TrialClinics, ignoreOrder: true);
+        clinics.Where(c => !c.IsTrial && !c.IsTemplate).Select(c => c.Name)
+            .ShouldBe([StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName], ignoreOrder: true);
+        clinics.ShouldAllBe(c => c.Status == "active" && c.DeletedAt == null);
+        // As any new clinic: the template's own drugs, and its protocol with its lines
+        foreach (var trial in clinics.Where(c => c.IsTrial))
+        {
+            (await App.QueryDbAsync(db => db.Drugs.IgnoreQueryFilters().Where(d => d.ClinicId == trial.Id).Select(d => d.Name).ToListAsync()))
+                .ShouldBe(["Prednisolone acetate 1%", "Timolol 0.5%"], ignoreOrder: true);
+            var protocol = await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().Include(p => p.Items).SingleAsync(p => p.ClinicId == trial.Id));
+            protocol.Name.ShouldBe("After cataract surgery");
+            protocol.Items.Count.ShouldBe(2);
+        }
+    }
+
+    [Fact]
+    [Trait("Case", "TRIAL-033")]
+    public async Task A_database_with_a_clinic_gets_nothing()
+    {
+        await Data.Clinic();
+        var before = await App.RowCountsAsync();
+        await using var dev = DevApp(Unique.Phone(), Unique.Phone());
+
+        await SeedAsync(dev);
+
+        // The template is filled when empty, as before trial clinics: only its own two drugs and one protocol may come
+        var after = await App.RowCountsAsync();
+        (after with { Drugs = before.Drugs, Protocols = before.Protocols, ProtocolItems = before.ProtocolItems }).ShouldBe(before);
+        (await App.QueryDbAsync(db => db.Clinics.CountAsync(c => c.IsTrial))).ShouldBe(0);
+    }
+
+    [Fact]
+    [Trait("Case", "TRIAL-034")]
+    public async Task Outside_development_no_clinic_is_seeded()
+    {
+        await using var dev = DevApp(Unique.Phone(), Unique.Phone());
+
+        await SeedAsync(dev, isDevelopment: false);
+
+        (await App.QueryDbAsync(db => db.Clinics.CountAsync(c => !c.IsTemplate))).ShouldBe(0);
+    }
+
+    /// <summary>The trial clinics' names (platform-admin tech § Dev seed).</summary>
+    private static readonly string[] TrialClinics = ["Trial 1", "Trial 2"];
+
+    private static readonly string[] FourClinics = [StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName, .. TrialClinics];
 
     /// <summary>The app as in Development (its dev phones set); its own startup doesn't run the dev seed.</summary>
     private ClinicHubFactory DevApp(string ownerPhone, string assistantPhone, CapturedLogs logs = null)
@@ -181,10 +254,10 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
             await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().CountAsync(g => g.ClinicId == templateId)));
     }
 
-    private static async Task SeedAsync(ClinicHubFactory dev)
+    private static async Task SeedAsync(ClinicHubFactory dev, bool isDevelopment = true)
     {
         await using var scope = dev.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IStartupSeeder>().SeedAsync(isDevelopment: true);
+        await scope.ServiceProvider.GetRequiredService<IStartupSeeder>().SeedAsync(isDevelopment);
     }
 
     private static (decimal? Amount, string Unit, string Frequency, int? Times, int? Duration, string DurationUnit) Dose(Dosing dosing)

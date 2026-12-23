@@ -36,7 +36,7 @@
   The catalog folder. Default: docs/testing/catalog under Root.
 
 .PARAMETER Areas
-  Scope: only these catalog areas (AUTH, ISO, ACC, ERR, ADM, DRUG, GRP, DOSE, TAPER, RX, I18N, UX, CAT, TPL, ATT, MOD). Default: all.
+  Scope: only these catalog areas (AUTH, ISO, ACC, ERR, ADM, DRUG, GRP, DOSE, TAPER, RX, I18N, UX, CAT, TPL, ATT, MOD, TRIAL). Default: all.
 
 .PARAMETER Levels
   Scope: only these levels (unit, api, ui, e2e). Default: all automated levels.

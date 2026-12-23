@@ -87,27 +87,6 @@ public class TemplateMigrationTests(BareAppFixture app) : IntegrationTest(app)
             .ShouldBe("r", "the foreign key to Clinics restricts deletes");
     }
 
-    /// <summary>
-    /// Every other public table as <c>name=count:checksum</c> of all its rows and columns, sorted: equal snapshots = no row
-    /// changed. Reads the table list each time, so a table created or dropped by the migration shows too.
-    /// </summary>
-    private async Task<List<string>> OtherTablesRowsAsync()
-    {
-        // Attachments comes from a later migration: going down to before print templates drops it
-        var tables = await App.OutsideTheApp.ScalarAsync<string>(
-            """
-            SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables
-            WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name NOT IN ('__EFMigrationsHistory', 'PrescriptionTemplates', 'Attachments')
-            """);
-        var rows = new List<string>();
-        foreach (var table in tables.Split(','))
-        {
-            // The table name comes from the catalog above, never input
-            var checksum = await App.OutsideTheApp.ScalarAsync<string>(
-                $"""SELECT count(*)::text || ':' || coalesce(md5(string_agg(t::text, E'\n' ORDER BY t::text)), '') FROM "{table}" t""");
-            rows.Add($"{table}={checksum}");
-        }
-
-        return rows;
-    }
+    /// <summary>Every other table's rows (<see cref="TableRows"/>); Attachments comes from a later migration: going down drops it.</summary>
+    private Task<List<string>> OtherTablesRowsAsync() => TableRows.SnapshotAsync(App, "PrescriptionTemplates", "Attachments");
 }

@@ -27,6 +27,7 @@ public class DevSeedWithoutCatalogTests(BareAppFixture app) : IntegrationTest(ap
 {
     [Fact]
     [Trait("Case", "CAT-230")]
+    [Trait("Case", "TRIAL-035")]
     public async Task A_dev_start_before_the_catalog_load_seeds_nothing_and_the_first_start_after_the_load_seeds_everything()
     {
         // The app as in Development (dev phones set) on a database without the catalog
@@ -48,7 +49,7 @@ public class DevSeedWithoutCatalogTests(BareAppFixture app) : IntegrationTest(ap
         await SeedAsync(dev);
 
         var clinics = await App.QueryDbAsync(db => db.Clinics.IgnoreQueryFilters().Where(c => !c.IsTemplate).Select(c => c.Name).ToListAsync());
-        clinics.ShouldBe([StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName], ignoreOrder: true);
+        clinics.ShouldBe([StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName, "Trial 1", "Trial 2"], ignoreOrder: true);
         var templateId = await App.QueryDbAsync(db => db.Clinics.IgnoreQueryFilters().Where(c => c.IsTemplate).Select(c => c.Id).SingleAsync());
         var vigamoxId = await App.QueryDbAsync(db => db.Drugs.IgnoreQueryFilters()
             .Where(d => d.ClinicId == null && d.Name == StartupSeeder.SampleSharedDrugName).Select(d => d.Id).SingleAsync());
