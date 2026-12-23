@@ -70,7 +70,8 @@ const coveredByOthers = async page => {
     return [...covered];
 };
 
-const browser = await chromium.launch();
+// BROWSER=msedge: an installed browser instead of the one Playwright brings
+const browser = await chromium.launch({channel: process.env.BROWSER});
 const check = async (address, size) => {
     const [width, height] = size.split("x").map(Number);
     const context = await browser.newContext({
