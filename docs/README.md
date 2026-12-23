@@ -19,7 +19,7 @@ docs/
 │   └── m1.6-test-foundation.md ← design of the automated tests (M1.6)
 ├── testing/
 │   ├── README.md              ← running and writing the tests (test.ps1 tiers, reports, each test level)
-│   ├── test-catalog.md        ← every testable behavior as a case (ID, priority, level): the source of the tests
+│   ├── catalog/               ← every testable behavior as a case (ID, priority, level), one file per module: the source of the tests
 │   ├── known-bugs.md          ← app bugs found by the tests, not fixed yet
 │   └── dress-rehearsal.md     ← the production-like run before the client's acceptance test
 └── features/
@@ -34,7 +34,10 @@ docs/
     ├── tapering/              ← tapering schedules (steps inside a dosing)
     ├── drugs/                 ← drug catalog
     ├── protocols/             ← protocols / treatment templates (drug groups until M1.7a)
-    └── prescription/          ← building and copying a prescription
+    ├── prescription/          ← building and copying a prescription
+    ├── shared-catalog/        ← the platform's shared drugs and categories
+    ├── prescription-templates/ ← each clinic's print template and printing
+    └── attachments/           ← stored files, a module other features use
 ```
 
 ## Rules for adding a feature
@@ -44,9 +47,13 @@ docs/
 3. Update `tech/overview.md` (API table, data model, routes) and `business/overview.md`
    (feature list) when the feature adds endpoints, tables, pages or user-visible capabilities.
 4. If a change alters an existing feature's behavior, update that feature's docs in the same commit.
-5. Add the feature's cases to `testing/test-catalog.md` (fix the changed ones) and their tests, in the same commit
+5. Add the feature's cases to `testing/catalog/<area>.md` (fix the changed ones) and their tests, in the same commit
    ([testing README](testing/README.md#the-test-catalog-and-traceability)).
-6. Keep docs describing what **is** built, not plans. List gaps under "Edge cases & limitations" (tech) /
+6. UI texts and permissions have one file per module: a new module adds its own instead of growing a shared one
+   ([texts](tech/overview.md#internationalization-ui-text-only), [permissions](features/access/tech.md#how-to)). One module uses
+   another only through its contract ([architecture § 3.7](design/architecture.md#37-folder-structure-and-naming)).
+7. One migration per branch: extend it while the branch is unmerged, never after.
+8. Keep docs describing what **is** built, not plans. List gaps under "Edge cases & limitations" (tech) /
    «ما لا تدعمه الميزة حاليًا» (business).
 
 ## Current features
