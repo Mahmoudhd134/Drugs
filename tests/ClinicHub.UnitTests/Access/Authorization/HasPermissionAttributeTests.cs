@@ -1,6 +1,6 @@
-using ClinicHub.Api.Features.Access;
 using ClinicHub.Api.Features.Identity;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Api.Shared;
+using ClinicHub.Application.Common.Access;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Access.Authorization;

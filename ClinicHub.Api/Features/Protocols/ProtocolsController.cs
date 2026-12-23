@@ -1,9 +1,9 @@
 using ClinicHub.Api.Controllers;
 using ClinicHub.Api.Errors;
-using ClinicHub.Api.Features.Access;
 using ClinicHub.Api.Features.Identity;
+using ClinicHub.Api.Shared;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Paging;
-using ClinicHub.Application.Features.Access;
 using ClinicHub.Application.Features.Catalog.Protocols;
 using ClinicHub.Application.Features.Catalog.Protocols.Commands.CreateProtocol;
 using ClinicHub.Application.Features.Catalog.Protocols.Commands.DeleteProtocol;

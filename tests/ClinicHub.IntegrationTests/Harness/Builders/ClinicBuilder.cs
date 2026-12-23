@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Roles.Queries.GetRoles;
-using ClinicHub.Application.Features.Identity.Users;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Platform.Clinics;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.CreateClinic;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.DeleteClinic;

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Access.Roles.Commands.CreateRole;
 using ClinicHub.IntegrationTests.Harness.Assertions;

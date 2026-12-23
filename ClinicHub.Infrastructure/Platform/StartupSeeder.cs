@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Settings;
-using ClinicHub.Application.Features.Access;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.CreateClinic;
 using ClinicHub.Application.Features.Platform.Provisioning;

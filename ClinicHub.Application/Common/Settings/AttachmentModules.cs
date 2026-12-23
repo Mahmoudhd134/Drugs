@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Attachments.Files;
+namespace ClinicHub.Application.Common.Settings;
 
 /// <summary>
 /// The modules a config <c>Attachments:Modules</c> key may name (compared exactly, so a wrong-case key stops the app). At run

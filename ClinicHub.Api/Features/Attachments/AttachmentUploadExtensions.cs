@@ -1,4 +1,5 @@
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
+
 
 namespace ClinicHub.Api.Features.Attachments;
 

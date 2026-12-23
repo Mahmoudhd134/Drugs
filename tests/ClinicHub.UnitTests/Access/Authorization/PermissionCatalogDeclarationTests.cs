@@ -1,4 +1,4 @@
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Authorization;
 using Shouldly;
 

@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Access;
+namespace ClinicHub.Application.Common.Access;
 
 public static partial class Permissions
 {

@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Access;
+namespace ClinicHub.Application.Common.Access;
 
 /// <summary>
 /// Every permission, one per action, named <c>resource.action</c> (HLD 6): one nested class per resource with

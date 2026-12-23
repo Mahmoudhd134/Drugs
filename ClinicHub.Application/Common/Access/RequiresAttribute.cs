@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Access;
+namespace ClinicHub.Application.Common.Access;
 
 /// <summary>The permissions a permission is useless without (e.g. editing a drug needs opening it).</summary>
 [AttributeUsage(AttributeTargets.Field)]

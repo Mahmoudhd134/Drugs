@@ -67,8 +67,8 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
     Users/                     IPhoneNormalizer/PhoneNormalizer (+ ValidPhone(), ConfigPhones), IUserAccounts/UserAccounts
                                (GetOrCreateAsync: the one way to find or create a user by phone), IIdentitySeeder/IdentitySeeder
                                (super admins); Queries/GetMe
-  Features/Access/             AccessErrors, Permissions (every permission: Permissions.<Module>.cs per module, their order in
-                               Permissions.cs), RequiresAttribute, PermissionModuleAttribute; sub-features:
+  Features/Access/             AccessErrors; every permission is in Common/Access (Permissions.<Module>.cs per module, their
+                               order in Permissions.cs, its two attributes); sub-features:
     Authorization/             PermissionCatalog, PermissionSet, IPermissionService/PermissionService, IAccessCache;
                                Queries/GetPermissions
     Roles/                     DefaultRoles, RoleDto, RoleErrors, RoleRules; Commands/ (CreateRole, UpdateRole,
@@ -226,7 +226,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   `ClinicHub.Application/Features/<Module>/<SubFeature>/Commands|Queries/<UseCase>/`, files named after it
   (`CreateDrugCommand.cs`, `CreateDrugCommandHandler.cs`, `CreateDrugCommandValidator.cs`). DTOs, services and
   the sub-feature's error class (`DrugErrors`) sit at the sub-feature root; a module root only holds
-  `<Module>Errors.cs` (and Access's `Permissions*.cs` and its two attributes). Sub-feature folder names never equal a type name (`StaffMembers`, not
+  `<Module>Errors.cs`. Sub-feature folder names never equal a type name (`StaffMembers`, not
   `Staff`); namespaces follow folders. Every service and seeder is used through an interface and registered under it
   (exemptions in [architecture § 3.7](../design/architecture.md#37-folder-structure-and-naming)).
   No shared interfaces or base validators between create and update.
@@ -297,7 +297,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   (a platform token whose user is still a super admin; anything else 403 `forbidden`). Read the caller from
   `ICurrentUser` (claims), never from the body.
 - **Permissions:** every clinic action carries `[HasPermission(Permissions.X.Y)]` (implies the clinic
-  policy). Adding a permission is one constant in its module's file, `Application/Features/Access/Permissions.<Module>.cs` (one partial
+  policy). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
   class; a new resource class needs `[PermissionModule("…")]` and its line in `Permissions.Resources`, the catalog's order) (+ the SPA
   mirror and labels). Changes to staff, roles, clinics or
   users must call the `IAccessCache.Invalidate*` method from the

@@ -1,7 +1,10 @@
-namespace ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Features.Access.Authorization;
+
+namespace ClinicHub.Application.Features.Access.Contract;
 
 /// <summary>The caller's permissions in the request's clinic: known keys only, expanded (Owner = every key).</summary>
-public sealed class PermissionSet
+public sealed record PermissionSet
 {
     public static readonly PermissionSet None = new(new HashSet<string>(), false);
     public static readonly PermissionSet All = new(PermissionCatalog.Keys, true);

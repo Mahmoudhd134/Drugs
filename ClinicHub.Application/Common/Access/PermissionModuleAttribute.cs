@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Access;
+namespace ClinicHub.Application.Common.Access;
 
 /// <summary>
 /// The module a resource class of <see cref="Permissions"/> belongs to (<c>catalog</c>, <c>prescription</c>…):

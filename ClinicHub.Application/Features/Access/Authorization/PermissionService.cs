@@ -1,5 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Results;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Domain.Platform;
 
 namespace ClinicHub.Application.Features.Access.Authorization;

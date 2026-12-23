@@ -1,5 +1,5 @@
 using System.Net;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Identity.Users.Queries.GetMe;
 using ClinicHub.IntegrationTests.Catalog;
 using ClinicHub.IntegrationTests.Catalog.Migrations;

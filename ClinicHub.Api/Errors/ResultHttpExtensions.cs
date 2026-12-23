@@ -1,6 +1,6 @@
 using System.Globalization;
 using ClinicHub.Application.Common.Results;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicHub.Api.Errors;

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Prescriptions.Templates;
 using ClinicHub.IntegrationTests.Attachments.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;

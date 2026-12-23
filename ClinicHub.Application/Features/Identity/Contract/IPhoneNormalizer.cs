@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Identity.Users;
+namespace ClinicHub.Application.Features.Identity.Contract;
 
 /// <summary>Phone numbers are stored and compared in E.164 (<c>+201001234567</c>).</summary>
 public interface IPhoneNormalizer

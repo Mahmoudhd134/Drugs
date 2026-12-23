@@ -1,5 +1,5 @@
 using System.Net;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Prescriptions.Templates;
 using ClinicHub.IntegrationTests.Harness.Assertions;

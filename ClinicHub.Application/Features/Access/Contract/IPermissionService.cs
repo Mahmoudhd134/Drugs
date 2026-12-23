@@ -1,6 +1,6 @@
 using ClinicHub.Application.Common.Results;
 
-namespace ClinicHub.Application.Features.Access.Authorization;
+namespace ClinicHub.Application.Features.Access.Contract;
 
 /// <summary>The caller's access to the request's clinic and their permissions there (rules only; storage is <see cref="IAccessCache"/>).</summary>
 public interface IPermissionService

@@ -1,6 +1,6 @@
 using ClinicHub.Application.Common.Results;
 
-namespace ClinicHub.Application.Features.Attachments.Files;
+namespace ClinicHub.Application.Features.Attachments.Contract;
 
 /// <summary>
 /// The one way to reach attachments (docs/design/attachments.md § 3, § 6). Features call it from their own commands and queries,

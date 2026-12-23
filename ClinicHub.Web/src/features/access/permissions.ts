@@ -4,7 +4,7 @@ import {PRESCRIPTION_PERMISSIONS} from "./permissions.prescription.ts";
 /**
  * Every permission, one per action (`resource.action`), in one file per module (`permissions.<module>.ts`) joined here.
  * Mirrors the backend catalog: keep in sync with the `Permissions` class (ClinicHub.Application,
- * Features/Access/Permissions.<Module>.cs). Labels: `permissions.<key>` in the locales.
+ * Common/Access/Permissions.<Module>.cs). Labels: `permissions.<key>` in the locales.
  */
 export const PERMISSIONS = {
     ...CATALOG_PERMISSIONS,

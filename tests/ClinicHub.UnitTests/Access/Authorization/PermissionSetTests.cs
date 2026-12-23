@@ -1,4 +1,5 @@
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Access.Authorization;

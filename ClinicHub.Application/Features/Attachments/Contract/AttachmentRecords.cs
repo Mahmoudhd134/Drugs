@@ -1,4 +1,4 @@
-namespace ClinicHub.Application.Features.Attachments.Files;
+namespace ClinicHub.Application.Features.Attachments.Contract;
 
 /// <summary>The record a file belongs to. A blank or too long module (over 50) or ref ID (over 64) throws: a programmer error.</summary>
 public sealed record AttachmentOwner(string Module, string RefId);

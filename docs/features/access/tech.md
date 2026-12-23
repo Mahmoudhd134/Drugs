@@ -20,7 +20,7 @@ clinic-context policy; several attributes = all required). Checks inside use cas
 `AuthorizationBehavior` (architecture § 7, option B); until then a handler can read
 `IPermissionService.GetAsync()` and return `CommonErrors.Forbidden`.
 
-**Add a permission**: one constant in the `Permissions` class (`Application/Features/Access/Permissions.<Module>.cs`,
+**Add a permission**: one constant in the `Permissions` class (`Application/Common/Access/Permissions.<Module>.cs`,
 one file per module), with `[Requires(...)]` for the permissions it needs. A new
 resource is a nested class with `[PermissionModule("<module>")]` named after the resource (`Drugs` holds
 only `drugs.*`) and listed in `Permissions.Resources` (`Permissions.cs`), the order of the API and the role editor: the catalog refuses to start otherwise. Then the same key in `ClinicHub.Web/src/features/access/permissions.<module>.ts` (a new file is joined in `permissions.ts`), and its label
@@ -103,7 +103,7 @@ always `noAccess` (even when it is also suspended).
 
 ## Backend
 
-Rules and use cases in `ClinicHub.Application/Features/Access`: `Permissions` (`Permissions*.cs`), its two attributes and `AccessErrors` at the root,
+Rules and use cases in `ClinicHub.Application/Features/Access`: `AccessErrors` at the root, `IPermissionService` and `PermissionSet` in `Contract` (`Permissions` and its two attributes are in `Common/Access`, open to every module),
 then `Authorization/` (catalog, permission set and service, cache interface, `Queries/GetPermissions`), `Roles/`
 (`DefaultRoles`; since M1.5.3 also the role use cases, `RoleDto`, `RoleErrors`, `RoleRules`) and `StaffMembers/`
 (memberships; since M1.5.3 also the staff use cases, `StaffMemberDto`, `StaffErrors`, `StaffRules`). Their admin
@@ -113,7 +113,7 @@ endpoint checks in `ClinicHub.Api/Features/Access`.
 
 | Piece | Layer | Role |
 |---|---|---|
-| `Permissions` | Application | `public static partial class` in `Features/Access`, one file per module, `Permissions.<Module>.cs` (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). `Permissions.cs` holds `Resources`, the resource classes in catalog order. The single source of truth |
+| `Permissions` | Application | `public static partial class` in `Common/Access`, one file per module, `Permissions.<Module>.cs` (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). `Permissions.cs` holds `Resources`, the resource classes in catalog order. The single source of truth |
 | `PermissionCatalog` | Application | `All` (`PermissionDefinition(Key, Module, Resource, Action, Requires)`), built once by reflection from `Permissions`, resources in the order of `Permissions.Resources` and each one's keys in declaration order, and validated (every resource class listed once, format `resource.action`, unique, requirements known, every resource class has a module, every key's prefix matches its class). Built in `AddApplication`, so a bad declaration stops the app at startup. `IsKnown`, `Keys`, `ByResource()`, `WithRequirements(keys)` (transitive closure: `PermissionSet.Of` when reading, `RoleRules.SetPermissions` when a role is saved) |
 | `DefaultRoles` | Application | Templates Owner (`IsOwner`), Doctor (all), Assistant (all but `drugs.delete`, `protocols.delete`); names and permissions only (`Templates`). Clinic provisioning's `DefaultRolesSeeder` (M1.5.2) creates them, so every new clinic, the dev ones included, gets them |
 | `IAccessCache` / `AccessCache` | Application / Infrastructure | Singleton. The only code that knows cache keys, tags and the library (below) |

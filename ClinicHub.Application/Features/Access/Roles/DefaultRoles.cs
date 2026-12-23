@@ -1,3 +1,4 @@
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Authorization;
 
 namespace ClinicHub.Application.Features.Access.Roles;

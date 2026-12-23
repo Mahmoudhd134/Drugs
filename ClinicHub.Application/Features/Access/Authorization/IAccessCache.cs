@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ClinicHub.Application.Common.Access;
 
 namespace ClinicHub.Application.Features.Access.Authorization;
 

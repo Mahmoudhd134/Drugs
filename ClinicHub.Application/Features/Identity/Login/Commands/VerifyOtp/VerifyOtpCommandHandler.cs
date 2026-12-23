@@ -6,8 +6,8 @@ using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access;
 using ClinicHub.Application.Features.Access.StaffMembers;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Sessions;
-using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 

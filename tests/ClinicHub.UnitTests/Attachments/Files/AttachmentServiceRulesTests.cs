@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ClinicHub.Application.Common.Settings;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
 using Shouldly;
 using static ClinicHub.UnitTests.Attachments.Files.AttachmentServiceHarness;
 

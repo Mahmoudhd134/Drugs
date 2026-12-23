@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using ClinicHub.Application.Common.Access;
 
 namespace ClinicHub.Application.Features.Access.Authorization;
 

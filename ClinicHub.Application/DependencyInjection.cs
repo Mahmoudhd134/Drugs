@@ -1,8 +1,11 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Behaviors;
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Access.StaffMembers;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Sessions;
 using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Application.Features.Platform.Clinics;

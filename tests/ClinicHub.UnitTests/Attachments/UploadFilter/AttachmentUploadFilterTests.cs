@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using ClinicHub.Api.Features.Access;
 using ClinicHub.Api.Features.Attachments;
+using ClinicHub.Api.Shared;
 using ClinicHub.Application.Common.Settings;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.UnitTests.Attachments.Files;
 using ClinicHub.UnitTests.Attachments.Providers;
 using Microsoft.AspNetCore.Authorization;
