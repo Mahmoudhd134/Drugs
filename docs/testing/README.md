@@ -121,8 +121,8 @@ All at once; none stops the others (so one run reports every failure).
   `mirror.gcr.io` (`CLINICHUB_POSTGRES_IMAGE`; locally `postgres:17`), Chromium without Playwright's extra fonts (the
   app's fonts come from Google Fonts), 3 Playwright workers per job.
 - `step` on CI runs **every** integration test (they take ≈ 30 s there), not the areas `test.ps1` picks from the diff.
-- The free plan runs 20 jobs at once: a `full` run needs 13 at once, a `release` with every critical file 23 (a few
-  wait some minutes), so runs of several sessions at the same moment queue; `step` (6 at once) is the one to use while working.
+- The free plan runs 20 jobs at once: a `full` run needs 14 at once, a `release` with every critical file 24 (a few
+  wait some minutes), so runs of several sessions at the same moment queue; `step` (7 at once) is the one to use while working.
 - A push to the branch of an open pull request (drafts too) also starts that pull request's run (`full`; into `main`:
   `release`): on such a branch, `./ci.ps1` with the same tier would run it twice, so wait for the pull request's run instead (`gh pr checks --watch`);
   other tiers' runs come on top of it (and may queue behind it).
@@ -135,7 +135,8 @@ All at once; none stops the others (so one run reports every failure).
   (`tests/tools/mutation/critical-files.json`), for the frontend the test files next to it (`<name>.test.ts`,
   `<name>.<topic>.test.ts`);
 - **all** the files of a side are mutated when a shared piece changed: its Stryker config, the test harness, a lock file or
-  project file, the workflow itself (`shared` in `critical-files.json`);
+  project file, the workflow itself (`shared` in `critical-files.json`, and `maybeMissing` for files that needn't exist yet, such as
+  `Directory.Build.props`);
 - nothing touched: the mutation jobs are skipped. The run's summary lists the files left out and why the others ran, and Gates
   accepts the skip only because Start planned nothing: a planned job that doesn't run fails.
 
