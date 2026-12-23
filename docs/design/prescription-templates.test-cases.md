@@ -1,7 +1,7 @@
 # Prescription print templates: test cases
 
 Status: **approved** (user, 2026-11-05). Same format and rules as the
-[test catalog](../testing/test-catalog.md). New area **TPL**. Sources: the [design](prescription-templates.md) (§ / Dn) and the
+[test catalog](../testing/catalog/README.md). New area **TPL**. Sources: the [design](prescription-templates.md) (§ / Dn) and the
 [business file](prescription-templates.business.md) («…»). Moved into the catalog with each step. Steps 3 and 4 get their
 cases at their own T0. Examples: clinics A and B; a valid layout L (A5, one prescription text, one manual input «الاسم», one
 full date).

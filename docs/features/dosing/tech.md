@@ -87,7 +87,7 @@ with the navigation name (e.g. `Drugs.DefaultDosing_Frequency`). All fields opti
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[DOSE](../../testing/test-catalog.md#dose--structured-dosing); a change here adds or fixes its cases and tests.
+[DOSE](../../testing/catalog/dose.md); a change here adds or fixes its cases and tests.
 
 | Level | Tests |
 |---|---|

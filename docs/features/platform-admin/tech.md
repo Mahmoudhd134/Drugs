@@ -393,7 +393,7 @@ action (`<Can>`, or capability flags on the adapter) comes with the clinic-side 
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[ADM](../../testing/test-catalog.md#adm--platform-admin) (admin authorization, the clinics list, create and
+[ADM](../../testing/catalog/adm.md) (admin authorization, the clinics list, create and
 provisioning, rename, suspend, delete, roles, staff, the last owner, the Owner label, lockout after an admin change);
 a change here adds or fixes its cases and tests.
 

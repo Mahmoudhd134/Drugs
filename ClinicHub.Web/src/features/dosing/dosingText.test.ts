@@ -3,7 +3,7 @@ import i18n from "../../i18n";
 import {dosingToText} from "./dosingText.ts";
 import type {Dosing, DoseUnit} from "./types.ts";
 
-// Expected sentences: docs/testing/test-catalog.md (DOSE, TAPER "Sentence"), from docs/features/dosing + tapering.
+// Expected sentences: docs/testing/catalog/ (DOSE, TAPER "Sentence"), from docs/features/dosing + tapering.
 
 const dose = (doseUnit: DoseUnit, doseAmount?: number | null) => dosingToText({doseUnit, doseAmount});
 

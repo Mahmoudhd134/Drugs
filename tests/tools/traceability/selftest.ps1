@@ -3,7 +3,7 @@
   Self-test of traceability.ps1 on tiny fixtures (fixtures/): a complete set passes; a missing P0, an unknown or
   malformed ID, a skip or expected failure without a BUG id (also a const or interpolated Skip; also an in-body
   test.fail(cond, "...")), a Vitest/Playwright known-bug test that never runs (test.skip/fixme with a BUG id) and a
-  repeated catalog ID fail; IDs in comments and e-mail addresses don't count; known bugs are found in multi-line attributes, wrapped
+  repeated catalog ID (in one file, or in two of the folder) fail; a catalog folder's files are read together; IDs in comments and e-mail addresses don't count; known bugs are found in multi-line attributes, wrapped
   titles and describe.skip blocks (a body-less describe.skip skips nothing); expected failures (Vitest test.fails,
   Playwright test.fail, also conditional) with a BUG id are known bugs that run; a known bug wins over a passing test of
   the same case and level (still counted as covered); every BUG id of a known-bug test of the 3 tools is listed (also
@@ -15,7 +15,7 @@
 $ErrorActionPreference = 'Stop'
 $tool = Join-Path $PSScriptRoot 'traceability.ps1'
 $fixtures = Join-Path $PSScriptRoot 'fixtures'
-$catalog = Join-Path $fixtures 'catalog.md'
+$catalog = Join-Path $fixtures 'catalog'
 $out = Join-Path ([IO.Path]::GetTempPath()) ("clinichub-traceability-selftest-" + [guid]::NewGuid().ToString('N'))
 $failures = New-Object System.Collections.ArrayList
 # The PowerShell running this script (powershell.exe on Windows, pwsh on the Linux CI)
@@ -25,16 +25,18 @@ $shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 function Get-BugIds($j) { return (@($j.knownBugIds) | Sort-Object) -join ',' }
 
 function Invoke-Case([string] $name, [string] $root, [int] $expectedExit, [string[]] $extra, [scriptblock] $check,
-    [string] $catalogFile = $catalog) {
+    [string] $catalogFolder = $catalog, [string] $refusal = '') {
     $dir = Join-Path $out $name
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $tool, '-Root', (Join-Path $fixtures $root),
-        '-Catalog', $catalogFile, '-OutDir', $dir, '-Gate') + $extra
+        '-Catalog', $catalogFolder, '-OutDir', $dir, '-Gate') + $extra
     # A refused catalog writes to stderr: not an error of the self-test
     $ErrorActionPreference = 'Continue'
-    & $shell @arguments 2>&1 | Out-Null
+    $text = & $shell @arguments 2>&1 | Out-String -Width 4096
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($code -ne $expectedExit) { [void]$failures.Add("$($name): exit $code, expected $expectedExit") ; return }
+    # The right refusal, not just any failure (whitespace: the console may wrap the message)
+    if ($refusal -and ($text -replace '\s', '') -notlike "*$($refusal -replace '\s', '')*") { [void]$failures.Add("$($name): not refused with '$refusal'") }
     if ($null -eq $check) { return }
     $json = Get-Content (Join-Path $dir 'traceability.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $problem = & $check $json
@@ -87,7 +89,7 @@ try {
             return "markers: $($j.knownBugMarkers | ConvertTo-Json -Compress), not run: $($j.knownBugTestsNotRun -join '; ')"
         }
         if (@($j.skippedWithoutBug).Count -ne 0 -or @($j.unknownIds).Count -ne 0) { return "skipped/unknown: $($j.skippedWithoutBug) $($j.unknownIds)" }
-    } (Join-Path $fixtures 'catalog-levels.md')
+    } (Join-Path $fixtures 'catalog-levels')
     Invoke-Case 'known-bug-wins-over-a-passing-test' 'known-bug-wins' 0 @() {
         param($j)
         # FIX-001 (api) and FIX-005 (ui) have a passing test AND a known-bug test: reported as known bug, gate still met
@@ -153,7 +155,9 @@ try {
             if (-not (@($j.unknownIds) | Where-Object { $_ -like "$expected *" })) { return "not reported: $expected ($($j.unknownIds -join ', '))" }
         }
     }
-    Invoke-Case 'duplicate-catalog-id' 'complete' 1 @() $null (Join-Path $fixtures 'catalog-duplicate.md')
+    Invoke-Case 'duplicate-id-in-one-file' 'complete' 1 @() $null (Join-Path $fixtures 'catalog-duplicate') 'FIX-001 (fix.md, fix.md)'
+    Invoke-Case 'duplicate-id-in-two-files' 'complete' 1 @() $null (Join-Path $fixtures 'catalog-duplicate-files') 'FIX-001 (fix.md, other.md)'
+    Invoke-Case 'missing-catalog-folder' 'complete' 1 @() $null (Join-Path $fixtures 'no-such-catalog') 'does not exist'
 }
 finally {
     if (Test-Path $out) { Remove-Item -Recurse -Force $out }
@@ -163,5 +167,5 @@ if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Host "  traceability self-test: $_" -ForegroundColor Red }
     exit 1
 }
-Write-Host '  traceability self-test: ok (complete passes; missing P0, unknown/malformed ID, skip or expected failure without bug id, known-bug test that never runs, duplicate catalog ID fail; missing P2 passes; comments and e-mails ignored; wrapped known bugs found; expected failures with a BUG id are known bugs; a known bug wins over a passing test; BUG ids of the 3 tools listed; Vitest levels by file; scope works)'
+Write-Host '  traceability self-test: ok (complete passes; missing P0, unknown/malformed ID, skip or expected failure without bug id, known-bug test that never runs, duplicate catalog ID (one file or two), missing catalog folder fail; missing P2 passes; comments and e-mails ignored; wrapped known bugs found; expected failures with a BUG id are known bugs; a known bug wins over a passing test; BUG ids of the 3 tools listed; Vitest levels by file; scope works)'
 exit 0

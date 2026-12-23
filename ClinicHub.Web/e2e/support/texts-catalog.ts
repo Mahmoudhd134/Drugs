@@ -3,7 +3,7 @@ import type {Lang} from "./texts.ts";
 /**
  * The expected texts of the catalog journeys (drugs, protocols, dosing, tapering), written out like `texts.ts` (never
  * imported from the locale files, so a changed message fails a test). Sources: the messages quoted by the business
- * docs and the test catalog (docs/features/{drugs,protocols,dosing,tapering}/business.md, docs/testing/test-catalog.md
+ * docs and the test catalog (docs/features/{drugs,protocols,dosing,tapering}/business.md, docs/testing/catalog/
  * DRUG/GRP/DOSE/TAPER), which quote `ar.ts` / `en.ts`; plain labels (fields, buttons) as the locale files have them.
  * A name inside a message sits in the bidi isolates U+2068/U+2069 (catalog "How to read it").
  */

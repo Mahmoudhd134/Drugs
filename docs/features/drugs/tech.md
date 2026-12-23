@@ -240,7 +240,7 @@ Every action needs a clinic token (`ClinicContext` policy) and its permission: `
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog areas
-[DRUG](../../testing/test-catalog.md#drug--drug-catalog) (incl. the Arabic-normalized search, DRUG-088 to DRUG-102) and
+[DRUG](../../testing/catalog/drug.md) (incl. the Arabic-normalized search, DRUG-088 to DRUG-102) and
 CAT (M1.7b: fields, `source`, filters, search, order, read-only shared drugs); a change here adds or fixes its cases and
 tests.
 
