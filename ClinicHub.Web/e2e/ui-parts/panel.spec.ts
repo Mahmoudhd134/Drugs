@@ -85,6 +85,8 @@ test.describe("Parts: the panel @area:ux", () => {
         await expect(page.getByRole("menu"), "and does nothing else").toBeHidden();
         await behind.click();
         await expect(page.getByRole("menu"), "then the page works again").toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("menu")).toBeHidden();
     });
 
     test("on a tablet the page's result can still be read and pressed behind the panel @PART-118", async ({page}) => {
