@@ -1,5 +1,5 @@
 {
-  "about": "What a pull request into main mutates (mutation-plan.ps1): the critical files it touched, or all of a side when a shared piece changed. The files themselves are listed in tests/stryker-config.json and ClinicHub.Web/stryker.config.json; both lists must match this one.",
+  "about": "What a pull request into main mutates (mutation-plan.ps1): the critical files it touched, or all of a side when a shared piece changed. The files themselves are listed in tests/stryker-config.json and ClinicHub.Web/stryker.config.json; both lists must match this one. A backend file's tests are every integration test that asserts what the file decides, whatever their folder. A path that matches no file fails the plan.",
   "shared": {
     "both": [
       ".github/workflows/ci.yml",
@@ -12,11 +12,7 @@
       "tests/ClinicHub.UnitTests/*",
       "tests/ClinicHub.UnitTests/TestSupport/**",
       "**/*.csproj",
-      "**/Directory.*.props",
-      "**/Directory.*.targets",
-      "**/packages.lock.json",
       "ClinicHub.sln",
-      "global.json",
       "nuget.config",
       ".config/dotnet-tools.json",
       "docker-compose.yml"
@@ -32,12 +28,54 @@
     ]
   },
   "backend": {
-    "ClinicHub.Infrastructure/Database/ClinicAndTimestampsInterceptor.cs": ["tests/ClinicHub.IntegrationTests/Isolation/**"],
-    "ClinicHub.Api/Features/Platform/AdminClinicFilter.cs": ["tests/ClinicHub.IntegrationTests/Admin/**"],
-    "ClinicHub.Application/Features/Access/Authorization/PermissionService.cs": ["tests/ClinicHub.IntegrationTests/Access/**"],
-    "ClinicHub.Application/Features/Identity/Login/Commands/VerifyOtp/VerifyOtpCommandHandler.cs": ["tests/ClinicHub.IntegrationTests/Auth/**"],
-    "ClinicHub.Application/Features/Identity/Sessions/Commands/RefreshSession/RefreshSessionCommandHandler.cs": ["tests/ClinicHub.IntegrationTests/Auth/**"],
-    "ClinicHub.Application/Features/Access/StaffMembers/MembershipService.cs": ["tests/ClinicHub.IntegrationTests/Auth/**"]
+    "ClinicHub.Infrastructure/Database/ClinicAndTimestampsInterceptor.cs": [
+      "tests/ClinicHub.IntegrationTests/Isolation/**",
+      "tests/ClinicHub.IntegrationTests/Admin/AdminSearchColumnTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/ClinicScopeContractTests.cs",
+      "tests/ClinicHub.IntegrationTests/Attachments/AttachmentPlatformTests.cs",
+      "tests/ClinicHub.IntegrationTests/Catalog/SharedCatalog/DrugGuardTests.cs",
+      "tests/ClinicHub.IntegrationTests/Catalog/SharedCatalog/SearchColumnTests.cs"
+    ],
+    "ClinicHub.Api/Features/Platform/AdminClinicFilter.cs": [
+      "tests/ClinicHub.IntegrationTests/Admin/**",
+      "tests/ClinicHub.IntegrationTests/Attachments/AttachmentPlatformTests.cs"
+    ],
+    "ClinicHub.Application/Features/Access/Authorization/PermissionService.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/ClinicLifecycleTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
+      "tests/ClinicHub.IntegrationTests/Attachments/AttachmentIsolationTests.cs",
+      "tests/ClinicHub.IntegrationTests/Isolation/ClinicFromTokenTests.cs",
+      "tests/ClinicHub.IntegrationTests/Isolation/TemplateClinicTests.cs",
+      "tests/ClinicHub.IntegrationTests/Isolation/TrialClinicWorkTests.cs",
+      "tests/ClinicHub.IntegrationTests/SelfTests/AccessCacheTests.cs"
+    ],
+    "ClinicHub.Application/Features/Identity/Login/Commands/VerifyOtp/VerifyOtpCommandHandler.cs": [
+      "tests/ClinicHub.IntegrationTests/Auth/**",
+      "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
+      "tests/ClinicHub.IntegrationTests/Errors/ProblemShapeTests.cs"
+    ],
+    "ClinicHub.Application/Features/Identity/Sessions/Commands/RefreshSession/RefreshSessionCommandHandler.cs": [
+      "tests/ClinicHub.IntegrationTests/Auth/**",
+      "tests/ClinicHub.IntegrationTests/Access/AccessChangeTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
+      "tests/ClinicHub.IntegrationTests/SelfTests/ClockTests.cs"
+    ],
+    "ClinicHub.Application/Features/Access/StaffMembers/MembershipService.cs": [
+      "tests/ClinicHub.IntegrationTests/Auth/**",
+      "tests/ClinicHub.IntegrationTests/Access/AccessChangeTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/AcceptancePortTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/ClinicLifecycleTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/DemotedSuperAdminTests.cs",
+      "tests/ClinicHub.IntegrationTests/Admin/StaffTests.cs",
+      "tests/ClinicHub.IntegrationTests/Errors/ProblemShapeTests.cs",
+      "tests/ClinicHub.IntegrationTests/Isolation/TemplateClinicTests.cs"
+    ]
   },
   "frontendPartMinutes": 12,
   "frontendMinutes": {

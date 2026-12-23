@@ -518,7 +518,9 @@ handler calls it, and the dev seed for its trial clinics; everyone else sends th
 - **Reading another module's tables is a use of that module too**, even though `IAppDbContext` reaches them all: ask its contract instead.
 - A type-only use counts like any other.
 - **Uses older than the rule** are a written list, from type to type in the backend and from file to file in the web app. The list may only
-  shrink: never add an entry; when a use is gone, its entry goes in the same commit.
+  shrink: never add an entry; when a use is gone, its entry goes in the same commit. CI compares both lists with the branch a pull request goes
+  into (by hand, with `main`) and refuses an added entry by name (`tests/tools/crossings/crossings.ps1`, the job "Module borders"). After a
+  rename, an entry may take the place of its old one: the other end stays the same and the list doesn't grow.
 - Something that belongs to no module goes to a shared place, not into a contract.
 
 **In the backend** a unit test checks it (`tests/ClinicHub.UnitTests/Architecture/`: the check is `ModuleBorders.cs`, its cases `ModuleBordersTests.cs`).
@@ -542,9 +544,12 @@ references; the application doesn't ship it.
 imports, re-exports, `import()` and `import.meta.glob`, on the resolved path. The list is `ClinicHub.Web/eslint/moduleCrossings.js`, one
 `from -> to` line each, sorted, with paths below `src/features`. An entry whose file no longer uses its target is an error in that file; an
 entry whose file no longer exists, or that is repeated or out of order, stops the lint with a message. A path built at run time is refused,
-since its module is unknown. Test files (`*.test.ts(x)`, `src/test`, `e2e`) are not checked: a test may set up any module it needs, and
+since its module is unknown. It checks every script file (`.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.cts`, `.mjs`, `.cjs`). Test files (`*.test.ts(x)`, `src/test`, `e2e`) are not checked: a test may set up any module it needs, and
 nothing in the app depends on it. Files outside `src/features` are not checked either: `src/app` and the layouts put the modules together.
-Don't pass one module's code to another through a shared file, and don't switch the rule off with a comment.
+Don't pass one module's code to another through a shared file.
+
+No comment switches the rule off. The lint stops when a comment in `src` names it, disables every rule at once, or sets rules for its file
+(`ClinicHub.Web/eslint/lintComments.js`); a comment that names another rule, such as `react-hooks/exhaustive-deps`, works as usual.
 
 ---
 

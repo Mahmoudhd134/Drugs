@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { __unstable__loadDesignSystem } from '@tailwindcss/node'
+import tseslint from 'typescript-eslint'
 import { faultsOf } from '../tools/ui-checks/rules.mjs'
 
 /**
@@ -130,11 +131,10 @@ const uiValues = {
   },
 }
 
-/** No comment can switch it off: comments that turn rules off are ignored in these files. */
 export default {
-  files: ['src/**/*.tsx', 'src/ui/**/*.ts'],
-  ignores: ['**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/ui/theme/**', ...OLD_FOLDERS.map(folder => `${folder}/**`)],
-  linterOptions: { noInlineConfig: true },
+  files: ['src/**/*.{tsx,jsx}', 'src/ui/**/*.{ts,mts,cts,js,mjs,cjs}'],
+  ignores: ['**/*.test.*', 'src/test/**', 'src/main.tsx', 'src/ui/theme/**', ...OLD_FOLDERS.map(folder => `${folder}/**`)],
+  languageOptions: { parser: tseslint.parser },
   plugins: { ui: { rules: { values: uiValues } } },
   rules: { 'ui/values': 'error' },
 }

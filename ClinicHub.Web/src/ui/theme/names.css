@@ -55,6 +55,7 @@
   --color-owed-ink: var(--owed-ink);
   --color-owed-soft: var(--owed-soft);
   --color-owed-edge: var(--owed-edge);
+  --color-call-line: var(--call-line);
   --color-scrim: var(--scrim);
   --color-call: var(--call);
   --color-on-call: var(--on-call);

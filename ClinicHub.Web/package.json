@@ -26,6 +26,7 @@
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@internationalized/date": "^3.12.4",
     "@mui/icons-material": "^7.3.11",
     "@mui/material": "^7.3.5",
     "@mui/stylis-plugin-rtl": "^7.3.10",

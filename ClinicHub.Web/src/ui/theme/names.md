@@ -30,7 +30,7 @@ In a class the kind of value comes first: `bg-surface`, `text-ink`, `text-body` 
 
 ## Fixed: meaning
 
-`danger`, `paid`, `caller` each have: the name itself (a filled button), `-hover`, `-press`, `on-…` (text on it), `-ink` (text), `-soft` (tint), `-edge` (edge). `owed` has only `-ink`, `-soft`, `-edge`: it is never filled. The call has `call`, `on-call`, `call-edge` and is the same day and night. A button on it: `surface` with `ink`, edge `call-edge`. Its focus ring: `on-call`, never `focus`.
+`danger`, `paid`, `caller` each have: the name itself (a filled button), `-hover`, `-press`, `on-…` (text on it), `-ink` (text), `-soft` (tint), `-edge` (edge). `owed` has only `-ink`, `-soft`, `-edge`: it is never filled. The call has `call`, `on-call`, `call-edge` and is the same day and night; `call-line`, the edge round the called person's line, lies on the page itself, so it is the call's edge by day and the call's colour at night. A button on it: `surface` with `ink`, edge `call-edge`. Its focus ring: `on-call`, never `focus`.
 
 ## Fixed: the rest
 
@@ -57,4 +57,4 @@ In a class the kind of value comes first: `bg-surface`, `text-ink`, `text-body` 
 Safe in every theme, day and night (`npm run check:theme`):
 
 - Text: `ink`, `ink-soft`, `main-ink` on `surface`, `surface-quiet`, `ground`, `sunk`, `main-soft`, `main-soft-strong`. `ink` also on `danger-soft`, `paid-soft`, `owed-soft`, `caller-soft`. Each `…-ink` on its own `…-soft`, on `surface`, `surface-quiet`, `ground`. Each `on-…` on its own fill, hover and press.
-- Edges and marks: `edge`, `main-edge`, and the edge of each meaning on `surface` and `surface-quiet`; `edge` and `main-edge` also on `ground`; `main-edge` also on `main-soft` and `main-soft-strong`; filled buttons on `surface`, `surface-quiet`, `ground`; `focus` on every surface and on `caller-soft`; `on-bar-soft` and `bar-focus` on `bar`; `call-edge` and `on-call` on `call`; `owed-edge` on `surface`. `ink-soft` on `sunk` for a disabled button.
+- Edges and marks: `edge`, `main-edge`, and the edge of each meaning on `surface` and `surface-quiet`; `edge` and `main-edge` also on `ground`; `main-edge` also on `main-soft` and `main-soft-strong`; filled buttons on `surface`, `surface-quiet`, `ground`; `focus` on every surface and on `caller-soft`; `on-bar-soft` and `bar-focus` on `bar`; `call-edge` and `on-call` on `call`; `call-line` on `surface`, `surface-quiet` and `ground`; `owed-edge` on `surface`. `ink-soft` on `sunk` for a disabled button.
