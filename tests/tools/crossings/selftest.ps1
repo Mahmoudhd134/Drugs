@@ -80,6 +80,13 @@ try {
         if ((Invoke-Tool).Code -ne 1) { [void]$failures.Add("a list with a line that is no plain entry ($path) passes") }
     }
 
+    # A list this branch deleted: nothing would be compared any more
+    foreach ($path in @($backend, $web)) {
+        Set-Lists $old
+        Remove-Item (Join-Path $repo $path)
+        if ((Invoke-Tool).Code -eq 0) { [void]$failures.Add("a deleted list ($path) passes") }
+    }
+
     # An entry the base removed after this branch left it isn't added here
     Set-Lists $old
     Invoke-Quiet @('checkout', '-q', 'base')
