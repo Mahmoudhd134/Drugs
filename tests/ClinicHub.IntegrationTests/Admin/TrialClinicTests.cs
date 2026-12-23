@@ -205,8 +205,16 @@ public class TrialClinicTests(AppFixture app) : IntegrationTest(app)
         list.Count.ShouldBe(2, "both are listed");
         // The rows themselves, not only their keys: they differ in what names the clinic and its time, and in nothing else
         Row(trial.Id).ShouldBe(Row(ordinary.Id));
-        foreach (var route in new Func<int, string>[] { AdminRoutes.Clinic, AdminRoutes.Roles, AdminRoutes.Staff })
+        foreach (var route in new Func<int, string>[] { AdminRoutes.Clinic, AdminRoutes.Staff })
             Shape(await ReadAsync(route(trial.Id))).ShouldBe(Shape(await ReadAsync(route(ordinary.Id))), route(trial.Id));
+        // Other roles and longer lists (ACT-020, ACT-027), in the same fields
+        RoleShapes(await ReadAsync(AdminRoutes.Roles(trial.Id))).ShouldBe(RoleShapes(await ReadAsync(AdminRoutes.Roles(ordinary.Id))));
+
+        static List<string> RoleShapes(JsonNode roles)
+        {
+            roles.AsArray().ShouldNotBeEmpty();
+            return roles.AsArray().Select(role => string.Join(",", role!.AsObject().Select(p => $"{p.Key}:{p.Value is JsonArray}"))).Distinct().ToList();
+        }
 
         string Row(int id)
         {
