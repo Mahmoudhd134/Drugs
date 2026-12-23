@@ -1,10 +1,10 @@
 import {useState} from "react";
-import {CheckboxField} from "../../../../src/ui/field/CheckboxField.tsx";
-import {ChoiceField} from "../../../../src/ui/field/ChoiceField.tsx";
-import {SelectField} from "../../../../src/ui/field/SelectField.tsx";
-import {SwitchField} from "../../../../src/ui/field/SwitchField.tsx";
-import type {ChoiceFieldProps, Option} from "../../../../src/ui/field/types.ts";
-import type {Example, ExampleTools} from "../Example.ts";
+import {CheckboxField} from "../../../../../src/ui/field/CheckboxField.tsx";
+import {ChoiceField} from "../../../../../src/ui/field/ChoiceField.tsx";
+import {SelectField} from "../../../../../src/ui/field/SelectField.tsx";
+import {SwitchField} from "../../../../../src/ui/field/SwitchField.tsx";
+import type {ChoiceFieldProps, Option} from "../../../../../src/ui/field/types.ts";
+import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
 type Words = [ar: string, en: string];
