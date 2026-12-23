@@ -157,6 +157,7 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
   src/utils/                   clipboard
   src/**/*.test.ts(x)          Vitest unit + component tests, next to the code; src/test/: their helpers (providers,
                                MSW handlers, builders, page harnesses)
+  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks)
   e2e/                         Playwright end-to-end specs per area (auth/, catalog/, prescription/, …); support/:
                                fixtures, API data builders, expected texts, page checks; global-setup.ts (own API + DB);
                                harness/attachments/: a page outside the production build that only wires the attachment components
@@ -228,6 +229,10 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   `Staff`); namespaces follow folders. Every service and seeder is used through an interface and registered under it
   (exemptions in [architecture § 3.7](../design/architecture.md#37-folder-structure-and-naming)).
   No shared interfaces or base validators between create and update.
+- **Module borders:** a module (a folder of `ClinicHub.Application/Features`, with its counterparts in the other projects) uses another one only
+  through `Features/<Module>/Contract`: interfaces and small records, no entities. Reading another module's tables through `IAppDbContext`
+  counts as using it. `Common` is open to all. Older uses are a written list that may only shrink
+  ([architecture § 3.7](../design/architecture.md#module-borders)).
 - **Controllers are thin** (`ClinicHub.Api/Features/<Feature>/`, Identity and Access included): build the command/query, `sender.Send` it,
   map the `Result` with `ToOk()`, `ToCreated(nameof(GetById), d => new { id = d.Id })` or `ToNoContent()`
   (`Api/Errors/ResultHttpExtensions`). Request records (`SaveDrugRequest`) live next to the controller.
@@ -752,6 +757,10 @@ Not in storage: the access token (memory only). The refresh token is an `HttpOnl
 
 - TypeScript `strict`, `verbatimModuleSyntax` (use `import type`), `erasableSyntaxOnly` (no enums).
 - Import local files with the `.ts`/`.tsx` extension (existing style).
+- **Module borders:** a folder of `src/features` uses another one only through `features/<module>/contract`; everything outside
+  `src/features` is open to all. ESLint refuses any other use (type imports, re-exports and `import()` included). The older ones are listed
+  file to file in `eslint/moduleCrossings.js`, which may only shrink: remove an entry with its use, never add one
+  ([architecture § 3.7](../design/architecture.md#module-borders)).
 - UI built with MUI components + `sx`. Tailwind is installed but not used by current code.
 - Components are named exports; pages are lazy-imported in `App.tsx`.
 - Heavy, rarely used code (the Quill editor) is lazy-loaded.
@@ -871,7 +880,7 @@ Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.
    a thin controller in `ClinicHub.Api/Features/<Feature>/`, errors in `<Feature>Errors`, migration
    (reviewed, data-preserving).
 2. Frontend: `src/features/<feature>/` with `types.ts`, `api.ts` (keys + hooks), `components/`,
-   `pages/`; lazy route in `CLINIC_ROUTES` (`app/App.tsx`) and a nav item in `NAV_ITEMS` (`app/navigation.tsx`); strings in a file of its own in `locales/en/` **and** `locales/ar/`, joined in both `index.ts`.
+   `pages/` (and `contract/` for what other modules may use); lazy route in `CLINIC_ROUTES` (`app/App.tsx`) and a nav item in `NAV_ITEMS` (`app/navigation.tsx`); strings in a file of its own in `locales/en/` **and** `locales/ar/`, joined in both `index.ts`.
 3. Check RTL (switch to Arabic) and mobile width.
 4. Docs: `docs/features/<feature>/tech.md` + `business.md`, and update the overviews.
 5. Test cases: add the feature's cases to the [test catalog](../testing/test-catalog.md) (the area's next IDs, or a new

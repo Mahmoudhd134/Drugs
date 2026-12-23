@@ -502,6 +502,33 @@ calls it (so it always runs in that command's transaction); everyone else, the d
 - No shared interfaces or base validators between create and update: each use case has its own validator
   and handler, even if a few lines repeat.
 
+#### Module borders
+
+**One module uses another only through its contract folder**, in the backend and in the web app:
+
+| | A module is | Its contract | Open to every module |
+|---|---|---|---|
+| Backend | a folder of `ClinicHub.Application/Features`, with its counterparts in Domain, Infrastructure and Api | `Features/<Module>/Contract` | `Common` |
+| Web app | a folder of `ClinicHub.Web/src/features` | `features/<module>/contract` | everything outside `src/features`: `api`, `components`, `hooks`, `utils`, `i18n`, `app`, and the test helpers |
+
+- **What a contract holds.** Backend: interfaces and small records, never an entity, an `IQueryable` or a `DbSet`; the module's own classes
+  implement the interfaces and are registered under them as usual. Web app: the hooks, components, types and functions the module offers to others.
+- **To use another module**, import from its contract. If the contract doesn't offer what you need, add the smallest thing that answers the
+  question there, and let the module that owns the data do the work. Create the folder when something first lives in it, never empty.
+- **Reading another module's tables is a use of that module too**, even though `IAppDbContext` reaches them all: ask its contract instead.
+- A type-only use counts like any other.
+- **Uses older than the rule** are a written list, from type to type in the backend and from file to file in the web app. The list may only
+  shrink: never add an entry; when a use is gone, its entry goes in the same commit.
+- Something that belongs to no module goes to a shared place, not into a contract.
+
+In the web app ESLint checks it (`modules/borders` in `ClinicHub.Web/eslint/moduleBorders.js`, part of `npx eslint src`), over imports, type
+imports, re-exports, `import()` and `import.meta.glob`, on the resolved path. The list is `ClinicHub.Web/eslint/moduleCrossings.js`, one
+`from -> to` line each, sorted, with paths below `src/features`. An entry whose file no longer uses its target is an error in that file; an
+entry whose file no longer exists, or that is repeated or out of order, stops the lint with a message. A path built at run time is refused,
+since its module is unknown. Test files (`*.test.ts(x)`, `src/test`, `e2e`) are not checked: a test may set up any module it needs, and
+nothing in the app depends on it. Files outside `src/features` are not checked either: `src/app` and the layouts put the modules together.
+Don't pass one module's code to another through a shared file, and don't switch the rule off with a comment.
+
 ---
 
 ## 4. Infrastructure
