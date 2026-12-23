@@ -102,6 +102,6 @@ The permission keys exist twice (C# `Permissions`, TypeScript `features/access/p
 the 35 base permissions as a clinic reads them, in order: `group`, the `keys` a word stands for, and the ready roles it is `suggestedFor`.
 
 - **xUnit**: `AgreedPermissions` reads it for the unit tests (ACT-002 to ACT-007) and, linked, for the integration tests (the ready roles of a trial clinic, ACT-020 to ACT-027).
-- **Vitest**: `features/access/permissions.test.ts` (ACT-006) and `i18n/locales/permissionWords.test.ts` (ACT-005).
+- **Vitest**: `features/access/permissionKeys.test.ts` (ACT-006) and `i18n/locales/permissionWords.test.ts` (ACT-005).
 
 A new permission is added here from the docs, together with its cases.
