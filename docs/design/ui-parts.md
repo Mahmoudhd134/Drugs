@@ -11,6 +11,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Mixed text** (X13). Every text a part takes is drawn by `text/Words.tsx`, so the page gives plain strings: a Latin name, a phone number, a time, a number with a sign and «500 mg» keep their own order inside an Arabic sentence, and an Arabic name inside an English one. A text with letters of both kinds has the direction of the page, whatever word it begins with; one with no Arabic letter reads from left to right. All stand at the start side. What a page draws itself (the content of a panel, a line of a list) it wraps in `Words`; in a `flex` row with an element of its own round it.
 - **Values.** No part and no new page writes a colour, size, time, font or weight: they come from the names in `src/ui/theme/names.md`. The lint (`ui/values`) and `npm run check:ui` refuse anything else.
 - **States** every part shows where they can happen: rest, hover, focus, pressed, working, disabled, error, read-only, empty, long text. Focus is a ring of `focus-width` in the area's ring colour. Every pressed thing is at least `target` both ways.
+- **A press outside** an open menu or a SelectField's list only closes it, by mouse and by touch, also inside a window: what lies under the pointer isn't pressed. Two things differ: a SearchField's list belongs to a field someone is typing in, so the press also does what it was meant to; the DateField's month is part of the page and doesn't close by a press outside.
 - **Movement** is short and never makes anyone wait. With reduced motion everything arrives at once.
 - **Sizes.** Whole and without a sideways scroll from 320 px, in both directions.
 
@@ -52,7 +53,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 `menu/Menu.tsx`. A button (`aria-haspopup="menu"`) and a `menu` of `menuitem`s.
 
-- Enter, Space, ArrowDown or a press opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu. A press outside closes it and does nothing else: what lies under the pointer isn't pressed, by mouse or by touch. When its act takes the menu's button away, at once or after an answer, the focus goes to what took its place, else to the section's heading.
+- Enter, Space, ArrowDown or a press opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu. When its act takes the menu's button away, at once or after an answer, the focus goes to what took its place, else to the section's heading.
 - `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
 - With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
 - It is whole on the screen, whichever side its button is on.
