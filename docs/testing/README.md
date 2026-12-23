@@ -23,9 +23,9 @@ round) and, at most, runs the one test being written ([below](#running-a-single-
 
 | Tier | When | On CI | ≈ |
 |---|---|---|---|
-| `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 5 min, 4 jobs |
-| `full` | when the code and its tests are together on the branch, every pull request but into `main`, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 8 min, 11 jobs |
-| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts); a pull request mutates only what it touched ([below](#what-a-pull-request-into-main-mutates)) | 25 min, 23 jobs |
+| `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 8 jobs |
+| `full` | when the code and its tests are together on the branch, every pull request but into `main`, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 16 jobs |
+| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts); a pull request mutates only what it touched ([below](#what-a-pull-request-into-main-mutates)) | 24 to 28 min, 27 jobs; less on a pull request that touches few critical files |
 
 The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotnet build ClinicHub.sln`:
 [CLAUDE.md](../../CLAUDE.md), [tech overview](../tech/overview.md#development-workflow)).
@@ -38,7 +38,7 @@ pull request or branch cancels the older one.
 
 ### Day to day
 
-1. **While working**, after each change: commit, then `./ci.ps1` (`step`, ≈ 4.5 min). A failure: read
+1. **While working**, after each change: commit, then `./ci.ps1` (`step`, ≈ 10 min). A failure: read
    `artifacts/ci/summary.md` (and the traces under `artifacts/ci/`), fix, commit, run again. Changed important logic?
    Add `-Mutate <that file>`. While writing one test, run only that test on the laptop (seconds).
 2. **A full check without a pull request**: `./ci.ps1 -Tier full`.
@@ -99,16 +99,16 @@ All at once; none stops the others (so one run reports every failure).
 | Job | Runs | ≈ (`full`) |
 |---|---|---|
 | Start | picks the tier's jobs, the random seed | 5 s |
-| Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 2 min |
-| Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 2 min |
-| Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 10 to 20 min each |
+| Backend | Release build, unit + integration tests (compose PostgreSQL in the job); with coverage and its gates on `full`/`release` | 3 min |
+| Frontend | `tsc -b`, `eslint src`, the e2e specs' `tsc` and eslint | 1 min |
+| Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 5 to 6 min each |
 | Vitest report | `full`/`release`: merges the parts (`--merge-reports`) and runs the coverage gates on all the tests, which a part alone can't (`vite.config.ts` turns its thresholds off under `--shard`) | 1 min |
-| E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 4 min |
+| E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 8 min |
 | E2E (1/6 … 6/6) | `full`/`release`: the three main Playwright projects (`ar-desktop`, `en-desktop`, `ar-phone`) in 6 shards of about the same time (`PWTEST_SHARD_WEIGHTS` in `ci.yml`, from a measured run), each with its own API and database | 8 to 10 min each |
-| E2E (template) | `full`/`release`: `ar-desktop-template` alone (`--no-deps`): its `dependencies` in `playwright.config.ts` would keep the whole suite in one shard | 1.5 min |
-| E2E (shared-catalog) | `full`/`release`: `ar-desktop-shared-catalog` alone (`--no-deps`), for the same reason | 3 min |
-| Mutation (`<file>`) | `release` (the 6 critical files; a pull request: [those it touched](#what-a-pull-request-into-main-mutates)), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | minutes per file |
-| Mutation (frontend 1/4 … 4/4) | `release`, with the same rule: StrykerJS on a part of the pure-logic files, parts of about the same time | 12 min |
+| E2E (template) | `full`/`release`: `ar-desktop-template` alone (`--no-deps`): its `dependencies` in `playwright.config.ts` would keep the whole suite in one shard | 2 min |
+| E2E (shared-catalog) | `full`/`release`: `ar-desktop-shared-catalog` alone (`--no-deps`), for the same reason | 4 min |
+| Mutation (`<file>`) | `release` (the 6 critical files; a pull request: [those it touched](#what-a-pull-request-into-main-mutates)), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | 7 to 26 min; the longest is `VerifyOtpCommandHandler`, which sets the time of `release` |
+| Mutation (frontend 1/4 … 4/4) | `release`, with the same rule: StrykerJS on a part of the pure-logic files, parts of about the same time | 6 to 14 min each |
 | Mutation report (frontend) | merges the parts and judges them as one: 85% overall, and every planned file scored in one part (a lost part fails) | 1 min |
 | Gates | merges the e2e reports (fails if the tests reported differ from the `--list` of the tier, so a lost shard or a project no job runs fails it), traceability (`step`: the report; `full`/`release`: the self-test and the gate); fails when any job failed (or a mutation job that Start had planned was skipped). **The one required check** | 1 min |
 
@@ -120,8 +120,8 @@ All at once; none stops the others (so one run reports every failure).
   `mirror.gcr.io` (`CLINICHUB_POSTGRES_IMAGE`; locally `postgres:17`), Chromium without Playwright's extra fonts (the
   app's fonts come from Google Fonts), 3 Playwright workers per job.
 - `step` on CI runs **every** integration test (they take ≈ 30 s there), not the areas `test.ps1` picks from the diff.
-- The free plan runs 20 jobs at once: a `full` run takes 12, so runs of several sessions at the same moment queue a
-  few minutes; `step` (4 jobs) is the one to use while working.
+- The free plan runs 20 jobs at once: a `full` run needs 13 at once, a `release` with every critical file 23 (a few
+  wait some minutes), so runs of several sessions at the same moment queue; `step` (6 at once) is the one to use while working.
 - A push to the branch of an open pull request (drafts too) also starts that pull request's run (`full`; into `main`:
   `release`): on such a branch, `./ci.ps1` with the same tier would run it twice, so wait for the pull request's run instead (`gh pr checks --watch`);
   other tiers' runs come on top of it (and may queue behind it).
