@@ -7,8 +7,8 @@ type RoomOptions = {
     /** What scrolls; the document unless said. */
     scroller?: RefObject<HTMLElement | null>;
     /** What fills `whole` even with little in it: it grows with the room, else there would be nothing to scroll. */
-    filled: RefObject<HTMLElement | null>;
-    whole: "100dvh" | "100%";
+    filled?: RefObject<HTMLElement | null>;
+    whole?: "100dvh" | "100%";
     /** Everything else stays where it is on the screen also at the very top. Without it the top is pushed down. */
     isHeld: boolean;
 };
@@ -27,7 +27,7 @@ export const useRoom = (room: RefObject<HTMLElement | null>, height: number | nu
 
         const put = (size: number) => {
             element.style.blockSize = `${size}px`;
-            if (filled.current) filled.current.style.minBlockSize = `calc(${whole} + ${size}px)`;
+            if (filled?.current) filled.current.style.minBlockSize = `calc(${whole} + ${size}px)`;
         };
         const fit = () => {
             const now = element.offsetHeight;

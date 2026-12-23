@@ -176,6 +176,7 @@
   [data-clinic-ui] [data-kept-clear] [data-stays] :where(*) {
     scroll-margin-block: 0;
   }
+}
 
 /* Buttons on the doctor's call keep their form and take its colours */
 @utility on-the-call {

@@ -10,7 +10,7 @@ import {followInside, isPlainPress} from "./pressed.ts";
 import type {FrameProps} from "./types.ts";
 
 const MOST = 4;
-const PLACE = cx(IN_BAR, "flex min-h-bottom-bar w-full flex-col gap-1 px-1 py-1 text-center text-support leading-tight wrap-break-word");
+const PLACE = cx(IN_BAR, "flex min-h-bottom-bar w-full flex-col gap-1 px-1 py-1 text-center text-support leading-tight");
 const OPEN = cx("bg-bar-lift font-strong text-on-bar-lift");
 
 type BottomBarProps = Pick<FrameProps, "destinations" | "current" | "onNavigate" | "person" | "onLock" | "onReport"> & {
@@ -34,7 +34,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
             <nav aria-label={t("ui.mainMenu")}>
                 <ul className="mx-auto flex max-w-form items-stretch gap-1 px-1">
                     {destinations.slice(0, MOST).map(({id, label, icon: Icon, href}) => (
-                        <li key={id} className="flex min-w-0 flex-1">
+                        <li key={id} className="flex min-w-min flex-1">
                             <a
                                 href={href}
                                 aria-current={id === current ? "page" : undefined}
@@ -46,7 +46,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                             </a>
                         </li>
                     ))}
-                    <li className="flex min-w-0 flex-1">
+                    <li className="flex min-w-min flex-1">
                         <OpenMenu
                             side="top"
                             trigger={(
