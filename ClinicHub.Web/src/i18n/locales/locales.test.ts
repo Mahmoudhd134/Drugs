@@ -22,7 +22,7 @@ const arTexts = flatten(ar as unknown as Tree);
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"];
 
 describe("locale files @area:i18n", () => {
-    test("every key of en.ts is in ar.ts and back, and rxText is the same Arabic in both @I18N-011 @smoke", () => {
+    test("every English key is in Arabic and back, and rxText is the same Arabic in both @I18N-011 @smoke", () => {
         expect(Object.keys(arTexts).sort()).toEqual(Object.keys(enTexts).sort());
         // No forgotten translation (rxText.eye.none is empty on purpose: no eye, no words)
         for (const [key, value] of Object.entries(arTexts)) if (key !== "rxText.eye.none") expect(value.trim(), key).not.toBe("");

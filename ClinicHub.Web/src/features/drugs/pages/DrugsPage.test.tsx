@@ -20,7 +20,7 @@ import type {Drug} from "../types.ts";
 import {DrugsPage} from "./DrugsPage.tsx";
 
 // The drugs page: docs/features/drugs/business.md ("البحث", "حذف دواء", "الرسائل") and tech.md "Frontend" (DrugsPage,
-// DrugText, delete confirmation) and "Edge cases"; texts from ar.ts / en.ts.
+// DrugText, delete confirmation) and "Edge cases"; texts from locales/ar / locales/en.
 
 const manyDrugs = (count: number) => Array.from({length: count}, (_, i) => aDrug({name: `Drug ${String(i + 1).padStart(2, "0")}`}));
 

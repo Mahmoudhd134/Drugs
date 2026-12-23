@@ -4,7 +4,7 @@
   malformed ID, a skip or expected failure without a BUG id (also a const or interpolated Skip; also an in-body
   test.fail(cond, "...")), a Vitest/Playwright known-bug test that never runs (test.skip/fixme with a BUG id) and a
   repeated catalog ID (in one file, or in two of the folder) fail; so does a catalog that can't be read in full (a file
-  without a case, a badly written ID, an unknown priority or level, a missing cell), naming file and line; a catalog folder's files are read together; IDs in comments and e-mail addresses don't count; known bugs are found in multi-line attributes, wrapped
+  without a case, a badly written ID, an unknown priority or level, a missing cell), naming file and line, also a row without its leading bar or cut off its table by a blank line; a catalog folder's files are read together; IDs in comments and e-mail addresses don't count; known bugs are found in multi-line attributes, wrapped
   titles and describe.skip blocks (a body-less describe.skip skips nothing); expected failures (Vitest test.fails,
   Playwright test.fail, also conditional) with a BUG id are known bugs that run; a known bug wins over a passing test of
   the same case and level (still counted as covered); every BUG id of a known-bug test of the 3 tools is listed (also
@@ -170,6 +170,14 @@ try {
             @('unknown-level', '| BAD-002 | Given x | P1 | api+browser | x |', "bad.md:6 BAD-002 has the unknown level 'api+browser'"),
             @('missing-cell', '| BAD-002 | Given x | P1 | api |', 'bad.md:6 BAD-002 has 4 cells, not 5'),
             @('indented-row', '  | BAD-02 | Given x | P1 | api | x |', "bad.md:6 badly written ID 'BAD-02'"),
+            @('no-leading-bar', 'BAD-002 | Given x | P0 | api | x |', "bad.md:6 a row without its leading '|'"),
+            @('no-leading-bar-bad-id', 'BAD-02 | Given x | P0 | api | x |', "bad.md:6 a row without its leading '|'"),
+            @('no-leading-bar-after-a-blank-line', "`nBAD-002 | Given x | P0 | api | x |", "bad.md:7 a row without its leading '|'"),
+            @('bad-row-after-a-blank-line', "`n| BAD-02 | Given x | P0 | api | x |", "bad.md:7 a row outside a table, with the ID 'BAD-02'"),
+            @('text-under-the-rows', 'and BAD-002 as well', "bad.md:6 text right under a table's rows"),
+            @('good-row-after-a-blank-line', "`n| BAD-002 | Given x | P1 | api | x |", ''),
+            @('bad-row-under-a-cut-off-one', "`n| BAD-002 | Given x | P1 | api | x |`n| BAD-03 | Given x | P0 | api | x |", "bad.md:8 badly written ID 'BAD-03'"),
+            @('second-table', "`n| Word | Meaning |`n|:--|---|`n| trial | invented |`n`nA | b is no row.`n`n| ID | Case | P | Level | Source |`n| --- | --- | --- | --- | --- |`n| BAD-002 | Given x | P1 | api | x |", ''),
             @('good-row', '| BAD-002 | Given x | P1 | api+e2e | x |', ''))) {
         $folder = Join-Path $out "catalog-$($bad[0])"
         New-Item -ItemType Directory -Force $folder | Out-Null

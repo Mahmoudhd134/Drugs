@@ -3,7 +3,7 @@ import type {Lang} from "./texts.ts";
 /**
  * The expected texts of the shared catalog and categories (M1.7b), written out like `texts.ts` (never imported from
  * the locale files, so a changed message fails a test). Source: docs/design/m1.7b-contract.md § 3.5 (final texts of
- * ar.ts / en.ts) and the cases of docs/design/m1.7-shared-catalog.test-cases.md. A name inside a message sits in the
+ * locales/ar / locales/en) and the cases of docs/design/m1.7-shared-catalog.test-cases.md. A name inside a message sits in the
  * bidi isolates U+2068/U+2069; counts are grouped Latin digits (design M1.7 D9 "Numbers").
  */
 const iso = (name: string) => `⁨${name}⁩`;
