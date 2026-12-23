@@ -12,13 +12,13 @@ public sealed record PermissionDefinition(string Key, string Module, string Reso
     IReadOnlyList<string> Requires);
 
 /// <summary>
-/// The permission catalog, read once from the constants in <see cref="Permissions"/> (in declaration
-/// order) and validated: keys are unique <c>resource.action</c>, each resource class has a module and
+/// The permission catalog, read once from the constants in <see cref="Permissions"/> (resources in the
+/// order of <see cref="Permissions.Resources"/>, each one's keys in declaration order) and validated: keys are unique <c>resource.action</c>, each resource class has a module and
 /// only holds its own resource's keys, and every requirement is a known key.
 /// </summary>
 public static partial class PermissionCatalog
 {
-    public static readonly IReadOnlyList<PermissionDefinition> All = Build(typeof(Permissions));
+    public static readonly IReadOnlyList<PermissionDefinition> All = Build(typeof(Permissions), Permissions.Resources);
 
     private static readonly Dictionary<string, PermissionDefinition> ByKey = All.ToDictionary(p => p.Key);
 
@@ -27,7 +27,7 @@ public static partial class PermissionCatalog
 
     public static bool IsKnown(string key) => key is not null && ByKey.ContainsKey(key);
 
-    /// <summary>The catalog grouped by resource, in declaration order (the role editor's sections).</summary>
+    /// <summary>The catalog grouped by resource, in catalog order (the role editor's sections).</summary>
     public static IReadOnlyList<IGrouping<string, PermissionDefinition>> ByResource() =>
         All.GroupBy(p => p.Resource).ToList();
 
@@ -51,9 +51,16 @@ public static partial class PermissionCatalog
     /// resource); throws on a bad declaration, so the app refuses to start. Internal (not private) for the unit tests,
     /// which feed it bad declarations.
     /// </summary>
-    internal static List<PermissionDefinition> Build(Type permissions)
+    /// <param name="permissions">The class that holds the resource classes.</param>
+    /// <param name="resources">Its resource classes in catalog order, each exactly once; null = as reflection returns them.</param>
+    internal static List<PermissionDefinition> Build(Type permissions, IReadOnlyList<Type> resources = null)
     {
-        var definitions = permissions.GetNestedTypes(BindingFlags.Public)
+        var declared = permissions.GetNestedTypes(BindingFlags.Public);
+        resources ??= declared;
+        foreach (var type in declared.Where(t => resources.Count(r => r == t) != 1))
+            throw new InvalidOperationException($"{permissions.Name}.{type.Name} must be listed once in {permissions.Name}.Resources.");
+
+        var definitions = resources
             .SelectMany(type =>
             {
                 var module = type.GetCustomAttribute<PermissionModuleAttribute>()?.Module;

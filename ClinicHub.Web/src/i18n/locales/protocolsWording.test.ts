@@ -1,7 +1,7 @@
 import {describe, expect, test} from "vitest";
 import indexHtml from "../../../index.html?raw";
-import ar from "./ar.ts";
-import en from "./en.ts";
+import ar from "./ar/index.ts";
+import en from "./en/index.ts";
 import rxTextAr from "./rxTextAr.ts";
 
 // Groups renamed to protocols: design M1.7 D10 ("Texts": «المجموعات» → «البروتوكولات», «مجموعة» → «بروتوكول», also in

@@ -298,7 +298,7 @@ these pages, and the API refuses them anyway with 403 `forbidden`).
   this page. — Reload" instead of a blank app (another page tries again; the same page needs Reload: its failed import stays cached); `app/chunkReload.ts` listens to
   `vite:preloadError` and reloads the app once if the server answers (a new deployment), at most once per 30 s
   (`sessionStorage`), never without session storage.
-- i18n: `admin.*` in `en.ts` and `ar.ts`; status "Disabled" / «موقوفة» (and `errors.clinicSuspended` "This clinic is
+- i18n: `admin.*` in `locales/en/` and `locales/ar/`; status "Disabled" / «موقوفة» (and `errors.clinicSuspended` "This clinic is
   disabled."); "Platform admin" everywhere in English; names in messages inside bidi isolates; the
   table pagination labels moved to `common.rowsPerPage` / `common.displayedRows` (the drugs page too); the placeholder's
   `auth.platformTitle`, `platformComingSoon`, `platformTemplateTip` removed. Phones always `dir="ltr"`.

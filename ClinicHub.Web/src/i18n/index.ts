@@ -1,8 +1,8 @@
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import {initReactI18next} from "react-i18next";
-import en from "./locales/en.ts";
-import ar from "./locales/ar.ts";
+import en from "./locales/en/index.ts";
+import ar from "./locales/ar/index.ts";
 import {DEFAULT_LANGUAGE, getLanguage, LANGUAGES} from "./languages.ts";
 import {formatCount} from "./numbers.ts";
 

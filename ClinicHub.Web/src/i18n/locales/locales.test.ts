@@ -1,8 +1,8 @@
 import {describe, expect, test, vi} from "vitest";
 import {PERMISSIONS} from "../../features/access/permissions.ts";
 import {PERMISSION_CATALOG} from "../../test";
-import ar from "./ar.ts";
-import en from "./en.ts";
+import ar from "./ar/index.ts";
+import en from "./en/index.ts";
 import rxTextAr from "./rxTextAr.ts";
 
 // Rules: docs/tech/overview.md "Internationalization (UI text only)", "Conventions"; access/tech.md "Frontend".
@@ -28,6 +28,19 @@ describe("locale files @area:i18n", () => {
         for (const [key, value] of Object.entries(arTexts)) if (key !== "rxText.eye.none") expect(value.trim(), key).not.toBe("");
         expect(en.rxText).toBe(rxTextAr);
         expect(ar.rxText).toBe(rxTextAr);
+    });
+
+    test("a top-level key lives in one module file, and every module file is joined in its index", () => {
+        const folders = [
+            {joined: en as unknown as Tree, files: import.meta.glob<Tree>(["./en/*.ts", "!./en/index.ts"], {import: "default", eager: true})},
+            {joined: ar as unknown as Tree, files: import.meta.glob<Tree>(["./ar/*.ts", "!./ar/index.ts"], {import: "default", eager: true})},
+        ];
+        for (const {joined, files} of folders) {
+            const keys = Object.values(files).flatMap(file => Object.keys(file));
+            expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
+            expect(keys.sort()).toEqual(Object.keys(joined).sort());
+        }
+        expect(Object.keys(folders[1].files).map(path => path.replace("./ar/", ""))).toEqual(Object.keys(folders[0].files).map(path => path.replace("./en/", "")));
     });
 
     test("every plural family has the six Arabic plural forms in both files @I18N-012", () => {

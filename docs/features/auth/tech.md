@@ -347,7 +347,7 @@ Startup refuses a configuration outside these ranges (`AppSettings.Validate`, th
 - i18n: `auth.*` and new `errors.*` (`invalidPhone`, `invalidCode`, `codeExpired`, `tooManyAttempts`,
   `tooManyRequests`, `noAccess`, `clinicSuspended`, `forbidden`; M1.6.0: `staffInactive`, and
   `clinicSuspended_named_*` / `staffInactive_named_*`, plural forms with `{{clinics}}`, and `common.quotedName`) in
-  `en.ts` and `ar.ts`. `api/errors.ts` reads `clinicNames` into `ApiError.clinicNames`; `getErrorMessage` then uses
+  `locales/en/` and `locales/ar/`. `api/errors.ts` reads `clinicNames` into `ApiError.clinicNames`; `getErrorMessage` then uses
   `errors.<code>_named` with `count` = the number of names and `clinics` = the names, each quoted
   (`common.quotedName`, bidi isolated) and joined by `Intl.ListFormat` in the UI language (“A” and “B” / «A» و«B»),
   so the login page and the clinic picker name the clinics (`tsconfig.app.json` lib + `ES2021.Intl`).

@@ -1,0 +1,56 @@
+import type en from "../en/common.ts";
+
+const common: typeof en = {
+    app: {
+        name: "أدوية العيادة",
+    },
+    nav: {
+        prescription: "الروشتة",
+        protocols: "البروتوكولات",
+        drugs: "الأدوية",
+        home: "الذهاب إلى صفحة الروشتة",
+        openMenu: "فتح القائمة",
+        language: "اللغة",
+        main: "القائمة الرئيسية",
+    },
+    common: {
+        save: "حفظ",
+        saving: "جارٍ الحفظ…",
+        cancel: "إلغاء",
+        delete: "حذف",
+        edit: "تعديل",
+        close: "إغلاق",
+        back: "رجوع",
+        clear: "مسح",
+        undo: "تراجع",
+        retry: "إعادة المحاولة",
+        loadMore: "تحميل المزيد",
+        copy: "نسخ",
+        copied: "تم النسخ",
+        loadFailed: "تعذّر تحميل البيانات.",
+        results: "النتائج: {{count, count}}",
+        searchResults: "نتائج البحث",
+        dragToReorder: "اسحب لتغيير الترتيب",
+        remove: "إزالة",
+        added: "مُضاف",
+        loading: "جارٍ التحميل…",
+        pageFailed: "تعذّر تحميل هذه الصفحة.",
+        pageFailedHint: "تحقّق من الاتصال، ثم أعد تحميل الصفحة.",
+        reload: "إعادة التحميل",
+        listSeparator: "، ",
+        quotedName: "«\u2068{{name}}\u2069»",
+        rowsPerPage: "عدد الصفوف",
+        displayedRows: "{{from}}–{{to}} من {{count}}",
+        pagination: {
+            first: "الذهاب إلى الصفحة الأولى",
+            last: "الذهاب إلى الصفحة الأخيرة",
+            next: "الذهاب إلى الصفحة التالية",
+            previous: "الذهاب إلى الصفحة السابقة",
+            page: "الصفحة {{page}}",
+            goToPage: "الذهاب إلى الصفحة {{page}}",
+            morePages: "صفحات أخرى",
+        },
+    },
+};
+
+export default common;
