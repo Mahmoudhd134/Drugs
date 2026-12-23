@@ -14,3 +14,36 @@ Source: [the parts' contract § For all parts](../../design/ui-parts.md#for-all-
 | LOOK-006 | Given a colour just under and just at the grey limit, then the first is neutral and the second keeps its hue | P1 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
 | LOOK-007 | Given a colour in capitals and in small letters, then the result is the same | P2 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
 | LOOK-008 | Given each of the three corner choices and the two fonts, then the six radii and the font are those of the choice, and no colour changes | P1 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md), K2, K10 |
+| LOOK-009 | Given a look with a missing or unknown field, a colour that isn't `#RRGGBB`, another version, or an unknown bar, corner or font, then the schema refuses it; both looks pass | P1 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
+| LOOK-010 | Given the committed css files, when the script writes them again, then nothing differs; a hand change in one fails and names the file | P0 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
+| LOOK-011 | Given two looks, then their files set the same names and only names the list of names knows; sizes, spacing and meaning colours are in neither | P1 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md), K2 |
+| LOOK-012 | Given the parts' root, when the device goes to night or crosses 1099 and 767 px, then the names take the night, tablet and phone values inside the root; the call's colours stay | P0 | e2e | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md), K2, P13 |
+| LOOK-013 | Given either look, then the part's words are drawn in that look's own font, Arabic and Latin, from the application's own files, with no request to another host | P1 | e2e | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md), K2 |
+| LOOK-014 | Given each font in the repository, then its licence lies beside it | P2 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
+
+## Lint
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| LOOK-020 | Given a colour by hand in `src/ui` (hex, `rgb()`, `oklch()`, a colour's name), in css, in a style object or in a class, then it fails and names file and line | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), K1 |
+| LOOK-021 | Given a size, a time, a font or a weight by hand, in the same three places, then it fails the same way | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), K1 |
+| LOOK-022 | Given a left or right side (`margin-left`, `left:`, `text-align: right`, `marginLeft`, `ml-2`, `pl-2`, `left-0`, `text-right`, `rounded-l-…`, `border-r`), then it fails; start and end pass | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), X11 |
+| LOOK-023 | Given a name that doesn't exist, as `var(--…)` or as a class, then it fails; a name the same file declares passes | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), K1 |
+| LOOK-024 | Given a class of Tailwind's or shadcn's own scale (`bg-red-500`, `rounded-lg`, `shadow-md`, `text-sm`, `font-sans`, `p-[13px]`), then it fails, and the parts' css has no rule for it | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-025 | Given what K1 allows (0, `0px` inside `calc`, 1 without a unit, percentages, `fr`, `ch`, the width in a media query), then it passes | P1 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), K1 |
+| LOOK-026 | Given a gradient or a blur, then it fails | P2 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), K9 |
+| LOOK-027 | Given a comment that switches the rule off (for a line, a block or a file), then it fails all the same | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-028 | Given a new page's folder, then the rule applies to it without being told; a folder is out only by the written list | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-029 | Given the written list of older folders, when one is added, or one stays that is gone, then the check fails: the list only shrinks | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-030 | Given the real `src/ui` and the gallery, then nothing is found | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+
+## Today's pages
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| LOOK-040 | Given the css the application is built with, then nothing in it comes from `src/ui`, the gallery, the tests or the scripts: no name, rule or class of theirs reaches a page of today | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-041 | Given the parts' built css, then every rule stands under the parts' attribute, none of its layers comes before the application's own, and its keyframes, registered properties and font families have names that today's css doesn't use | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-042 | Given the css of today's pages, then it has no `color-scheme`, no night rule and no font face | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-043 | Given the application's build, then it holds no gallery and no booking panel | P1 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-044 | Given each page and dialog of today (sign-in, clinic choice, drugs, protocols, editor, prescription, the admin pages, print template, print window), when the parts' css is added to it, then no computed property of any element or its before, after and placeholder changes, day and night, Arabic and English, computer and phone; the same values put on `:root` do give a difference | P0 | e2e | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-045 | Given a parts' root that is shown, opens a window and a menu, closes them and is removed, then `html`, `body` and `head` have the attributes, styles and scroll they had before | P0 | e2e | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
