@@ -2,6 +2,7 @@ import {useTranslation} from "react-i18next";
 import {Button} from "../button/Button.tsx";
 import {PressGuard} from "../button/PressGuard.tsx";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import type {DoctorCallProps} from "./types.ts";
 
 /** Fills its place. It guards that place like a line of a list: the next call may take it with the same button there. */
@@ -25,8 +26,8 @@ export const DoctorCall = ({call, more = 0, act, onNoReply}: DoctorCallProps) =>
                             <p key={call.id} className="flex min-w-0 flex-wrap items-center gap-x-3">
                                 <span className="font-label">{t("ui.calledNow")}</span>
                                 <span className="tabular text-name leading-tight font-number">{call.number}</span>
-                                <bdi className="min-w-0 text-strong font-strong wrap-break-word">{call.name}</bdi>
-                                <bdi className="min-w-0 text-support wrap-break-word">{call.doctor}</bdi>
+                                <span className="min-w-0 text-strong font-strong wrap-break-word"><Words>{call.name}</Words></span>
+                                <span className="min-w-0 text-support wrap-break-word"><Words>{call.doctor}</Words></span>
                             </p>
                         )}
                     </div>

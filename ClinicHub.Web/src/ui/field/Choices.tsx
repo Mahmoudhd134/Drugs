@@ -3,6 +3,7 @@ import {Radio} from "@base-ui/react/radio";
 import {RadioGroup} from "@base-ui/react/radio-group";
 import type {FieldIds} from "./fieldIds.ts";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import type {ChoiceFieldProps, Option} from "./types.ts";
 
 /** The options of a ChoiceField, all in sight: one stop for Tab, the arrows move and choose. */
@@ -29,8 +30,8 @@ const Choice = <T extends string | number>({option, invalid}: { option: Option<T
                 <Radio.Indicator className="fully-round size-2 bg-on-main"/>
             </Radio.Root>
             <span className="min-w-0 wrap-anywhere">
-                <bdi id={id} className="block">{option.label}</bdi>
-                {option.note && <span id={`${id}-note`} className="block text-support text-ink-soft">{option.note}</span>}
+                <span id={id} className="block"><Words>{option.label}</Words></span>
+                {option.note && <span id={`${id}-note`} className="block text-support text-ink-soft"><Words>{option.note}</Words></span>}
             </span>
         </label>
     );

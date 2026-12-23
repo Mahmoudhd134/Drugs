@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import type {FrameProps} from "./types.ts";
 
 /** The clinic's logo or letter, and its name. `isHidden`: a call has its place, except on the computer. */
@@ -17,7 +18,7 @@ export const ClinicMark = ({name, letter, logo, isHidden}: FrameProps["clinic"] 
             >
                 {hasLogo ? <img src={logo.url} alt="" onError={() => setFailed(logo.url)} className="size-full object-contain"/> : letter}
             </span>
-            <bdi className="min-w-0 font-strong leading-tight wrap-break-word">{name}</bdi>
+            <span className="min-w-0 font-strong wrap-break-word"><Words>{name}</Words></span>
         </div>
     );
 };

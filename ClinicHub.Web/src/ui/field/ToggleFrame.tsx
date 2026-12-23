@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import {Words} from "../text/Words.tsx";
 import {FieldError} from "./FieldFrame.tsx";
 import {useFieldIds} from "./fieldIds.ts";
 import type {FieldProps} from "./types.ts";
@@ -20,10 +21,10 @@ export const ToggleFrame = ({label, help, error, state, atEnd, children}: Pick<F
             <label className="flex min-h-control cursor-pointer items-center gap-3">
                 {!atEnd && control}
                 <span className="min-w-0 flex-1 wrap-anywhere">
-                    <span id={ids.label} className="block font-label">{label}</span>
-                    {help && <span id={ids.help} className="block text-support text-ink-soft">{help}</span>}
+                    <span id={ids.label} className="block font-label"><Words>{label}</Words></span>
+                    {help && <span id={ids.help} className="block text-support text-ink-soft"><Words>{help}</Words></span>}
                 </span>
-                {state && <span aria-hidden className="shrink-0 text-ink-soft">{state}</span>}
+                {state && <span aria-hidden className="shrink-0 text-ink-soft"><Words>{state}</Words></span>}
                 {atEnd && control}
             </label>
             {error && <FieldError id={ids.error}>{error}</FieldError>}

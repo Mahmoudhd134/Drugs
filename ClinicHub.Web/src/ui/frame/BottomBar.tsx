@@ -5,12 +5,13 @@ import {useTranslation} from "react-i18next";
 import {cx} from "../cx.ts";
 import {MENU_ITEM} from "../menu/look.ts";
 import {OpenMenu} from "../menu/OpenMenu.tsx";
+import {Words} from "../text/Words.tsx";
 import {IN_BAR} from "./look.ts";
 import {followInside, isPlainPress} from "./pressed.ts";
 import type {FrameProps} from "./types.ts";
 
 const MOST = 4;
-const PLACE = cx(IN_BAR, "flex min-h-bottom-bar w-full flex-col gap-1 px-1 py-1 text-center text-support leading-tight");
+const PLACE = cx(IN_BAR, "flex min-h-bottom-bar w-full flex-col gap-1 px-1 py-1 text-center text-support");
 const OPEN = cx("bg-bar-lift font-strong text-on-bar-lift");
 
 type BottomBarProps = Pick<FrameProps, "destinations" | "current" | "onNavigate" | "person" | "onLock" | "onReport"> & {
@@ -42,7 +43,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                                 className={cx(PLACE, id === current ? OPEN : "font-label")}
                             >
                                 <Icon className="size-icon" aria-hidden/>
-                                <span className="max-w-full">{label}</span>
+                                <span className="max-w-full"><Words>{label}</Words></span>
                             </a>
                         </li>
                     ))}
@@ -71,7 +72,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                                             className={cx(MENU_ITEM, id === current && "font-strong")}
                                         >
                                             <Icon className="size-icon text-main-ink" aria-hidden/>
-                                            {label}
+                                            <span className="min-w-0 wrap-break-word"><Words>{label}</Words></span>
                                         </Base.LinkItem>
                                     ))}
                                     <Base.Item closeOnClick={false} onClick={() => choose(onReport)} className={MENU_ITEM}>
@@ -80,7 +81,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                                     </Base.Item>
                                     <Base.Separator className="mx-3 my-1 h-edge-width bg-line"/>
                                     <Base.Group>
-                                        <Base.GroupLabel className="px-3 pt-1 text-support text-ink-soft"><bdi>{person}</bdi></Base.GroupLabel>
+                                        <Base.GroupLabel className="px-3 pt-1 text-support text-ink-soft"><Words>{person}</Words></Base.GroupLabel>
                                         <Base.Item closeOnClick={false} onClick={() => choose(onLock)} className={MENU_ITEM}>
                                             <Lock className="size-icon text-main-ink" aria-hidden/>
                                             {t("ui.lockOrSwitch")}

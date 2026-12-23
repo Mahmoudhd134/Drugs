@@ -1,6 +1,7 @@
 import {useLayoutEffect, useRef, useState} from "react";
 import {cx} from "../cx.ts";
 import {ResultMessage} from "../result/ResultMessage.tsx";
+import {Words} from "../text/Words.tsx";
 import {BackButton} from "./BackButton.tsx";
 import {useFramePlace} from "./place.ts";
 import type {PageTopProps} from "./types.ts";
@@ -80,9 +81,9 @@ export const PageTop = ({title, back, facts, actions, result}: PageTopProps) => 
             <div ref={row} className="flex min-h-page-top flex-wrap items-center gap-x-2 gap-y-1 py-1 tablet:gap-x-4">
                 {back && <BackButton {...back}/>}
                 <div ref={words} className={cx("min-w-0 grow", isHidden)}>
-                    {title !== undefined && <h1 tabIndex={-1} className="text-title font-strong wrap-break-word outline-none">{title}</h1>}
+                    {title !== undefined && <h1 tabIndex={-1} className="text-title font-strong wrap-break-word outline-none"><Words>{title}</Words></h1>}
                     {/* As wide as the title lets it be: a line of facts never sends the buttons under the title */}
-                    {facts && <p className="w-0 min-w-full text-support text-ink-soft">{facts}</p>}
+                    {facts && <p className="w-0 min-w-full text-support text-ink-soft"><Words>{facts}</Words></p>}
                 </div>
                 {actions && <div ref={buttons} className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>}
             </div>

@@ -1,6 +1,7 @@
 import {ArrowLeft, ArrowRight} from "lucide-react";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import {followInside} from "./pressed.ts";
 import type {BackButtonProps} from "./types.ts";
 
@@ -17,7 +18,7 @@ export const BackButton = ({children, href, onNavigate}: BackButtonProps) => {
             )}
         >
             <Arrow className="size-icon" aria-hidden/>
-            <span className="min-w-0 wrap-break-word">{children}</span>
+            <span className="min-w-0 wrap-break-word"><Words>{children}</Words></span>
         </a>
     );
 };

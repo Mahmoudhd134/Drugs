@@ -4,6 +4,7 @@ import {useTranslation} from "react-i18next";
 import {Button} from "../button/Button.tsx";
 import {IconButton} from "../button/IconButton.tsx";
 import {cx} from "../cx.ts";
+import {Words} from "../text/Words.tsx";
 import type {Icon} from "../types.ts";
 import type {Result, ResultMessageProps} from "./types.ts";
 
@@ -13,6 +14,7 @@ export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
     const {t} = useTranslation();
     const box = useRef<HTMLDivElement>(null);
     const hadFocus = useRef(false);
+    const hasActs = Boolean(result?.act || result?.next?.length);
     const Mark = result && MARKS[result.kind];
 
     // Runs when the buttons of a result go, before they leave the page
@@ -41,14 +43,14 @@ export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
             {/* Both are here from the first load: a screen reader only hears a change in a place it knows. A new id is a new
                 sentence, also with the same words */}
             <div className="min-w-field-short flex-1 wrap-break-word">
-                <p role="status" aria-live="polite">{result && result.kind !== "failed" && <span key={result.id}>{result.text}</span>}</p>
-                <p role="alert" aria-live="assertive">{result?.kind === "failed" && <span key={result.id}>{result.text}</span>}</p>
+                <p role="status" aria-live="polite">{result && result.kind !== "failed" && <span key={result.id}><Words>{result.text}</Words></span>}</p>
+                <p role="alert" aria-live="assertive">{result?.kind === "failed" && <span key={result.id}><Words>{result.text}</Words></span>}</p>
             </div>
             {result && (
-                <div key={result.id} ref={buttons} className="contents">
-                    {(result.act || Boolean(result.next?.length)) && (
-                        // On the phone a row of their own, under the sentence and the close button
-                        <div className="order-last flex w-full flex-wrap items-center gap-2 tablet:order-none tablet:w-auto">
+                // On the phone the acts have a row of their own under the sentence, and the close button ends it: Tab goes as they stand
+                <div key={result.id} ref={buttons} className={cx("flex items-end gap-x-3", hasActs && "w-full justify-between tablet:w-auto")}>
+                    {hasActs && (
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
                             {result.act && (
                                 <Button size="line" kind={result.kind === "unknown" ? "main" : "normal"} onPress={result.act.onPress}>
                                     {result.act.label ?? t(result.kind === "unknown" ? "ui.checkNow" : "ui.undo")}
