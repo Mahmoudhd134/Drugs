@@ -1,8 +1,8 @@
 import {useState} from "react";
-import {MoneyField} from "../../../../src/ui/field/MoneyField.tsx";
-import {NumberField} from "../../../../src/ui/field/NumberField.tsx";
-import type {NumberFieldProps} from "../../../../src/ui/field/types.ts";
-import type {Example, ExampleTools} from "../Example.ts";
+import {MoneyField} from "../../../../../src/ui/field/MoneyField.tsx";
+import {NumberField} from "../../../../../src/ui/field/NumberField.tsx";
+import type {NumberFieldProps} from "../../../../../src/ui/field/types.ts";
+import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
 type Props = { log: ExampleTools["log"]; ar: string; en: string; start?: number | null; money?: boolean; unit?: [string, string]; help?: [string, string]; error?: [string, string] }

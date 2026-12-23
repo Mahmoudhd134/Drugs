@@ -123,12 +123,12 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - **Order in the page and for Tab:** «اذهب إلى المحتوى», the bar (`banner`), the destinations (`navigation`, named «القائمة الرئيسية»), the page (`main`), the panel, the phone's bottom bar.
 - **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». When it is tight the search becomes an icon.
-- **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. `mainButton` takes the bottom bar's place, and so does an open panel. The bottom bar hides while the on-screen keyboard is open.
+- **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. `mainButton` takes the bottom bar's place, and so does an open panel; on the computer `mainButton` stands at the end of the page. The bottom bar hides while the on-screen keyboard is open.
 - Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
 - **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. What it replaces is hidden from the keyboard.
 - **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its corner, none at zero, «99+» above 99.
 - **BackButton:** a link with the arrow of its direction, named by its word.
-- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away.
+- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the page, not in a box of its own: its result stays as long as what holds it.
 - **BarSearch:** a SearchField in the bar, its label hidden from sight.
 
 ## Decisions a part leaves to the page

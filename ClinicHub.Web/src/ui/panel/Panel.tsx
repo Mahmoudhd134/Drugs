@@ -33,6 +33,8 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
     const {covered} = useKeyboard();
     const titleId = useId();
     const [fills, setFills] = useState(false);
+    /** The heading stays while the rest scrolls, except on the phone and the tablet. */
+    const [headHeight, setHeadHeight] = useState(0);
     const panel = useRef<HTMLElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const scroller = useRef<HTMLDivElement>(null);
@@ -52,10 +54,12 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
             const isWhole = width >= document.documentElement.clientWidth;
             setFills(isWhole);
             setPanel({width, fills: isWhole});
+            setHeadHeight(head.current && getComputedStyle(head.current).position === "sticky" ? head.current.offsetHeight : 0);
         };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(element);
+        if (head.current) observer.observe(head.current);
         window.addEventListener("resize", measure);
         return () => {
             observer.disconnect();
@@ -80,10 +84,6 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
     useRoom(callRoom, isKnown ? call : null, {scroller, filled: content, whole: "100%", isHeld: true});
     useRoom(resultRoom, isKnown ? resultHeight : null, {scroller, filled: content, whole: "100%", isHeld: false});
 
-    const [headHeight, setHeadHeight] = useState(0);
-    useLayoutEffect(() => {
-        if (head.current) setHeadHeight(getComputedStyle(head.current).position === "sticky" ? head.current.offsetHeight : 0);
-    });
     useKeptClear(body, call + resultHeight + headHeight, 0);
 
     return (

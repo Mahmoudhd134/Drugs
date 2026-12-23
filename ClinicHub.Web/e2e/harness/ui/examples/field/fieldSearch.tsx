@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {SearchField} from "../../../../src/ui/field/SearchField.tsx";
-import type {Example, ExampleTools} from "../Example.ts";
+import {SearchField} from "../../../../../src/ui/field/SearchField.tsx";
+import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
 type Person = { id: number; name: [string, string]; age: number; phone: string };
