@@ -25,6 +25,7 @@
     "owed-ink": "#664500",
     "owed-soft": "#f7eac4",
     "owed-edge": "#9c7a2f",
+    "call-line": "#8a4a10",
     "scrim": "rgb(14 14 16 / .5)",
     "shade": "12 50 62",
     "shade-strength": "1"
@@ -54,6 +55,7 @@
     "owed-ink": "#f2d48a",
     "owed-soft": "#46381a",
     "owed-edge": "#a98a45",
+    "call-line": "#ffad3b",
     "scrim": "rgb(0 4 6 / .66)",
     "shade": "0 0 0",
     "shade-strength": "2.4"

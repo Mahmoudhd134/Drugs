@@ -425,6 +425,7 @@ export const PAIRS: readonly Pair[] = [
     ...mark("main-edge", "surface", "surface-quiet", "ground", ...CHOSEN),
     ...mark("focus", ...PAGE, ...CHOSEN, "caller-soft"),
     ...mark("call-edge", "call"),
+    ...mark("call-line", "surface", "surface-quiet", "ground"),
 ];
 
 /** The contrast of every pair in one mode. */
