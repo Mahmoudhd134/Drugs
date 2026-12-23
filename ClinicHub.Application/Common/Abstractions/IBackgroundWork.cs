@@ -8,5 +8,9 @@ namespace ClinicHub.Application.Common.Abstractions;
 public interface IBackgroundWork
 {
     TimeSpan Every { get; }
+
+    /// <summary>Once, before the first round after the application started; tried again before the next round when it throws.</summary>
+    Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     Task RunAsync(CancellationToken cancellationToken);
 }
