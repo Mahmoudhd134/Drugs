@@ -1,8 +1,8 @@
 import {type ReactElement, type ReactNode, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import {Menu as Base} from "@base-ui/react/menu";
-import {cx} from "../cx.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
+import {usePressOutside} from "../root/usePressOutside.ts";
 import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {Press} from "../types.ts";
@@ -20,8 +20,7 @@ type OpenMenuProps = {
 export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenuProps) => {
     const place = usePortalPlace();
     const [isOpen, setIsOpen] = useState(false);
-    /** Closed by a press outside: while the menu leaves, that press may still be on its way to the page. */
-    const [isPressedAway, setIsPressedAway] = useState(false);
+    const {layer, tell} = usePressOutside();
     const button = useRef<HTMLButtonElement>(null);
     const isChosen = useRef(false);
     /** Opened by mouse the menu itself has the focus first, and again each time the mouse leaves an item. */
@@ -30,7 +29,7 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
 
     const choose = (act: Press) => {
         isChosen.current = true;
-        setIsPressedAway(false);
+        tell(false);
         flushSync(() => setIsOpen(false));
         button.current?.focus({preventScroll: true});
         // What went wrong is the page's to say
@@ -44,15 +43,14 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
             onOpenChange={(next, {reason}) => {
                 isChosen.current = false;
                 isFresh.current = next;
-                setIsPressedAway(reason === "outside-press");
+                tell(next, reason);
                 setIsOpen(next);
             }}
             modal={false}
         >
             {tooltip ? <Tooltip text={tooltip}>{opener}</Tooltip> : opener}
             <Base.Portal container={place}>
-                {/* A press outside only closes the menu: it never reaches what lies there */}
-                <Base.Backdrop className={cx("fixed inset-0 z-dialog", !isOpen && !isPressedAway && "pointer-events-none")}/>
+                <Base.Backdrop className={layer}/>
                 <Base.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-dialog outline-none">
                     <Base.Popup
                         finalFocus={() => !isChosen.current}
