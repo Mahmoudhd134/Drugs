@@ -1,0 +1,68 @@
+{
+  "about": "What a pull request into main mutates (mutation-plan.ps1): the critical files it touched, or all of a side when a shared piece changed. The files themselves are listed in tests/stryker-config.json and ClinicHub.Web/stryker.config.json; both lists must match this one.",
+  "shared": {
+    "both": [
+      ".github/workflows/ci.yml",
+      "tests/tools/mutation/**"
+    ],
+    "backend": [
+      "tests/stryker-config.json",
+      "tests/ClinicHub.IntegrationTests/*",
+      "tests/ClinicHub.IntegrationTests/Harness/**",
+      "tests/ClinicHub.UnitTests/*",
+      "tests/ClinicHub.UnitTests/TestSupport/**",
+      "**/*.csproj",
+      "**/Directory.*.props",
+      "**/Directory.*.targets",
+      "**/packages.lock.json",
+      "ClinicHub.sln",
+      "global.json",
+      "nuget.config",
+      ".config/dotnet-tools.json",
+      "docker-compose.yml"
+    ],
+    "frontend": [
+      "ClinicHub.Web/stryker.config.json",
+      "ClinicHub.Web/vitest.stryker.config.ts",
+      "ClinicHub.Web/vite.config.ts",
+      "ClinicHub.Web/package.json",
+      "ClinicHub.Web/package-lock.json",
+      "ClinicHub.Web/tsconfig*.json",
+      "ClinicHub.Web/src/test/**"
+    ]
+  },
+  "backend": {
+    "ClinicHub.Infrastructure/Database/ClinicAndTimestampsInterceptor.cs": ["tests/ClinicHub.IntegrationTests/Isolation/**"],
+    "ClinicHub.Api/Features/Platform/AdminClinicFilter.cs": ["tests/ClinicHub.IntegrationTests/Admin/**"],
+    "ClinicHub.Application/Features/Access/Authorization/PermissionService.cs": ["tests/ClinicHub.IntegrationTests/Access/**"],
+    "ClinicHub.Application/Features/Identity/Login/Commands/VerifyOtp/VerifyOtpCommandHandler.cs": ["tests/ClinicHub.IntegrationTests/Auth/**"],
+    "ClinicHub.Application/Features/Identity/Sessions/Commands/RefreshSession/RefreshSessionCommandHandler.cs": ["tests/ClinicHub.IntegrationTests/Auth/**"],
+    "ClinicHub.Application/Features/Access/StaffMembers/MembershipService.cs": ["tests/ClinicHub.IntegrationTests/Auth/**"]
+  },
+  "frontendPartMinutes": 0,
+  "frontendMinutes": {
+    "src/features/dosing/types.ts": 1,
+    "src/features/dosing/dosingText.ts": 1,
+    "src/features/dosing/taper.ts": 1,
+    "src/features/prescription/prescriptionText.ts": 1,
+    "src/features/prescription/usePrescriptionLines.ts": 1,
+    "src/features/protocols/editorItem.ts": 1,
+    "src/features/roles/permissionChoice.ts": 1,
+    "src/api/errors.ts": 1,
+    "src/api/dataScope.ts": 1,
+    "src/app/chunkReload.ts": 1,
+    "src/hooks/useSingleFlight.ts": 1,
+    "src/utils/clipboard.ts": 1,
+    "src/features/drugs/components/drugTreeModel.ts": 1,
+    "src/features/drugs/pages/drugListParams.ts": 1,
+    "src/features/printTemplates/layout.ts": 1,
+    "src/features/printTemplates/unsavedGuard.ts": 1,
+    "src/features/printTemplates/functions.ts": 1,
+    "src/features/printTemplates/printHtml.ts": 1,
+    "src/features/printTemplates/pagination.ts": 1,
+    "src/features/printTemplates/dragGeometry.ts": 1,
+    "src/features/printTemplates/layoutHistory.ts": 1,
+    "src/features/printTemplates/testPrintSample.ts": 1,
+    "src/features/attachments/functions.ts": 1
+  }
+}
