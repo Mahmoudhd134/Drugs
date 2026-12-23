@@ -3,7 +3,7 @@ import {animationsDone} from "./ux.ts";
 
 /**
  * The parts' css can lie in the document of a page of today (it stays there after a new page was open) and change nothing
- * on it: every computed property of every element, read before and after the css is added to that same page, day and night.
+ * on it: every computed property of every element and its place on the screen, read before and after the css is added to that same page, day and night.
  */
 
 type Reader = { read: () => string[]; differences: (before: string[]) => string[] };
@@ -19,17 +19,19 @@ const installReader = () => {
             if (pseudo === "::placeholder") return element.hasAttribute("placeholder");
             return !["none", "normal"].includes(getComputedStyle(element, pseudo).content);
         }).map(pseudo => ({element, pseudo})));
-    const names = [...getComputedStyle(document.body)];
+    // The browser reports a margin of `auto` as 0 until its next full layout: the element's place on the screen says it instead
+    const names = [...getComputedStyle(document.body)].filter(name => !name.startsWith("margin"));
     const valueOf = ({element, pseudo}: { element: Element; pseudo: string | null }) => {
         const style = getComputedStyle(element, pseudo);
-        return names.map(name => style.getPropertyValue(name)).join("\n");
+        const {x, y, width, height} = element.getBoundingClientRect();
+        return [[x, y, width, height].join(" "), ...names.map(name => style.getPropertyValue(name))].join("\n");
     };
     window.untouched = {
         read: () => places().map(valueOf),
         differences: before => places().flatMap((place, i) => {
             const now = valueOf(place).split("\n");
             const then = (before[i] ?? "").split("\n");
-            const changed = names.filter((_, k) => now[k] !== then[k]);
+            const changed = ["its place", ...names].filter((_, k) => now[k] !== then[k]);
             const {element, pseudo} = place;
             return changed.length === 0 ? [] : [`${element.tagName.toLowerCase()}.${element.className}${pseudo ?? ""}: ${changed.slice(0, 5).join(", ")}`];
         }),
@@ -49,10 +51,18 @@ export const changesWith = async (page: Page, sheet: { href: string } | { css: s
     await page.evaluate(installReader);
     return page.evaluate(async sheet => {
         const reader = window.untouched!;
-        const before = reader.read();
-        // The page itself is still: else a difference would say nothing of the sheet
-        const restless = reader.differences(before);
-        if (restless.length > 0) return restless.map(line => `moves by itself: ${line}`);
+        await document.fonts.ready;
+        // A page that just opened still gets its own styles: the comparison starts when nothing changed for 10 frames
+        const frame = () => new Promise(requestAnimationFrame);
+        let before = reader.read();
+        for (let still = 0, frames = 0; still < 10; still++) {
+            await frame();
+            const moved = reader.differences(before);
+            if (moved.length === 0) continue;
+            if (++frames > 100) return moved.map(line => `never comes to rest: ${line}`);
+            before = reader.read();
+            still = -1;
+        }
         const added = document.createElement("href" in sheet ? "link" : "style");
         if ("href" in sheet) {
             Object.assign(added, {rel: "stylesheet", href: sheet.href});

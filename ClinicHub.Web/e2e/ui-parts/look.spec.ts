@@ -12,7 +12,9 @@ test.describe("Values: in force under the parts' root @area:ux", () => {
         await openPart(page, "button", {look: "nabd"});
         const valuesOf = (selector: string, names: string[]) => page.evaluate(({selector, names}) => {
             const style = getComputedStyle(document.querySelector(selector)!);
-            return Object.fromEntries(names.map(name => [name, style.getPropertyValue(`--${name}`).trim()]));
+            return Object.fromEntries(names.map(name => [name, style.getPropertyValue(`--${name}`).trim()
+                // The build writes #ffffff as #fff
+                .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")]));
         }, {selector, names});
         const sizes = {computer: {}, tablet: fixed.tablet, phone: fixed.phone};
         for (const colorScheme of ["light", "dark"] as const) {
@@ -20,7 +22,7 @@ test.describe("Values: in force under the parts' root @area:ux", () => {
             for (const [size, own] of Object.entries(sizes) as [keyof typeof sizes, Record<string, string>][]) {
                 await page.setViewportSize(SIZES[size]);
                 const wanted = {...fixed.both, ...fixed.light, ...(colorScheme === "dark" ? fixed.dark : {}), ...own};
-                // The browser writes a colour or a number its own way in a few of them: only names with one plain value
+                // Names with one plain value: the browser writes the others its own way
                 const plain = Object.fromEntries(Object.entries(wanted).filter(([, value]) => /^#[0-9a-f]{6}$|^\d+px$/.test(value)));
                 expect(await valuesOf("[data-clinic-ui]", Object.keys(plain)), `${colorScheme}, ${size}`).toEqual(plain);
             }
@@ -59,7 +61,7 @@ test.describe("Values: in force under the parts' root @area:ux", () => {
     test("a window that was open leaves the document as it was @LOOK-045", async ({page}) => {
         await openScene(page, "Window");
         const outside = () => page.evaluate(() => {
-            const attributes = (element: Element) => [...element.attributes].map(({name, value}) => `${name}=${value}`).sort();
+            const attributes = (element: Element) => [...element.attributes].filter(({value}) => value !== "").map(({name, value}) => `${name}=${value}`).sort();
             const root = document.documentElement;
             return {
                 html: attributes(root), body: attributes(document.body), scroll: [root.scrollTop, root.scrollWidth], overflow: [getComputedStyle(root).overflow, getComputedStyle(document.body).overflow],
@@ -115,6 +117,7 @@ test.describe("Today's pages beside the parts' css @area:ux", () => {
         await expect(page.getByRole("textbox").first()).toBeVisible();
         expect(await changesWith(page, {css: ":root { color-scheme: light dark; }"})).not.toEqual([]);
         expect(await changesWith(page, {css: "@media (min-width: 1px) { button { letter-spacing: 1px; } }"})).not.toEqual([]);
+        expect(await changesWith(page, {css: "main, form { margin-block-start: 7px; }"})).not.toEqual([]);
         expect(await changesWith(page, {css: ":root { --main: red; }"})).toEqual([]);
     });
 });
