@@ -27,5 +27,10 @@ export const firstFieldIn = (area: Element): HTMLElement | undefined =>
     [...area.querySelectorAll(FIELDS.join())].find((field): field is HTMLElement =>
         canTake(field) && field.tabIndex >= 0 && !field.closest("[aria-hidden=true]") && !field.matches(":disabled"));
 
+/** The first thing in it that Tab stops at. */
+export const firstStopIn = (area: Element): HTMLElement | undefined =>
+    [area, ...area.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")].find((stop): stop is HTMLElement =>
+        canTake(stop) && stop.tabIndex >= 0 && !stop.matches(":disabled") && !stop.closest("[aria-hidden=true]"));
+
 export const isTypedIn = (element: Element | null) =>
     element instanceof HTMLElement && (element.isContentEditable || element.matches("textarea, input:not([type=checkbox], [type=radio], [type=button])"));

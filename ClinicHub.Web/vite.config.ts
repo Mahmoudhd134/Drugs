@@ -57,8 +57,6 @@ export default defineConfig({
         setupFiles: ['src/test/setup.ts'],
         // Node's own (empty) Web Storage would hide jsdom's localStorage/sessionStorage (Node ≥ 25 turns it on)
         execArgv: ['--no-experimental-webstorage'],
-        // Left to Node: Vite would rewrite the path of the theme's files these scripts read
-        server: {deps: {external: [/\/tools\/ui-checks\//]}},
         // Tests must not depend on their order
         sequence: {shuffle: true},
         // Half the cores: jsdom + MUI tests are CPU-bound, and with a worker per core a busy machine (another run

@@ -1,0 +1,196 @@
+# PART — Parts of the interface
+
+Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](../../design/clinic-ui/SKILL.md) (numbers like A4, L33 and "decision 1" are from there). The parts are `ClinicHub.Web/src/ui`; the browser tests open them in the gallery (`e2e/harness/ui`), which needs no login.
+
+"Phone" is 320 and 390 px, "tablet" 768, "computer" 1366. "Both looks" are `nasim` and `nabd`. "The page" is whoever uses the part.
+
+## Every part in every state
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-001 | Given each part's page, Arabic and English, day and night, both looks, then axe finds no violation of WCAG 2.2 AA | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X1, X8 |
+| PART-002 | Given the same at 320, 390, 768 and 1366 px, then nothing scrolls sideways, no text is cut, and no control is off the screen | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), L6, X4 |
+| PART-003 | Given every control, then it is at least 32 px both ways on the computer and 44 on phone and tablet | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X2, P2 |
+| PART-004 | Given Tab from the first to the last control, then the order is the reading order, each shows its ring, and none is covered by a strip, a button row or the bottom bar | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X3, decision 9 |
+| PART-005 | Given focus on the page, in the bar and in the call, then the ring's colour is `focus`, `bar-focus` and `on-call`; the title of a window or panel that gets the focus shows none | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X3 |
+| PART-006 | Given 200% zoom, or the text spacing of WCAG 1.4.12, then no text is cut and no control is lost | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X4 |
+| PART-007 | Given a text twice as long, in Arabic and English, then controls grow or wrap; Arabic letters are whole at top and bottom | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X14, X15 |
+| PART-008 | Given Arabic and English, then the order in each part is mirrored; the back arrow turns; clock, check, phone and search icons don't | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X12, L2 |
+| PART-009 | Given «دواء أ 500», «0100 000 0184» and «+100» in each part that takes a text, then their characters stand in the right order in both directions, and the phone number starts at the start side | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X13 |
+| PART-010 | Given anything drawn elsewhere in the document (window, menu, tooltip, list, calendar), then it has the root's direction, language, look and attribute | P0 | ui | [ui-parts](../../design/ui-parts.md#for-all-parts), X11 |
+| PART-011 | Given reduced motion, then every part arrives in place at once, and the call and the working mark don't move | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), K17 |
+| PART-012 | Given every part with its types, then the gallery has examples of it: a new part can't miss the sweep | P1 | unit | [ui-parts](../../design/ui-parts.md#for-all-parts) |
+| PART-013 | Given `src/ui`, then it imports no module, no API client and no MUI | P0 | unit | [ui-parts](../../design/ui-parts.md#for-all-parts) |
+| PART-014 | Given the parts' own words (close, back, undo, try again), when the language changes, then they change, and no part writes a word of its own outside the `ui` texts | P1 | ui | [ui-parts](../../design/ui-parts.md#for-all-parts) |
+
+## Button
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-020 | Given each of the five kinds, then it is a real `button` of type `button` with its words as its name; a danger button on a page always has an icon | P1 | ui | [ui-parts](../../design/ui-parts.md#button), P1, X8 |
+| PART-021 | Given each kind at rest, hover and pressed, day and night, then fill, text and edge are the names P1 and P4 give | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), P1, P4 |
+| PART-022 | Given an icon without a word, then its name is what is read, and its tooltip shows the same | P1 | ui | [ui-parts](../../design/ui-parts.md#button), P5 |
+| PART-023 | Given a press whose answer is on its way, then the label stays, the mark appears within 100 ms, the width is the same, and the button is `aria-busy` | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), P4, S16 |
+| PART-024 | Given a disabled button, then it has `aria-disabled` and not `disabled`, Tab reaches it, its reason is written beside it and tied to it, and mouse, Enter and Space do nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#button), P4, X10 |
+| PART-026 | Given words too long for one line, then they wrap to two lines before being cut | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), P3 |
+| PART-027 | Given no answer after 3 seconds, then the button says «ما زلنا نحاول. لا تضغط مرة أخرى.», read once; at 2.9 seconds it doesn't | P1 | ui | [ui-parts](../../design/ui-parts.md#button), A15, S16 |
+| PART-030 | Given a press that is still working, when it is pressed again by mouse, touch, Enter and Space, then the act runs once | P0 | ui | [ui-parts](../../design/ui-parts.md#button), A4, decision 1 |
+| PART-031 | Given an act that ended well, when the place its line had is pressed 0.25, 0.6, 1.5 and 2.9 seconds later, then nothing happens; at 3 seconds the next step acts | P0 | e2e | [ui-parts](../../design/ui-parts.md#button), A4, decision 1 |
+| PART-032 | Given a success after which another line moves under the pointer, when the pointer presses there within 3 seconds, on the button, the number or something that opened, then nothing happens | P0 | e2e | [ui-parts](../../design/ui-parts.md#button), A4, decision 1 |
+| PART-033 | Given a success by mouse, when the pointer leaves the line and comes back, then the next step acts before 3 seconds; by touch never before | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
+| PART-034 | Given an act by keyboard that ended well, when Enter or Space comes 0.9 seconds after it anywhere in the list, then nothing happens; at 1 second it acts | P0 | ui | [ui-parts](../../design/ui-parts.md#button), A4, decision 1 |
+| PART-035 | Given Enter held down, then the act runs once however long it is held | P0 | ui | [ui-parts](../../design/ui-parts.md#button), A4 |
+| PART-036 | Given the quiet time of one line, when another line's button is pressed by mouse, then it acts; the focus and scrolling go on | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), A4, S16 |
+| PART-037 | Given an act that failed, then its button is in the same place and acts again at once by mouse | P1 | ui | [ui-parts](../../design/ui-parts.md#button), A15 |
+
+## Fields
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-038 | Given a PIN field, then its digits are hidden, the number keyboard opens, and Arabic digits are taken as 0 to 9 | P1 | ui | [ui-parts](../../design/ui-parts.md#fields) |
+| PART-040 | Given each kind of field, then its label is its name and stands above it (beside a switch and a checkbox); a press on the label of a field that is one control puts the focus in it | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P6 |
+| PART-041 | Given help and an error together, then both show, both are tied to the field, it is marked invalid, and the error has an icon and a sentence | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P6, X10 |
+| PART-042 | Given a group of choices with an error or a help, then they are tied to the group, which has its name | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), X10 |
+| PART-043 | Given an optional field, then it says «(اختياري)»; a required one has no mark | P2 | ui | [ui-parts](../../design/ui-parts.md#fields), L25 |
+| PART-044 | Given a field that is left, then the page is told, once, and not while typing | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), L27 |
+| PART-045 | Given a read-only field, then its value stands as text with its label, «—» for none, and there is no field | P1 | ui | [ui-parts](../../design/ui-parts.md#fields) |
+| PART-046 | Given a number field, then the phone shows the number keyboard, there are no up and down arrows, and the wheel and the arrow keys don't change the value | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P7 |
+| PART-047 | Given «٣٥٠», `350` and « 3 5 0 » typed in a number field, then the value is 350; after leaving, thousands have a comma and the digits are 0 to 9; empty is no value | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P7 |
+| PART-048 | Given «٠١٠٠ ٠٠٠ ٠١٨٤», `0100-000-0184` and `+20 100 000 0184` typed or pasted in a phone field, then the page gets only the digits and a leading `+` | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P7 |
+| PART-049 | Given 2 to 5 choices, then all show; one Tab enters the group, arrows move and choose, mirrored in Arabic | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P8, X6 |
+| PART-050 | Given choices without a value, then none is chosen, and that is not an error until saving | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), A5 |
+| PART-051 | Given a chosen option, then it has a check, an edge and a tint, not colour alone | P1 | e2e | [ui-parts](../../design/ui-parts.md#fields), P8, K6 |
+| PART-052 | Given 6 to 15 options, then a list opens, arrows and typing find an option, Enter takes it, Esc closes without change and gives the focus back | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P8 |
+| PART-053 | Given a search field, when typing, then results show; ArrowDown goes to the first, Enter takes the marked one, and with none marked does nothing; Esc closes the list and keeps the text; the number of results is read out | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P23, X6 |
+| PART-054 | Given a search, then the part shows exactly the results the page gives, in their order, and filters none | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P23 |
+| PART-055 | Given a search with nothing found and one still on its way, then each says so in its own words, and the text stays | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P23, A15 |
+| PART-056 | Given text being composed on a keyboard with suggestions, when Enter ends the word, then nothing is chosen or sent | P2 | ui | [ui-parts](../../design/ui-parts.md#fields), P8 |
+| PART-057 | Given a switch, then it says it is a switch and whether it is on, Space and Enter turn it once, and it shows its state by more than colour | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P8, X8 |
+| PART-059 | Given a checkbox, then Space ticks it, Enter doesn't, and a press on its words does | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P8, X6 |
+| PART-060 | Given a money field, then its unit is beside it, is part of what a screen reader says, and can't be typed over | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P9 |
+| PART-061 | Given money of 0, `1,200` and «١٢٠٠», then the values are 0, 1200 and 1200; the currency is read by its full name | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P9, P7 |
+| PART-062 | Given a date field with near days, then they are choices with their words («اليوم», «غدًا», the weekday with its date), and «يوم آخر» opens the typed date and the month | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-063 | Given the month, then arrows move by day (mirrored in Arabic) and week, Page Up and Down by month, Home and End in the week, which starts on Saturday in Arabic and Sunday in English; Enter takes the day; each day is read with its full date | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10, X6 |
+| PART-064 | Given 24, 12 and 2026 typed in the day, month and year, in Arabic or Latin digits, then the day is `2026-12-24`; a day that doesn't exist can't be typed | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-065 | Given a device whose clock says another day, then «اليوم» and «غدًا» are those of the day the page gives, also over a month's and a year's end | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-066 | Given a day outside the least and the most, then it can't be chosen | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-067 | Given a field that is drawn again with an error, then the text and the cursor stay | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), A15 |
+
+## State mark, count, tooltip, placeholder
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-070 | Given each state mark, then its word is read and its icon isn't | P1 | ui | [ui-parts](../../design/ui-parts.md#state-mark), P11 |
+| PART-071 | Given 0, 1, 2, 3, 10, 11, 99 and 100 waiting for a reply, then the bell's name is the right Arabic and English plural, in the digits 0 to 9 | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), P17 |
+| PART-072 | Given the bell with 0, 1, 12, 99 and 100, then no badge at 0, then 1, 12, 99 and «99+» | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), P17 |
+| PART-073 | Given the bell's badge in Arabic and English, then it is at the outer upper corner and covers at most a quarter of the icon | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), P17 |
+| PART-074 | Given an icon button, when it is hovered or focused by keyboard, then the tooltip shows its name, isn't read, and Esc hides it without closing the window around it | P1 | ui | [ui-parts](../../design/ui-parts.md#tooltip), P18 |
+| PART-075 | Given a placeholder, when the content comes, then nothing on the page moves (0 px), at 320 and 1366 px | P1 | e2e | [ui-parts](../../design/ui-parts.md#placeholder), P20 |
+| PART-076 | Given a wait, then nothing shows under 300 ms, then the blocks, after 2 seconds «جارٍ التحميل», which is read out, and after 10 seconds the page is told, once | P1 | ui | [ui-parts](../../design/ui-parts.md#placeholder), P20 |
+| PART-077 | Given placeholders, then they aren't read | P2 | ui | [ui-parts](../../design/ui-parts.md#placeholder), X9 |
+| PART-078 | Given a count, then the number and what it counts are read as one text | P2 | ui | [ui-parts](../../design/ui-parts.md#count) |
+
+## Menu
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-080 | Given a menu, a list and a calendar whose button is at each corner and edge, at 320 and 1366 px, both directions, then all of it is on the screen | P0 | e2e | [ui-parts](../../design/ui-parts.md#menu), P21, decision 8 |
+| PART-081 | Given a menu taller than the screen, then it scrolls inside and its last item can be reached by arrows and by touch | P1 | e2e | [ui-parts](../../design/ui-parts.md#menu), P21, decision 8 |
+| PART-082 | Given a menu opened by mouse, Enter, Space and ArrowDown, then the focus is on its first item; arrows wrap at both ends; Home and End work | P0 | ui | [ui-parts](../../design/ui-parts.md#menu), P21 |
+| PART-083 | Given an open menu, then Esc closes it and gives the focus to its button; Tab closes it and goes on; a press outside closes it and does nothing else | P0 | ui | [ui-parts](../../design/ui-parts.md#menu), P21, decision 9 |
+| PART-084 | Given a menu's button, then it says that it opens a menu and whether it is open | P1 | ui | [ui-parts](../../design/ui-parts.md#menu), X8 |
+| PART-085 | Given items that open a window and a dangerous one, then the first end in «…», and the dangerous one is last, after a separator, wherever it was given | P1 | ui | [ui-parts](../../design/ui-parts.md#menu), P21, A9 |
+| PART-086 | Given the menu of a line, then its button is «⋯», named «خيارات أكثر» with whose it is | P1 | ui | [ui-parts](../../design/ui-parts.md#menu) |
+| PART-087 | Given an item whose act removes the menu's button, then the focus goes to what took its place | P0 | ui | [ui-parts](../../design/ui-parts.md#menu), X7, decision 9 |
+
+## Window
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-090 | Given a window opens, then it is a dialog named by its title, and the focus is on the title; for an act that can't be taken back it is on «ليس الآن» | P0 | ui | [ui-parts](../../design/ui-parts.md#window), L33, A10 |
+| PART-091 | Given a dangerous window just opened, when Enter is pressed, then nothing is done | P0 | ui | [ui-parts](../../design/ui-parts.md#window), A10, decision 7 |
+| PART-092 | Given the focus in a field (other than the PIN) or a choice of the window, when Enter is pressed, then the act isn't done; on the act's button it is, once | P0 | ui | [ui-parts](../../design/ui-parts.md#window), A10, decision 7 |
+| PART-093 | Given a window with a PIN, when Enter is pressed in the PIN, then the act is done, once; Enter in another field of the same window still does nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#window), A10 |
+| PART-094 | Given a window, then Esc, the close button and «ليس الآن» each close it and change nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#window), L33 |
+| PART-095 | Given nothing typed, then a press outside closes it; given something typed, it doesn't | P0 | ui | [ui-parts](../../design/ui-parts.md#window), L33 |
+| PART-096 | Given an open window, then Tab and Shift+Tab stay in it, and the page behind can't be reached by keyboard, pointer or screen reader | P0 | e2e | [ui-parts](../../design/ui-parts.md#window), L33 |
+| PART-097 | Given it closes, then the focus is on what opened it, or, when that is gone, on the page's heading; never on nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#window), X7, decision 9 |
+| PART-098 | Given a body taller than the screen, then only it scrolls; title and buttons stay, and the focused field is never under them | P0 | e2e | [ui-parts](../../design/ui-parts.md#window), L33, decision 9 |
+| PART-099 | Given a phone, then the window is a sheet from the bottom with its buttons on the screen, also with the on-screen keyboard's height taken away | P0 | e2e | [ui-parts](../../design/ui-parts.md#window), L7, L33 |
+| PART-100 | Given Arabic and English, then the act is first at the start side, «ليس الآن» after it, and the close button at the end corner | P1 | e2e | [ui-parts](../../design/ui-parts.md#window), L33 |
+| PART-102 | Given the act is working, when Esc, the close button or a press outside comes, then the window stays, and the act isn't done twice | P0 | ui | [ui-parts](../../design/ui-parts.md#window), A15, decision 5 |
+| PART-103 | Given a window for an act that can't be taken back, then «لا يمكن الرجوع.» stands alone above the buttons; another window doesn't say it | P0 | ui | [ui-parts](../../design/ui-parts.md#window) |
+
+## Panel
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-110 | Given a panel opens, then the focus is in its first field; without fields, on its title | P0 | ui | [ui-parts](../../design/ui-parts.md#panel), X7 |
+| PART-111 | Given an open panel on the computer, then it is at the end side, `width-panel` wide, nothing is darkened, and the page beside it can be scrolled and pressed | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), P19, L7 |
+| PART-112 | Given a tablet, then the panel lies over the page's end side; given a phone, it fills everything under the top bar and has a back button | P1 | e2e | [ui-parts](../../design/ui-parts.md#panel), L7 |
+| PART-113 | Given a long panel, then its button row stays at its bottom, and the focused field is never under it | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), P19, decision 9 |
+| PART-114 | Given Esc, the close button or the phone's back button, then only the panel closes, and the page keeps its scroll and the focus returns to what opened it | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), L8, X7 |
+| PART-116 | Given a menu or window opened from a panel, then the first Esc closes that, the second the panel | P1 | ui | [ui-parts](../../design/ui-parts.md#panel), X6 |
+| PART-117 | Given the panel that was open before, then the way back to it is the first of the panel's buttons; the caller's panel and an ordinary one are both regions named by their title | P1 | ui | [ui-parts](../../design/ui-parts.md#panel) |
+| PART-118 | Given an open panel on a tablet, then the page behind it can't be reached by keyboard, pointer or screen reader; a press on it closes the panel as its close button does and does nothing to what was pressed; on the computer the same press acts on the page and the panel stays | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), L7 |
+
+## Strips
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-120 | Given 7 waiting things, then the computer shows the first 3 and the phone the first; the rest are a button with their number in words, which opens them; none hidden: no such button | P1 | ui | [ui-parts](../../design/ui-parts.md#strips), L4a, decision 8 |
+| PART-121 | Given the same at 320 px, both directions, then they wrap, every button is whole and on the screen; the no-internet strip is as wide as the page | P0 | e2e | [ui-parts](../../design/ui-parts.md#strips), L4a, decision 8 |
+| PART-122 | Given nothing waiting, then there is no strip | P1 | ui | [ui-parts](../../design/ui-parts.md#strips), L4c |
+| PART-123 | Given no internet, then its strip is a status with the page's sentence | P1 | ui | [ui-parts](../../design/ui-parts.md#strips), L4e, S15 |
+
+## Result message
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-130 | Given an act done, then the message has, in this order, the number, the sentence, «تراجع», at most two next steps, close | P1 | ui | [ui-parts](../../design/ui-parts.md#result-message), P16 |
+| PART-131 | Given the page is scrolled to its top, middle and end, on computer and phone, then the message and «تراجع» are whole on the screen and can be pressed | P0 | e2e | [ui-parts](../../design/ui-parts.md#result-message), P16, decision 4 |
+| PART-132 | Given a panel that fills the phone, scrolled to its end, then the message stands at its top, on the screen, and can be pressed | P0 | e2e | [ui-parts](../../design/ui-parts.md#result-message), P16, decision 4 |
+| PART-133 | Given the message shows, then what it replaces is hidden from sight, keyboard and screen reader, and comes back when it leaves; the page's own button stays | P1 | ui | [ui-parts](../../design/ui-parts.md#result-message), P16 |
+| PART-134 | Given a result, then it is still there after 10 seconds, a minute and an hour, unless the page takes it away | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A11 |
+| PART-135 | Given a second result, then only it shows, with its own way back | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A11, decision 3 |
+| PART-136 | Given a press that did two things, when «تراجع» is pressed, then the one way back is called once and carries both; pressed twice, still once | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A11, decision 3 |
+| PART-137 | Given an act by keyboard, then the focus never goes by itself to «تراجع» or to the opposite act | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A4, X7, decision 9 |
+| PART-138 | Given «تراجع» or close has the focus, when the message leaves, then the focus isn't lost to nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), X7, decision 9 |
+| PART-139 | Given no result yet, then one empty polite region is there already; each new id puts its sentence in it, without the buttons' words; the same sentence with a new id is read again | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), X9 |
+| PART-140 | Given an act that failed, then it is an alert | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A15, X9 |
+| PART-141 | Given an answer that never came, then its act is «تأكد الآن», it is neither an alert nor told as done, and it is there again after the part was removed and shown | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A15, decision 5 |
+
+## The doctor's call
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-150 | Given someone is typing, when a call comes, then the focus, the cursor and the text stay, and the next letter goes into the field | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b, decision 10 |
+| PART-151 | Given a page scrolled to the top, middle and end, with and without a panel, on computer and phone, when a call comes, then nothing outside the bar moves on the screen (0 px); the same when it is answered | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b, decision 10 |
+| PART-152 | Given a phone, then what lies under the call can be reached by scrolling up | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b |
+| PART-153 | Given a call, when it is answered by mouse, then the focus goes back to the same field at the same place in the text | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b, decision 10 |
+| PART-154 | Given a call, then it is read out once for its id, politely, and drawing it again reads nothing | P1 | ui | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b, X9 |
+| PART-155 | Given two calls, then the older shows with «+1»; with one there is no such mark | P1 | ui | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b |
+| PART-156 | Given day and night, then the call has the same colours; it breathes four times and is still | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), P13 |
+| PART-157 | Given a call on the computer, then the search shrinks to its icon, unless someone is typing in it; the destinations keep their places | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b |
+| PART-158 | Given a name of 60 letters at 320 px, then the number and both buttons are whole | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b, decision 8 |
+
+## Frame
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-160 | Given the frame, then its parts come in the order of the contract, with a banner, a named navigation and a main; the open destination is the current page; a plain press is the page's and one with Ctrl the browser's | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), L1, X8 |
+| PART-161 | Given the bar gets narrower down to 1100 px, then the search becomes an icon first, and no destination's word is cut | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1 |
+| PART-162 | Given 3, 4, 5 and 6 destinations below 1100 px, then the bottom bar shows at most 4 and «المزيد», whose menu holds the rest | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), L2 |
+| PART-163 | Given the on-screen keyboard is open, then the bottom bar is hidden, and comes back after it | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L2 |
+| PART-164 | Given the first Tab, then «اذهب إلى المحتوى» shows, and Enter puts the focus in the content, past the bar | P0 | e2e | [ui-parts](../../design/ui-parts.md#frame), X5 |
+| PART-165 | Given the back button, then it is a link named by its word, and a plain press is the page's, once | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), L4, L8 |
+| PART-166 | Given no logo, or one that fails to load, then the clinic's letter stands in the same place and nothing moves | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), S18 |
+| PART-167 | Given a clinic's name of 60 letters, Arabic and English, at 320 px, then the search and the bell are whole | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L2, X4 |
+
+## Booking panel
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-170 | Given the panel in Arabic, when a person finds a name, chooses, takes a date, types a price and presses the main button by keyboard alone, then it is done once, and the focus was never lost on the way | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery), X5 |
+| PART-171 | Given 390 and 320 px with the on-screen keyboard's height taken away, then in each step the focused field, its open results or calendar and the main button are on the screen, and none covers another | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery), decision 8 |
+| PART-172 | Given the same by touch, in English, and at night, then it is done as well | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery) |

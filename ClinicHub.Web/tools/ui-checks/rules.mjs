@@ -1,20 +1,24 @@
 /** What may not be written by hand in the new pages and parts: the one list behind the css check and the lint rule. */
 import {readFileSync} from "node:fs";
+import {join} from "node:path";
 
-const theme = file => readFileSync(new URL(`../../src/ui/theme/${file}`, import.meta.url), "utf8");
+const theme = file => readFileSync(join(import.meta.dirname, "../../src/ui/theme", file), "utf8");
 const namesIn = css => [...css.matchAll(/--([\w-]+)\s*:/g)].map(match => match[1]);
 
 /** Every value name there is, `ring`, which an area sets to its own focus colour, and what Base UI measures for a list that opens. */
 export const NAMES = new Set([...namesIn(theme("fixed.css")), ...namesIn(theme("looks/nasim.css")), "ring", "anchor-width", "available-width", "available-height"]);
 
+/** Every colour CSS knows by name. */
+const COLOURS = "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgr[ae]y darkgreen darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategr[ae]y darkturquoise darkviolet deeppink deepskyblue dimgr[ae]y dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gr[ae]y green greenyellow honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgr[ae]y lightgreen lightpink lightsalmon lightseagreen lightskyblue lightslategr[ae]y lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategr[ae]y snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ").join("|");
+
 const RULES = [
     ["colour by hand", /#[0-9a-f]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(\s*[\d.]/gi],
-    ["named colour", /(?:color|background|fill|stroke|border[\w-]*|outline)\s*:\s*[^;]*\b(?:white|black|red|green|blue|gr[ae]y|orange|yellow|purple|pink)\b/gi],
+    ["named colour", new RegExp(`(?:color|background[\\w-]*|fill|stroke|border[\\w-]*|outline|shadow|image)\\s*:\\s*[^;]*(?<![\\w-])(?:${COLOURS})(?![\\w-])`, "gi")],
     ["size by hand", /(?<![\w-])(?!0px)\d*\.?\d+(?:px|rem|em|pt)\b/g],
     ["time by hand", /(?<![\w-])(?!0s\b)\d*\.?\d+m?s\b/g],
-    ["font by hand", /font-family\s*:(?!\s*(?:var\(--font\)|inherit))[^;]+/g],
-    ["weight by hand", /font-weight\s*:\s*(?:\d+|bold)/g],
-    ["side, not start or end", /(?<![\w-])(?:(?:margin|padding|border|scroll-margin|scroll-padding)-(?:left|right)\b|(?:text-align|float|clear)\s*:\s*(?:left|right)\b|(?:left|right)\s*:|border-(?:top|bottom)-(?:left|right)-radius)/g],
+    ["font by hand", /font-family\s*:(?!\s*(?:var\(--font\)|inherit))[^;]+|(?<![\w-])font\s*:(?!\s*inherit)(?![^;]*var\(--font\))[^;]+/g],
+    ["weight by hand", /font-weight\s*:\s*(?:\d+|bold|light)/g],
+    ["side, not start or end", /(?<![\w-])(?:(?:margin|padding|border|scroll-margin|scroll-padding)-(?:left|right)(?![a-z])|(?:text-align|float|clear)\s*:\s*(?:left|right)\b|(?:transform-origin|perspective-origin|object-position|background(?:-position(?:-x)?)?)\s*:\s*[^;]*(?<![\w-])(?:left|right)(?![\w-])|(?:left|right)\s*:|border-(?:top|bottom)-(?:left|right)-radius)/g],
     ["gradient or blur", /(?:linear|radial|conic)-gradient\(|\bblur\(/g],
 ];
 

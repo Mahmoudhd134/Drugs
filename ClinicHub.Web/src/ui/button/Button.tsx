@@ -2,6 +2,7 @@ import {useId} from "react";
 import {TriangleAlert} from "lucide-react";
 import {cx} from "../cx.ts";
 import type {ButtonKind, ButtonProps, ButtonSize} from "./types.ts";
+import {StillTrying} from "./StillTrying.tsx";
 import {usePress} from "./usePress.ts";
 import {WorkingMark} from "./WorkingMark.tsx";
 
@@ -67,6 +68,7 @@ export const Button = ({
                 {isWorking ? <WorkingMark sizeClassName={Icon ? "size-icon" : MARKS[size]}/> : Icon && <Icon className="size-icon" aria-hidden/>}
                 <span className="min-w-0 wrap-break-word">{children}</span>
             </button>
+            {isWorking && <StillTrying/>}
             {isDisabled && <span id={reasonId} className="text-support text-ink-soft">{disabledReason}</span>}
         </span>
     );

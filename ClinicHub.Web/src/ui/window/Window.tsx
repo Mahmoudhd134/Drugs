@@ -1,4 +1,4 @@
-import {type Ref, useLayoutEffect, useRef, useState} from "react";
+import {type KeyboardEvent, type Ref, useLayoutEffect, useRef, useState} from "react";
 import {Dialog} from "@base-ui/react/dialog";
 import {X} from "lucide-react";
 import {useTranslation} from "react-i18next";
@@ -84,6 +84,14 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
     const {t} = useTranslation();
     const [body, setBody] = useState<HTMLDivElement | null>(null);
     const isScrolling = useScrolls(body);
+    const actButton = useRef<HTMLButtonElement>(null);
+    /** The PIN is the last thing asked: Enter in it presses the act. In any other field Enter does nothing. */
+    const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== "Enter" || event.repeat || event.nativeEvent.isComposing) return;
+        if (!(event.target instanceof HTMLInputElement && event.target.type === "password")) return;
+        event.preventDefault();
+        actButton.current?.click();
+    };
     return (
         <>
             <div className="flex shrink-0 items-start gap-3 ps-6 pe-4 pt-4">
@@ -96,6 +104,7 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
             <div
                 ref={setBody}
                 tabIndex={isScrolling ? 0 : undefined}
+                onKeyDown={onKeyDown}
                 className="focus-ring-inside min-h-control-big shrink overflow-y-auto px-6 py-2"
             >
                 <Dialog.Description render={<div/>}>{children}</Dialog.Description>
@@ -103,7 +112,7 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
             <div className="flex shrink-0 flex-col gap-4 px-6 pt-4 pb-6">
                 {forGood && <p className="font-label">{t("ui.cannotUndo")}</p>}
                 <div className="flex flex-wrap items-center gap-3">
-                    <Button kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} onPress={onAct}>
+                    <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} onPress={onAct}>
                         {act.label}
                     </Button>
                     <Button ref={leaveRef} kind="quiet" size="big" onPress={onLeave}>{leave ?? t("ui.notNow")}</Button>

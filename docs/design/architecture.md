@@ -511,7 +511,7 @@ handler calls it, and the dev seed for its trial clinics; everyone else sends th
 | Backend | a folder of `ClinicHub.Application/Features`, with its counterparts in Domain, Infrastructure (also `Database/Configurations/<Module>`) and Api (`Features/Drugs` and `Features/Protocols` belong to Catalog) | `Features/<Module>/Contract` | `Common` in Domain, Application and `Database/Configurations`; the rest of `Infrastructure/Database` and the migrations; `Controllers`, `Errors` and `Shared` in Api; the files at a project's root |
 | Web app | a folder of `ClinicHub.Web/src/features` | `features/<module>/contract` | everything outside `src/features`: `api`, `components`, `hooks`, `utils`, `i18n`, `app`, and the test helpers |
 
-- **What a contract holds.** Backend: interfaces and small records, never an entity, an `IQueryable` or a `DbSet`; the module's own classes
+- **What a contract holds.** Backend: interfaces and small records, never an entity or another stored type, an `IQueryable` or a `DbSet`; the module's own classes
   implement the interfaces and are registered under them as usual. Web app: the hooks, components, types and functions the module offers to others.
 - **To use another module**, import from its contract. If the contract doesn't offer what you need, add the smallest thing that answers the
   question there, and let the module that owns the data do the work. Create the folder when something first lives in it, never empty.

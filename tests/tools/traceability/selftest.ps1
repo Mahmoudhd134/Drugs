@@ -3,7 +3,8 @@
   Self-test of traceability.ps1 on tiny fixtures (fixtures/): a complete set passes; a missing P0, an unknown or
   malformed ID, a skip or expected failure without a BUG id (also a const or interpolated Skip; also an in-body
   test.fail(cond, "...")), a Vitest/Playwright known-bug test that never runs (test.skip/fixme with a BUG id) and a
-  repeated catalog ID (in one file, or in two of the folder) fail; a catalog folder's files are read together; IDs in comments and e-mail addresses don't count; known bugs are found in multi-line attributes, wrapped
+  repeated catalog ID (in one file, or in two of the folder) fail; so does a catalog that can't be read in full (a file
+  without a case, a badly written ID, an unknown priority or level, a missing cell), naming file and line; a catalog folder's files are read together; IDs in comments and e-mail addresses don't count; known bugs are found in multi-line attributes, wrapped
   titles and describe.skip blocks (a body-less describe.skip skips nothing); expected failures (Vitest test.fails,
   Playwright test.fail, also conditional) with a BUG id are known bugs that run; a known bug wins over a passing test of
   the same case and level (still counted as covered); every BUG id of a known-bug test of the 3 tools is listed (also
@@ -157,6 +158,28 @@ try {
     }
     Invoke-Case 'duplicate-id-in-one-file' 'complete' 1 @() $null (Join-Path $fixtures 'catalog-duplicate') 'FIX-001 (fix.md, fix.md)'
     Invoke-Case 'duplicate-id-in-two-files' 'complete' 1 @() $null (Join-Path $fixtures 'catalog-duplicate-files') 'FIX-001 (fix.md, other.md)'
+    # A catalog that can't be read in full: one bad row (or none at all) beside good ones, named by file and line
+    foreach ($bad in @(
+            @('no-readable-case', $null, 'bad.md:1 no readable case'),
+            @('id-of-two-digits', '| BAD-02 | Given x | P1 | api | x |', "bad.md:6 badly written ID 'BAD-02'"),
+            @('id-in-small-letters', '| bad-002 | Given x | P1 | api | x |', "bad.md:6 badly written ID 'bad-002'"),
+            @('id-with-marks', '| **BAD-002** | Given x | P1 | api | x |', "bad.md:6 badly written ID '**BAD-002**'"),
+            @('no-id', '|  | Given x | P1 | api | x |', "bad.md:6 badly written ID ''"),
+            @('unknown-priority', '| BAD-002 | Given x | P3 | api | x |', "bad.md:6 BAD-002 has the unknown priority 'P3'"),
+            @('small-priority', '| BAD-002 | Given x | p1 | api | x |', "bad.md:6 BAD-002 has the unknown priority 'p1'"),
+            @('unknown-level', '| BAD-002 | Given x | P1 | api+browser | x |', "bad.md:6 BAD-002 has the unknown level 'api+browser'"),
+            @('missing-cell', '| BAD-002 | Given x | P1 | api |', 'bad.md:6 BAD-002 has 4 cells, not 5'),
+            @('indented-row', '  | BAD-02 | Given x | P1 | api | x |', "bad.md:6 badly written ID 'BAD-02'"),
+            @('good-row', '| BAD-002 | Given x | P1 | api+e2e | x |', ''))) {
+        $folder = Join-Path $out "catalog-$($bad[0])"
+        New-Item -ItemType Directory -Force $folder | Out-Null
+        $lines = @('# Bad', '')
+        if ($bad[1]) { $lines += @('| ID | Case | P | Level | Source |', '|---|---|---|---|---|', '| BAD-001 | Given y | P2 | api | x |', $bad[1]) }
+        [IO.File]::WriteAllLines((Join-Path $folder 'bad.md'), [string[]]$lines)
+        # Every catalog here lacks the fixture's own cases, so it fails anyway: the refusal counts, or for the good row its two cases
+        $check = $null; if (-not $bad[2]) { $check = { param($j) if ($j.catalogCases -ne 2) { return "catalog cases $($j.catalogCases), expected 2" } } }
+        Invoke-Case "catalog-$($bad[0])" 'complete' 1 @() $check $folder $bad[2]
+    }
     Invoke-Case 'missing-catalog-folder' 'complete' 1 @() $null (Join-Path $fixtures 'no-such-catalog') 'does not exist'
 }
 finally {
@@ -167,5 +190,5 @@ if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Host "  traceability self-test: $_" -ForegroundColor Red }
     exit 1
 }
-Write-Host '  traceability self-test: ok (complete passes; missing P0, unknown/malformed ID, skip or expected failure without bug id, known-bug test that never runs, duplicate catalog ID (one file or two), missing catalog folder fail; missing P2 passes; comments and e-mails ignored; wrapped known bugs found; expected failures with a BUG id are known bugs; a known bug wins over a passing test; BUG ids of the 3 tools listed; Vitest levels by file; scope works)'
+Write-Host '  traceability self-test: ok (complete passes; missing P0, unknown/malformed ID, skip or expected failure without bug id, known-bug test that never runs, duplicate catalog ID (one file or two), missing catalog folder, unreadable catalog row fail; missing P2 passes; comments and e-mails ignored; wrapped known bugs found; expected failures with a BUG id are known bugs; a known bug wins over a passing test; BUG ids of the 3 tools listed; Vitest levels by file; scope works)'
 exit 0

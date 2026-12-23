@@ -48,9 +48,9 @@ const ui = {
         results_few: "{{count, count}} results",
         results_many: "{{count, count}} results",
         results_other: "{{count, count}} results",
-        dayFrom: "Choose {{from}} or a later day.",
-        dayUntil: "Choose {{until}} or an earlier day.",
-        dayBetween: "Choose a day from {{from}} to {{until}}.",
+        dayFrom: "Choose {{first}} or a later day.",
+        dayUntil: "Choose {{last}} or an earlier day.",
+        dayBetween: "Choose a day from {{first}} to {{last}}.",
     },
 };
 

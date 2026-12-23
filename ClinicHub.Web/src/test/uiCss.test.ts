@@ -23,6 +23,11 @@ const inside = (node: { parent?: unknown }): AtRule[] => {
     const parent = node.parent as (AtRule | Root | Rule | undefined);
     return !parent || parent.type === "root" ? [] : [...(parent.type === "atrule" ? [parent as AtRule] : []), ...inside(parent)];
 };
+/** In another rule, at any depth: that rule is looked at itself. */
+const isNested = ({parent}: { parent?: unknown }): boolean => {
+    const around = parent as (AtRule | Root | Rule | undefined);
+    return around !== undefined && around.type !== "root" && (around.type === "rule" || isNested(around));
+};
 const PARTS = "[data-clinic-ui";
 /** What of a sheet reaches outside the parts' attribute. */
 const outsideOfParts = (css: string) => {
@@ -30,7 +35,7 @@ const outsideOfParts = (css: string) => {
     postcss.parse(css).walkRules(rule => {
         // Tailwind's own start values, for a browser that doesn't know @property: names of its own, which nothing of today reads there
         if (rule.nodes.every(node => node.type === "decl" && node.prop.startsWith("--tw-"))) return;
-        if (rule.parent?.type === "rule" || inside(rule).some(({name}) => name === "keyframes")) return;
+        if (isNested(rule) || inside(rule).some(({name}) => name === "keyframes")) return;
         for (const selector of rule.selectors) if (!selector.trim().startsWith(PARTS)) found.push(selector);
     });
     return found;
@@ -71,6 +76,7 @@ describe("the css of the parts and of today's pages @area:ux", () => {
         expect(outsideOfParts(parts)).toEqual([]);
         // Not blind
         expect(outsideOfParts(`:root { --ink: red } @media (prefers-color-scheme: dark) { ${PARTS}], body { margin: 0 } } @layer x { * { margin: 0 } }`)).toEqual([":root", "body", "*"]);
+        expect(outsideOfParts(`${PARTS}] { .a { @media (width < 768px) { &:hover { margin: 0 } } } } .b { @media (width < 768px) { &:hover { margin: 0 } } }`)).toEqual([".b"]);
     });
 
     test("the parts' layers come after the app's, and their animations and fonts have names of their own @LOOK-041", () => {
