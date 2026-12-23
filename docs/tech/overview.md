@@ -157,7 +157,7 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
   src/utils/                   clipboard
   src/**/*.test.ts(x)          Vitest unit + component tests, next to the code; src/test/: their helpers (providers,
                                MSW handlers, builders, page harnesses)
-  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks)
+  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks), lintComments.js (no comment switches the project's own rules off)
   e2e/                         Playwright end-to-end specs per area (auth/, catalog/, prescription/, …); support/:
                                fixtures, API data builders, expected texts, page checks; global-setup.ts (own API + DB);
                                harness/attachments/: a page outside the production build that only wires the attachment components
@@ -527,8 +527,8 @@ Swagger UI is available in Development at `/swagger`.
   `--project ClinicHub.Infrastructure --startup-project ClinicHub.Api` (shown below as `<ef args>`).
 - If the API is running from Rider, the Debug `bin` is locked: run EF commands with
   `--configuration Release`.
-- **Nothing is in production yet**, so the schema may still be reset. Once deployed, review every
-  generated migration: renames/restructures must copy data (create new tables → `INSERT … SELECT`
+- **Migrations preserve data**: the schema is never reset. Review every generated migration:
+  renames/restructures must copy data (create new tables → `INSERT … SELECT`
   keeping ids → drop old), never drop-and-recreate. Test up, down to the previous migration, and
   up again on a copy of a real DB.
 - M1.4 moved the migrations from the Api project to `ClinicHub.Infrastructure` (namespace
@@ -825,8 +825,8 @@ Checks before committing (the laptop, seconds), then the tests on GitHub Actions
 ```bash
 cd ClinicHub.Web && npx tsc -b && npx eslint src
 dotnet build ClinicHub.sln             # all projects; use -c Release if Rider is running the Debug build
-./ci.ps1                               # the step tier on CI (pushes the branch, waits), ≈ 5 min
-./ci.ps1 -Tier full                    # the full tier on CI (also every pull request but into main), ≈ 8 min
+./ci.ps1                               # the step tier on CI (pushes the branch, waits), ≈ 10 min
+./ci.ps1 -Tier full                    # the full tier on CI (also every pull request but into main), ≈ 11 min
 ```
 
 Tests: tiers, reports, gates and how to add a test at each level are in the [testing README](../testing/README.md);

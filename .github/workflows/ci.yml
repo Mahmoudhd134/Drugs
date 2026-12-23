@@ -93,7 +93,11 @@ jobs:
           fi
           # Backend files named by hand, on any tier, replace the backend list
           if [ -n "$MUTATE" ]; then
-            mutants=$(echo "$MUTATE" | tr ',' '\n' | sed 's/^ *//;s/ *$//;s#\\#/#g;s#^\*\*/##' | grep . | jq -R . | jq -sc .)
+            mutants=$(echo "$MUTATE" | tr ',' '\n' | sed 's/^ *//;s/ *$//;s#\\#/#g;s#^\*\*/##' | jq -R 'select(length > 0)' | jq -sc .)
+            if [ "$mutants" = '[]' ]; then echo "::error::mutate names no file: '$MUTATE'"; exit 1; fi
+            jq -r '.[]' <<< "$mutants" | while read -r file; do
+              [ -n "$(git ls-files -- ":(glob)$file" ":(glob)**/$file")" ] || { echo "::error::mutate names a file that does not exist: '$file'"; exit 1; }
+            done
           fi
           {
             echo "tier=$TIER"; echo "seed=$seed"; echo "parts=$parts"; echo "mutants=$mutants"; echo "frontend-mutants=$frontend"
@@ -213,6 +217,22 @@ jobs:
       - name: Type check and lint (e2e specs)
         if: ${{ !cancelled() }}
         run: npx tsc -p e2e && npx eslint e2e playwright.config.ts
+
+  # The lists of old uses between modules may only shrink (docs/design/architecture.md, 3.7): compared with the branch
+  # a pull request goes into, by hand with main
+  crossings:
+    name: Module borders
+    needs: start
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Every commit but no file contents: git fetches the two old lists it reads
+          fetch-depth: 0
+          filter: blob:none
+      - name: The lists of old uses only shrink
+        run: pwsh -NoProfile -File tests/tools/crossings/crossings.ps1 -Root "$GITHUB_WORKSPACE" -Base "origin/${GITHUB_BASE_REF:-main}"
 
   # Vitest in parallel parts, by file: the designer's tests alone outgrew one job. The coverage gates need all the tests, so
   # each part only collects (vite.config.ts turns the thresholds off under --shard) and vitest-report merges and judges.
@@ -537,7 +557,7 @@ jobs:
 
   gates:
     name: Gates
-    needs: [start, backend, frontend, vitest, vitest-report, e2e, mutation-backend, mutation-frontend, mutation-frontend-report]
+    needs: [start, crossings, backend, frontend, vitest, vitest-report, e2e, mutation-backend, mutation-frontend, mutation-frontend-report]
     # Always reports (the required check), whatever the other jobs did
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -613,7 +633,7 @@ jobs:
           BACKEND_MUTANTS: ${{ needs.start.outputs.mutants }}
           FRONTEND_MUTANTS: ${{ needs.start.outputs.frontend-mutants }}
           RESULTS: >-
-            start=${{ needs.start.result }}
+            start=${{ needs.start.result }} crossings=${{ needs.crossings.result }}
             backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }} vitest=${{ needs.vitest.result }} vitest-report=${{ needs.vitest-report.result }} e2e=${{ needs.e2e.result }}
             e2e-report=${{ steps.e2e.outcome }} traceability=${{ steps.traceability.outcome }}
             mutation-backend=${{ needs.mutation-backend.result }} mutation-frontend=${{ needs.mutation-frontend.result }}
