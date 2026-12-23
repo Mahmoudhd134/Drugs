@@ -5,7 +5,8 @@ namespace ClinicHub.Application.Common.Access;
 /// <see cref="PermissionModuleAttribute"/>, in one file per module (<c>Permissions.&lt;Module&gt;.cs</c>). These constants
 /// are the single source of truth: <see cref="Authorization.PermissionCatalog"/> is built from them, so adding a
 /// permission is one constant (plus its labels under <c>permissions.*</c> in the SPA locales). Put the
-/// permissions it needs in <see cref="RequiresAttribute"/>.
+/// permissions it needs in <see cref="RequiresAttribute"/> and its feature in <see cref="PartOfAttribute"/>. Being here gives it
+/// to nobody (<see cref="Features.Access.Authorization.ClinicPermissions"/>).
 /// Keep in sync with ClinicHub.Web/src/features/access/permissions.ts and its files per module.
 /// </summary>
 public static partial class Permissions
@@ -19,5 +20,10 @@ public static partial class Permissions
         typeof(Drugs),
         typeof(Protocols),
         typeof(Prescriptions),
+        typeof(Patients),
+        typeof(Files),
+        typeof(Visits),
+        typeof(Bookings),
+        typeof(Clinic),
     ];
 }

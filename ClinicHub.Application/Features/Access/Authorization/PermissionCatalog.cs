@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ClinicHub.Application.Common.Access;
 
@@ -10,7 +11,12 @@ namespace ClinicHub.Application.Features.Access.Authorization;
 /// <param name="Action">e.g. <c>update</c></param>
 /// <param name="Requires">Permissions this one needs to be useful (direct ones only).</param>
 public sealed record PermissionDefinition(string Key, string Module, string Resource, string Action,
-    IReadOnlyList<string> Requires);
+    IReadOnlyList<string> Requires)
+{
+    /// <summary>Its feature; null when nobody wrote one (a unit test refuses that). Not part of the API's answer.</summary>
+    [JsonIgnore]
+    public Feature? Feature { get; init; }
+}
 
 /// <summary>
 /// The permission catalog, read once from the constants in <see cref="Permissions"/> (resources in the
@@ -72,7 +78,8 @@ public static partial class PermissionCatalog
                 return type.GetFields(BindingFlags.Public | BindingFlags.Static)
                     .Where(f => f.IsLiteral && f.FieldType == typeof(string))
                     .Select(f => (Key: (string)f.GetRawConstantValue(), Module: module, Resource: resource,
-                        Requires: f.GetCustomAttribute<RequiresAttribute>()?.Permissions ?? []));
+                        Requires: f.GetCustomAttribute<RequiresAttribute>()?.Permissions ?? [],
+                        Feature: (f.GetCustomAttribute<PartOfAttribute>() ?? type.GetCustomAttribute<PartOfAttribute>())?.Feature));
             })
             .Select(x =>
             {
@@ -81,7 +88,7 @@ public static partial class PermissionCatalog
                 var dot = x.Key.IndexOf('.');
                 if (x.Key[..dot] != x.Resource)
                     throw new InvalidOperationException($"Permission '{x.Key}' must start with '{x.Resource}.' (its class).");
-                return new PermissionDefinition(x.Key, x.Module, x.Resource, x.Key[(dot + 1)..], x.Requires);
+                return new PermissionDefinition(x.Key, x.Module, x.Resource, x.Key[(dot + 1)..], x.Requires) { Feature = x.Feature };
             })
             .ToList();
 

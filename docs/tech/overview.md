@@ -90,6 +90,10 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
                                (SavePrescriptionTemplate, DeletePrescriptionTemplate), Queries/GetPrescriptionTemplate;
                                PaperImages/ (the paper's picture: six use cases on IAttachmentService); no
                                clinic id anywhere: the current clinic's template
+  Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
+  Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
+                               Places/, Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+  Features/Operations/         Contract/ (the six requests), SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
                                no use cases: features call the service from their own
@@ -275,7 +279,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
 - **Errors**: every error response is one ProblemDetails shape (see [Errors](#errors-problemdetails)). Codes are
   API contracts: declared once in the feature's error class (`CommonErrors`, `DrugErrors`, `ProtocolErrors`,
   `CategoryErrors`, `SharedDrugErrors`, `IdentityErrors`, `AccessErrors`, `ClinicErrors`, `RoleErrors`,
-  `StaffErrors`, `PrescriptionTemplateErrors`, `AttachmentErrors`). Add new codes
+  `StaffErrors`, `PrescriptionTemplateErrors`, `AttachmentErrors`, `FoundationErrors`). Add new codes
   there **and** under `errors.*` in both locale files. A code that may name a clinic (`clinicSuspended`,
   `staffInactive`: the `clinicNames` field below) also has `errors.<code>_named` (plural forms, `{{clinics}}`). The transport codes (`unauthorized`, `invalidRequest`,
   `conflict`, `methodNotAllowed`, `unexpected`) have no keys on purpose: the SPA shows `errors.generic` for them;
@@ -404,7 +408,7 @@ Attachments (Attachments)
 ```
 
 Details: [login tech](../features/auth/tech.md), [access tech](../features/access/tech.md),
-[print templates tech](../features/prescription-templates/tech.md), [attachments tech](../features/attachments/tech.md).
+[print templates tech](../features/prescription-templates/tech.md), [foundation](../features/foundation/tech.md#data-model) (`FoundationEntries`, `ClinicLooks`), [operations](../features/operations/tech.md#data-model) (`SendRequests`, `TimedTasks`, `OutcomeReports`, `SelfCheck`), [attachments tech](../features/attachments/tech.md).
 
 Every table except the join tables `RolePermissions` and `StaffRoles` has `CreatedAt`/`UpdatedAt`
 (`timestamptz`, UTC, set on save). `Drugs`, `Protocols`
@@ -456,7 +460,9 @@ Drugs                       Protocols
 | GET | `/auth/contexts` | Contexts the user can pick |
 | POST | `/auth/logout` | Revokes the session, clears the cookie → 204 |
 | GET | `/me` | User, context, staff, permissions (expanded keys in a clinic context) |
-| GET | `/permissions` | The permission catalog `[{ key, module, resource, action, requires }]` (any access token) |
+| GET | `/deployment` | `{ isTrialCopy }`, no login ([operations](../features/operations/tech.md)) |
+| GET | `/self-check` | Does it work? 200 or 503, no login ([operations](../features/operations/tech.md)) |
+| GET | `/permissions` | The permissions of an ordinary clinic `[{ key, module, resource, action, requires }]` (any access token) |
 | GET | `/drugs?search=&source=&categoryId=&subCategoryId=&page=1&pageSize=20` | Paged own + active shared drugs (`source` = `all`/`shared`/`own`; category filters; `subCategoryId` = id or `none`), own first (newest first; with a search prefix matches first, then by name) |
 | GET | `/drugs/tree?search=&source=` | The drug tree's counts: categories → subcategories (the «بدون تصنيف فرعي» bucket last) with their match counts for the same search and `source` as `/drugs`; rows with 0 matches left out (`drugs.list`, M1.7c) |
 | GET | `/drugs/{id}` | One drug, own or shared (a withdrawn shared one with `withdrawn: true`) |

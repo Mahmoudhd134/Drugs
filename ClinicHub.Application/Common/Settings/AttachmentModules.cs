@@ -7,6 +7,7 @@ namespace ClinicHub.Application.Common.Settings;
 public static class AttachmentModules
 {
     public const string ClinicPaper = "clinicPaper";
+    public const string ClinicLogo = "clinicLogo";
 
-    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { ClinicPaper };
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { ClinicPaper, ClinicLogo };
 }

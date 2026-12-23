@@ -10,7 +10,9 @@ namespace ClinicHub.Application.Features.Access.Roles;
 public static class DefaultRoles
 {
     public const string Owner = "Owner";
+    public const string Manager = "Manager";
     public const string Doctor = "Doctor";
+    public const string Secretary = "Secretary";
     public const string Assistant = "Assistant";
 
     /// <summary>

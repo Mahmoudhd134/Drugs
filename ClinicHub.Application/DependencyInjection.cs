@@ -5,10 +5,18 @@ using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Access.StaffMembers;
 using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Places;
+using ClinicHub.Application.Features.Foundation.Temporary;
 using ClinicHub.Application.Features.Identity.Contract;
+using ClinicHub.Application.Features.Identity.Login;
 using ClinicHub.Application.Features.Identity.Sessions;
 using ClinicHub.Application.Features.Identity.Users;
+using ClinicHub.Application.Features.Operations.Contract;
+using ClinicHub.Application.Features.Operations.SelfCheck;
+using ClinicHub.Application.Features.Operations.Temporary;
 using ClinicHub.Application.Features.Platform.Clinics;
+using ClinicHub.Application.Features.Platform.Contract;
 using ClinicHub.Application.Features.Platform.Provisioning;
 using ClinicHub.Application.Features.Platform.Provisioning.Seeders;
 using FluentValidation;
@@ -25,7 +33,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// The use cases and the services they share. The settings (<c>AuthSettings</c>, <c>OtpSettings</c>,
-    /// <c>PlatformSettings</c>, <c>AttachmentSettings</c>) are registered by the Api, which validates them.
+    /// <c>PlatformSettings</c>, <c>AttachmentSettings</c>, <c>DeploymentSettings</c>) are registered by the Api, which validates them.
     /// </summary>
     public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
     {
@@ -44,8 +52,9 @@ public static class DependencyInjection
             // May be empty in Development: MediatR then only logs a warning
             options.LicenseKey = configuration[MediatRLicenseKey];
             options.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
-            // In this order: Logging → Validation → Transaction → handler
+            // In this order: Logging → Act (may the caller?) → Validation → Transaction → handler
             options.AddOpenBehavior(typeof(LoggingBehavior<,>));
+            options.AddOpenBehavior(typeof(ActBehavior<,>));
             options.AddOpenBehavior(typeof(ValidationBehavior<,>));
             options.AddOpenBehavior(typeof(TransactionBehavior<,>));
         });
@@ -61,6 +70,36 @@ public static class DependencyInjection
         services.AddScoped<IUserAccounts, UserAccounts>();
         services.AddSingleton<IPhoneNormalizer, PhoneNormalizer>();
         services.AddScoped<IAttachmentService, AttachmentService>();
+
+        // What the modules ask of each other
+        services.AddScoped<IActCheck, ActCheck>();
+        services.AddScoped<IActiveStaff, ActiveStaff>();
+        services.AddScoped<ILoginLimits, LoginLimits>();
+        services.AddScoped<ICurrentClinic, CurrentClinicReader>();
+        services.AddScoped<IPlaceReader, PlaceReader>();
+
+        // The foundation's mechanisms: each is a temporary answer until it is built, then its line here changes and no module does
+        services.AddScoped<IReleases, TemporaryReleases>();
+        services.AddScoped<ITestMode, TemporaryTestMode>();
+        services.AddScoped<IClinicProfile, TemporaryClinicProfile>();
+        services.AddScoped<IClinicDay, TemporaryClinicDay>();
+        services.AddScoped<ISeesPatients, TemporarySeesPatients>();
+        services.AddScoped<IWaysOfWorking, TemporaryWaysOfWorking>();
+        services.AddScoped<IStopping, TemporaryStopping>();
+        services.AddScoped<IChangeLog, TemporaryChangeLog>();
+        services.AddScoped<IAccessLog, TemporaryAccessLog>();
+        services.AddScoped<IWaitingForYou, TemporaryWaitingForYou>();
+        services.AddScoped<IApprovals, TemporaryApprovals>();
+        services.AddScoped<IVersions, TemporaryVersions>();
+
+        // The infrastructure's six requests, in the same way, and the self-check
+        services.AddScoped<ISending, TemporarySending>();
+        services.AddScoped<IAttempts, TemporaryAttempts>();
+        services.AddScoped<IErasing, TemporaryErasing>();
+        services.AddScoped<IOutcomes, SavedOutcomes>();
+        services.AddScoped<IBackups, TemporaryBackups>();
+        services.AddScoped<ITimedRequests, TemporaryTimedRequests>();
+        services.AddSingleton<ISelfCheck, LastSelfCheck>();
 
         // Clinic provisioning (design D5): the seeders run in their Order
         services.AddScoped<IClinicProvisioner, ClinicProvisioner>();

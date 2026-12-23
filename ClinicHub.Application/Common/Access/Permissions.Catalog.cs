@@ -2,7 +2,7 @@ namespace ClinicHub.Application.Common.Access;
 
 public static partial class Permissions
 {
-    [PermissionModule("catalog")]
+    [PermissionModule("catalog"), PartOf(Feature.Base)]
     public static class Drugs
     {
         /// <summary>Drugs list and search (also the drug picker).</summary>
@@ -15,7 +15,7 @@ public static partial class Permissions
         [Requires(Details)] public const string Delete = "drugs.delete";
     }
 
-    [PermissionModule("catalog")]
+    [PermissionModule("catalog"), PartOf(Feature.Base)]
     public static class Protocols
     {
         /// <summary>Protocols list and search (also the protocol picker).</summary>

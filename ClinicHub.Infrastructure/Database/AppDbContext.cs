@@ -1,13 +1,15 @@
-using System.Reflection;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Domain.Access;
 using ClinicHub.Domain.Attachments;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.Domain.Common;
+using ClinicHub.Domain.Foundation;
 using ClinicHub.Domain.Identity;
+using ClinicHub.Domain.Operations;
 using ClinicHub.Domain.Platform;
 using ClinicHub.Domain.Prescriptions;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace ClinicHub.Infrastructure.Database;
 
@@ -37,6 +39,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClinicContext
     public DbSet<StaffRole> StaffRoles { get; set; }
     public DbSet<PrescriptionTemplate> PrescriptionTemplates { get; set; }
     public DbSet<Attachment> Attachments { get; set; }
+    public DbSet<FoundationEntry> FoundationEntries { get; set; }
+    public DbSet<ClinicLook> ClinicLooks { get; set; }
+    public DbSet<SendRequest> SendRequests { get; set; }
+    public DbSet<TimedTask> TimedTasks { get; set; }
+    public DbSet<OutcomeReport> OutcomeReports { get; set; }
+    public DbSet<SelfCheckRow> SelfCheck { get; set; }
 
     /// <inheritdoc />
     public void Touch(IHasTimestamps entity) =>
@@ -55,6 +63,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClinicContext
                      .Where(t => !t.IsOwned() && typeof(IClinicOrShared).IsAssignableFrom(t.ClrType))
                      .Select(t => t.ClrType).ToList())
             ConfigureClinicOrSharedMethod.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
+        foreach (var type in modelBuilder.Model.GetEntityTypes()
+                     .Where(t => !t.IsOwned() && typeof(IClinicOrNone).IsAssignableFrom(t.ClrType))
+                     .Select(t => t.ClrType).ToList())
+            ConfigureClinicOrNoneMethod.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
 
         base.OnModelCreating(modelBuilder);
     }
@@ -88,5 +100,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClinicContext
         var builder = modelBuilder.Entity<T>();
         builder.HasOne<Clinic>().WithMany().HasForeignKey(x => x.ClinicId).OnDelete(DeleteBehavior.Restrict);
         builder.HasQueryFilter(x => x.ClinicId == null || (ClinicId != null && x.ClinicId == ClinicId));
+    }
+
+    private static readonly MethodInfo ConfigureClinicOrNoneMethod =
+        typeof(AppDbContext).GetMethod(nameof(ConfigureClinicOrNone), BindingFlags.Instance | BindingFlags.NonPublic);
+
+    /// <summary>
+    /// FK to the clinic (restrict, nullable) and the filter: exactly the current clinic's rows, or with no clinic in context
+    /// exactly the rows of none.
+    /// </summary>
+    private void ConfigureClinicOrNone<T>(ModelBuilder modelBuilder) where T : class, IClinicOrNone
+    {
+        var builder = modelBuilder.Entity<T>();
+        builder.HasOne<Clinic>().WithMany().HasForeignKey(x => x.ClinicId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasQueryFilter(x => x.ClinicId == ClinicId);
     }
 }

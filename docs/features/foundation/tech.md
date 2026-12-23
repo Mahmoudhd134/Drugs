@@ -1,0 +1,124 @@
+# Foundation: technical
+
+> **Being built.** The declarations, tables, errors, keys and texts below are in the code. Everything marked *stub* compiles and throws until it is
+> written. This file is the contract both the code and its tests follow.
+
+## Summary
+What every module stands on: which features and permissions exist, how a command says who may run it, the fixed pieces of the clinic's screens,
+the places where a module adds to a screen it doesn't own, and one interface for each shared mechanism with a temporary answer.
+
+**Nothing changes in an ordinary clinic**, whenever it was created: same permissions, roles, role screen, menu and answers. All of this
+works in **trial clinics** (`Clinics.IsTrial`). An ordinary clinic, the template clinic and the platform get `notReleased` and nothing is saved.
+
+## Features, permissions, words
+- `Feature` (`Common/Access`): `Base` belongs to every clinic; the 13 others are sold (`IsSold()`).
+- `Permissions.<Module>.cs` (`Common/Access`): 43 keys, each with its feature (`[PartOf]`, on the class or the key). The first 11 are the
+  older ones, unchanged. **Registering a key gives it to nobody**: `ClinicPermissions` names the 11 of an ordinary clinic
+  ([access](../access/tech.md)).
+- `PermissionWords` (`Features/Access/Roles`): the 35 base permissions as a clinic reads them, in six groups, each with its keys and the ready roles
+  it is suggested for. 32 words stand for one new key. Three stand for older ones: `managesDrugs` (5 keys), `managesProtocols` (5) and
+  `writesPrescriptions` (`prescriptions.create`). Suggested: Owner 20, Manager 19, Doctor 23, Secretary 10, Assistant 5.
+- A sold feature's own permissions are registered by its module.
+
+**In a trial clinic**
+- The ready roles are Owner, Manager, Doctor, Secretary and Assistant. Each but the Owner gets the keys of its suggested words and nothing else. The Owner
+  holds every registered key, those outside its suggestion included. `DefaultRoles` holds this second list, built from `PermissionWords`; `DefaultRolesSeeder`
+  picks a list by the clinic's mark (`ClinicSeedContext`). *To write.*
+- A role may hold any registered key. The list a role screen shows is the one its clinic has: it is `permissions` of the Owner's role in the roles answer,
+  so that answer keeps its shape. `GET /permissions` stays the 11.
+
+## Acts
+A command or query declares what it does: `IHasAct`, `static Act Act` (`Features/Access/Contract`).
+
+| `Act` | Means |
+|---|---|
+| `Who` | `Holds(key)`, `HoldsAny(keys)`, `EveryStaffMember`, `OwnerAsOwner`, `LinkHolder`, `PlatformTeam(from level)` |
+| `Feature`, `Part` | The feature it belongs to, and the piece of the screens that is released to a clinic |
+| `WhenClosed` | `New` stops with a closed feature; `ReadOld` and `FinishBegun` go on. Needed when the feature is sold |
+| `Own` | `OwnOnly(liftedBy)`: without that key, only the person's own |
+| `OpensPatientData` | Never with `LinkHolder` |
+
+- `ActBehavior` (built) checks before validation, wherever the command is sent from. A command without an act passes.
+- `IActCheck` (*stub* `ActCheck`) answers `Yes`, `YesOwnOnly` or `No` with the **first** reason in this order:
+
+| Reason | Asked | 403 code |
+|---|---|---|
+| `Clinic` | the clinic is suspended | `clinicSuspended` |
+| `Account` | the staff member is stopped or gone, or the clinic is deleted | `noAccess` |
+| `Release` | `IReleases`: only a trial clinic for now | `notReleased` |
+| `Feature` | every feature is open for now | `featureClosed` |
+| `Permission` | the caller's permissions | `forbidden` |
+
+  `OwnerAsOwner` needs the Owner role, not its permissions. `PlatformTeam`: the super admin is both levels for now. `LinkHolder`: no for now.
+  `YesOwnOnly` needs the act's own permission; holding only the lifting key is `No`.
+- **Refused by a unit test over the assemblies**, naming the act or key and what is missing: a key registered twice or without a feature; an act
+  without `Who`, `Feature` or `Part`; a sold feature's act without `WhenClosed`; `OwnOnly` without its lifting key; a key or feature nobody registered; a link holder's act that
+  opens patient data; a new command or query without an act. Those of before are a written list next to the test that only shrinks. Today's endpoints keep
+  `[HasPermission]`.
+
+## The pieces of the screens
+`Part` (`Common/Access`; SPA copy `features/foundation/contract/parts.ts`): five menu items, seven setup lines, eight more behind "More options", in
+this order. A module never adds one: it hangs its screen on one.
+
+SPA (*to write*, on the parts of `src/ui`):
+- A trial clinic gets the clinic frame with the five menu items and the setup page: names and order only. A piece without a page is plain text. A module
+  hangs a page with `{part, path, element}`; the list is put together in `src/app`.
+- At the end of the setup page, "Current pages": links to prescription, protocols and drugs, those the person's permissions open; none: no block. The three keep their addresses.
+- First screen: the prescription page for whoever may open it; everyone else the setup page.
+- Every other clinic, the template and the platform: today's menu and look. There the setup page's address is "page not found".
+
+## Places
+A place is an interface of the foundation that other modules implement and register (`Features/Foundation/Contract/Places.cs`): `ISetupLine`, `ISetupLeft`, `IDownloadPart`,
+`IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup`. The screen that gathers names no module.
+
+`IPlaceReader.ReadAsync` (*stub* `PlaceReader`):
+- asks one after another (they share a `DbContext`), in the order of `Part`, whatever the order of registration;
+- an announcer that throws gives `Failed` at its own line and the others stay. The log names the announcer; the answer never carries the exception's text;
+- each is asked through `ITransactionRunner.ReadAsync` (built): inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down;
+- a cancelled request goes up, never becomes `Failed`;
+- nobody announces: an empty list. `only` asks one line again.
+
+A line that isn't a setup line, or two modules on one line, is refused by a unit test.
+
+## Mechanisms and their temporary answers
+Each is an interface in `Features/Foundation/Contract` with a `Temporary…` class (*stub*). Replacing one is its line in `AddApplication`. In a clinic that isn't a
+trial one, each `Result` is `notReleased`.
+
+| Interface | Temporary answer in a trial clinic |
+|---|---|
+| `IReleases` | Yes; everywhere else no (an answer, not an error) |
+| `ITestMode` | Ordinary patients; nobody is the test patient. The same everywhere |
+| `IClinicProfile` | No short name, phone or address; one place |
+| `IClinicDay` | The date in `Africa/Cairo` now, from `TimeProvider` |
+| `ISeesPatients` | Every active staff member (`IActiveStaff`) |
+| `IWaysOfWorking` | The point's suggested way. A point nobody declared (`IWorkingPoint`) throws and names it |
+| `IStopping` | May stop, may not delete, no uses |
+| `IChangeLog`, `IWaitingForYou`, `IApprovals`, `IAccessLog` | Saved in the caller's transaction and shown nowhere; an approval stays `Waiting`. When an access line can't be saved, the data isn't opened |
+| `IVersions` | One draft per thing; publishing gives numbers from 1 up; an earlier number still reads the same; a draft is never given as published. A draft changed since it was read: `changedByOther` |
+
+In the SPA (`features/foundation/contract`, *to write*):
+
+| Name | Temporary answer |
+|---|---|
+| `useClinicLook()` | Nasim's colours and the first letter of the clinic's name |
+| `formatAmount(300)` | «300 ج», "EGP 300" |
+| `<ConfirmChange>` | A window with both values, starting now; giving up changes nothing |
+| `useSaveItself(save)` | Saves when typing stops; says "saved" only after it was |
+| `<LeftOpen>` | On the module's own screens only |
+| `<StartFrom>` | "Start empty" only |
+| `<ReadyMessage>` | "Copy the text" |
+
+## Data model
+Migration `AddCoreFoundation`: adds only, existing rows keep their data.
+
+| Table | Columns |
+|---|---|
+| `FoundationEntries` (a clinic's) | `Kind` (`change`, `access`, `waiting`, `approval`, `draft`, `version`), `StaffId` (null = the system or the platform team), `At`, `Subject`, `Number` (versions only), `Data` jsonb. One draft per clinic and subject, one version per clinic, subject and number: unique indexes, so two people at once can't get the same. `Subject` of a versioned thing is `<kind>:<id>` |
+| `ClinicLooks` (one per clinic at most) | `Theme`, `Color` (`#RRGGBB` or null), `LogoId` (an attachment of the module `clinicLogo`): the choice, never worked-out shades. No row = ours. No screen writes it yet |
+
+## Errors
+`FoundationErrors`: `notReleased` (403), `changedByOther` (409). `AccessErrors`: `featureClosed` (403).
+
+## Testing notes
+Areas `act`, `place`, `ans` of the [test catalog](../../testing/catalog/README.md), with their first tests. The example module and the example screen exist only
+in the tests and the harness.
