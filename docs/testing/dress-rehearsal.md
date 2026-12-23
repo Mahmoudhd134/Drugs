@@ -72,7 +72,7 @@ checklist. Only then is the system handed to the client.
 
 ## Checklist
 
-Every `manual` case and every P0 case of the [test catalog](test-catalog.md), grouped by journey (372 items: the 359 P0 cases, the 11 other `manual` ones (13 `manual` in all), and 2 real-phone
+Every `manual` case and every P0 case of the [test catalog](catalog/README.md), grouped by journey (372 items: the 359 P0 cases, the 11 other `manual` ones (13 `manual` in all), and 2 real-phone
 checks: UX-013, UX-038 / UX-039). The
 catalog holds each case's source; the level says how to check it here (`api`: an HTTP script; `unit`: check the visible
 result in the app, e.g. the exact sentence or the copied text).

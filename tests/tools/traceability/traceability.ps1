@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Catalog traceability (design D2): which test-catalog cases have a test, per priority, level and area.
+  Catalog traceability (design D2): which cases of the test catalog have a test, per priority, level and area.
 
 .DESCRIPTION
-  Reads docs/testing/test-catalog.md (rows "| ID | Case | P | Level | Source |"; a level may be "api+e2e": each level
-  counts on its own) and collects the case IDs the tests name:
+  Reads every .md file of docs/testing/catalog/ (one per module; rows "| ID | Case | P | Level | Source |"; a level may
+  be "api+e2e": each level counts on its own) and collects the case IDs the tests name:
     - backend unit tests     tests/ClinicHub.UnitTests/**/*.cs         [Trait("Case", "DOSE-012")]  -> level unit
     - integration tests      tests/ClinicHub.IntegrationTests/**/*.cs  [Trait("Case", "AUTH-036")]  -> level api
     - Vitest                 ClinicHub.Web/src/**/*.test.ts            "@DOSE-012" in a title         -> level unit
@@ -26,10 +26,14 @@
   of a describe.skip; an in-body test.fail/test.fixme without a BUG-nnn id) is not coverage, nor is an ID in a comment.
   Fails (exit 1) when a test names an ID that is not exactly a catalog ID, when a test is skipped or expected to fail
   without a BUG-nnn id, when a Vitest/Playwright known-bug test never runs (test.skip/test.fixme with a BUG-nnn id: a
-  declaration always, an in-body conditional one when its bug has no running test), when the catalog repeats an ID, and,
+  declaration always, an in-body conditional one when its bug has no running test), when the catalog repeats an ID
+  (in one file or in two), and,
   with -Gate, when the coverage of the P0 or P1 cases in scope is below 100% (P2 is reported, not gated; manual cases
   are never counted).
   Writes <OutDir>/traceability.md and traceability.json.
+
+.PARAMETER Catalog
+  The catalog folder. Default: docs/testing/catalog under Root.
 
 .PARAMETER Areas
   Scope: only these catalog areas (AUTH, ISO, ACC, ERR, ADM, DRUG, GRP, DOSE, TAPER, RX, I18N, UX, CAT, TPL, ATT). Default: all.
@@ -52,7 +56,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path $Root).Path.TrimEnd([char]92)
-if (-not $Catalog) { $Catalog = Join-Path $Root 'docs\testing\test-catalog.md' }
+if (-not $Catalog) { $Catalog = Join-Path $Root 'docs\testing\catalog' }
 if (-not $OutDir) { $OutDir = Join-Path $Root 'artifacts' }
 $Areas = @($Areas | ForEach-Object { $_ -split ',' } | Where-Object { $_ } | ForEach-Object { $_.Trim().ToUpperInvariant() })
 $Levels = @($Levels | ForEach-Object { $_ -split ',' } | Where-Object { $_ } | ForEach-Object { $_.Trim().ToLowerInvariant() })
@@ -65,17 +69,20 @@ $idPattern = '[A-Z][A-Z0-9]*-\d{3}'
 # ---- Catalog ----
 $cases = [ordered]@{}
 $duplicates = New-Object System.Collections.ArrayList
-foreach ($line in [IO.File]::ReadAllLines($Catalog, $utf8)) {
-    if ($line -notmatch "^\|\s*($idPattern)\s*\|") { continue }
-    $cells = $line.Trim().Trim('|') -split '\|'
-    # From the right: the case text may itself hold a "|"
-    $id = $cells[0].Trim()
-    if ($cases.Contains($id)) { [void]$duplicates.Add($id); continue }
-    $priority = $cells[$cells.Count - 3].Trim()
-    $level = $cells[$cells.Count - 2].Trim()
-    $cases[$id] = [pscustomobject]@{
-        Id = $id; Area = ($id -split '-')[0]; Priority = $priority
-        Levels = @($level -split '\+' | ForEach-Object { $_.Trim() })
+if (-not (Test-Path $Catalog -PathType Container)) { throw "The catalog folder $Catalog does not exist" }
+foreach ($file in (Get-ChildItem -Path $Catalog -Filter '*.md' -File | Sort-Object Name)) {
+    foreach ($line in [IO.File]::ReadAllLines($file.FullName, $utf8)) {
+        if ($line -notmatch "^\|\s*($idPattern)\s*\|") { continue }
+        $cells = $line.Trim().Trim('|') -split '\|'
+        # From the right: the case text may itself hold a "|"
+        $id = $cells[0].Trim()
+        if ($cases.Contains($id)) { [void]$duplicates.Add("$id ($($cases[$id].File), $($file.Name))"); continue }
+        $priority = $cells[$cells.Count - 3].Trim()
+        $level = $cells[$cells.Count - 2].Trim()
+        $cases[$id] = [pscustomobject]@{
+            Id = $id; Area = ($id -split '-')[0]; Priority = $priority; File = $file.Name
+            Levels = @($level -split '\+' | ForEach-Object { $_.Trim() })
+        }
     }
 }
 if ($cases.Count -eq 0) { throw "No case found in $Catalog" }

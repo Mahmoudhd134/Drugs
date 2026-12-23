@@ -1,7 +1,7 @@
 # Test fixtures
 
 Data files shared by the backend and frontend tests. Expected values come from the docs (feature `tech.md` /
-`business.md` and the [test catalog](../../docs/testing/test-catalog.md)), never from running the app.
+`business.md` and the [test catalog](../../docs/testing/catalog/README.md)), never from running the app.
 
 ## `dosing-cases.json`: dosing and taper rule parity
 

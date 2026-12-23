@@ -375,7 +375,7 @@ Startup refuses a configuration outside these ranges (`AppSettings.Validate`, th
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[AUTH](../../testing/test-catalog.md#auth--login-otp-sessions-contexts) (OTP, verify, tokens, sessions and refresh,
+[AUTH](../../testing/catalog/auth.md) (OTP, verify, tokens, sessions and refresh,
 contexts and the picker, logout, lost contexts, several tabs); a change here adds or fixes its cases and tests.
 
 | Level | Tests |

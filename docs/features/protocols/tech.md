@@ -166,7 +166,7 @@ Thin controller: each action sends one use case (below) and maps its `Result`. E
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[GRP](../../testing/test-catalog.md#grp--protocols); a change here adds or fixes its cases and tests.
+[GRP](../../testing/catalog/grp.md); a change here adds or fixes its cases and tests.
 
 | Level | Tests |
 |---|---|

@@ -3,7 +3,7 @@ import type {Lang} from "./texts.ts";
 /**
  * The expected UI texts of the I18N and UX specs (e2e stage 2, track e2e-ux), written out for both languages (never
  * imported from the locale files, so a changed label fails a test). Messages: the business docs and the test catalog
- * (docs/testing/test-catalog.md, which quotes `ar.ts` / `en.ts`); plain labels as the locale files have them. A name
+ * (docs/testing/catalog/, which quotes `ar.ts` / `en.ts`); plain labels as the locale files have them. A name
  * inside a message sits in the bidi isolates U+2068/U+2069 (catalog "How to read it").
  */
 /** Counts as the UI shows them: grouped Latin digits (design M1.7 D9 "Numbers", I18N-014). */

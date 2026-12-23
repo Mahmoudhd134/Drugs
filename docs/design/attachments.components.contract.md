@@ -210,7 +210,7 @@ Three tracks, each on its own worktree and branch `attachments-components/<track
 | Track | Owns | Never edits |
 |---|---|---|
 | **code** | Real bodies of every stub in § 1; the blob interceptor in `src/api/client.ts`; `getErrorMessage` for a cancel; `functions.ts` in `PURE_LOGIC` (`vite.config.ts`), `stryker.config.json` and, for `functions.test.ts`, `vitest.stryker.config.ts`; `docs/features/attachments/tech.md`, `business.md`'s status; both overviews | Tests; `src/test/` |
-| **ui-tests** | Every `unit` and `ui` case; extras in `src/test/pages/attachments.tsx`; tests of `isRequestCancelled` and the cancel message in `src/api/errors.test.ts`; moves all 60 rows into `docs/testing/test-catalog.md` and updates its counts and `attachments.test-cases.md` | Production code |
+| **ui-tests** | Every `unit` and `ui` case; extras in `src/test/pages/attachments.tsx`; tests of `isRequestCancelled` and the cancel message in `src/api/errors.test.ts`; moves all 60 rows into `docs/testing/catalog/` and updates its counts and `attachments.test-cases.md` | Production code |
 | **e2e-tests** | Every `e2e` case, in `e2e/attachments/`; `e2e/support/` for attachments (texts written out, never imported); `docs/testing/README.md`; the dress rehearsal row for ATT-258 | Production code; the harness page |
 
 **Case assignment.** `unit+ui` is tagged by `ui-tests` in both files. Every case is here once.

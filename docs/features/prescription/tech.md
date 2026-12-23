@@ -230,7 +230,7 @@ answer narrowed by `filterTree`, the chosen category opened; a change of them is
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[RX](../../testing/test-catalog.md#rx--prescription-builder); a change here adds or fixes its cases and tests. The
+[RX](../../testing/catalog/rx.md); a change here adds or fixes its cases and tests. The
 prescription has no API of its own (no `api` cases). Printing's cases are in area TPL
 ([print templates](../prescription-templates/tech.md#testing-notes)).
 

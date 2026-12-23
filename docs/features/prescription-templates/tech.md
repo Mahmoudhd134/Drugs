@@ -436,7 +436,7 @@ A ref says the page is gone; after every `await`, a flow on an unmounted page st
 - **Paper:** `calibrationCutsItems` is the bare geometry, so a box already off the sheet, which Save refuses anyway, also shows the warning at 0, 0.
 
 ## Testing notes
-Catalog area TPL ([test catalog](../../testing/test-catalog.md)), step 1: TPL-001…058, TPL-200…253; step 2: TPL-100…153, TPL-190, TPL-191, TPL-300…348; step 3: TPL-400…482, TPL-500…590 (and the changed TPL-054, TPL-227, TPL-228, which measure at 100%); step 4: TPL-600…728, and from its walkthrough TPL-729…736 (settings sections), TPL-737…742 (alignment). Shared rule rows: `tests/fixtures/print-layout-cases.json`, run by both sides.
+Catalog area TPL ([test catalog](../../testing/catalog/README.md)), step 1: TPL-001…058, TPL-200…253; step 2: TPL-100…153, TPL-190, TPL-191, TPL-300…348; step 3: TPL-400…482, TPL-500…590 (and the changed TPL-054, TPL-227, TPL-228, which measure at 100%); step 4: TPL-600…728, and from its walkthrough TPL-729…736 (settings sections), TPL-737…742 (alignment). Shared rule rows: `tests/fixtures/print-layout-cases.json`, run by both sides.
 
 | Level | Tests |
 |---|---|

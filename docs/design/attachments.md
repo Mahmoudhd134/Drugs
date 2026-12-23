@@ -2,7 +2,7 @@
 
 Status: **approved** (user, T0, 2026-11-06). Part 1 (the backend) and part 2 (§ 12, the components) are built ([tech](../features/attachments/tech.md)); no feature mounts the components yet.
 Companion files: [business (Arabic)](../features/attachments/business.md) and [test cases](attachments.test-cases.md). When all is built, this
-moves into `docs/features/attachments/`, the overviews and the [test catalog](../testing/test-catalog.md).
+moves into `docs/features/attachments/`, the overviews and the [test catalog](../testing/catalog/README.md).
 
 Builds on: [tech overview](../tech/overview.md), [backend architecture](architecture.md),
 [clinic scoping](../features/clinic-scoping/tech.md), [access](../features/access/tech.md),
@@ -354,7 +354,7 @@ commits the **compiled contract**, per the workflow. **Implementation runs in su
 - [business overview](../business/overview.md): one line, an internal capability.
 - [clinic scoping](../features/clinic-scoping/tech.md): `IClinicOrShared` is no longer `Drug` only; who calls `UseSharedCatalog()`.
 - `DEPLOY.md`: the folder (`Attachments__Physical__RootPath`, outside the site, the app pool's Modify permission), the IIS limit above 28 MB; its "data lives in PostgreSQL, not the folder" line changes.
-- [testing README](../testing/README.md), [test catalog](../testing/test-catalog.md): area ATT.
+- [testing README](../testing/README.md), [test catalog](../testing/catalog/README.md): area ATT.
 - **Not edited here:** `docs/design/prescription-templates.md` D3, § 5 and § 7 (A11).
 
 ## 11. Risks and open points
