@@ -1,9 +1,6 @@
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Contract;
-using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.UnitTests.TestSupport;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Access.Authorization;
@@ -67,16 +64,9 @@ public class ActCheckTests
     public async Task An_act_of_the_platform_team_is_the_super_admins_at_both_levels_and_no_owners(PlatformLevel from)
     {
         var act = ActOf(new ActWho.PlatformTeam(from));
-        // Released everywhere: this case is about who
-        var platform = new ClinicInMemory { Place = Place.Platform, Modules = s => s.Replace(ServiceDescriptor.Singleton<IReleases>(new EverythingReleased())) };
 
-        (await AskAsync(platform, act)).ShouldBe(Yes);
+        (await AskAsync(new ClinicInMemory { Place = Place.Platform }, act)).ShouldBe(Yes, "release is asked about clinics only");
         (await AskAsync(new ClinicInMemory { IsOwner = true }, act)).ShouldBe(No(ActRefusal.Permission));
-    }
-
-    private sealed class EverythingReleased : IReleases
-    {
-        public Task<bool> IsReleasedAsync(Part part, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 
     [Fact]

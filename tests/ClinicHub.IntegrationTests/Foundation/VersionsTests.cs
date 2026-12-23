@@ -1,9 +1,12 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Shouldly;
 
 namespace ClinicHub.IntegrationTests.Foundation;
@@ -108,6 +111,53 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
             (await SaveAsync(owner, "other", null, thing)).ShouldSucceed();
             (await AskAsync(owner, x => x.PublishAsync(thing))).ShouldSucceed().ShouldBe(1);
         }
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-026")]
+    public async Task Publishing_without_a_draft_is_refused_as_changed_by_other_also_right_after_a_publish()
+    {
+        var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
+
+        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        (await PublishAsync(owner, "one")).ShouldBe(1);
+        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+
+        (await PublishedAsync(owner)).Number.ShouldBe(1);
+        (await PublishedAsync(owner, 2)).ShouldBeNull();
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-027")]
+    public async Task Of_two_who_publish_one_draft_at_the_same_moment_one_gets_the_number_and_the_other_is_refused()
+    {
+        var trial = await Data.Clinic().Trial();
+        Caller[] both = [Caller.Of(trial.Owner), Caller.Of(await Data.Staff(trial).WithRole("Owner"))];
+        (await SaveAsync(both[0], "one", null)).ShouldSucceed();
+
+        // Both have read what they need and stand before their first change; then the table is given free
+        Task<Result<int>>[] publishing;
+        await using (var holder = new NpgsqlConnection(await App.QueryDbAsync(db => Task.FromResult(db.Database.GetConnectionString()))))
+        {
+            await holder.OpenAsync();
+            await using var transaction = await holder.BeginTransactionAsync();
+            await using (var hold = new NpgsqlCommand("""LOCK TABLE "FoundationEntries" IN EXCLUSIVE MODE""", holder, transaction)) await hold.ExecuteNonQueryAsync();
+            publishing = both.Select(caller => AskAsync(caller, x => x.PublishAsync(Form))).ToArray();
+            var patience = Stopwatch.StartNew();
+            while (await App.OutsideTheApp.ScalarAsync<int>("SELECT count(DISTINCT pid)::int FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < 2)
+            {
+                patience.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "both wait at the table");
+                await Task.Delay(20);
+            }
+            await transaction.CommitAsync();
+        }
+
+        var results = await Task.WhenAll(publishing);
+        results.Single(r => r.IsSuccess).Data.ShouldBe(1);
+        results.Single(r => !r.IsSuccess).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        ShouldRead((await PublishedAsync(both[0])).Content, "one");
+        (await PublishedAsync(both[0], 2)).ShouldBeNull("one draft is one version");
+        (await DraftAsync(both[0])).ShouldBeNull();
     }
 
     [Fact]
