@@ -28,6 +28,8 @@ public static class FoundationEntryKind
     public const string Change = "change";
     public const string Access = "access";
     public const string Waiting = "waiting";
+    /// <summary>It waited, and someone dealt with it.</summary>
+    public const string Settled = "settled";
     public const string Approval = "approval";
     public const string Draft = "draft";
     public const string Version = "version";

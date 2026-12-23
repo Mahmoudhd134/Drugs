@@ -807,7 +807,7 @@ so a `--no-build` update would apply nothing); check with `migrations list`. Add
 Login in Development: `Otp:Mode` is `Display`, so the code is shown on the login page (and logged
 by the API). Seeded phones (`appsettings.Development.json`): `01000000002` = "Dev Owner", Owner in
 both demo clinics and both trial clinics; `01000000003` = "Dev Assistant", Assistant (no deletes) in "Demo clinic" and
-Viewer (read only) in "Second demo clinic", Assistant in "Trial 1" and "Trial 2"; `01000000001` = super admin (platform + template clinic). Any other valid number
+Viewer (read only) in "Second demo clinic", the ready Assistant of a trial clinic (none of today's pages) in "Trial 1" and "Trial 2"; `01000000001` = super admin (platform + template clinic). Any other valid number
 gets a code but no access. API calls need a token:
 
 ```bash

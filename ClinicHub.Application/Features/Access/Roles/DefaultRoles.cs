@@ -4,7 +4,7 @@ using ClinicHub.Application.Features.Access.Authorization;
 namespace ClinicHub.Application.Features.Access.Roles;
 
 /// <summary>
-/// The roles every clinic starts with (HLD 6): names and permissions only. Used by clinic provisioning
+/// The roles a clinic starts with (HLD 6): names and permissions only. Used by clinic provisioning
 /// (<c>DefaultRolesSeeder</c> creates them). Role names are clinic data (not translated), like drug names.
 /// </summary>
 public static class DefaultRoles
@@ -23,11 +23,26 @@ public static class DefaultRoles
 
     private static readonly string[] AssistantDenied = [Permissions.Drugs.Delete, Permissions.Protocols.Delete];
 
-    /// <summary>Name → permissions; null = the Owner role (every permission of the clinic, no rows).</summary>
+    /// <summary>An ordinary clinic's. Name → permissions; null = the Owner role (every permission of the clinic, no rows).</summary>
     public static readonly IReadOnlyList<(string Name, IReadOnlyList<string> Permissions)> Templates =
     [
         (Owner, null),
         (Doctor, ClinicPermissions.Ordinary),
         (Assistant, ClinicPermissions.Ordinary.Except(AssistantDenied).ToList()),
     ];
+
+    /// <summary>A trial clinic's: each role but the Owner holds the keys of the words suggested for it (<see cref="PermissionWords"/>).</summary>
+    public static readonly IReadOnlyList<(string Name, IReadOnlyList<string> Permissions)> TrialTemplates =
+    [
+        (Owner, null),
+        (Manager, SuggestedFor(Manager)),
+        (Doctor, SuggestedFor(Doctor)),
+        (Secretary, SuggestedFor(Secretary)),
+        (Assistant, SuggestedFor(Assistant)),
+    ];
+
+    public static IReadOnlyList<(string Name, IReadOnlyList<string> Permissions)> Of(bool isTrial) => isTrial ? TrialTemplates : Templates;
+
+    private static List<string> SuggestedFor(string role) =>
+        PermissionWords.All.Where(w => w.SuggestedFor.Contains(role)).SelectMany(w => w.Keys).ToList();
 }
