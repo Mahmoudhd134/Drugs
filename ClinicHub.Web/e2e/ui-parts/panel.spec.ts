@@ -1,0 +1,143 @@
+import type {Page} from "@playwright/test";
+import {expect, test} from "../support/fixtures.ts";
+import {expectInside, expectNear, expectOnTop, focusWalk, fromStart, logOf, onlyOnce, openScene, rectOf, settle, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
+import type {Lang} from "../support/texts.ts";
+
+const panelOf = (page: Page) => page.getByRole("complementary", {name: "علي حسن"});
+const save = (page: Page) => panelOf(page).getByRole("button", {name: "احفظ التعديل"});
+const scrolled = (page: Page) => page.evaluate(() => scrollY);
+
+test.describe("Parts: the panel @area:ux", () => {
+    onlyOnce();
+
+    for (const lang of ["ar", "en"] as Lang[]) {
+        test(`on the computer it stands at the end side, and the page beside it goes on working, ${lang} @PART-111`, async ({page}) => {
+            const {width, height} = SIZES.computer;
+            await page.setViewportSize({width, height});
+            await openScene(page, "Page with a panel", {lang});
+            await settle(page);
+            const panel = await rectOf(panelOf(page));
+            const place = fromStart(panel, lang, width);
+            expectNear(panel.width, 384, "its width");
+            expectNear(place.end, width, "at the end side");
+            expectNear(panel.top, (await rectOf(page.getByRole("banner"))).bottom, "under the bar");
+            expectNear(panel.bottom, height, "down to the bottom");
+            const opener = page.getByRole("main").getByRole("button", {name: "حجز جديد"});
+            expect(fromStart(await rectOf(opener), lang, width).end, "the page ends where it starts").toBeLessThanOrEqual(place.start + 1);
+            await expectOnTop(opener, "nothing lies over the page: its button");
+            await opener.click();
+            await expect.poll(() => logOf(page), {message: "a button of the page is pressed"}).toEqual(["new"]);
+            await expect(panelOf(page), "the panel stays").toBeVisible();
+            await page.mouse.wheel(0, 200);
+            await expect.poll(() => scrolled(page), {message: "the page scrolls"}).toBeGreaterThan(0);
+            expect(await rectOf(panelOf(page)), "the panel stays in its place").toEqual(panel);
+        });
+
+        test(`on a tablet it lies over the page's end side; on the phone it fills everything under the bar, ${lang} @PART-112`, async ({page}) => {
+            await page.setViewportSize(SIZES.tablet);
+            await openScene(page, "Page", {lang});
+            const main = await rectOf(page.getByRole("main"));
+            await tell(page, {panel: "fields"});
+            await expect(panelOf(page)).toBeVisible();
+            await settle(page);
+            const over = fromStart(await rectOf(panelOf(page)), lang, SIZES.tablet.width);
+            expectNear(over.end, SIZES.tablet.width, "tablet: at the end side");
+            expect(over.start, "tablet: part of the page shows beside it").toBeGreaterThan(100);
+            expectNear((await rectOf(page.getByRole("main"))).width, main.width, "tablet: the page doesn't narrow");
+
+            await page.setViewportSize(SIZES.phone);
+            await settle(page);
+            await expect.poll(async () => {
+                const {left, right, top, bottom} = await rectOf(panelOf(page));
+                return [left, right, top - (await rectOf(page.getByRole("banner"))).bottom, bottom].map(Math.round);
+            }, {message: "phone: from the bar to the bottom, side to side"}).toEqual([0, 390, 0, 700]);
+            const {back, close} = UI_TEXTS[lang];
+            await expectOnTop(panelOf(page).getByRole("button", {name: back, exact: true}), "phone: the back button");
+            await expect(panelOf(page).getByRole("button", {name: close, exact: true}), "phone: in place of the close button").toBeHidden();
+        });
+    }
+
+    test("on a tablet the page behind it can't be reached, and a press on it closes the panel and does nothing else @PART-118", async ({page}) => {
+        await page.setViewportSize(SIZES.tablet);
+        await openScene(page, "Page");
+        const behind = page.locator("main button", {hasText: "حجز جديد"});
+        const {left, right, top, bottom} = await rectOf(behind);
+        await tell(page, {panel: "fields"});
+        await expect(panelOf(page)).toBeVisible();
+        await settle(page);
+        const read = () => page.evaluate(() => window.gallery.all("main button, main input, main h1")
+            .filter(e => window.gallery.visible(e) && !e.closest("[inert],[aria-hidden=true],aside,[role=complementary]")).map(window.gallery.nameOf));
+        await expect.poll(read, {message: "a screen reader reads nothing of the page"}).toEqual([]);
+        await panelOf(page).getByRole("textbox").first().focus();
+        for (const key of ["Tab", "Shift+Tab"]) {
+            // 14 fields and two buttons: more than once round
+            for (let press = 1; press <= 20; press++) {
+                await page.keyboard.press(key);
+                expect(await page.evaluate(() => document.activeElement!.closest("main") === null), `${key} ${press} doesn't come to the page`).toBe(true);
+            }
+        }
+        await page.mouse.click((left + right) / 2, (top + bottom) / 2);
+        await expect(panelOf(page), "a press on the page closes the panel").toBeHidden();
+        expect(await logOf(page), "and does nothing else").toEqual([]);
+        await behind.click();
+        await expect.poll(() => logOf(page), {message: "then the page works again"}).toEqual(["new"]);
+    });
+
+    test("on a tablet the page's result can still be read and pressed behind the panel @PART-118", async ({page}) => {
+        await page.setViewportSize({width: 1024, height: 768});
+        await openScene(page, "Page with a panel");
+        await tell(page, {result: true});
+        const undo = page.getByRole("button", {name: "تراجع", exact: true});
+        await expectOnTop(undo, "«تراجع»");
+        await undo.click();
+        await expect.poll(() => logOf(page), {message: "it acts"}).toEqual(["undo"]);
+        await expect(panelOf(page), "and the panel stays").toBeVisible();
+    });
+
+    for (const size of ["computer", "tablet", "phone"] as const) {
+        test(`its buttons stay at its bottom, and the focused field is never under them, ${size} @PART-113`, async ({page}) => {
+            // The tablet lying down is not as tall as the panel's fields
+            await page.setViewportSize(size === "tablet" ? {width: 1024, height: 700} : SIZES[size]);
+            await openScene(page, "Page with a panel");
+            await settle(page);
+            const before = await rectOf(save(page));
+            expect((await rectOf(panelOf(page))).bottom - before.bottom, "at the bottom of the panel").toBeLessThanOrEqual(32);
+            await panelOf(page).getByRole("textbox").first().focus();
+            for (let index = 2; index <= 14; index++) {
+                await page.keyboard.press("Tab");
+                await expect(panelOf(page).getByRole("textbox", {name: `سؤال ${index}`, exact: true})).toBeFocused();
+                expect(await page.evaluate(() => window.gallery.covered(document.activeElement!)), `field ${index}`).toBeNull();
+            }
+            expect(await rectOf(save(page)), "the buttons didn't move").toEqual(before);
+            await expectInside(page, save(page), "the button");
+        });
+
+        test(`it closes alone, the page keeps its scroll, and the focus returns to what opened it, ${size} @PART-114`, async ({page}) => {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Page");
+            const opener = page.getByRole("button", {name: "افتح مريم عبد الله", exact: true});
+            const button = (name: string) => () => panelOf(page).getByRole("button", {name, exact: true}).click();
+            const ways: [string, () => Promise<void>][] = [["Esc", () => page.keyboard.press("Escape")], size === "phone" ? ["back", button("رجوع")] : ["close", button("إغلاق")]];
+            for (const [way, close] of ways) {
+                await opener.scrollIntoViewIfNeeded();
+                const [before, place] = [await scrolled(page), await rectOf(opener)];
+                expect(before, "the page is scrolled").toBeGreaterThan(0);
+                await opener.click();
+                await expect(panelOf(page)).toBeVisible();
+                await settle(page);
+                await close();
+                await expect(panelOf(page), `${way}: the panel closes`).toBeHidden();
+                await settle(page);
+                await expect(opener, `${way}: the focus is on what opened it`).toBeFocused();
+                expect(await scrolled(page), `${way}: the same scroll`).toBe(before);
+                expect(await rectOf(opener), `${way}: the line in the same place`).toEqual(place);
+            }
+        });
+    }
+
+    test("the page beside a panel is in the order of Tab with it @PART-004", async ({page}) => {
+        await page.setViewportSize({width: 1100, height: 600});
+        await openScene(page, "Page with a panel", {lang: "en"});
+        expect((await focusWalk(page)).faults).toEqual([]);
+    });
+});

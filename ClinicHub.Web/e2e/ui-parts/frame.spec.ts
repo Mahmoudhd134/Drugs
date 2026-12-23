@@ -1,0 +1,168 @@
+import type {Page} from "@playwright/test";
+import {expect, test} from "../support/fixtures.ts";
+import {expectOnTop, fromStart, onlyOnce, openScene, type Rect, rectOf, setKeyboard, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
+import type {Lang} from "../support/texts.ts";
+
+const bar = (page: Page) => page.getByRole("banner");
+/** 60 letters each. */
+const LONG_CLINIC = {
+    ar: "عيادة الدكتورة منى عبد الرحمن الشافعي للعيون والأسنان والجلد",
+    en: "The Clinic of Doctor Nemat Abdelrahman for Eyes, Skin, Teeth",
+};
+
+test.describe("Parts: the frame @area:ux", () => {
+    onlyOnce();
+
+    for (const lang of ["ar", "en"] as Lang[]) {
+        test(`the bell's badge is at its outer upper corner, over a quarter of the icon at most, ${lang} @PART-073`, async ({page}) => {
+            await page.setViewportSize(SIZES.computer);
+            await openScene(page, "Page", {lang});
+            for (const [waiting, words] of [[1, "1"], [12, "12"], [120, "99+"]] as const) {
+                await tell(page, {waiting});
+                const bell = bar(page).getByRole("button", {name: UI_TEXTS[lang].bell});
+                const badge = bell.getByText(words, {exact: true});
+                await expect(badge, `${words}: the badge`).toBeVisible();
+                const [icon, mark] = [await rectOf(bell.locator("svg")), await rectOf(badge)];
+                const side = (rect: Rect) => fromStart(rect, lang, SIZES.computer.width);
+                const over = Math.max(0, Math.min(icon.right, mark.right) - Math.max(icon.left, mark.left)) * Math.max(0, Math.min(icon.bottom, mark.bottom) - Math.max(icon.top, mark.top));
+                expect(over, `${words}: it touches the icon`).toBeGreaterThan(0);
+                expect(over / (icon.width * icon.height), `${words}: over a quarter at most`).toBeLessThanOrEqual(.25);
+                expect((mark.top + mark.bottom) / 2, `${words}: at the top`).toBeLessThan((icon.top + icon.bottom) / 2);
+                expect(side(mark).end, `${words}: past the end side`).toBeGreaterThan(side(icon).end);
+                expect(side(mark).start, `${words}: not over the start side`).toBeGreaterThan((side(icon).start + side(icon).end) / 2 - .5);
+            }
+        });
+
+        test(`from 1366 down to 1100 px the search becomes an icon and no destination is cut, ${lang} @PART-161`, async ({page}) => {
+            await page.setViewportSize(SIZES.computer);
+            await openScene(page, "Page", {lang});
+            await tell(page, {destinations: 6});
+            const search = bar(page).getByRole("combobox", {name: "ابحث عن مريض"});
+            const links = bar(page).getByRole("link", {name: /^(اليوم|المرضى|إعداد العيادة|الحجوزات القادمة|التقارير|الأوراق)$/});
+            let shrunk = false;
+            for (let width = 1366; width >= 1100; width -= 38) {
+                await page.setViewportSize({width, height: 650});
+                await expect(links, `${width} px: every destination`).toHaveCount(6);
+                await expect.poll(() => page.evaluate(() => window.gallery.layoutFaults()), {message: `${width} px: nothing is cut`}).toEqual([]);
+                for (const link of await links.all()) {
+                    await expectOnTop(link, `${width} px: a destination`);
+                    expect(await link.evaluate(e => Math.max(...window.gallery.texts(e).map(node => window.gallery.linesOf(node)))), `${width} px: its words on one line`).toBe(1);
+                }
+                const field = await search.isVisible();
+                if (!field) await expectOnTop(bar(page).getByRole("button", {name: /ابحث|Search/}), `${width} px: the search's icon`);
+                expect(field && shrunk, `${width} px: once an icon, it stays one`).toBe(false);
+                shrunk ||= !field;
+            }
+            expect(shrunk, "at 1100 px the search is an icon").toBe(true);
+        });
+
+        test(`with a clinic's name of 60 letters at 320 px the search and the bell are whole, ${lang} @PART-167`, async ({page}) => {
+            await page.setViewportSize(SIZES.small);
+            await openScene(page, "Page", {lang});
+            await tell(page, {clinic: LONG_CLINIC[lang]});
+            await expect(bar(page)).toContainText(LONG_CLINIC[lang].slice(0, 12));
+            await expectOnTop(bar(page).getByRole("button", {name: /ابحث|Search/}), "the search");
+            await expectOnTop(bar(page).getByRole("button", {name: UI_TEXTS[lang].bell}), "the bell");
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing scrolls sideways").toBeLessThanOrEqual(320);
+        });
+    }
+
+    test("the destinations are in the bar on the computer and in the bottom bar below 1100 px, never in both @PART-160 @PART-162", async ({page}) => {
+        const words = ["اليوم", "المرضى", "إعداد العيادة", "الحجوزات القادمة", "التقارير", "الأوراق"];
+        const navigation = page.getByRole("navigation", {name: UI_TEXTS.ar.menu, exact: true}).filter({visible: true});
+        const more = page.getByRole("button", {name: UI_TEXTS.ar.more, exact: true}).filter({visible: true});
+        for (const width of [1366, 1100, 1099, 768, 390, 320]) {
+            await page.setViewportSize({width, height: 700});
+            for (const count of [3, 4, 5, 6]) {
+                await openScene(page, "Page");
+                await tell(page, {destinations: count});
+                const where = `${width} px, ${count} destinations`;
+                const below = width < 1100;
+                await expect(navigation, `${where}: one navigation shows`).toHaveCount(1);
+                const links = navigation.getByRole("link").filter({visible: true});
+                await expect(links, `${where}: the destinations it shows`).toHaveText(words.slice(0, below ? Math.min(count, 4) : count));
+                await expect(page.locator("[aria-current=page]").filter({visible: true}), `${where}: the open one, once`).toHaveCount(1);
+                const [top, bar] = [(await rectOf(links.first())).top, await rectOf(page.getByRole("banner"))];
+                if (below) expect(top, `${where}: at the bottom`).toBeGreaterThan(600);
+                else expect(top, `${where}: in the bar`).toBeLessThan(bar.bottom);
+                await expect(more, `${where}: «المزيد»`).toHaveCount(below ? 1 : 0);
+                if (!below || count < 5) continue;
+                await more.click();
+                for (const word of words.slice(4, count)) await expect(page.getByRole("menuitem", {name: word}), `${where}: ${word} is in the menu`).toBeVisible();
+                await page.keyboard.press("Escape");
+                await expect(page.getByRole("menu")).toHaveCount(0);
+            }
+        }
+    });
+
+    test("the bottom bar hides while the on-screen keyboard is open, and comes back @PART-163", async ({page}) => {
+        await page.setViewportSize(SIZES.phone);
+        await openScene(page, "Page");
+        const destination = page.getByRole("link", {name: "المرضى", exact: true}).filter({visible: true});
+        const more = page.getByRole("button", {name: "المزيد", exact: true});
+        await expect(destination).toHaveCount(1);
+        await expect(more).toBeVisible();
+        await page.getByRole("textbox", {name: "ملاحظة سارة محمود"}).click();
+        await setKeyboard(page, true);
+        await expect(destination, "hidden with the keyboard").toHaveCount(0);
+        await expect(more).toBeHidden();
+        await setKeyboard(page, false);
+        await expect(destination, "back after it").toHaveCount(1);
+        await expect(more).toBeVisible();
+    });
+
+    test("on the phone the last lines can be scrolled clear of the bottom bar @PART-002", async ({page}) => {
+        for (const size of ["phone", "small"] as const) {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Page");
+            await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+            for (const name of ["وليد شريف", "سلمى حاتم"]) {
+                await expectOnTop(page.getByRole("main").getByText(name, {exact: true}), `${size}: ${name}`);
+                await expectOnTop(page.getByRole("button", {name: `افتح ${name}`, exact: true}), `${size}: the button of ${name}`);
+            }
+        }
+    });
+
+    test("the first Tab offers the content, and Enter goes past the bar @PART-164", async ({page}) => {
+        for (const [size, lang] of [["computer", "ar"], ["phone", "en"]] as const) {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Page", {lang});
+            const skip = page.getByRole("link", {name: UI_TEXTS[lang].skip, exact: true});
+            await page.keyboard.press("Tab");
+            await expect(skip, `${size}: the first stop`).toBeFocused();
+            await expectOnTop(skip, `${size}: the link`);
+            await page.keyboard.press("Enter");
+            await expect.poll(() => page.getByRole("main").evaluate(e => e.contains(document.activeElement)), {message: `${size}: the focus is in the content`}).toBe(true);
+            if (await page.getByRole("main").evaluate(e => e === document.activeElement || !document.activeElement!.matches("button,a,input"))) await page.keyboard.press("Tab");
+            await expect(page.getByRole("button", {name: "حجز جديد"}), `${size}: then its first control`).toBeFocused();
+        }
+    });
+
+    test("without a logo, or with one that fails, the clinic's letter stands in its place and nothing moves @PART-166", async ({page}) => {
+        let fail = () => {};
+        const asked = new Promise<void>(resolve => { fail = resolve; });
+        await page.route("**/logo.png", async route => {
+            await asked;
+            // An answer that is no picture
+            await route.fulfill({status: 200, contentType: "image/png", body: "no picture"});
+        });
+        await page.setViewportSize(SIZES.computer);
+        await openScene(page, "Page");
+        const letter = bar(page).getByText("ن", {exact: true});
+        const name = bar(page).getByText("عيادة النور", {exact: true});
+        await expect(letter, "no logo: the letter").toBeVisible();
+        const [place, words] = [await rectOf(letter), await rectOf(name)];
+
+        const [request, response] = [page.waitForRequest("**/logo.png"), page.waitForResponse("**/logo.png")];
+        await tell(page, {logo: "/__harness/ui/logo.png"});
+        await request;
+        expect(await rectOf(name), "while it is on its way the name stays").toEqual(words);
+        await page.evaluate(() => window.gallery.watchStill("main *, header *, [role=banner] *"));
+        fail();
+        await (await response).finished();
+        await expect(letter, "it failed: the letter").toBeVisible();
+        expect(await rectOf(letter), "in the same place").toEqual(place);
+        expect(await rectOf(name), "and the name didn't move").toEqual(words);
+        expect(await page.evaluate(() => window.gallery.movedSince()), "nor did the page").toEqual([]);
+    });
+});

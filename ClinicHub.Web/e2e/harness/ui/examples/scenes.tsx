@@ -1,0 +1,38 @@
+import type {Example} from "../Example.ts";
+import {BookingScene} from "../scenes/BookingScene.tsx";
+import {EveryKind, Icons, LongWords} from "../scenes/ButtonScenes.tsx";
+import {CalendarAnywhere, Choice, Corners, Loads, TallMenu} from "../scenes/FieldScenes.tsx";
+import {FrameScene} from "../scenes/FrameScene.tsx";
+import {GuardedList} from "../scenes/GuardedList.tsx";
+import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
+import {SevenWaiting} from "../scenes/StripScene.tsx";
+import {WindowScene} from "../scenes/WindowScene.tsx";
+
+/** What the browser tests of behaviour open (e2e/ui-parts), each alone. */
+export const examples: Example[] = [
+    {title: "Buttons of every kind", show: tools => <EveryKind {...tools}/>},
+    {title: "Long words", show: tools => <LongWords {...tools}/>},
+    {title: "Icons", show: tools => <Icons {...tools}/>},
+    {title: "Guarded list", show: tools => <GuardedList after="next" {...tools}/>},
+    {title: "Guarded list that moves", show: tools => <GuardedList after="moves" {...tools}/>},
+    {title: "Guarded list that opens", show: tools => <GuardedList after="opens" {...tools}/>},
+    {title: "Choice", show: () => <Choice/>},
+    {title: "Menus in every corner", show: tools => <Corners kind="menu" {...tools}/>},
+    {title: "Lists in every corner", show: tools => <Corners kind="list" {...tools}/>},
+    {title: "Calendar anywhere", show: () => <CalendarAnywhere/>},
+    {title: "Tall menu", show: tools => <TallMenu {...tools}/>},
+    {title: "List that loads", show: tools => <Loads {...tools}/>},
+    {title: "Window", show: tools => <WindowScene fields={2} {...tools}/>},
+    {title: "Tall window", show: tools => <WindowScene fields={14} {...tools}/>},
+    {title: "Seven waiting", show: tools => <SevenWaiting {...tools}/>},
+    {title: "Page", show: tools => <FrameScene {...tools}/>},
+    {title: "Page with a panel", show: tools => <FrameScene first={{panel: "fields"}} {...tools}/>},
+    {title: "Page with a menu", show: tools => <FrameScene first={{menu: true}} {...tools}/>},
+    {title: "Page with a call", show: tools => <FrameScene first={{call: "person"}} {...tools}/>},
+    {title: "Page with a result", show: tools => <FrameScene first={{result: true}} {...tools}/>},
+    {title: "Page without internet", show: tools => <FrameScene first={{offline: true}} {...tools}/>},
+    {title: "Booking", show: tools => <BookingScene {...tools}/>},
+    {title: "Mixed text", show: () => <MixedText/>},
+    {title: "Mixed text in a window", show: () => <MixedWindow/>},
+    {title: "Mixed text in a frame", show: () => <MixedFrame/>},
+];
