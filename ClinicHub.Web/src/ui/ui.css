@@ -142,3 +142,38 @@
     @tailwind utilities;
   }
 }
+
+/* Heard and not seen */
+@utility unseen {
+  position: absolute;
+  inline-size: var(--edge-width);
+  block-size: var(--edge-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The ring of something that scrolls: outside it, it would be cut */
+@utility focus-ring-inside {
+  outline: none;
+  &:focus-visible {
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+}
+
+/* Nothing focused stops under what stays on the screen (frame/useKeptClear.ts); what stays there needs no such room */
+@layer ui-reset {
+  [data-clinic-ui] [data-kept-clear] {
+    --clear-start: 0px;
+    --clear-end: 0px;
+  }
+
+  [data-clinic-ui] [data-kept-clear] :where(*) {
+    scroll-margin-block: calc(var(--clear-start) + var(--space-2)) calc(var(--clear-end) + var(--space-2));
+  }
+
+  [data-clinic-ui] [data-kept-clear] [data-stays] :where(*) {
+    scroll-margin-block: 0;
+  }
+}
