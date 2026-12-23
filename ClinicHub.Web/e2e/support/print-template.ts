@@ -293,7 +293,20 @@ export const designerShown = async (designer: Designer) => {
 export const openSection = async (designer: Designer, section: SettingsSection) => {
     const header = designer.section(section);
     if (await header.getAttribute("aria-expanded") !== "true") await header.click();
-    await expect(header, `the section ${section} open`).toHaveAttribute("aria-expanded", "true");
+    await expectSectionOpen(designer, section);
+};
+
+/**
+ * This section open and its animation over, and no other section still closing. `aria-expanded` changes at the press, but
+ * until the end the section is cut at the height it started with (a click on what lies below scrolls the cut part, which
+ * jumps back at the end, under the press) and the panel may still scroll to it by itself.
+ */
+export const expectSectionOpen = async (designer: Designer, section: SettingsSection, what = `the section ${section} open`) => {
+    await expect(designer.section(section), what).toHaveAttribute("aria-expanded", "true");
+    await expect(designer.settings.locator(`[data-settings-section="${section}"] .MuiCollapse-root`), `${what}: its animation over`)
+        .toHaveClass(/MuiCollapse-entered/);
+    await expect(designer.settings.locator("[data-settings-section] .MuiCollapse-root:not(.MuiCollapse-entered, .MuiCollapse-hidden)"),
+        `${what}: no section still moving`).toHaveCount(0);
 };
 
 /** Plus or minus until the percentage shows `percent`, a multiple of 25 from 50 to 200 (step 3 § 3 "Zoom"): true size is 100. */

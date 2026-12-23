@@ -3,7 +3,7 @@ import {expectHealthyPage} from "./checks.ts";
 import type {ClinicHandle, Data} from "./data.ts";
 import {unique} from "./phones.ts";
 import type {RxTexts} from "./texts-rx.ts";
-import {toast} from "./ui.ts";
+import {expectToast, toast} from "./ui.ts";
 import {ownDrugBody} from "./shared.ts";
 import {DrugTreeUi} from "./tree.ts";
 
@@ -264,6 +264,17 @@ const readClipboardRaw = async (page: Page) => page.evaluate(async () => {
 export const markClipboard = async (page: Page) => page.evaluate(async () => {
     await navigator.clipboard.writeText(`marker ${Math.random()}`);
 });
+
+/**
+ * Presses a copy button and reads what it wrote. The copy goes on after the click: a read before its toast finds the
+ * marker, or fails with "Clipboard data has changed".
+ */
+export const copyAndRead = async (page: Page, button: Locator, copiedToast: string) => {
+    await markClipboard(page);
+    await button.click();
+    await expectToast(page, copiedToast);
+    return readClipboard(page);
+};
 
 /** Puts this HTML on the clipboard as it is, for a real paste: through a copy event, since `clipboard.write` would sanitize it. */
 export const putHtmlOnClipboard = async (page: Page, html: string) => page.evaluate(source => {
