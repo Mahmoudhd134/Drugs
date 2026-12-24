@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<IActiveStaff, ActiveStaff>();
         services.AddScoped<ILoginLimits, LoginLimits>();
         services.AddScoped<ICurrentClinic, CurrentClinicReader>();
+        services.AddScoped<IOpenClinic, OpenClinicReader>();
         services.AddScoped<IPlaceReader, PlaceReader>();
 
         // The foundation's mechanisms: each is a temporary answer until it is built, then its line here changes and no module does
@@ -102,6 +103,10 @@ public static class DependencyInjection
         services.AddScoped<IBackups, TemporaryBackups>();
         services.AddScoped<ITimedRequests, TemporaryTimedRequests>();
         services.AddSingleton<ISelfCheck, LastSelfCheck>();
+
+        // Work with nobody pressing: the Api runs a hosted service for each
+        services.AddScoped<IBackgroundWork, SelfCheckRound>();
+        services.AddScoped<IBackgroundWork, TimedWorkRound>();
 
         // Clinic provisioning (design D5): the seeders run in their Order
         services.AddScoped<IClinicProvisioner, ClinicProvisioner>();

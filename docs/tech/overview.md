@@ -40,12 +40,13 @@ ClinicHub.Domain/              entities and pure rules; no references (no EF Cor
   Attachments/                 Attachment (a stored file's metadata; IClinicOrShared)
 ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs, errors; no ASP.NET
   Common/Abstractions/         IAppDbContext, IClinicContext (+ ClinicContext), ICurrentUser, ITransactionRunner,
-                               IPostCommitActions (after-commit side effects), IClinicScope (sets the current
+                               IPostCommitActions (side effects once the transaction ended, committed or not), IAfterCommit (only once
+                               it committed), IBackgroundWork (work with nobody pressing), IClinicScope (sets the current
                                clinic: EnterAsync, Use; implemented in Features/Platform/Clinics), IStartupSeeder
   Common/Messaging/            ICommand, ICommand<T>, IQuery<T> (+ ICommandBase, ICommitOnFailure) and their
                                handler interfaces
   Common/Results/              Result, Result<T>, Error, ErrorType, CommonErrors, TooManyRequestsError
-  Common/Settings/             AuthSettings, OtpSettings (+ OtpModes), PlatformSettings, AttachmentSettings (+ AttachmentRootRule)
+  Common/Settings/             AuthSettings, OtpSettings (+ OtpModes), PlatformSettings, AttachmentSettings (+ AttachmentRootRule), DeploymentSettings
                                (bound and validated by the Api)
   Common/Behaviors/            LoggingBehavior → ValidationBehavior → TransactionBehavior
   Common/Validation/           .WithError(error), the shared ValidName(maxLength = 256) (nameRequired; nameInvalid: control, line/paragraph
@@ -94,7 +95,7 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
   Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
   Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
                                Places/, Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
-  Features/Operations/         Contract/ (the six requests), SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
+  Features/Operations/         Contract/ (the six requests), Requests/, SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
                                no use cases: features call the service from their own
@@ -106,8 +107,9 @@ ClinicHub.Infrastructure/      → Application, Domain. EF Core + PostgreSQL
                                       SearchNameConfiguration: the search columns and their source annotation)
   Database/ClinicAndTimestampsInterceptor.cs   fills ClinicId + CreatedAt/UpdatedAt and the search columns on save;
                                                guards shared drugs (M1.7 D2)
-  Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints) and
-                                               IPostCommitActions (runs the queue when its outermost transaction ends)
+  Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints),
+                                               IPostCommitActions and IAfterCommit (their queues run when its outermost transaction ends)
+  Operations/                  RequestRows (IRequestRows: the requests' one-statement writes), CheckedData, CheckedFiles (the self-check's parts)
   Migrations/                  EF Core migrations (applied automatically on startup)
   Identity/                    TokenService (JWT; ITokenService) + AuthClaims, JwtValidation, DisplayOtpSender, OtpLock
                                (pg_advisory_xact_lock)
@@ -137,7 +139,9 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
                                PermissionsController, AccessSetup (DI)
   Features/Attachments/        [AttachmentUpload(module)] + AttachmentUploadFilter (owns an upload's form read), ToAttachmentUpload(); no routes:
                                each feature brings its own
-  Shared/                      AppSettings (root of the config + startup validation, MediatRSettings)
+  Features/Operations/         DeploymentController, SelfCheckController (no login)
+  Shared/                      AppSettings (root of the config + startup validation, MediatRSettings), BackgroundWorkService (one hosted
+                               service per IBackgroundWork)
   Program.cs                   settings, DI, middleware, migrate-on-startup, seeding (IStartupSeeder)
 ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwroot. Also holds a stub
                                ClinicHub.Web.csproj (in the solution; its Program.cs "Hello World" is unused)
@@ -159,6 +163,7 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
                                AttachmentList, AttachmentPreview, attachmentRequests, functions.ts
   src/ui/                      the parts of new pages (docs/design/ui-parts.md), in force only under a UiRoot; theme/: the values, the looks, the
                                calculation of a clinic's colours and the script that writes the css. Today's pages don't use them
+  src/features/operations/     TrialStrip (the strip of a trial copy, mounted by App above every page)
   src/hooks/                   useLanguage, useDebouncedValue, useFormatDate, useSingleFlight, useDialogSave, useOpeningKey
   src/i18n/                    languages.ts, locales/en/ and locales/ar/ (one file per module, joined by index.ts)
   src/utils/                   clipboard
@@ -215,6 +220,9 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
 - **Files:** attachments live on the server's disk under `Attachments:Physical:RootPath`, an absolute folder outside the site (env var
   `Attachments__Physical__RootPath`; required outside Development, in Development it defaults to `LocalApplicationData/ClinicHub/attachments`), with
   their metadata in the `Attachments` table. So one server only ([attachments](../features/attachments/tech.md)).
+- **Trial copy:** `Deployment:IsTrialCopy` marks a running copy for trying things, with invented data only (on in Development, off unless written): a strip on every
+  page and trial answers where the machine can't do a thing yet. `Deployment:RunsBackgroundWork` (on unless written) turns off the work that runs with nobody
+  pressing ([operations](../features/operations/tech.md)).
 - **Login:** phone + one-time code; a JWT access token per context (a clinic, or the platform for a
   super admin) and a rotating refresh token in an HttpOnly cookie ([login](../features/auth/tech.md)).
 - **Clinic scoping:** every catalog row belongs to a clinic and every query is filtered to the
@@ -312,6 +320,10 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   users must call the `IAccessCache.Invalidate*` method from the
   [invalidation table](../features/access/tech.md#cache-accesscache), **after the commit**: queue it with
   `await postCommit.AddAsync(token => accessCache.InvalidateX(id, token))` (`IPostCommitActions`).
+- **After the commit:** `IPostCommitActions` also runs after a rollback, so only for what is harmless then (clearing a cache entry). What may happen only when the data was really saved is
+  queued with `IAfterCommit`. A transaction is opened with `ITransactionRunner`: `IAfterCommit` refuses one opened elsewhere.
+- **Work with nobody pressing** is an `IBackgroundWork` registered in `AddApplication`; something to do once at a time is an `ITimedWork` asked for through `ITimedRequests`. Neither has a
+  caller: enter each clinic with `IClinicScope.Use`. Reading every clinic's timed tasks is the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).
 - **Clinics** are soft deleted (`DeletedAt`); there is no query filter on `Clinics`, so every place that decides
   whether a clinic can be used checks it explicitly (admin code: `db.Clinics.NotDeleted()` / `Manageable()`;
   [platform admin](../features/platform-admin/tech.md)).

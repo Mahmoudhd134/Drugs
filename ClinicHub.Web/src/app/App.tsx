@@ -10,6 +10,7 @@ import {FirstAllowedPage} from "./FirstAllowedPage.tsx";
 import {PART_PAGES} from "./partPages.ts";
 import {AdminLayout} from "../features/admin/components/AdminLayout.tsx";
 import {CLINIC_TABS} from "../features/admin/clinicTabs.tsx";
+import {TrialStrip} from "../features/operations/components/TrialStrip.tsx";
 
 // Each page is its own chunk, loaded on first visit
 const LoginPage = lazy(() => import("../features/auth/pages/LoginPage.tsx")
@@ -100,6 +101,6 @@ const AppRoutes = () => (
 
 // A data router (what `useBlocker` needs, print templates D16), created at mount so each test's URL is read; the routes stay descendants of its splat route
 export const App = () => {
-    const [router] = useState(() => createBrowserRouter([{path: "*", element: <AppProviders><AppRoutes/></AppProviders>}]));
+    const [router] = useState(() => createBrowserRouter([{path: "*", element: <AppProviders><TrialStrip/><AppRoutes/></AppProviders>}]));
     return <RouterProvider router={router}/>;
 };
