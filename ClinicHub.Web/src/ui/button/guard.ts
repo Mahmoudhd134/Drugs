@@ -55,7 +55,11 @@ export const createGuard = ({everywhere = false, placeTime = PLACE_TIME, spares}
             event.preventDefault();
             return swallow(event);
         }
-        if (areKeysDeaf(event) && !(event.key === " " && isTypedIn(event.target))) swallow(event);
+        if (areKeysDeaf(event) && !(event.key === " " && isTypedIn(event.target))) {
+            // Held on, it stays deaf
+            if (isFresh) downOn.set(event.key, null);
+            swallow(event);
+        }
     };
     const onMouse = (event: PointerEvent) => {
         if (event.pointerType !== "mouse") return;

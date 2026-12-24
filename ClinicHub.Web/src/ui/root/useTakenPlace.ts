@@ -33,6 +33,9 @@ const takenPlace = (steps: ReturnType<typeof placeOf>): HTMLElement | null => {
     return placeToReturn(heading);
 };
 
+/** Asked as the element goes: what it opened is still in the page then. */
+const holdsFocus = (popup: RefObject<HTMLElement | null> | undefined) => Boolean(popup?.current?.contains(document.activeElement));
+
 /**
  * When `element` goes from the page while it has the focus, the focus goes to what took its place, never to nothing.
  * `popup`: what it opened, which goes with it and may have the focus in its stead.
@@ -41,7 +44,7 @@ export const useTakenPlace = (element: RefObject<HTMLElement | null>, popup?: Re
     useLayoutEffect(() => {
         const mounted = element.current;
         return () => {
-            if (!mounted || (document.activeElement !== mounted && !popup?.current?.contains(document.activeElement))) return;
+            if (!mounted || (document.activeElement !== mounted && !holdsFocus(popup))) return;
             // It is still in the page here; the rest of the change comes now, and with it what takes the place
             const steps = placeOf(mounted);
             queueMicrotask(() => {
