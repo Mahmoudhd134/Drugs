@@ -176,7 +176,7 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
   src/utils/                   clipboard
   src/**/*.test.ts(x)          Vitest unit + component tests, next to the code; src/test/: their helpers (providers,
                                MSW handlers, builders, page harnesses)
-  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks), uiValues.js (no value written by hand in
+  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks), oldPages.js (the pages older than `src/ui`, only shrinks), uiValues.js (no value written by hand in
                                src/ui and new pages; the older folders are a list that only shrinks), lintComments.js (no comment switches these two rules off)
   tools/ui-checks/             the same check for css files (npm run check:ui) and a check of a running page
   e2e/                         Playwright end-to-end specs per area (auth/, catalog/, prescription/, …); support/:
