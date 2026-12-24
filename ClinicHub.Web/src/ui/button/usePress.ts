@@ -1,7 +1,7 @@
 import {type MouseEvent, useContext, useRef, useState} from "react";
 import {ignoreHeld} from "../root/heldKey.ts";
 import {runPress} from "../root/runPress.ts";
-import type {Outcome, Press} from "../types.ts";
+import {isActed, type Outcome, type Press} from "../types.ts";
 import {GuardContext} from "./guard.ts";
 
 /** One press at a time: from a press until its promise ends the button works and is deaf. */
@@ -26,7 +26,7 @@ export const usePress = (onPress: Press, isOff = false) => {
         isBusy.current = false;
         setIsWorking(false);
         // With no answer it may have been done: only what surely wasn't may be pressed again at once
-        end?.(outcome !== "notDone");
+        end?.(isActed(outcome));
     };
 
     return {

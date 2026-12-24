@@ -8,7 +8,7 @@ import {usePressOutside} from "../root/usePressOutside.ts";
 import {runPress} from "../root/runPress.ts";
 import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
-import type {Outcome, Press} from "../types.ts";
+import {isActed, type Outcome, type Press} from "../types.ts";
 
 /** The act of the item `id`. While it runs the same item does nothing. */
 export type Choose = (id: string, act: Press) => void;
@@ -55,8 +55,8 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
         // Its line, or what it stands in, is guarded like for a button there
         const endLine = button.current ? begin?.(button.current) : undefined;
         const end = (outcome: Outcome) => {
-            uncover?.(outcome !== "notDone");
-            endLine?.(outcome !== "notDone");
+            uncover?.(isActed(outcome));
+            endLine?.(isActed(outcome));
         };
         const answer = runPress(act);
         if (!(answer instanceof Promise)) return end(answer);

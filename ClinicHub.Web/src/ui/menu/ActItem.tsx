@@ -21,7 +21,7 @@ export const ActItem = ({item: {id: key, label, lang, icon: Icon, opensWindow, d
             onClick={() => {
                 if (isRunning) return;
                 if (cannotRecord) tell();
-                else choose(key, onPress);
+                else choose(key, opensWindow ? () => onPress() ?? "opened" : onPress);
             }}
             aria-disabled={isOff || undefined}
             aria-busy={isRunning || undefined}

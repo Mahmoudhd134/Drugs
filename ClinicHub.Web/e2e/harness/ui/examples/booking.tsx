@@ -70,7 +70,7 @@ const Page = ({say, log, answer}: ExampleTools & { say: Say }) => {
             <PageTop
                 title={say("قائمة اليوم", "Today's list")}
                 facts={say("السبت 2 يناير", "Saturday 2 January")}
-                actions={<Button onPress={() => { setChecked(false); setOpen(true); }}>{say("حجز جديد", "New booking")}</Button>}
+                actions={<Button onPress={() => { setChecked(false); setOpen(true); return "opened"; }}>{say("حجز جديد", "New booking")}</Button>}
                 result={{result, onClose: () => setResult(null)}}
             />
             <ul className="line-between rounded-surface bg-surface shadow-raised">

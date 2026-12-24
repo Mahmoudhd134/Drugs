@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {UiRoot} from "../../../src/ui/root/UiRoot.tsx";
 import type {ThemeName} from "../../../src/ui/theme/look.ts";
-import type {Outcome} from "../../../src/ui/types.ts";
+import type {Done} from "../../../src/ui/types.ts";
 import type {Example} from "./Example.ts";
 
 /*
@@ -21,7 +21,7 @@ const files = import.meta.glob<Example[]>("./examples/*.tsx", {import: "examples
 const examplesOf = Object.fromEntries(Object.entries(files).map(([path, examples]) => [path.replace(/^.*\/|\.tsx$/g, ""), examples]));
 
 /** The promise the address asks for. */
-const answer = () => new Promise<Outcome>((done, fail) => {
+const answer = () => new Promise<Done>((done, fail) => {
     const asked = params.get("answer");
     if (asked === "never") return;
     window.setTimeout(() => {

@@ -101,7 +101,7 @@ export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean
     return {
         /**
          * What was pressed goes at once (a menu), so its place is deaf from the press on, not from the end of its act. The answer
-         * is called when that ends: when nothing was done, only the second press of a double press is still kept away.
+         * is called when that ends: when nothing was done or something only opened, only the second press of a double press is still kept away.
          */
         cover: (element: Element) => {
             const since = performance.now();
