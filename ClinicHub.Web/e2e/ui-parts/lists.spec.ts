@@ -167,7 +167,7 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
         await expect(page.getByRole("listbox")).toBeVisible();
         await settle(page);
         await page.mouse.click(...await middleOf(page.getByRole("link", {name: "المرضى", exact: true}).first()));
-        await expect.poll(() => logOf(page)).toEqual(["patients"]);
+        await expect.poll(() => logOf(page)).toEqual(["?patients"]);
         await expect(page.getByRole("listbox")).toBeHidden();
     });
 
