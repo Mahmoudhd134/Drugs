@@ -1,6 +1,7 @@
 import {useId} from "react";
 import {Radio} from "@base-ui/react/radio";
 import {RadioGroup} from "@base-ui/react/radio-group";
+import {ignoreHeld} from "../root/heldKey.ts";
 import type {FieldIds} from "./fieldIds.ts";
 import {cx} from "../cx.ts";
 import {Words} from "../text/Words.tsx";
@@ -11,6 +12,7 @@ export const Choices = <T extends string | number>({ids, invalid, isRefusing = f
     Pick<ChoiceFieldProps<T>, "options" | "value" | "onChange" | "layout"> & { ids: FieldIds; invalid: boolean; isRefusing?: boolean }) => (
     <RadioGroup value={value} onValueChange={next => onChange(next as T)} aria-labelledby={ids.label} aria-describedby={ids.describedBy}
                 aria-invalid={invalid || undefined}
+                onKeyDownCapture={ignoreHeld}
                 // With the focus inside, a press on a label would take it away for a moment, as if the field was left
                 onMouseDown={event => {
                     if (event.currentTarget.contains(document.activeElement)) event.preventDefault();

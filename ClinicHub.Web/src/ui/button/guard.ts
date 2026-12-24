@@ -4,8 +4,13 @@ const PLACE_TIME = 3000;
 const KEYS_TIME = 1000;
 /** The second press of a double press has come by then. */
 const DOUBLE_PRESS = 500;
+/** From letting go to the click. */
+const PRESS_ENDS = 50;
 
-type Place = { rect: DOMRect; mouseLeft: boolean };
+/** `own`: the button whose place it is. Its own presses are meant. */
+type Place = { rect: DOMRect; mouseLeft: boolean; own?: Element };
+/** An act that was pressed a moment ago or still runs. `hasMoved`: the person went on since then, by a key or by a press. */
+type Pressed = { button: Element; hasMoved: boolean };
 
 const isIn = ({left, right, top, bottom}: DOMRect, x: number, y: number) => x >= left && x <= right && y >= top && y <= bottom;
 const isTypedIn = (target: EventTarget | null) =>
@@ -22,10 +27,13 @@ const isTypedIn = (target: EventTarget | null) =>
  */
 export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean; spares?: string } = {}) => {
     const places = new Set<Place>();
+    const pressed = new Set<Pressed>();
     let list: Element | null = null;
     let running = 0;
     let keysUntil = 0;
     let pointer = "";
+    /** It went down on a deaf place: it stays deaf until it is over, also when the place is free by then. */
+    let isPressDeaf = false;
     /** Where a key went down that is still held. */
     const downOn = new Map<string, EventTarget | null>();
     let mouse: { x: number; y: number } | null = null;
@@ -36,18 +44,28 @@ export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean
         if (event.type === "click" || event.type === "auxclick" || (event.type === "mousedown" && !isTypedIn(event.target))) event.preventDefault();
     };
     const isGuarded = (event: Event) => everywhere || (event.target instanceof Node && !!list?.contains(event.target));
-    const areKeysDeaf = (event: Event) => performance.now() < keysUntil && isGuarded(event);
+    /** The pressed button is gone, so the focus went to what took its place, and nobody chose that. */
+    const isFocusLeft = () => [...pressed].some(({button, hasMoved}) => !hasMoved && !button.isConnected);
+    const areKeysDeaf = (event: Event) => (performance.now() < keysUntil || isFocusLeft()) && isGuarded(event);
+    const goOn = () => pressed.forEach(one => {
+        one.hasMoved = true;
+    });
 
     const onPress = (event: MouseEvent) => {
         if (event.type === "pointerdown") pointer = (event as PointerEvent).pointerType;
         // A click made by a key has no count
-        const isDeaf = event.type === "click" && event.detail === 0
-            ? areKeysDeaf(event)
-            : !(spares && event.target instanceof Element && event.target.closest(spares)) && [...places].some(place => !(pointer === "mouse" && place.mouseLeft) && isIn(place.rect, event.clientX, event.clientY));
-        if (isDeaf) swallow(event);
+        const isByKey = event.type === "click" && event.detail === 0;
+        const isInPlace = () => !(spares && event.target instanceof Element && event.target.closest(spares)) && [...places].some(place => !(pointer === "mouse" && place.mouseLeft) && !(event.target instanceof Node && place.own?.contains(event.target)) && isIn(place.rect, event.clientX, event.clientY));
+        if (event.type === "pointerdown") isPressDeaf = isInPlace();
+        if (isByKey ? areKeysDeaf(event) : isPressDeaf || isInPlace()) swallow(event);
+        else if (event.type === "pointerdown") goOn();
+        // The click comes after it, when there is one
+        if (event.type === "pointerup" || event.type === "pointercancel") setTimeout(() => {
+            isPressDeaf = false;
+        }, PRESS_ENDS);
     };
     const onKey = (event: KeyboardEvent) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
+        if (event.key !== "Enter" && event.key !== " ") return event.type === "keydown" ? goOn() : undefined;
         const isFresh = event.type === "keydown" && !event.repeat;
         if (isFresh) downOn.set(event.key, event.target);
         // Held since before the focus came here: it belongs to what was pressed, however long it is held
@@ -70,7 +88,7 @@ export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean
         for (const place of places) if (!isIn(place.rect, mouse.x, mouse.y)) place.mouseLeft = true;
     };
 
-    const PRESSES = ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "auxclick", "dblclick"] as const;
+    const PRESSES = ["pointerdown", "mousedown", "pointerup", "pointercancel", "mouseup", "click", "auxclick", "dblclick"] as const;
     const listen = (change: "addEventListener" | "removeEventListener") => {
         for (const type of PRESSES) window[change](type, onPress as EventListener, true);
         for (const type of ["keydown", "keyup"]) window[change](type, onKey as EventListener, true);
@@ -81,6 +99,7 @@ export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean
         if (running++ === 0) listen("addEventListener");
     };
     const stop = () => {
+        if (isPressDeaf) return void setTimeout(stop, PRESS_ENDS);
         if (--running === 0) {
             listen("removeEventListener");
             mouse = null;
@@ -89,8 +108,8 @@ export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean
     };
 
     /** A place that is deaf from now on; what it gives back ends that. */
-    const addPlace = (rect: DOMRect) => {
-        const place = {rect, mouseLeft: mouse !== null && !isIn(rect, mouse.x, mouse.y)};
+    const addPlace = (rect: DOMRect, own?: Element) => {
+        const place = {rect, own, mouseLeft: mouse !== null && !isIn(rect, mouse.x, mouse.y)};
         places.add(place);
         return () => {
             places.delete(place);
@@ -115,21 +134,48 @@ export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean
                 timer = setTimeout(end, Math.max(0, left));
             };
         },
+        /**
+         * The place of a button, from the press until the answer, and at least for a double press. The answer is called with
+         * whether the place stays deaf after it, as when nothing was done and what the page says moves other buttons here.
+         */
+        coverButton: (button: Element) => {
+            const rect = button.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) return () => undefined;
+            const since = performance.now();
+            start();
+            const end = addPlace(rect, button);
+            return (staysDeaf: boolean) => {
+                setTimeout(end, staysDeaf ? PLACE_TIME : Math.max(0, since + DOUBLE_PRESS - performance.now()));
+            };
+        },
         setList: (element: Element | null) => {
             list = element;
         },
         /** An act begins on `button`. The answer is called when it ends, with whether it ended well. */
         begin: (button: Element) => {
             const rect = (button.closest("[data-line]") ?? button).getBoundingClientRect();
+            const since = performance.now();
+            const own = {button, hasMoved: false};
             start();
+            pressed.add(own);
             return (isWell: boolean) => {
-                if (!isWell) return stop();
+                if (!isWell) {
+                    setTimeout(() => {
+                        pressed.delete(own);
+                        stop();
+                    }, Math.max(0, since + DOUBLE_PRESS - performance.now()));
+                    return;
+                }
+                pressed.delete(own);
                 keysUntil = performance.now() + KEYS_TIME;
                 setTimeout(addPlace(rect), PLACE_TIME);
             };
         },
     };
 };
+
+/** Every button keeps its own place, on any page. */
+export const buttonPlaces = createGuard();
 
 /** The guard round a button, told of its acts. */
 export const GuardContext = createContext<ReturnType<typeof createGuard>["begin"] | null>(null);

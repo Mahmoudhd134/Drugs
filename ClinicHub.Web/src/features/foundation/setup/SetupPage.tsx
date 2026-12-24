@@ -6,6 +6,7 @@ import {useLanguage} from "../../../hooks/useLanguage.ts";
 import {cx} from "../../../ui/cx.ts";
 import {PageTop} from "../../../ui/frame/PageTop.tsx";
 import {followInside} from "../../../ui/frame/pressed.ts";
+import {ignoreHeld} from "../../../ui/root/heldKey.ts";
 import {Words} from "../../../ui/text/Words.tsx";
 import type {Press} from "../../../ui/types.ts";
 import {NotShown} from "../components/NotShown.tsx";
@@ -97,6 +98,7 @@ const Setup = ({pages, currentPages, said = [], onAskAgain, onAskAll}: SetupProp
                         type="button"
                         aria-expanded={isMoreOpen}
                         aria-controls={isMoreOpen ? moreId : undefined}
+                        onKeyDown={ignoreHeld}
                         onClick={() => setIsMoreOpen(is => !is)}
                         className="focus-ring press-change inline-flex min-h-control min-w-target items-center gap-2 self-start rounded-control px-3 py-1 font-label text-main-ink hover:bg-main-soft active:bg-main-soft-strong"
                     >
@@ -141,6 +143,7 @@ const RowLink = ({name, path, onOpen}: { name: string; path: string; onOpen: (pa
         <a
             href={href}
             data-opens={path}
+            onKeyDown={ignoreHeld}
             onClick={event => followInside(event, href, () => onOpen(path))}
             className="focus-ring min-w-0 grow rounded-mark font-label wrap-break-word text-main-ink after:absolute after:inset-0"
         >
