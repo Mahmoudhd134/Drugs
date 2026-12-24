@@ -102,10 +102,24 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
             expect(lineOf(services), "the same line, not drawn again").toBe(servicesLine);
             expect(lineOf(forms)).toBe(formsLine);
             expect([servicesLine, formsLine].map(line => read(line.textContent))).toEqual([services + said.services, forms + said.forms]);
-            // The button is gone, the focus isn't: it is at what took its place, else at the heading over it (ui-parts "Button")
-            const heading = screen.getByRole("heading", {name: where === "the setup page" ? t.setup : said.heading});
-            await waitFor(() => expect([lineOf(printouts), heading].some(place => place.contains(document.activeElement))).toBe(true));
+            // The button is gone, the focus isn't: it is at the line that came back
+            await waitFor(() => expect(lineOf(printouts).contains(document.activeElement)).toBe(true));
         });
+
+    test("the setup page when nothing could be read: the names stay, said once above them, and «try again» asks for all @PLACE-036", async () => {
+        const place = aPlace(saysServices);
+        place.ask.mockRejectedValueOnce(new Error("example fault"));
+        const {user} = await open("the setup page", place.ask);
+        const failed = await screen.findByText(t.failed);
+        expect(screen.getAllByText(t.failed)).toHaveLength(1);
+        expect(items().map(item => read(item.textContent))).toEqual(t.lines);
+        expect(failed.compareDocumentPosition(items()[0]) & Node.DOCUMENT_POSITION_FOLLOWING, "above the names").toBeTruthy();
+
+        await user.click(within(main()).getByRole("button", {name: reads(t.tryAgain)}));
+        await waitFor(() => expect(read(items()[2].textContent)).toBe(services + said.services));
+        expect(place.asked()).toEqual(["all", "all"]);
+        expect(screen.queryByText(t.failed)).not.toBeInTheDocument();
+    });
 
     test("a part that fails again keeps saying so, with its button @PLACE-005", async () => {
         const place = aPlace(saysServices, failsAt("printouts"));
