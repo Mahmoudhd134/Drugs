@@ -7,7 +7,7 @@ namespace ClinicHub.IntegrationTests.Catalog.Migrations;
 
 /// <summary>
 /// <c>AddClinicDetails</c>, down → up → down → up on a database with rows of an ordinary, a trial, a suspended and a deleted clinic and
-/// the template: it adds two columns and three tables, gives every clinic its place, says which jobs are like a ready one, and counts whoever
+/// the template: it adds three columns and three tables, gives every clinic its place, says which jobs are like a ready one, and counts whoever
 /// is there as having entered.
 /// </summary>
 [Collection(CatalogMigrationCollection.Name)]
@@ -21,6 +21,7 @@ public class ClinicDetailsMigrationTests(BareAppFixture app) : IntegrationTest(a
     [Trait("Case", "CLIN-002")]
     [Trait("Case", "STF-002")]
     [Trait("Case", "STF-016")]
+    [Trait("Case", "STF-025")]
     public async Task Down_and_up_twice_every_clinic_has_its_place_the_jobs_say_what_they_are_like_and_no_other_value_changed()
     {
         var template = await App.TemplateClinicIdAsync();
@@ -50,7 +51,7 @@ public class ClinicDetailsMigrationTests(BareAppFixture app) : IntegrationTest(a
             .. Likes(deleted.Id, "Owner=owner", "Doctor=-", "Assistant=-", "Night manager=-"),
             .. Likes(template, "Doctor=-"),
         ];
-        // Every table but the three new ones, every column but the two: names, permissions, holders and times of change too
+        // Every table but the three new ones, every column but the three: names, permissions, holders and times of change too
         var rows = await RowsAsync();
         rows.ShouldContain(row => row.StartsWith("Clinics=6:"), "the template and five more");
         rows.ShouldContain(row => row.StartsWith("Staff=13:"), "five owners, six in three clinics and two more");
@@ -61,7 +62,7 @@ public class ClinicDetailsMigrationTests(BareAppFixture app) : IntegrationTest(a
             {
                 await MigrateAsync(App, Previous);
                 (await HasColumnAsync(App, "Roles", "Like")).ShouldBeFalse($"{time} down");
-                (await HasColumnAsync(App, "Staff", "FirstEnteredAt")).ShouldBeFalse($"{time} down");
+                foreach (var column in new[] { "FirstEnteredAt", "StoppedAt" }) (await HasColumnAsync(App, "Staff", column)).ShouldBeFalse($"{time} down");
                 (await ExistingTablesAsync(App, TableRows.ClinicDetailsTables)).ShouldBeEmpty($"{time} down");
                 (await RowsAsync()).ShouldBe(rows, $"{time} down");
 
@@ -73,6 +74,9 @@ public class ClinicDetailsMigrationTests(BareAppFixture app) : IntegrationTest(a
                     .ShouldBe(0, "nobody wrote or changed anything");
                 (await LinesAsync("""SELECT format('%s/%s=%s', "ClinicId", "Name", coalesce("Like", '-')) FROM "Roles" """)).ShouldBe(likes, ignoreOrder: true, $"{time} up");
                 (await App.OutsideTheApp.ScalarAsync<int>("""SELECT count(*)::int FROM "Staff" WHERE "FirstEnteredAt" IS NULL""")).ShouldBe(0, $"{time} up");
+                (await HasColumnAsync(App, "Staff", "StoppedAt")).ShouldBeTrue($"{time} up");
+                (await App.OutsideTheApp.ScalarAsync<int>("""SELECT count(*)::int FROM "Staff" WHERE "StoppedAt" IS NOT NULL"""))
+                    .ShouldBe(0, "nobody knows when the three who are stopped were stopped");
             }
         }
         finally

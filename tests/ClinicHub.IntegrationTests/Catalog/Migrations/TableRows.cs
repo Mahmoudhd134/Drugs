@@ -9,7 +9,7 @@ public static class TableRows
     /// The columns a migration added to a table that was already there. A test that goes below that migration compares
     /// every other column: leaving one out here for any other reason would hide a change of data.
     /// </summary>
-    private static readonly Dictionary<string, string[]> AddedLater = new() { ["Clinics"] = ["IsTrial"], ["Roles"] = ["Like"], ["Staff"] = ["FirstEnteredAt"] };
+    private static readonly Dictionary<string, string[]> AddedLater = new() { ["Clinics"] = ["IsTrial"], ["Roles"] = ["Like"], ["Staff"] = ["FirstEnteredAt", "StoppedAt"] };
 
     /// <summary>The tables of <c>AddCoreFoundation</c>: gone below it, so a test that goes there leaves them out.</summary>
     public static readonly string[] CoreFoundationTables =

@@ -16,7 +16,7 @@ public class StaffDownloadTests
             reader.ReadByModuleAsync<IDownloadPart, NoQuestion, DownloadPart>(NoQuestion.Value));
 
         var part = modules.Where(m => !m.Failed).SelectMany(m => m.Answers).Where(p => p.FileName == "staff.csv").ShouldHaveSingleItem();
-        foreach (var column in new[] { "name", "phone", "jobs", "seesPatients", "state", "addedAt" }) part.Columns.ShouldContain(column);
+        foreach (var column in new[] { "name", "phone", "jobs", "seesPatients", "state", "addedAt", "stoppedAt" }) part.Columns.ShouldContain(column);
         part.Columns.ShouldBeUnique();
         foreach (var secret in new[] { "pin", "code", "secret", "password" })
             part.Columns.ShouldAllBe(column => !column.Contains(secret, StringComparison.OrdinalIgnoreCase), "never what one signs in with");

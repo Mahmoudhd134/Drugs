@@ -242,6 +242,17 @@ public class ClinicProfileTests(FoundationAppFixture app) : FoundationTest(app)
         await (await owner.SaveProfileAsync(new("عيادة النور", 0), address: new("12 شارع النيل", 0))).ShouldBeOkAsync();
     }
 
+    [Theory]
+    [Trait("Case", "CLIN-038")]
+    [InlineData("\u200E")]
+    [InlineData("\u200F")]
+    public async Task A_mark_that_only_says_which_way_a_word_goes_is_allowed(string mark)
+    {
+        var (_, owner) = await TrialAsync();
+
+        await (await owner.SaveProfileAsync(new($"عيادة{mark}النور", 0), address: new($"12 شارع{mark}النيل", 0))).ShouldBeOkAsync();
+    }
+
     [Fact]
     [Trait("Case", "CLIN-038")]
     public async Task All_that_is_wrong_is_answered_together_in_the_order_of_the_page()
