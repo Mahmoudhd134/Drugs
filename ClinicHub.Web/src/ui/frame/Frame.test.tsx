@@ -1,4 +1,4 @@
-import {fireEvent, screen, waitFor, within} from "@testing-library/react";
+import {act, fireEvent, screen, waitFor, within} from "@testing-library/react";
 import {Users} from "lucide-react";
 import {useState} from "react";
 import {afterEach, describe, expect, test, vi} from "vitest";
@@ -240,5 +240,43 @@ describe("One Frame round every page @area:ux", () => {
         expect(search).toHaveValue("نع");
         expect(screen.getByRole("button", {name: /^أدخل نعمة/})).toBe(call);
         expect(heard.filter(text => text.includes("نعمة"))).toEqual([]);
+    });
+});
+
+describe("The bottom bar gives its place to a main button @area:ux", () => {
+    const App = () => {
+        const [current, setCurrent] = useState("/page1");
+        const {label} = DESTINATIONS.find(({href}) => href === current)!;
+        return (
+            <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={DESTINATIONS} onNavigate={setCurrent} person="سارة">
+                <PageTop key={current} title={label}/>
+                {current !== "/page1" && <MainButton onPress={nothing}>احجز</MainButton>}
+            </Frame>
+        );
+    };
+    /** What took the bar's place, or the new page's heading: the document names both. */
+    const expectHandedOn = async (page: string) => {
+        const heading = await screen.findByRole("heading", {level: 1, name: page});
+        await waitFor(() => expect(screen.queryByRole("button", {name: "المزيد"})).not.toBeInTheDocument());
+        await waitFor(() => expect([heading, screen.getByRole("button", {name: "احجز"})]).toContain(document.activeElement));
+    };
+
+    test("a link of the bar pressed by keyboard: the focus isn't lost with it @PART-234", async () => {
+        setViewportWidth(390);
+        const {user} = await show(<App/>);
+        const link = within(phoneMenu()).getByRole("link", {name: "الحسابات"});
+        act(() => link.focus());
+        await user.keyboard("{Enter}");
+        await expectHandedOn("الحسابات");
+    });
+
+    test("a destination of «المزيد» chosen by keyboard: the focus isn't lost either @PART-234", async () => {
+        setViewportWidth(390);
+        const {user} = await show(<App/>);
+        act(() => screen.getByRole("button", {name: "المزيد"}).focus());
+        await user.keyboard("{Enter}");
+        await waitFor(() => expect(screen.getByRole("menuitem", {name: "العيادة"})).toHaveFocus());
+        await user.keyboard("{Enter}");
+        await expectHandedOn("العيادة");
     });
 });

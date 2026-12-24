@@ -5,6 +5,7 @@ import {CalendarAnywhere, Choice, Corners, Loads, LooksOnLeaving, TallMenu} from
 import {FrameScene} from "../scenes/FrameScene.tsx";
 import {GuardedList} from "../scenes/GuardedList.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
+import {PanelGoesScene} from "../scenes/PanelGoesScene.tsx";
 import {SevenWaiting} from "../scenes/StripScene.tsx";
 import {WindowOverList, WindowScene} from "../scenes/WindowScene.tsx";
 import {WrongFieldsScene} from "../scenes/WrongFieldsScene.tsx";
@@ -39,6 +40,7 @@ export const examples: Example[] = [
     {title: "Page without internet", show: tools => <FrameScene first={{offline: true}} {...tools}/>},
     {title: "Page whose panel follows the line", show: tools => <FrameScene first={{follows: true}} {...tools}/>},
     {title: "Long form with wrong fields", show: tools => <WrongFieldsScene {...tools}/>},
+    {title: "Panel whose buttons go", show: tools => <PanelGoesScene {...tools}/>},
     {title: "Booking that closes", show: tools => <BookingScene closes {...tools}/>},
     {title: "Booking", show: tools => <BookingScene {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},

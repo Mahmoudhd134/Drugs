@@ -219,6 +219,21 @@ test.describe("Parts: the panel @area:ux", () => {
         });
     }
 
+    for (const size of ["computer", "tablet", "phone"] as const)
+        test(`a pressed button of its content goes away: the focus stays in the panel, on what took its place, else on its heading, ${size} @PART-232`, async ({page}) => {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Panel whose buttons go");
+            await settle(page);
+            const [arrive, enter] = ["سجّل الوصول", "أدخله الآن"].map(name => panelOf(page).getByRole("button", {name, exact: true}));
+            await arrive.focus();
+            await page.keyboard.press("Enter");
+            await expect(arrive).toHaveCount(0);
+            await expect(enter, "what took its place").toBeFocused();
+            await page.keyboard.press("Enter");
+            await expect(enter).toHaveCount(0);
+            await expect(panelOf(page).getByRole("heading", {name: "علي حسن"}), "the panel's heading").toBeFocused();
+        });
+
     test("the page beside a panel is in the order of Tab with it @PART-004", async ({page}) => {
         await page.setViewportSize({width: 1100, height: 600});
         await openScene(page, "Page with a panel", {lang: "en"});
