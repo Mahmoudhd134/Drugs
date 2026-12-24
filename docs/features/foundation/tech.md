@@ -1,7 +1,6 @@
 # Foundation: technical
 
-> **Being built.** The declarations, tables, errors, keys and texts below are in the code, and so are the server side and the SPA, but for what is marked
-> *to write*. This file is the contract both the code and its tests follow.
+> This file is the contract both the code and its tests follow. The shared mechanisms have temporary answers for now ([below](#mechanisms-and-their-temporary-answers)).
 
 ## Summary
 What every module stands on: which features and permissions exist, how a command says who may run it, the fixed pieces of the clinic's screens,
@@ -60,6 +59,9 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
 - **What the handler must do** (`IRunningAct`, scoped). A handler of an act with `Own` asks `LimitedTo()`: the staff member whose own things it is limited to, or null = no limit, and filters by it. A handler of
   an act with `OpensPatientData` writes its line with `IAccessLog`, before it opens the data. `RunningActBehavior`, the closest to the handler, checks both when the handler ended well: limited and never asked, or no line saved, throws
   `InvalidOperationException` **inside the command's transaction**, so nothing is saved, it is logged and the answer is a 500 without a detail. A failed `Result` isn't checked.
+  - **What opens patient data:** an answer that holds anything of a patient: a name or a phone, in a list or a search too, or anything written about them. A number of patients or a sum that names nobody doesn't. In doubt it does.
+  - **One line for each act that ended well,** whatever it found. One patient's data: with that patient. A list or a search: one line without a patient (`PatientId` null), written before it reads, so also when it finds nobody. There is no way to say "nobody was opened": forgetting the line and finding nobody would look the same.
+  - A query writes its line too, the one thing a query writes (`IQuery`).
   - A command may send another: each has its own entry, the innermost on top, and must ask for its own limit. A line saved by an inner one that ended well counts for the outer one too; that of one that failed is rolled back and doesn't.
   - `LimitedTo()` throws where no act runs, also in a command without one. For an act without `Own` it is null.
   - **Not covered:** an endpoint or a job that asks `IActCheck` itself. It reads `YesOwnOnly` and writes the access line itself, and nothing notices when it forgets. Whoever implements `IAccessLog` calls `AccessLineSaved()` after each line. A line that is rolled back, with a savepoint too, doesn't count (`IRolledBack`).

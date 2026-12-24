@@ -5,13 +5,14 @@ namespace ClinicHub.Application.Features.Foundation.Contract;
 /// <summary>
 /// Who opened a patient's data. What it is about isn't opened when this can't be saved. An act that
 /// opens patient data and succeeds without a line fails (<c>IRunningAct</c>, Access): whatever implements this tells it of each line it saved.
+/// So it writes one also when it finds nobody, without a patient.
 /// </summary>
 public interface IAccessLog
 {
     Task<Result> AddAsync(PatientAccess access, CancellationToken cancellationToken = default);
 }
 
-/// <param name="PatientId">Null = no single patient: the whole clinic (the data download).</param>
+/// <param name="PatientId">Null = no single patient: a list, also an empty one, or the whole clinic (the data download).</param>
 /// <param name="Part">What of the patient's data.</param>
 public sealed record PatientAccess(int? PatientId, PatientPart Part, PatientAccessKind Kind);
 
