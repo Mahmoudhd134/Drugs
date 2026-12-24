@@ -13,7 +13,7 @@ public interface IAfterCommit
     /// Inside a transaction of <see cref="ITransactionRunner"/>: runs once, after the outermost one committed. Forgotten when
     /// it rolls back, at every retry, and when the inner command that queued it goes back to its savepoint. No transaction
     /// open: runs at once. Inside a transaction opened elsewhere: throws, since nothing would tell when it commits. An action
-    /// that throws is logged; the others run and the caller keeps its success. It runs in the clinic that was set when it was
+    /// that throws is logged and leaves nothing unsaved for the next; the others run and the caller keeps its success. It runs in the clinic that was set when it was
     /// queued, or in none, also when the block that had set it is over by then.
     /// <para>
     /// It may never run: the application can stop after the commit. So what must not be lost is saved in the transaction itself, and this

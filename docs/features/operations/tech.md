@@ -59,7 +59,7 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
 ## After a commit
 `IAfterCommit` (`TransactionRunner`), beside `IPostCommitActions`, which stays as it is and also runs after a rollback. It runs once, after the **outermost** transaction
 really committed, and already sees the saved data. `IsInTransaction` tells whether an action would wait. An action runs in the clinic it was queued in, or in none, also when that block is over by then. Forgotten on a rollback, at every retry, and when the inner command that queued it goes back to its savepoint. No transaction: at once. A transaction the runner
-didn't open: throws and runs nothing. One that throws is logged by type; the others run and the caller keeps its success. The caller waits for all of them, one after another. An action may never run, when the application stops after the commit: what must not be lost is saved in the transaction. The post-commit actions run first.
+didn't open: throws and runs nothing. One that throws is logged by type and what it left unsaved is forgotten, so the next one doesn't save it; the others run and the caller keeps its success. The caller waits for all of them, one after another. An action may never run, when the application stops after the commit: what must not be lost is saved in the transaction. The post-commit actions run first.
 
 ## Work with nobody pressing
 `IBackgroundWork` (`RunAsync`), registered with its interval in `AddApplication`: `services.AddBackgroundWork<SendingRound>(every: TimeSpan.FromMinutes(1))`; one registered as any other service, or twice, throws when the application starts. One hosted service per work (`BackgroundWorkService`, `Api/Shared`: Infrastructure has no hosting

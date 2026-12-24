@@ -131,7 +131,7 @@ These throw when the application starts: two announcers at one place and line, a
 `IPlaceReader.ReadAsync` (`PlaceReader`):
 - builds and asks each on its own, one after another (they share a `DbContext`), in the order of `Part`, whatever the order of registration;
 - an announcer that throws, in its constructor too, or answers null gives `Failed` at its own line and the others stay. The log names the announcer; the answer never carries the exception's text;
-- each is asked through `ITransactionRunner.ReadAsync`: inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down, and what a failed one had added to the context is forgotten, so the caller's next save doesn't write it;
+- each is asked through `ITransactionRunner.ReadAsync`: inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down, and what a failed one had added to the context or changed in it is forgotten, so the caller's next save doesn't write it;
 - a cancelled request goes up, never becomes `Failed`;
 - nobody announces: an empty list. `only` asks one line again;
 - there is no time limit: a slow announcer holds the page.

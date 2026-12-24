@@ -206,7 +206,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             throw;
         }
 
-        await transaction.RollbackToSavepointAsync(savepoint, cancellationToken);
+        await transaction.RollbackToSavepointAsync(savepoint, CancellationToken.None);
         Forget();
         return result;
 
