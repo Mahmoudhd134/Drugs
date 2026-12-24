@@ -18,9 +18,9 @@ internal sealed class SendingRound(IAppDbContext db, TimeProvider clock) : IBack
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var latest = now - ICarrier.Longest;
-        // Every clinic's rows and nobody's. One statement: an answer that came in the meantime stays
+        // Every clinic's rows and nobody's. One statement: an answer that came in the meantime stays. The state is written into it, as the partial index asks
         return db.SendRequests.IgnoreQueryFilters()
-            .Where(r => r.State == Waiting && (r.CreatedAt < latest || r.UsefulUntil <= now))
+            .Where(r => r.State == EF.Constant(Waiting) && (r.CreatedAt < latest || r.UsefulUntil <= now))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.State, Unknown).SetProperty(r => r.UpdatedAt, now), cancellationToken);
     }
 }

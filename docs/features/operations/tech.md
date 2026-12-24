@@ -92,7 +92,7 @@ Migration `AddCoreFoundation`. `SendRequests` and `OutcomeReports` are `IClinicO
 
 | Table | Columns |
 |---|---|
-| `SendRequests` | `ClinicId?`, `Module`, `Key`, `IsCode`, `State`, `Failure`, `IsTrialAnswer`, `UsefulUntil`. Unique `(ClinicId, Module, Key)`, nulls equal |
+| `SendRequests` | `ClinicId?`, `Module`, `Key`, `IsCode`, `State`, `Failure`, `IsTrialAnswer`, `UsefulUntil`. Unique `(ClinicId, Module, Key)`, nulls equal. `IX_SendRequests_Waiting`: `CreatedAt` of the waiting rows only, for the round |
 | `TimedTasks` | `ClinicId`, `Module`, `Key`, `Work`, `Subject`, `DueAt`, `UsefulUntil`, `State`, `Failure`. Unique `(ClinicId, Module, Key)`; index `(State, DueAt)` |
 | `OutcomeReports` | `ClinicId?`, `What`, `At`, `Level` (null = it succeeded), `Failure` |
 | `SelfCheck` | One row, `Id` 1 (a check constraint): `Value`, `At` |
