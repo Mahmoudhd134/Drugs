@@ -227,6 +227,12 @@ namespace ClinicHub.Infrastructure.Migrations
                 .Annotation("Npgsql:NullsDistinct", false);
 
             migrationBuilder.CreateIndex(
+                name: "IX_SendRequests_Waiting",
+                table: "SendRequests",
+                column: "CreatedAt",
+                filter: "\"State\" = 'waiting'");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_TimedTasks_ClinicId_Module_Key",
                 table: "TimedTasks",
                 columns: new[] { "ClinicId", "Module", "Key" },
