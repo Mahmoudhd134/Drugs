@@ -48,6 +48,27 @@ public class PlaceTests(FoundationAppFixture app) : FoundationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "PLACE-035")]
+    public async Task A_line_that_hides_its_own_failed_query_has_failed_all_the_same_in_a_transaction()
+    {
+        ExampleFormsLine.HidesItsFailure.Value = true;
+        var trial = await Data.Clinic().Trial();
+
+        await Host.AsAsync(Caller.Of(trial.Owner), async services =>
+        {
+            var (db, clock) = (services.GetRequiredService<IAppDbContext>(), services.GetRequiredService<TimeProvider>());
+            return await services.GetRequiredService<ITransactionRunner>().RunAsync(async token =>
+            {
+                ShouldHaveFormsAloneFailed(await ReadLinesAsync(services));
+                db.FoundationEntries.Add(ExampleModules.Row("after", clock));
+                return await db.SaveChangesAsync(token);
+            }, _ => true);
+        });
+
+        (await Host.EntriesAsync(trial.Id)).Select(e => e.Subject).ShouldBe(["after"]);
+    }
+
+    [Fact]
     [Trait("Case", "PLACE-007")]
     public async Task With_no_transaction_open_the_others_answer_too() =>
         ShouldHaveFormsAloneFailed(await Host.AsAsync(Caller.Of((await Data.Clinic().Trial()).Owner), ReadLinesAsync));
