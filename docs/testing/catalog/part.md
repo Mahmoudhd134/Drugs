@@ -285,6 +285,8 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-273 | Given a button that answers `opened`, when its place is pressed again within half a second, by mouse or touch, then nothing in the panel that opened is pressed, the window that opened stays, and the next call isn't answered; after half a second what is there acts | P0 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
 | PART-274 | Given an act that is still running, when its line goes at the press or another line comes above it, then its place reaches nobody else, by mouse or touch, as long as the act runs and for 3 seconds after its answer | P0 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
 | PART-275 | Given Enter or Space held down on a switch, then it turns once; held on a button that opens a panel whose first field is a switch, the switch stays; released and pressed again it turns | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), A4 |
+| PART-276 | Given a button that opened a window, when a press by mouse or touch begins on its place within half a second and is let go after it, then nothing is pressed and the window stays | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
+| PART-277 | Given nothing that a second press could spoil, then nothing is deaf: a switch pressed three times turns three times, and after «ليس الآن» a line elsewhere acts at once, by mouse or touch | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
 | PART-193 | Given the booking panel on a phone closed by its act, when its place is touched again within 3 seconds, then no destination opens | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
 
 ## Left to the page

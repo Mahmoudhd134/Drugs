@@ -47,15 +47,36 @@ const expectActs = async (page: Page, press: Way, spot: Spot, log: string[], wha
     await expect.poll(() => logOf(page), {message: what}).toEqual(log);
 };
 
+/** A spot of this person's button where another one's comes to lie once the page says what wasn't done: seen once before. */
+const spotThatChangesHands = async (page: Page, press: Way, name: string): Promise<Spot> => {
+    const own = await rectOf(button(page, name));
+    const before = await page.getByRole("button", {name: /^وصل /}).evaluateAll(all => all.map(e => e.getBoundingClientRect().top));
+    await press(page, await spotOf(page, "وصل نعمة"));
+    await page.clock.runFor(300);
+    await expect(page.getByText("لم يُسجَّل وصول نعمة.")).toBeVisible();
+    await settle(page);
+    const after = await page.getByRole("button", {name: /^وصل /}).evaluateAll(all => all.map(e => {
+        const {top, bottom} = e.getBoundingClientRect();
+        return {name: e.getAttribute("aria-label") ?? "", top, bottom};
+    }));
+    const shared = after.filter(one => one.name !== name).map(one => ({top: Math.max(one.top, own.top), bottom: Math.min(one.bottom, own.bottom)}))
+        .sort((a, b) => (b.bottom - b.top) - (a.bottom - a.top))[0];
+    expect(shared.bottom - shared.top, "the lines moved: another person's button lies over a part of it").toBeGreaterThan(6);
+    await page.getByRole("button", {name: "إغلاق", exact: true}).click();
+    await page.clock.runFor(4_000);
+    await settle(page);
+    expect(await page.getByRole("button", {name: /^وصل /}).evaluateAll(all => all.map(e => e.getBoundingClientRect().top)), "all is back in its place").toEqual(before);
+    return [(own.left + own.right) / 2, (shared.top + shared.bottom) / 2];
+};
 const afterNotDone = (press: Way) => async ({page}: { page: Page }) => {
     await openStopped(page, "Second press", {answer: "fail", wait: 300});
-    const place = await spotOf(page, "وصل سارة محمود");
+    const place = await spotThatChangesHands(page, press, "وصل سارة محمود");
     await press(page, place);
     await page.clock.runFor(300);
     await expect(page.getByText("لم يُسجَّل وصول سارة محمود."), "the page says so").toBeVisible();
     const under = await nameAt(page, place);
     expect(under, "the lines moved: another person's button is there").toMatch(/^وصل (?!سارة محمود)/);
-    const first = ["arrive سارة محمود"];
+    const first = ["arrive نعمة", "arrive سارة محمود"];
     await expectDeaf(page, press, place, [0, 400, 1_500, 2_900], first);
     await page.clock.runFor(100);
     await expectActs(page, press, place, [...first, under.replace("وصل", "arrive")], "at 3 seconds it acts");
@@ -121,9 +142,10 @@ const overTheWindow = (press: Way) => async ({page}: { page: Page }) => {
 };
 const nextCall = (press: Way) => async ({page}: { page: Page }) => {
     await openStopped(page, "Second press, calls");
-    const act = page.getByRole("region", {name: "مطلوب الآن"}).getByRole("button", {name: "أدخل", exact: true});
-    const {left, right, top, bottom} = await rectOf(act);
-    const place = [(left + right) / 2, (top + bottom) / 2] as const;
+    const act = button(page, "أدخل");
+    await expect(act).toBeVisible();
+    await settle(page);
+    const place = await spotOf(page, "أدخل");
     await press(page, place);
     expect(await nameAt(page, place), "the next call's button is there").toBe("أدخل");
     await expectDeaf(page, press, place, [0, 120, 450], ["send in علي حسن"]);
@@ -151,7 +173,51 @@ const whileItRuns = (press: Way, scene: string) => async ({page}: { page: Page }
     await page.clock.resume();
 };
 
+/** Down in the half second, up after it. */
+const letGoLater = (press: Way, hold: (page: Page, spot: Spot, meanwhile: () => Promise<void>) => Promise<void>) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press, a window");
+    const place = await spotOf(page, "تفاصيل علي حسن");
+    await press(page, place);
+    await page.clock.runFor(450);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await hold(page, place, () => page.clock.runFor(200));
+    expect(await logOf(page), "nothing").toEqual(["details علي حسن"]);
+    await expect(page.getByRole("dialog"), "the window stays").toBeVisible();
+    await page.clock.resume();
+};
+
+const switchThreeTimes = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press");
+    await press(page, await spotOf(page, "تفاصيل علي حسن"));
+    await page.clock.runFor(1_000);
+    await settle(page);
+    const {left, right, top, bottom} = await rectOf(page.getByRole("switch", {name: "يكلَّم قبل الموعد"}));
+    const log = ["details علي حسن"];
+    for (const next of [true, false, true]) {
+        log.push(`switch ${next}`);
+        await expectActs(page, press, [(left + right) / 2, (top + bottom) / 2], log, "each press on the switch counts");
+        await page.clock.runFor(150);
+    }
+    await page.clock.resume();
+};
+const afterNotNow = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press, a window");
+    const [first, second] = [await spotOf(page, "تفاصيل علي حسن"), await spotOf(page, "وصل علي حسن")];
+    await press(page, first);
+    await page.clock.runFor(1_000);
+    await settle(page);
+    const leave = await rectOf(button(page, "ليس الآن"));
+    expect(second[1] < leave.top || second[1] > leave.bottom, "the line stands elsewhere").toBe(true);
+    await press(page, [(leave.left + leave.right) / 2, (leave.top + leave.bottom) / 2]);
+    await page.clock.runFor(300);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectActs(page, press, second, ["details علي حسن", "close", "arrive علي حسن"], "the line acts");
+    await page.clock.resume();
+};
+
 const presses = (press: Way, by: string) => {
+    test(`${by}, a switch pressed three times turns three times @PART-277`, switchThreeTimes(press));
+    test(`${by}, after «ليس الآن» a line elsewhere acts at once @PART-277`, afterNotNow(press));
     test(`${by}, an act that wasn't done and whose result moves the lines: the place doesn't reach the person who is there now @PART-271`, afterNotDone(press));
     test(`${by}, after an act that wasn't done its own button acts again at once @PART-271`, retry(press));
     test(`${by}, a second press on the return strip doesn't go on to the next person @PART-272`, ofTheStrip(press, "done"));
@@ -168,6 +234,12 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
     test.beforeEach(({page}) => page.setViewportSize(SIZES.phone));
 
     presses(byMouse, "by mouse");
+    test("by mouse, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byMouse, async (page, spot, meanwhile) => {
+        await page.mouse.move(...spot);
+        await page.mouse.down();
+        await meanwhile();
+        await page.mouse.up();
+    }));
 
     for (const [name, key] of [["Enter", "Enter"], ["Space", " "]] as const) {
         test(`${name} pressed twice on the return strip is one act @PART-272`, async ({page}) => {
@@ -240,4 +312,11 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
 test.describe("Parts: a second press never reaches another person, by touch @area:ux", () => {
     onlyOnce("ar-phone");
     presses(byTouch, "by touch");
+    test("by touch, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byTouch, async (page, [x, y], meanwhile) => {
+        // Playwright's tap has no down and up of its own
+        const browser = await page.context().newCDPSession(page);
+        await browser.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x, y}]});
+        await meanwhile();
+        await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    }));
 });
