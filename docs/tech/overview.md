@@ -567,7 +567,11 @@ Swagger UI is available in Development at `/swagger`.
   down restores the generated columns and fails, rolled back, while shared drugs exist) → `AddPrescriptionTemplates`
   (print templates, step 1: one new empty table, no existing row touched; down drops it) → `AddAttachments` (one new
   empty table, no existing row touched; down drops it) → `AddCoreFoundation` (`Clinics.IsTrial`, false for existing rows, and the check
-  constraint `CK_Clinics_TemplateNotTrial`; down drops both; tested up → down → up with data).
+  constraint `CK_Clinics_TemplateNotTrial`; and six new empty tables: `FoundationEntries`, `ClinicLooks`, `OutcomeReports`, `SelfCheck`,
+  `SendRequests` and `TimedTasks`; down drops all of it; tested up → down → up with data).
+- **`AddCoreFoundation` had an earlier version** with the mark and the check only, under the same id. A development database that ran it
+  starts and then fails at the first use of a new table: drop it, or take it down to `AddAttachments` with the code that made it, first.
+- **PostgreSQL 15 or newer**: `SendRequests` has a unique index with `NULLS NOT DISTINCT`.
   To reset a dev DB: `docker compose down -v && docker compose up -d`, then
   `dotnet ef database update <ef args>`, then `python data/drug-catalog/tools/load_catalog.py --connection
   "host=localhost port=5432 dbname=drags user=drags password=drags"` before the first start (the dev seed's template

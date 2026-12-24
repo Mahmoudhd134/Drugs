@@ -13,11 +13,6 @@ internal sealed class CreateRoleCommandHandler(IAppDbContext db, IClinicPermissi
 {
     public async Task<Result<RoleDto>> Handle(CreateRoleCommand command, CancellationToken cancellationToken)
     {
-        // The clinic's own list: a registered permission it doesn't have is refused like one nobody knows
-        var ofClinic = await permissions.GetAsync(cancellationToken);
-        if (!command.Permissions.All(ofClinic.Contains))
-            return RoleErrors.UnknownPermission with { Field = nameof(command.Permissions) };
-
         var name = command.Name.Trim();
         if (RoleRules.IsOwnerLabel(name) || await db.Roles.WithName(name).AnyAsync(cancellationToken))
             return RoleErrors.NameTaken;
@@ -26,6 +21,6 @@ internal sealed class CreateRoleCommandHandler(IAppDbContext db, IClinicPermissi
         RoleRules.SetPermissions(role, command.Permissions);
         db.Roles.Add(role);
         await db.SaveChangesAsync(cancellationToken);
-        return role.ToDto(0, ofClinic);
+        return role.ToDto(0, await permissions.GetAsync(cancellationToken));
     }
 }

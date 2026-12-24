@@ -1,3 +1,5 @@
+using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Roles.Commands.UpdateRole;
 using ClinicHub.UnitTests.TestSupport;
 using Shouldly;
@@ -9,7 +11,7 @@ namespace ClinicHub.UnitTests.Access.Roles;
 public class UpdateRoleCommandValidatorTests
 {
     private static ApiValidationAnswer Validate(string name, List<string> permissions) =>
-        ApiValidation.Run(new UpdateRoleCommandValidator(), new UpdateRoleCommand(3, name, permissions));
+        ApiValidation.Run(new UpdateRoleCommandValidator(new ClinicPermissionList(new ClinicContext(), null)), new UpdateRoleCommand(3, name, permissions));
 
     [Fact]
     public void A_role_with_a_name_and_known_keys_is_valid()

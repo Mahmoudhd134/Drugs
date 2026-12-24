@@ -203,7 +203,7 @@ and fails as `.docx`.
 
 - **A comma-separated string, not a JSON array:** .NET merges config arrays by index, so a shorter list in a later source would
   silently keep the extra types from the base file. One string is replaced whole, also by an environment variable.
-- **A module with no entry** uses the global values; an entry may set either or both. A module's value can only narrow: a bigger
+- **A module with no entry** uses its own limits from the code, cut down to the global ones, or with none there the global values; an entry may set either or both. A module's value can only narrow: a bigger
   size or a type outside the global list stops the app. An empty string accepts nothing.
 - **Config chooses among types the code knows.** A brand-new type needs a small code change, because content can't be checked
   without a checker.
