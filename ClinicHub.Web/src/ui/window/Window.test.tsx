@@ -6,7 +6,7 @@ import {Button} from "../button/Button.tsx";
 import {ChoiceField} from "../field/ChoiceField.tsx";
 import {TextField} from "../field/TextField.tsx";
 import {Held} from "../testHeld.tsx";
-import {anAnswer, expectInOrder, pressBeside, show, stopClock} from "../testUi.tsx";
+import {anAnswer, expectInOrder, pressBeside, show, stopClock} from "../../test/testUi.tsx";
 import type {Press} from "../types.ts";
 import type {WindowProps} from "./types.ts";
 import {Window} from "./Window.tsx";

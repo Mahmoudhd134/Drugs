@@ -2,7 +2,7 @@ import type {ReactNode} from "react";
 import {screen, waitFor} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {said, show, tabInto} from "../testUi.tsx";
+import {said, show, tabInto} from "../../test/testUi.tsx";
 import {ChoiceField} from "./ChoiceField.tsx";
 import {SelectField} from "./SelectField.tsx";
 

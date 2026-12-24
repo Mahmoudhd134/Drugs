@@ -4,7 +4,7 @@ import {useState} from "react";
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {setViewportWidth} from "../../test/viewport.ts";
 import {Panel} from "../panel/Panel.tsx";
-import {expectIcon, expectInOrder, listen, plain, show} from "../testUi.tsx";
+import {expectIcon, expectInOrder, listen, plain, show} from "../../test/testUi.tsx";
 import {ReturnStrip} from "../strip/ReturnStrip.tsx";
 import {BackButton} from "./BackButton.tsx";
 import {BarSearch} from "./BarSearch.tsx";

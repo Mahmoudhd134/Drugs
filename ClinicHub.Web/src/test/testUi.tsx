@@ -4,10 +4,10 @@ import userEvent, {type UserEvent} from "@testing-library/user-event";
 import {afterEach, expect, vi} from "vitest";
 import i18n from "../i18n";
 import type {LanguageCode} from "../i18n/languages.ts";
-import {dayOf} from "./field/days.ts";
-import type {Day} from "./field/types.ts";
-import {type Look, UiRoot} from "./root/UiRoot.tsx";
-import type {Outcome} from "./types.ts";
+import {dayOf} from "../ui/field/days.ts";
+import type {Day} from "../ui/field/types.ts";
+import {type Look, UiRoot} from "../ui/root/UiRoot.tsx";
+import type {Outcome} from "../ui/types.ts";
 
 /** Helpers of the parts' tests. */
 

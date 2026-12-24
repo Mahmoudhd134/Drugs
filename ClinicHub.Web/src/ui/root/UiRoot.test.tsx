@@ -22,7 +22,7 @@ import {Loading} from "../placeholder/Loading.tsx";
 import {ResultMessage} from "../result/ResultMessage.tsx";
 import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Strips} from "../strip/Strips.tsx";
-import {aDay, said, show, stopClock, tooltip} from "../testUi.tsx";
+import {aDay, said, show, stopClock, tooltip} from "../../test/testUi.tsx";
 import {Window} from "../window/Window.tsx";
 
 const nothing = () => undefined;

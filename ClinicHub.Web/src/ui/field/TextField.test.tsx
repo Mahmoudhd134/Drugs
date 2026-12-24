@@ -2,7 +2,7 @@ import {screen} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {show} from "../testUi.tsx";
+import {show} from "../../test/testUi.tsx";
 import {NumberField} from "./NumberField.tsx";
 import {TextField} from "./TextField.tsx";
 import type {TextFieldProps} from "./types.ts";

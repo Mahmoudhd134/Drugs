@@ -2,7 +2,7 @@ import {fireEvent, screen, waitFor} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Button} from "../button/Button.tsx";
 import {Held} from "../testHeld.tsx";
-import {listen, liveRegions, markedOption, plain, show} from "../testUi.tsx";
+import {listen, liveRegions, markedOption, plain, show} from "../../test/testUi.tsx";
 import {SearchField} from "./SearchField.tsx";
 import type {SearchFieldProps} from "./types.ts";
 

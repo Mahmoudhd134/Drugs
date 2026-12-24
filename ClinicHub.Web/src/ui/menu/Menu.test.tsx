@@ -3,7 +3,7 @@ import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
 import {Ban, Pencil} from "lucide-react";
 import {Button} from "../button/Button.tsx";
-import {anAnswer, expectIcon, expectInOrder, plain, said, show} from "../testUi.tsx";
+import {anAnswer, expectIcon, expectInOrder, plain, said, show} from "../../test/testUi.tsx";
 import {Menu} from "./Menu.tsx";
 import type {MenuItem} from "./types.ts";
 

@@ -1,6 +1,6 @@
 import {screen} from "@testing-library/react";
 import {describe, expect, test} from "vitest";
-import {plain, show} from "../testUi.tsx";
+import {plain, show} from "../../test/testUi.tsx";
 import {Count} from "./Count.tsx";
 
 describe("Count @area:ux", () => {

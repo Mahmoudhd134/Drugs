@@ -1,7 +1,7 @@
 import {screen, waitFor, within} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {markedOption, show} from "../testUi.tsx";
+import {markedOption, show} from "../../test/testUi.tsx";
 import {SelectField} from "./SelectField.tsx";
 
 const NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];

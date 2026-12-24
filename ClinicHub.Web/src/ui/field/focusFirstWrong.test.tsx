@@ -3,7 +3,7 @@ import {screen, waitFor} from "@testing-library/react";
 import {describe, expect, test} from "vitest";
 import {Button} from "../button/Button.tsx";
 import {Panel} from "../panel/Panel.tsx";
-import {show} from "../testUi.tsx";
+import {show} from "../../test/testUi.tsx";
 import type {Press} from "../types.ts";
 import {Window} from "../window/Window.tsx";
 import {focusFirstWrong} from "./focusFirstWrong.ts";

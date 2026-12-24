@@ -3,7 +3,7 @@ import {screen} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Button} from "../button/Button.tsx";
 import {Held} from "../testHeld.tsx";
-import {aDay, expectIcon, expectInOrder, isAway, plain, show} from "../testUi.tsx";
+import {aDay, expectIcon, expectInOrder, isAway, plain, show} from "../../test/testUi.tsx";
 import {CheckboxField} from "./CheckboxField.tsx";
 import {ChoiceField} from "./ChoiceField.tsx";
 import {DateField} from "./DateField.tsx";

@@ -12,7 +12,7 @@ import {PageTop} from "./frame/PageTop.tsx";
 import {Menu} from "./menu/Menu.tsx";
 import {ResultMessage} from "./result/ResultMessage.tsx";
 import {Strip} from "./strip/Strip.tsx";
-import {anAnswer, listen, plain, show, stopClock} from "./testUi.tsx";
+import {anAnswer, listen, plain, show, stopClock} from "../test/testUi.tsx";
 import type {Outcome, Press} from "./types.ts";
 import {Window} from "./window/Window.tsx";
 

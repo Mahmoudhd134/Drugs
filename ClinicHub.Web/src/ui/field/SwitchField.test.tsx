@@ -1,7 +1,7 @@
 import {screen} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {show} from "../testUi.tsx";
+import {show} from "../../test/testUi.tsx";
 import {CheckboxField} from "./CheckboxField.tsx";
 import {SwitchField} from "./SwitchField.tsx";
 

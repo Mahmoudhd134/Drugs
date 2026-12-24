@@ -8,7 +8,7 @@ import {SelectField} from "../field/SelectField.tsx";
 import {TextField} from "../field/TextField.tsx";
 import {Menu} from "../menu/Menu.tsx";
 import {Held} from "../testHeld.tsx";
-import {expectInOrder, show} from "../testUi.tsx";
+import {expectInOrder, show} from "../../test/testUi.tsx";
 import {Window} from "../window/Window.tsx";
 import {Panel} from "./Panel.tsx";
 

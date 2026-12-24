@@ -2,7 +2,7 @@ import {fireEvent, screen, within} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import type {LanguageCode} from "../../i18n/languages.ts";
 import {Held} from "../testHeld.tsx";
-import {plain, show} from "../testUi.tsx";
+import {plain, show} from "../../test/testUi.tsx";
 import {MoneyField} from "./MoneyField.tsx";
 import {NumberField} from "./NumberField.tsx";
 

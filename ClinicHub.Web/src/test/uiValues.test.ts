@@ -169,8 +169,9 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
             "src/features/auth", "src/features/dosing", "src/features/drugs", "src/features/prescription", "src/features/printTemplates", "src/features/protocols",
             "src/features/roles", "src/features/staff"];
         // Never add one here: a new page uses the parts and their names
-        const known = [...older.map(folder => `${folder}/**`), "**/*.test.*", "src/test/**", "src/main.tsx", "src/ui/theme/**"];
-        expect((await loadRule()).ignores.filter(pattern => !known.includes(pattern))).toEqual([]);
+        const known = ["**/*.test.*", "src/test/**", "src/main.tsx", "src/ui/theme/**"];
+        const isOlder = (pattern: string) => older.some(folder => `${pattern}/`.startsWith(`${folder}/`));
+        expect((await loadRule()).ignores.filter(pattern => !known.includes(pattern) && !isOlder(pattern))).toEqual([]);
 
         const exists = fs.existsSync;
         vi.spyOn(fs, "existsSync").mockImplementation(file => !String(file).endsWith(path.join("features", "roles")) && exists(file));

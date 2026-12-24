@@ -1,7 +1,7 @@
 import {screen} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {setViewportWidth} from "../../test/viewport.ts";
-import {expectIcon, expectInOrder, show} from "../testUi.tsx";
+import {expectIcon, expectInOrder, show} from "../../test/testUi.tsx";
 import {OfflineStrip} from "./OfflineStrip.tsx";
 import {Strips} from "./Strips.tsx";
 

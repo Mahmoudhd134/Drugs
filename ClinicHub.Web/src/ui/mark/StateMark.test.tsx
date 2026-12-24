@@ -1,6 +1,6 @@
 import {Ban} from "lucide-react";
 import {describe, expect, test} from "vitest";
-import {expectIcon, show} from "../testUi.tsx";
+import {expectIcon, show} from "../../test/testUi.tsx";
 import {StateMark} from "./StateMark.tsx";
 import type {MarkTone} from "./types.ts";
 

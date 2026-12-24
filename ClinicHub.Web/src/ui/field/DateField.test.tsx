@@ -1,7 +1,7 @@
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {aDay, plain, show, tabInto} from "../testUi.tsx";
+import {aDay, plain, show, tabInto} from "../../test/testUi.tsx";
 import {DateField} from "./DateField.tsx";
 import type {Day} from "./types.ts";
 

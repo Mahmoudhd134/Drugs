@@ -2,7 +2,7 @@ import {screen, waitFor} from "@testing-library/react";
 import {Pencil} from "lucide-react";
 import {describe, expect, test, vi} from "vitest";
 import {IconButton} from "../button/IconButton.tsx";
-import {show, tooltip} from "../testUi.tsx";
+import {show, tooltip} from "../../test/testUi.tsx";
 import {Window} from "../window/Window.tsx";
 import {Tooltip} from "./Tooltip.tsx";
 

@@ -1,6 +1,6 @@
 import {screen} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
-import {alerts, expectInOrder, listen, show, stopClock} from "../testUi.tsx";
+import {alerts, expectInOrder, listen, show, stopClock} from "../../test/testUi.tsx";
 import {DoctorCall} from "./DoctorCall.tsx";
 
 const ALI = {id: 7, number: 5, name: "علي حسن", doctor: "د. هدى"};

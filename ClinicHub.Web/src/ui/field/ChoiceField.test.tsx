@@ -2,7 +2,7 @@ import {screen, within} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Button} from "../button/Button.tsx";
 import {Held} from "../testHeld.tsx";
-import {show} from "../testUi.tsx";
+import {show} from "../../test/testUi.tsx";
 import {ChoiceField} from "./ChoiceField.tsx";
 
 const OPTIONS = [

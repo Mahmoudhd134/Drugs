@@ -1,6 +1,6 @@
 import {screen} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
-import {listen, plain, show, stopClock} from "../testUi.tsx";
+import {listen, plain, show, stopClock} from "../../test/testUi.tsx";
 import {Loading} from "./Loading.tsx";
 import {Placeholder} from "./Placeholder.tsx";
 

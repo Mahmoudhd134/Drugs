@@ -3,7 +3,7 @@ import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
 import {Button} from "../button/Button.tsx";
 import {PageTop} from "../frame/PageTop.tsx";
-import {alerts, anAnswer, expectInOrder, isAway, listen, liveRegions, plain, show, stopClock} from "../testUi.tsx";
+import {alerts, anAnswer, expectInOrder, isAway, listen, liveRegions, plain, show, stopClock} from "../../test/testUi.tsx";
 import {ResultMessage} from "./ResultMessage.tsx";
 import type {Result} from "./types.ts";
 

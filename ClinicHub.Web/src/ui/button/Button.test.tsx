@@ -2,7 +2,7 @@ import {act, fireEvent, screen, waitFor} from "@testing-library/react";
 import {CalendarPlus} from "lucide-react";
 import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
-import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../testUi.tsx";
+import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../../test/testUi.tsx";
 import {Button} from "./Button.tsx";
 import {IconButton} from "./IconButton.tsx";
 import {PressGuard} from "./PressGuard.tsx";
