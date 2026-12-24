@@ -55,6 +55,11 @@ let ahead = 0;
 const realNow = performance.now.bind(performance);
 performance.now = () => realNow() + ahead;
 
+/** The half second is over in which a pressed button does nothing after its act: a person's next press, not the second of a double one. */
+export const nextPress = () => {
+    ahead += 550;
+};
+
 /**
  * Stops the page's whole clock; `pass(ms)` moves it. Testing Library waits between steps with a timer and moves only Jest's
  * clock by itself: it is shown this one under Jest's name (as in src/test/timers.ts). setup.ts puts the real clock back.

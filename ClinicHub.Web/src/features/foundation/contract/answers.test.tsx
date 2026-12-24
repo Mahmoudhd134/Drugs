@@ -3,7 +3,7 @@ import {afterEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {holdTimers, installLayout, renderWithProviders} from "../../../test";
 import {read, reads, renderFoundation, SETUP_TEXTS} from "../../../test/pages/foundation.tsx";
-import {leaveWithMouse} from "../../../test/testUi.tsx";
+import {leaveWithMouse, nextPress} from "../../../test/testUi.tsx";
 import {OfflineContext} from "../../../ui/root/offline.ts";
 import type {Done} from "../../../ui/types.ts";
 import {ConfirmChange} from "./ConfirmChange.tsx";
@@ -304,6 +304,7 @@ describe.each(["ar", "en"] as const)("start from, a ready message and what was l
         expect(read(screen.getByRole("main").textContent)).toContain(OTHER);
         expect(screen.queryByText(t.copied)).not.toBeInTheDocument();
         expect(await navigator.clipboard.readText()).toBe(MESSAGE);
+        nextPress();
         await copy();
         expect(await screen.findByText(t.copied)).toBeInTheDocument();
         expect(await navigator.clipboard.readText()).toBe(OTHER);

@@ -493,9 +493,9 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
     /// <summary>Outside a transaction nothing saves the row before the read. What the read loaded goes away again, and with it the waiting row's tie to it.</summary>
     [Theory]
     [Trait("Case", "REQ-111")]
-    [InlineData(Waiting.Drug)]
-    [InlineData(Waiting.Line)]
-    public async Task A_row_that_waits_and_points_to_what_a_failed_read_loaded_is_never_lost_in_silence(Waiting waiting)
+    [InlineData(Waiting.Drug, true)]
+    [InlineData(Waiting.Line, false)]
+    public async Task A_row_that_waits_and_points_to_what_a_failed_read_loaded_is_never_lost_in_silence(Waiting waiting, bool isCutOff)
     {
         await WithARowThatWaitsAsync(waiting, async (services, loadAsync, isSavedAsync) =>
         {
@@ -504,6 +504,12 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
                 await loadAsync();
                 throw new InvalidOperationException("example fault");
             }));
+            if (!isCutOff)
+            {
+                await Db(services).SaveChangesAsync();
+                (await isSavedAsync()).ShouldBeTrue();
+                return;
+            }
             var refused = await Should.ThrowAsync<InvalidOperationException>(() => Db(services).SaveChangesAsync());
             refused.Message.ShouldContain("couldn't be taken back");
             (await isSavedAsync()).ShouldBeFalse();

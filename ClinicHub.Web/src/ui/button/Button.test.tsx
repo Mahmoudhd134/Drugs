@@ -2,7 +2,7 @@ import {act, fireEvent, screen, waitFor} from "@testing-library/react";
 import {CalendarPlus} from "lucide-react";
 import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
-import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../../test/testUi.tsx";
+import {anAnswer, expectIcon, listen, nextPress, show, stopClock, tooltip} from "../../test/testUi.tsx";
 import {MainButton} from "../frame/MainButton.tsx";
 import {Button} from "./Button.tsx";
 import {IconButton} from "./IconButton.tsx";
@@ -109,6 +109,7 @@ describe("Button @area:ux", () => {
         await user.keyboard(" ");
         expect(onPress).toHaveBeenCalledTimes(1);
         await answer.come();
+        nextPress();
         await user.click(theButton());
         expect(onPress).toHaveBeenCalledTimes(2);
     });
