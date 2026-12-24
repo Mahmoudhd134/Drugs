@@ -535,6 +535,114 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
     }
 
+    /// <summary>
+    /// The inner one tells the context not to look for changes, so what it hung on a loaded row is unknown to it and stays: only the last
+    /// look at the rows sees that. Nothing in the application does this; it is the one way found that leaves something without a fault.
+    /// </summary>
+    [Theory]
+    [Trait("Case", "REQ-115")]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task What_an_inner_one_hung_on_a_loaded_row_unseen_is_never_saved_by_the_outer_one(bool isRead, bool isReference)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(first);
+        var subCategory = await App.QueryDbAsync(db => db.SubCategories.AsNoTracking().FirstAsync());
+        var name = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var tracker = ((DbContext)Db(outer)).ChangeTracker;
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            var other = await Db(outer).SubCategories.SingleAsync(s => s.Id == subCategory.Id);
+            var drug = loaded.Items.Single().Drug;
+            drug.SubCategory.ShouldBeNull();
+            await FailInsideAsync(outer, isRead, saves: false, _ =>
+            {
+                tracker.AutoDetectChangesEnabled = false;
+                if (isReference)
+                    drug.SubCategory = other;
+                else
+                    loaded.Items.Add(new ProtocolItem { DrugId = second.Id, Order = 2 });
+            });
+            tracker.AutoDetectChangesEnabled = true;
+            loaded.Name = name;
+            await ShouldRefuseEverySaveAsync(outer);
+        });
+
+        var saved = await SavedProtocolAsync(protocol.Id);
+        saved.Name.ShouldBe(protocol.Name);
+        DrugIdsOf(saved).ShouldBe([first.Id]);
+        (await SavedDrugAsync(first.Id)).SubCategoryId.ShouldBeNull();
+    }
+
+    public enum Fault { AnotherValue, MarkedAsChanged, RowGone, RowMore }
+
+    /// <summary>
+    /// Stands for a fault nobody knows yet: the test itself disturbs the rows while they are put back. Whatever is left different, no later
+    /// save may write it, or lose what the outer one changes.
+    /// </summary>
+    [Theory]
+    [Trait("Case", "REQ-116")]
+    [InlineData(Fault.AnotherValue, false)]
+    [InlineData(Fault.AnotherValue, true)]
+    [InlineData(Fault.MarkedAsChanged, false)]
+    [InlineData(Fault.MarkedAsChanged, true)]
+    [InlineData(Fault.RowGone, false)]
+    [InlineData(Fault.RowGone, true)]
+    [InlineData(Fault.RowMore, false)]
+    [InlineData(Fault.RowMore, true)]
+    public async Task When_the_rows_are_not_as_before_after_all_every_later_save_is_refused(Fault fault, bool isRead)
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic);
+        var left = NewName();
+        var disturbed = false;
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var db = (DbContext)Db(outer);
+            var loaded = await DrugAsync(Db(outer), drug.Id);
+            await FailInsideAsync(outer, isRead, saves: false, _ =>
+            {
+                loaded.Name = NewName();
+                // From here on only the put-back changes a state
+                db.ChangeTracker.DetectChanges();
+                db.ChangeTracker.StateChanged += (_, changed) =>
+                {
+                    if (changed.Entry.Entity != loaded || changed.NewState != EntityState.Unchanged)
+                        return;
+                    if (fault == Fault.AnotherValue)
+                        loaded.Description = left;
+                    else if (fault == Fault.MarkedAsChanged)
+                        changed.Entry.State = EntityState.Modified;
+                    else if (fault == Fault.RowGone)
+                        changed.Entry.State = EntityState.Detached;
+                    else if (!disturbed)
+                        db.Add(new Protocol { Name = left });
+                    disturbed = true;
+                };
+            });
+            disturbed.ShouldBeTrue("the test did disturb it");
+            loaded.ActiveIngredients = left;
+            await ShouldRefuseEverySaveAsync(outer);
+        });
+
+        var saved = await SavedDrugAsync(drug.Id);
+        (saved.Name, saved.ActiveIngredients, saved.Description).ShouldBe((drug.Name, drug.ActiveIngredients, drug.Description));
+        (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().CountAsync(p => p.Name == left))).ShouldBe(0);
+    }
+
+    /// <summary>Not only the first one, and it says why.</summary>
+    private static async Task ShouldRefuseEverySaveAsync(IServiceProvider services)
+    {
+        for (var i = 0; i < 2; i++)
+            (await Should.ThrowAsync<InvalidOperationException>(() => Db(services).SaveChangesAsync())).Message.ShouldContain("couldn't be taken back");
+    }
+
     /// <summary>Outside a transaction: the caller may go on, with nothing of what the read left.</summary>
     [Fact]
     [Trait("Case", "REQ-110")]
