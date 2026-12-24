@@ -162,7 +162,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Offline:** `offline` is the sentence of the strip under the bar, which stays while scrolling. The return strip may stand at the same time, each in its own place.
 - **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its outer upper corner (on the left in Arabic), none at zero, «99+» above 99.
 - **BackButton:** a link with the arrow of its direction, named by its word.
-- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
+- **PageTop:** the title is the page's `h1`; with `back` in its place there is none, and the page draws its own heading. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
 - **BarSearch:** a SearchField in the bar, its label hidden from sight and shown in the empty field: what can be searched for (P6).
 
 ## The clinic's mark
@@ -200,7 +200,7 @@ The page keeps these itself:
 | [L28](clinic-ui/reference/pages.md) | A line of settings: the name, the value in words, «غيّر» |
 | [P15](clinic-ui/reference/parts.md) | An alert about a patient, whole, on `danger-soft` |
 | [S16](clinic-ui/reference/states.md) | A promise ends after 10 seconds (above) |
-| `h1` | PageTop draws it from `title`, also with `back`: the page has no other |
+| `h1` | PageTop draws it from `title`, and the page has no other. With `back` PageTop draws none: the page draws its own heading |
 
 ## The gallery
 
