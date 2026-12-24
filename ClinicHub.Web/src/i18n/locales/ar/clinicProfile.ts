@@ -10,6 +10,7 @@ const clinicProfile: typeof en = {
         whereShown: "تظهر في الرسائل. الورق المطبوع يعدّله فريق المنصة.",
         save: "احفظ",
         saved: "حُفظت بيانات العيادة.",
+        changed: "تغيّرت بيانات العيادة",
         noValue: "لا شيء",
         confirm: {
             title: "تغيير بيانات العيادة؟",
