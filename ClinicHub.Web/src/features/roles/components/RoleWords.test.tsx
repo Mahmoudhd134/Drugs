@@ -91,14 +91,14 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
     test.each([
         ["one word", ["drugs.list", "drugs.details"], ["prescriptionsAndPrintouts"]],
         ["two words of one group", ["drugs.list", "drugs.details", "protocols.list", "protocols.details"], ["prescriptionsAndPrintouts"]],
-    ])("in the list a role with only a part of %s says so and names the group once @ACT-071", async (_what, permissions, groups) => {
+    ])("in the list a role with only a part of %s says so and names the group once @ACT-072", async (_what, permissions, groups) => {
         await openTrial([aRole({name: "Viewer", permissions})], lang);
         const names = groups.map(group => textAt(lang, `permissionGroups.${group}`)).join(lang === "ar" ? "، " : ", ");
         await waitFor(() => expect(within(roleRow("Viewer")).getByText(
             lang === "ar" ? `جزء من صلاحية فقط: ${names}` : `Only part of a permission: ${names}`)).toBeInTheDocument());
     });
 
-    test("in the list a role with whole words and parts of others counts and names the whole ones only @ACT-071", async () => {
+    test("in the list a role with whole words and parts of others counts and names the whole ones only @ACT-072", async () => {
         await openTrial([
             aRole({name: "One whole", permissions: ["patients.list", "drugs.list", "drugs.details"]}),
             aRole({name: "Two whole", permissions: ["patients.list", "files.upload", "protocols.list", "protocols.details"]}),

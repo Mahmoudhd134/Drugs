@@ -68,7 +68,7 @@ test.describe("The role editor of a trial clinic at 320 px @area:access", () => 
             expect(await keysOf(data, clinic, role.name)).toEqual(["drugs.create", "drugs.delete", "drugs.details", "drugs.list", "drugs.update"]);
         });
 
-    test("the list of roles: a role with only parts of permissions, in two lines or more, is whole beside one with whole permissions @ACT-071",
+    test("the list of roles: a role with only parts of permissions, in two lines or more, is whole beside one with whole permissions @ACT-072",
         async ({page, t, lang, data, healthy}) => {
             const clinic = await trialClinic(data);
             const parts = await trialRole(data, clinic, ["drugs.list", "drugs.details", "protocols.list"], "Viewer");
