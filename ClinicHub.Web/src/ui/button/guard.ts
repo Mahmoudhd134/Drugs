@@ -2,6 +2,8 @@ import {createContext} from "react";
 
 const PLACE_TIME = 3000;
 const KEYS_TIME = 1000;
+/** The second press of a double press has come by then. */
+const DOUBLE_PRESS = 500;
 
 type Place = { rect: DOMRect; mouseLeft: boolean };
 
@@ -15,10 +17,10 @@ const isTypedIn = (target: EventTarget | null) =>
  * The place is the line's rectangle on the screen when it was pressed. It doesn't follow the page: a finger that presses
  * twice stays where it is, while the lines under it move, are scrolled, or are covered by a panel. For the same reason it
  * listens on the window and not on the list, and goes on to its end when the list is gone.
- * `everywhere`: the keys are deaf in the whole page, not in the list alone. `placeTime`: how long a place is deaf.
+ * `everywhere`: the keys are deaf in the whole page, not in the list alone.
  * `spares`: what is pressed in such an element is meant, also over a deaf place.
  */
-export const createGuard = ({everywhere = false, placeTime = PLACE_TIME, spares}: { everywhere?: boolean; placeTime?: number; spares?: string } = {}) => {
+export const createGuard = ({everywhere = false, spares}: { everywhere?: boolean; spares?: string } = {}) => {
     const places = new Set<Place>();
     let list: Element | null = null;
     let running = 0;
@@ -86,7 +88,33 @@ export const createGuard = ({everywhere = false, placeTime = PLACE_TIME, spares}
         }
     };
 
+    /** A place that is deaf from now on; what it gives back ends that. */
+    const addPlace = (rect: DOMRect) => {
+        const place = {rect, mouseLeft: mouse !== null && !isIn(rect, mouse.x, mouse.y)};
+        places.add(place);
+        return () => {
+            places.delete(place);
+            stop();
+        };
+    };
+
     return {
+        /**
+         * What was pressed goes at once (a menu), so its place is deaf from the press on, not from the end of its act. The answer
+         * is called when that ends: when nothing was done, only the second press of a double press is still kept away.
+         */
+        cover: (element: Element) => {
+            const since = performance.now();
+            start();
+            const end = addPlace(element.getBoundingClientRect());
+            let timer = setTimeout(end, PLACE_TIME);
+            return (isWell: boolean) => {
+                const left = since + DOUBLE_PRESS - performance.now();
+                if (isWell || performance.now() - since >= PLACE_TIME) return;
+                clearTimeout(timer);
+                timer = setTimeout(end, Math.max(0, left));
+            };
+        },
         setList: (element: Element | null) => {
             list = element;
         },
@@ -96,13 +124,8 @@ export const createGuard = ({everywhere = false, placeTime = PLACE_TIME, spares}
             start();
             return (isWell: boolean) => {
                 if (!isWell) return stop();
-                const place = {rect, mouseLeft: mouse !== null && !isIn(rect, mouse.x, mouse.y)};
-                places.add(place);
                 keysUntil = performance.now() + KEYS_TIME;
-                setTimeout(() => {
-                    places.delete(place);
-                    stop();
-                }, placeTime);
+                setTimeout(addPlace(rect), PLACE_TIME);
             };
         },
     };
