@@ -5,6 +5,7 @@ import {PressGuard} from "../../../../src/ui/button/PressGuard.tsx";
 import {SwitchField} from "../../../../src/ui/field/SwitchField.tsx";
 import {Frame} from "../../../../src/ui/frame/Frame.tsx";
 import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
+import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Panel} from "../../../../src/ui/panel/Panel.tsx";
 import type {Result} from "../../../../src/ui/result/types.ts";
 import {ReturnStrip} from "../../../../src/ui/strip/ReturnStrip.tsx";
@@ -21,9 +22,11 @@ const SOMEONE_NEW = "دينا رضا";
  * `opens`: what a line's «تفاصيل» shows. `strip`: what is left to finish, whose act answers `done` or `opened`. `calls`: the
  * doctor's calls, one after another, whose act only opens the person's page.
  */
-export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = false, opens = "panel", strip, calls = false}: ExampleTools & {
+export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = false, hasMenus = false, opens = "panel", strip, calls = false}: ExampleTools & {
     /** A button at the other end of each line too, where no panel lies over it. */
     hasFiles?: boolean;
+    /** The line's menu, whose first item is «وصل» too. */
+    hasMenus?: boolean;
     line?: "goes after" | "goes at once" | "gets one above"; opens?: "panel" | "window"; strip?: "done" | "opened"; calls?: boolean;
 }) => {
     const [names, setNames] = useState(PEOPLE.slice(0, 8));
@@ -77,6 +80,11 @@ export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = f
                                 setOpen(name);
                                 return "opened";
                             }}>تفاصيل</Button>
+                            {hasMenus && <Menu of={name} items={[
+                                {id: "arrive", label: "سجّل الوصول", onPress: () => arrive(name)},
+                                {id: "print", label: "اطبع", onPress: () => log(`print ${name}`)},
+                                {id: "note", label: "أضف ملاحظة", onPress: () => log(`note ${name}`)},
+                            ]}/>}
                         </li>
                     ))}
                 </ul>

@@ -381,7 +381,57 @@ const sameButton = (press: PressAgain, by: string) => {
     test(`${by}, a button that stays acts again at once after one that only opened something @PART-280`, samePatient(press, "Next patient, only opens", "ok"));
 };
 
+/** «سجّل الوصول» of the third line's menu wasn't done, the page says so above the lines, and they move down. */
+const notDoneInAMenu = async (page: Page, press: Way) => {
+    await openStopped(page, "Second press, menus", {answer: "fail", wait: 300});
+    const own = page.locator("li", {hasText: "سارة محمود"}).locator("[aria-haspopup=menu]");
+    const middleOf = async (of: typeof own): Promise<Spot> => {
+        await settle(page);
+        const {left, right, top, bottom} = await rectOf(of);
+        return [(left + right) / 2, (top + bottom) / 2];
+    };
+    await press(page, await middleOf(own));
+    await page.clock.runFor(1_000);
+    const item = page.getByRole("menuitem", {name: "سجّل الوصول", exact: true});
+    await expect(item).toBeVisible();
+    const menu = await rectOf(page.getByRole("menu"));
+    const place = await middleOf(item);
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(page.getByText("لم يُسجَّل وصول سارة محمود."), "the page says so").toBeVisible();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    return {place, menu, item, ownMenu: await middleOf(own)};
+};
+const ownMenuAgain = (press: Way) => async ({page}: { page: Page }) => {
+    const {menu, item, ownMenu: [x, y]} = await notDoneInAMenu(page, press);
+    expect(x > menu.left && x < menu.right && y > menu.top && y < menu.bottom, "the patient's own «⋯» came where the menu stood").toBe(true);
+    await page.clock.runFor(600);
+    await press(page, [x, y]);
+    await page.clock.runFor(1_000);
+    await expect(item, "it opens").toBeVisible();
+    await settle(page);
+    const {left, right, top, bottom} = await rectOf(item);
+    await expectActs(page, press, [(left + right) / 2, (top + bottom) / 2], ["arrive سارة محمود", "arrive سارة محمود"], "and its item is tried again");
+    await page.clock.resume();
+};
+const whereTheItemWas = (press: Way) => async ({page}: { page: Page }) => {
+    const {place} = await notDoneInAMenu(page, press);
+    const under = await nameAt(page, place);
+    expect(under, "another button lies there now").not.toBe("");
+    expect(under, "not one of the same patient").not.toContain("سارة محمود");
+    for (const wait of [0, 450, 1_050, 1_400]) {
+        await page.clock.runFor(wait);
+        await press(page, place);
+        await page.clock.runFor(1);
+        expect(await logOf(page), "nobody is reached").toEqual(["arrive سارة محمود"]);
+        await expect(page.getByRole("menu"), "nobody's menu opens").toHaveCount(0);
+    }
+    await page.clock.resume();
+};
+
 const presses = (press: Way, by: string) => {
+    test(`${by}, after an item that wasn't done the patient's own menu opens again where the first one stood @PART-282`, ownMenuAgain(press));
+    test(`${by}, after an item that wasn't done and whose result moves the lines, its place reaches nobody @PART-282`, whereTheItemWas(press));
     sameButton(press, by);
     test(`${by}, a second press on an option of a guarded line that goes opens no other person's list @PART-279`, optionOverFields(press));
     for (const [what, field] of Object.entries(FIELDS)) test(`${by}, a second press on a ${what} of a guarded line that goes doesn't change the next person's @PART-279`, nextPersonsField(press, field));
