@@ -4,9 +4,9 @@ import {galleryPage} from "./galleryPage.ts";
 
 /** The gallery of the parts (docs/design/ui-parts.md § The gallery): opening a part or a scene, its log, and what is measured in it. */
 
-export const GALLERY_PARTS = ["button", "field", "mark", "count", "menu", "tooltip", "window", "panel", "strip", "result", "call", "placeholder", "frame", "page", "booking"] as const;
+export const GALLERY_PARTS = ["button", "field", "mark", "count", "menu", "tooltip", "window", "panel", "strip", "result", "call", "placeholder", "frame", "page", "booking", "look"] as const;
 export type GalleryPart = (typeof GALLERY_PARTS)[number];
-export type GallerySettings = { lang?: Lang; look?: "nasim" | "nabd"; answer?: "ok" | "fail" | "unknown" | "error" | "never"; wait?: number };
+export type GallerySettings = { lang?: Lang; look?: "nasim" | "nabd"; /** Six digits, without the sign. */ colour?: string; answer?: "ok" | "fail" | "unknown" | "error" | "never"; wait?: number };
 
 /** The parts' own words, written out from the contract and the catalog. */
 export const UI_TEXTS = {

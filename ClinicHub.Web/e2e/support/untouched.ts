@@ -46,8 +46,11 @@ const sheetOf = async (page: Page) => {
     return address;
 };
 
-/** What changes on the page when a sheet is added: elements with the properties, none expected of the parts' own. */
-export const changesWith = async (page: Page, sheet: { href: string } | { css: string }) => {
+/**
+ * What changes on the page when a sheet is added, or when the parts' css that is there already is taken out (`leftover`):
+ * elements with the properties, none expected of the parts' own.
+ */
+export const changesWith = async (page: Page, sheet: { href: string } | { css: string } | { leftover: true }) => {
     await page.evaluate(installReader);
     return page.evaluate(async sheet => {
         const reader = window.untouched!;
@@ -62,6 +65,13 @@ export const changesWith = async (page: Page, sheet: { href: string } | { css: s
             if (++frames > 100) return moved.map(line => `never comes to rest: ${line}`);
             before = reader.read();
             still = -1;
+        }
+        if ("leftover" in sheet) {
+            const left = [...document.styleSheets].filter(one => [...one.cssRules].some(rule => rule.cssText.includes("data-clinic-ui")));
+            for (const one of left) one.disabled = true;
+            const changes = reader.differences(before);
+            for (const one of left) one.disabled = false;
+            return left.length === 0 ? ["none of the parts' css is on the page"] : changes;
         }
         const added = document.createElement("href" in sheet ? "link" : "style");
         if ("href" in sheet) {
@@ -86,6 +96,18 @@ export const expectUntouchedByParts = async (page: Page, what: string) => {
             await page.emulateMedia({colorScheme});
             await animationsDone(page);
             expect(await changesWith(page, {href}), `${what}, ${colorScheme}`).toEqual([]);
+        }
+        await page.emulateMedia({colorScheme: null});
+    });
+};
+
+/** An ordinary page after a trial clinic was open in the same tab: what that one left behind changes nothing, day and night. */
+export const expectUntouchedByLeftover = async (page: Page, what: string) => {
+    await test.step(`untouched by what is left of the trial clinic: ${what}`, async () => {
+        for (const colorScheme of ["light", "dark"] as const) {
+            await page.emulateMedia({colorScheme});
+            await animationsDone(page);
+            expect(await changesWith(page, {leftover: true}), `${what}, ${colorScheme}`).toEqual([]);
         }
         await page.emulateMedia({colorScheme: null});
     });

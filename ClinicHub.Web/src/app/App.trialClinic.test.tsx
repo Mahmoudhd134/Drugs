@@ -1,8 +1,9 @@
 import {beforeEach, describe, expect, test} from "vitest";
-import {screen, waitFor, within} from "@testing-library/react";
+import {act, screen, waitFor, within} from "@testing-library/react";
 import {http, HttpResponse} from "msw";
 import {
     aClinicContext,
+    aClinicDetails,
     adminClinicsHandlers,
     ALL_PERMISSIONS,
     aMe,
@@ -172,5 +173,29 @@ describe.each(["ar", "en"] as const)("the template clinic and the platform (%s) 
         const [clinics, categories] = lang === "ar" ? ["العيادات", "التصنيفات"] : ["Clinics", "Categories"];
         expect(await menuLinks()).toEqual([["/admin", clinics], ["/admin/drugs", t.drugs], ["/admin/categories", categories]]);
         expectNothingNew();
+    });
+
+    test("the platform opens a trial clinic's page: our look, and the clinic's name in the title @LOOK-071", async () => {
+        localStorage.setItem("clinichub.clinicLook.last", "1");
+        server.use(...adminClinicsHandlers([aClinicDetails({id: 1, name: "Trial 1"})]));
+        await openAs({lang, route: "/admin/clinics/1", context: PLATFORM_CONTEXT, permissions: [], me: superAdmin});
+        expect(await screen.findByRole("heading", {level: 1, name: "Trial 1"})).toBeInTheDocument();
+        expectNothingNew();
+        expect(document.querySelector("#clinic-first-paint")).toBeNull();
+    });
+
+    test("from a trial clinic to the platform: nothing of its look is left on the page @LOOK-065", async () => {
+        const inTrial = {...trial, look: {theme: "nabd", color: "#C8102E"}};
+        const app = await openAs({lang, route: "/setup", context: inTrial, contexts: [PLATFORM_CONTEXT, trial], me: superAdmin});
+        await screen.findByRole("heading", {level: 1, name: t.setup});
+        expect(document.querySelector("[data-clinic-ui^=nabd]")).not.toBeNull();
+        server.use(http.get(api("/me"), () => HttpResponse.json({...aMe({context: PLATFORM_CONTEXT}), permissions: [], ...superAdmin})));
+        act(() => app.session.setSession(sessionIn(PLATFORM_CONTEXT, [PLATFORM_CONTEXT, trial])));
+        await expectPath("/admin");
+        await screen.findAllByRole("navigation");
+        expectNothingNew();
+        const outside = [document.documentElement, document.body].flatMap(element => [...element.attributes].map(({value}) => value));
+        expect(outside.filter(value => /clinic-ui|--/.test(value))).toEqual([]);
+        expect([...document.querySelectorAll("style")].filter(style => /data-clinic-ui/.test(style.textContent ?? ""))).toEqual([]);
     });
 });

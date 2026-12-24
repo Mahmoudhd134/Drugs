@@ -1,9 +1,12 @@
+import {useState} from "react";
+import {act} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {Outlet, Route, Routes} from "react-router-dom";
 import type {PartPage} from "../../features/foundation/contract/partPage.ts";
 import type {SetupLine} from "../../features/foundation/contract/parts.ts";
 import type {Announced, ReadPlace, SetupLineState} from "../../features/foundation/contract/places.ts";
 import {ClinicFrame} from "../../features/foundation/frame/ClinicFrame.tsx";
+import type {LookSource} from "../../features/foundation/look/useAppliedLook.ts";
 import {SetupPage} from "../../features/foundation/setup/SetupPage.tsx";
 import i18n from "../../i18n";
 import type {LanguageCode} from "../../i18n/languages.ts";
@@ -80,28 +83,30 @@ type FoundationOptions = {
     links?: readonly { path: string; label: string }[];
     retry?: Press;
     readLines?: ReadPlace<SetupLineState>;
+    /** The clinic, the person and what the answers say of the look; else clinic 1 "Trial 1", which chose none. */
+    source?: Partial<LookSource>;
 };
 
-/** The frame with `/setup` and the pages of `pages`, as the application's routes hold them. */
-export const renderFoundation = async ({lang = "ar", route = "/setup", pages = [], links = [], retry, readLines}: FoundationOptions = {}) => {
+/** The frame with `/setup` and the pages of `pages`, as the application's routes hold them. `tell` brings newer answers about the look. */
+export const renderFoundation = async ({lang = "ar", route = "/setup", pages = [], links = [], retry, readLines, source}: FoundationOptions = {}) => {
     const scroll = installLayout();
     for (const [code, example] of Object.entries(SENTENCES)) i18n.addResourceBundle(code, "translation", {example}, true, true);
-    const frame = (
-        <ClinicFrame
-            look={{clinicId: 1, clinicName: "Trial 1", personId: 1, answers: [{type: "clinic"}]}} person="Mona Said" account={[]} pages={pages}
-        >
-            <Outlet/>
-        </ClinicFrame>
-    );
+    const first: LookSource = {clinicId: 1, clinicName: "Trial 1", personId: 1, answers: [{type: "clinic"}], ...source};
+    let change: (next: Partial<LookSource>) => void = () => undefined;
+    const Clinic = () => {
+        const [look, setLook] = useState(first);
+        change = next => setLook(now => ({...now, ...next}));
+        return <ClinicFrame key={look.clinicId} look={look} person="Mona Said" account={[]} pages={pages}><Outlet/></ClinicFrame>;
+    };
     const rendered = await renderWithProviders((
         <Routes>
-            <Route element={frame}>
+            <Route element={<Clinic/>}>
                 <Route path="setup" element={<SetupPage pages={pages} currentPages={{links, retry}} readLines={readLines}/>}/>
                 {pages.map(({path, element}) => <Route key={path} path={`${path.slice(1)}/*`} element={element}/>)}
             </Route>
         </Routes>
     ), {lang, route, dataRouter: true});
-    return {...rendered, scroll};
+    return {...rendered, scroll, tell: async (next: Partial<LookSource>) => act(async () => change(next))};
 };
 
 /** The words of everything Tab stops at from here on, in order, until it leaves the page. */

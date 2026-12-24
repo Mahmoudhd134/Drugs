@@ -158,31 +158,45 @@ test.describe("Parts: the frame @area:ux", () => {
         }
     });
 
-    test("without a logo, or with one that fails, the clinic's letter stands in its place and nothing moves @PART-166", async ({page}) => {
-        let fail = () => {};
-        const asked = new Promise<void>(resolve => { fail = resolve; });
-        await page.route("**/logo.png", async route => {
-            await asked;
+    test("a logo on its way, one that has come and one that failed: the clinic's name has the same place, and nothing moves @PART-166 @smoke", async ({page}) => {
+        const answers: Record<string, { contentType: string; body: string }> = {
+            picture: {contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><path d="M0 0h80v80H0z"/></svg>`},
             // An answer that is no picture
-            await route.fulfill({status: 200, contentType: "image/png", body: "no picture"});
+            broken: {contentType: "image/png", body: "no picture"},
+        };
+        const asked: Record<string, () => void> = {};
+        await page.route("**/logo-*.png", async route => {
+            const [, which] = /logo-(\w+)\.png/.exec(route.request().url())!;
+            await new Promise<void>(answer => { asked[which] = answer; });
+            await route.fulfill({status: 200, ...answers[which]});
         });
-        await page.setViewportSize(SIZES.computer);
-        await openScene(page, "Page");
-        const letter = bar(page).getByText("ن", {exact: true});
-        const name = bar(page).getByText("عيادة النور", {exact: true});
-        await expect(letter, "no logo: the letter").toBeVisible();
-        const [place, words] = [await rectOf(letter), await rectOf(name)];
+        for (const size of ["computer", "phone"] as const) {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Page");
+            const letter = bar(page).getByText("ن", {exact: true});
+            const name = bar(page).getByText("عيادة النور", {exact: true});
+            const picture = bar(page).locator("img");
+            await expect(letter, "no logo: the letter").toBeVisible();
+            const apart = (await rectOf(letter)).left - (await rectOf(name)).right;
 
-        const [request, response] = [page.waitForRequest("**/logo.png"), page.waitForResponse("**/logo.png")];
-        await tell(page, {logo: "/__harness/ui/logo.png"});
-        await request;
-        expect(await rectOf(name), "while it is on its way the name stays").toEqual(words);
-        await page.evaluate(() => window.gallery.watchStill("main *, header *, [role=banner] *"));
-        fail();
-        await (await response).finished();
-        await expect(letter, "it failed: the letter").toBeVisible();
-        expect(await rectOf(letter), "in the same place").toEqual(place);
-        expect(await rectOf(name), "and the name didn't move").toEqual(words);
-        expect(await page.evaluate(() => window.gallery.movedSince()), "nor did the page").toEqual([]);
+            await tell(page, {logo: "/__harness/ui/logo-picture.png"});
+            await expect(letter, "its place is empty while it is on its way").toHaveCount(0);
+            await expect(picture).toBeHidden();
+            const words = await rectOf(name);
+            for (const which of ["picture", "broken"]) {
+                await tell(page, {logo: `/__harness/ui/logo-${which}.png`});
+                await expect.poll(() => which in asked, {message: `${which} is asked for`}).toBe(true);
+                expect(await rectOf(name), `${size}, ${which}: on its way`).toEqual(words);
+                await page.evaluate(() => window.gallery.watchStill("main *, header *, [role=banner] *"));
+                asked[which]();
+                delete asked[which];
+                if (which === "picture") await expect(picture).toBeVisible();
+                else await expect(letter, "it failed: the letter").toBeVisible();
+                expect(await rectOf(name), `${size}, ${which}: the name didn't move`).toEqual(words);
+                expect(await page.evaluate(() => window.gallery.movedSince()), `${size}, ${which}: nor did the page`).toEqual([]);
+            }
+            await expect(picture).toHaveCount(0);
+            expect((await rectOf(letter)).left - words.right, `${size}: the letter stands beside the name, as without a logo`).toBeCloseTo(apart, 0);
+        }
     });
 });

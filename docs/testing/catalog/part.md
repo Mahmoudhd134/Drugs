@@ -187,7 +187,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-163 | Given the on-screen keyboard is open, then the bottom bar is hidden, and comes back after it | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L2 |
 | PART-164 | Given the first Tab, then «اذهب إلى المحتوى» shows, and Enter puts the focus in the content, past the bar | P0 | e2e | [ui-parts](../../design/ui-parts.md#frame), X5 |
 | PART-165 | Given the back button, then it is a link named by its word, and a plain press is the page's, once | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), L4, L8 |
-| PART-166 | Given no logo, or one that fails to load, then the clinic's letter stands in the same place and nothing moves | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), S18 |
+| PART-166 | Given a logo on its way, one that has come and one that failed, then the clinic's name has the same place in all three and nothing on the page moves; the failed one's letter stands beside the name | P1 | e2e | [ui-parts § The clinic's mark](../../design/ui-parts.md#the-clinics-mark), S18 |
 | PART-167 | Given a clinic's name of 60 letters, Arabic and English, at 320 px, then the search and the bell are whole | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L2, X4 |
 
 ## Booking panel
