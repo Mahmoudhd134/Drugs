@@ -45,6 +45,7 @@ public class TemporaryAnswersTests
     {
         public Task<Result<DateOnly>> TodayAsync(CancellationToken cancellationToken = default) => Task.FromResult<Result<DateOnly>>(new DateOnly(2030, 5, 6));
         public Task<Result<DateOnly>> DayOfAsync(DateTime moment, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Result<DateTime?>> StartOfAsync(DateOnly day, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<DayBounds>> BoundsOfAsync(DateOnly day, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
@@ -148,11 +149,6 @@ public class TemporaryAnswersTests
     }
 
     // ---- The others ----
-
-    [Fact]
-    [Trait("Case", "ANS-008")]
-    public async Task The_clinic_has_no_short_name_phone_or_address_and_one_place() =>
-        (await AnswerAsync<IClinicProfile, ClinicProfile>(profile => profile.GetAsync())).ShouldBe(new ClinicProfile(null, null, null, 1));
 
     private static readonly Subject Service = new("services", "8");
 

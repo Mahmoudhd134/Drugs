@@ -42,7 +42,10 @@
     "clinic.accessHistory",
     "clinic.downloadData",
     "clinic.dayNumbers",
-    "clinic.sendRequests"
+    "clinic.sendRequests",
+    "staff.add",
+    "staff.changeJob",
+    "staff.editJobs"
   ],
   "words": [
     {"group": "patients", "keys": ["patients.list"], "suggestedFor": ["Owner", "Manager", "Doctor", "Secretary"]},

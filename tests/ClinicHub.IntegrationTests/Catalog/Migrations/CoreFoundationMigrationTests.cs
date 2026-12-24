@@ -67,7 +67,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
         (await App.QueryDbAsync(db => db.Clinics.Where(c => c.Id == trial.Id).Select(c => c.IsTrial).SingleAsync())).ShouldBeFalse();
     }
 
-    private Task<List<string>> RowsAsync() => TableRows.SnapshotAsync(App, TableRows.CoreFoundationTables);
+    private Task<List<string>> RowsAsync() => TableRows.SnapshotAsync(App, [.. TableRows.CoreFoundationTables, .. TableRows.ClinicDetailsTables]);
 
     private async Task ShouldHaveTheMarkAsync(int trials)
     {

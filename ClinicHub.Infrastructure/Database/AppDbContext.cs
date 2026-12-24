@@ -41,6 +41,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IClinicContext
     public DbSet<Attachment> Attachments { get; set; }
     public DbSet<FoundationEntry> FoundationEntries { get; set; }
     public DbSet<ClinicLook> ClinicLooks { get; set; }
+    public DbSet<ClinicPlace> ClinicPlaces { get; set; }
+    public DbSet<ClinicProfile> ClinicProfiles { get; set; }
+    public DbSet<SavedChange> SavedChangeRows { get; set; }
     public DbSet<SendRequest> SendRequests { get; set; }
     public DbSet<TimedTask> TimedTasks { get; set; }
     public DbSet<OutcomeReport> OutcomeReports { get; set; }

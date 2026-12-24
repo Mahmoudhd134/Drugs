@@ -88,7 +88,7 @@ public class PermissionSetTests
     [Theory]
     [Trait("Case", "ACC-006")]
     [InlineData(false, 11)]
-    [InlineData(true, 43)]
+    [InlineData(true, 46)]
     public void A_role_set_is_never_all_even_with_every_key_and_holds_only_its_clinics(bool isTrial, int count)
     {
         var everyKey = PermissionSet.Of(PermissionCatalog.Keys, isTrial);

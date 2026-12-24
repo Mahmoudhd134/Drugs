@@ -25,4 +25,10 @@ public static class FieldLimits
     public const int KeyMaxLength = 200;
     /// <summary><c>#RRGGBB</c>.</summary>
     public const int ColorLength = 7;
+    /// <summary>A clinic's short name, for messages.</summary>
+    public const int ClinicShortNameMaxLength = 30;
+    public const int ClinicAddressMaxLength = 120;
+    /// <summary>A clinic's phone may be a short number: its digits, without the +.</summary>
+    public const int ClinicPhoneMinDigits = 5;
+    public const int ClinicPhoneMaxDigits = 15;
 }

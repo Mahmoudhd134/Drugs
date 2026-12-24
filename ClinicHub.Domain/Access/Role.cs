@@ -12,6 +12,8 @@ public class Role : IClinicOwned, IHasTimestamps
     public int ClinicId { get; set; }
     public string Name { get; set; }
     public bool IsOwner { get; set; }
+    /// <summary>Which ready role it is like (<see cref="RoleLikeness"/>), whatever its name; null = none.</summary>
+    public string Like { get; set; }
     public List<RolePermission> Permissions { get; set; } = [];
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
@@ -38,4 +40,14 @@ public class StaffRole : IClinicOwned
     public int ClinicId { get; set; }
     public Staff Staff { get; set; }
     public Role Role { get; set; }
+}
+
+/// <summary>The ready roles a role can be like: what a feature suggests is read from this, never from the role's name.</summary>
+public static class RoleLikeness
+{
+    public const string Owner = "owner";
+    public const string Manager = "manager";
+    public const string Doctor = "doctor";
+    public const string Secretary = "secretary";
+    public const string Assistant = "assistant";
 }

@@ -11,7 +11,7 @@ import {useLanguage} from "../hooks/useLanguage.ts";
 import {LANGUAGES} from "../i18n/languages.ts";
 import type {MenuItem} from "../ui/menu/types.ts";
 import type {Outcome} from "../ui/types.ts";
-import {PART_PAGES} from "./partPages.ts";
+import {PART_PAGES} from "./partPages.tsx";
 
 const OWN_PATHS = [SETUP_PATH, ...PART_PAGES.map(({path}) => path)];
 

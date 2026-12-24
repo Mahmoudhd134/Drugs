@@ -3,6 +3,7 @@ import {CATALOG_PERMISSIONS} from "./permissions.catalog.ts";
 import {CLINIC_PERMISSIONS} from "./permissions.clinic.ts";
 import {PATIENTS_PERMISSIONS} from "./permissions.patients.ts";
 import {PRESCRIPTION_PERMISSIONS} from "./permissions.prescription.ts";
+import {STAFF_PERMISSIONS} from "./permissions.staff.ts";
 import {VISITS_PERMISSIONS} from "./permissions.visits.ts";
 
 /**
@@ -17,6 +18,7 @@ export const PERMISSIONS = {
     ...VISITS_PERMISSIONS,
     ...BOOKING_PERMISSIONS,
     ...CLINIC_PERMISSIONS,
+    ...STAFF_PERMISSIONS,
 } as const;
 
 type Resources = typeof PERMISSIONS;

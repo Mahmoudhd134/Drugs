@@ -39,9 +39,9 @@ public static class ExampleModules
             (ICurrentUser)p.GetRequiredService<CallerOfTheScope>().Caller ?? p.GetRequiredService<CurrentUser>()));
 
         // Not in the order of the page
-        services.AddAnnouncer<ISetupLine, ExamplePrintoutsLine>(Part.Printouts);
-        services.AddAnnouncer<ISetupLine, ExampleFormsLine>(Part.Forms);
-        services.AddAnnouncer<ISetupLine, ExampleServicesLine>(Part.Services);
+        services.AddAnnouncer<ISetupLine, ExamplePrintoutsLine>(Part.Printouts, SeesLines);
+        services.AddAnnouncer<ISetupLine, ExampleFormsLine>(Part.Forms, SeesLines);
+        services.AddAnnouncer<ISetupLine, ExampleServicesLine>(Part.Services, SeesLines);
         services.AddScoped<IWorkingPoint, ExampleQueueOrder>();
 
         services.AddTransient<IRequestHandler<ExampleBook, Result>, ExampleBookHandler>();
@@ -61,6 +61,8 @@ public static class ExampleModules
         services.AddTransient<INotificationHandler<ApprovalEnded>, ExampleHearsApprovals>();
         services.AddMvcCore().ConfigureApplicationPartManager(manager => manager.ApplicationParts.Add(new ExamplePart()));
     }
+
+    private static readonly Act SeesLines = new() { Who = new ActWho.EveryStaffMember(), Feature = Feature.Base, Part = Part.Setup };
 
     /// <summary>This one controller, not the other test controllers of the assembly.</summary>
     private sealed class ExamplePart : ApplicationPart, IApplicationPartTypeProvider
@@ -279,7 +281,7 @@ public sealed class ExampleChangePriceHandler(IAppDbContext db, TimeProvider clo
         await db.SaveChangesAsync(cancellationToken);
         Result[] told =
         [
-            await changes.AddAsync(new SettingChange(Part.Services, Of(request.Subject), new Sentence("example.priceChanged"), "300", "350"), cancellationToken),
+            await changes.AddAsync(new SettingChange(Part.Services, Of(request.Subject), new Sentence("example.priceChanged"), [new ChangedValue(null, "300", "350")]), cancellationToken),
             await accesses.AddAsync(new PatientAccess(null, PatientPart.Of(ExamplePart.Notes), PatientAccessKind.Opened), cancellationToken),
             await waiting.AddAsync(Waiting(request.Subject), cancellationToken),
             await approvals.AskAsync(Approval(request.Subject), cancellationToken),

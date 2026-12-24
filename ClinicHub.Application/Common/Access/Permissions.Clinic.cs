@@ -6,18 +6,18 @@ public static partial class Permissions
     public static class Clinic
     {
         /// <summary>Change an existing service's price, length and follow-up period, and stop it.</summary>
-        public const string ServicePrices = "clinic.servicePrices";
+        [MedicalContent(false)] public const string ServicePrices = "clinic.servicePrices";
         /// <summary>Choose how the clinic works and edit its details.</summary>
-        public const string Details = "clinic.details";
+        [MedicalContent(false)] public const string Details = "clinic.details";
         /// <summary>Stop a staff member's access, replace them or change their number.</summary>
-        public const string StaffAccess = "clinic.staffAccess";
+        [MedicalContent(false)] public const string StaffAccess = "clinic.staffAccess";
         /// <summary>See the access history.</summary>
-        public const string AccessHistory = "clinic.accessHistory";
+        [MedicalContent(false)] public const string AccessHistory = "clinic.accessHistory";
         /// <summary>Download the clinic's data.</summary>
-        public const string DownloadData = "clinic.downloadData";
+        [MedicalContent(false), Reveals(Revealed.DataDownload)] public const string DownloadData = "clinic.downloadData";
         /// <summary>See the day's numbers.</summary>
-        public const string DayNumbers = "clinic.dayNumbers";
+        [MedicalContent(false)] public const string DayNumbers = "clinic.dayNumbers";
         /// <summary>Send a request to the platform team.</summary>
-        public const string SendRequests = "clinic.sendRequests";
+        [MedicalContent(false)] public const string SendRequests = "clinic.sendRequests";
     }
 }

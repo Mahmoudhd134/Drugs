@@ -4,6 +4,7 @@ using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.CreateClinic;
@@ -28,6 +29,7 @@ public sealed class StartupSeeder(
     IClinicScope clinicScope,
     ISender sender,
     IClinicProvisioner provisioner,
+    IFirstPlace firstPlace,
     IIdentitySeeder identitySeeder,
     IUserAccounts userAccounts,
     IPhoneNormalizer phoneNormalizer,
@@ -54,6 +56,9 @@ public sealed class StartupSeeder(
             db.Clinics.Add(new Clinic { Name = TemplateClinicName, IsTemplate = true });
             await db.SaveChangesAsync();
         }
+
+        using (clinicScope.Use(await db.Clinics.Where(c => c.IsTemplate).Select(c => c.Id).FirstAsync()))
+            await firstPlace.MakeAsync();
 
         await identitySeeder.SeedSuperAdminsAsync();
 

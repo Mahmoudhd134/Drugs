@@ -25,5 +25,6 @@ public static partial class Permissions
         typeof(Visits),
         typeof(Bookings),
         typeof(Clinic),
+        typeof(Staff),
     ];
 }

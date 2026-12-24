@@ -71,7 +71,7 @@ describe.each(["ar", "en"] as const)("confirming a change (%s) @area:access", la
                     <p data-testid="price">{price}</p>
                     <button type="button" onClick={() => setIsAsking(true)}>edit</button>
                     <ConfirmChange
-                        open={isAsking} onClose={() => setIsAsking(false)} title="Visit price?" from="300" to="350" problem={problem}
+                        open={isAsking} onClose={() => setIsAsking(false)} title="Visit price?" changes={[{from: "300", to: "350"}]} problem={problem}
                         act={{label: "Change it", onPress: async () => {
                             const outcome = await change();
                             if (!outcome) setPrice("350");

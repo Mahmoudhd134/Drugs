@@ -82,6 +82,10 @@ const errors: typeof en = {
         attachmentEmpty: "هذا الملف فارغ.",
         notReleased: "هذا الجزء لم يصدر لعيادتك بعد.",
         featureClosed: "هذه الميزة ليست مفتوحة لعيادتك.",
+        shortNameTooLong: "اختصره إلى 30 حرفًا",
+        clinicPhoneInvalid: "اكتب رقم الهاتف بالأرقام، من 5 إلى 15 رقمًا",
+        addressTooLong: "اختصره إلى 120 حرفًا",
+        pinNotConfirmed: "لم يُؤكَّد. أكّد مرة أخرى.",
         changedByOther: "شخص آخر غيّر هذا وهو مفتوح عندك. افتحه من جديد لترى التغيير، ثم أضف تغييرك.",
     },
 };

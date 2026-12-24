@@ -8,10 +8,16 @@ namespace ClinicHub.Application.Features.Foundation.Temporary;
 /// <summary>The answer until the mechanism exists; replacing it is one registration.</summary>
 internal sealed class TemporarySeesPatients(ICurrentClinic clinic, IActiveStaff activeStaff) : ISeesPatients
 {
-    public async Task<Result<IReadOnlyList<StaffName>>> ListAsync(CancellationToken cancellationToken = default)
+    public Task<Result<IReadOnlyList<StaffName>>> ListAsync(CancellationToken cancellationToken = default) =>
+        InTrialAsync(activeStaff.ListAsync, cancellationToken);
+
+    public Task<Result<IReadOnlyList<StaffName>>> ListWithStoppedAsync(CancellationToken cancellationToken = default) =>
+        InTrialAsync(activeStaff.ListWithStoppedAsync, cancellationToken);
+
+    private async Task<Result<IReadOnlyList<StaffName>>> InTrialAsync(Func<CancellationToken, Task<IReadOnlyList<StaffName>>> read, CancellationToken cancellationToken)
     {
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
-        return Result<IReadOnlyList<StaffName>>.Success(await activeStaff.ListAsync(cancellationToken));
+        return Result<IReadOnlyList<StaffName>>.Success(await read(cancellationToken));
     }
 }

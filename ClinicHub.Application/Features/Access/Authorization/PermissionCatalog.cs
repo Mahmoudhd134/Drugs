@@ -16,6 +16,12 @@ public sealed record PermissionDefinition(string Key, string Module, string Reso
     /// <summary>Its feature; null when nobody wrote one (a unit test refuses that). Not part of the API's answer.</summary>
     [JsonIgnore]
     public Feature? Feature { get; init; }
+    /// <summary>Does it read what a doctor wrote about a patient? Null when nobody said (a unit test refuses that).</summary>
+    [JsonIgnore]
+    public bool? ReadsMedicalContent { get; init; }
+    /// <summary>What whoever gives it is warned about; null = nothing.</summary>
+    [JsonIgnore]
+    public Revealed? Reveals { get; init; }
 }
 
 /// <summary>
@@ -79,7 +85,9 @@ public static partial class PermissionCatalog
                     .Where(f => f.IsLiteral && f.FieldType == typeof(string))
                     .Select(f => (Key: (string)f.GetRawConstantValue(), Module: module, Resource: resource,
                         Requires: f.GetCustomAttribute<RequiresAttribute>()?.Permissions ?? [],
-                        Feature: (f.GetCustomAttribute<PartOfAttribute>() ?? type.GetCustomAttribute<PartOfAttribute>())?.Feature));
+                        Feature: (f.GetCustomAttribute<PartOfAttribute>() ?? type.GetCustomAttribute<PartOfAttribute>())?.Feature,
+                        Medical: f.GetCustomAttribute<MedicalContentAttribute>()?.Reads,
+                        Reveals: f.GetCustomAttribute<RevealsAttribute>()?.What));
             })
             .Select(x =>
             {
@@ -88,7 +96,7 @@ public static partial class PermissionCatalog
                 var dot = x.Key.IndexOf('.');
                 if (x.Key[..dot] != x.Resource)
                     throw new InvalidOperationException($"Permission '{x.Key}' must start with '{x.Resource}.' (its class).");
-                return new PermissionDefinition(x.Key, x.Module, x.Resource, x.Key[(dot + 1)..], x.Requires) { Feature = x.Feature };
+                return new PermissionDefinition(x.Key, x.Module, x.Resource, x.Key[(dot + 1)..], x.Requires) { Feature = x.Feature, ReadsMedicalContent = x.Medical, Reveals = x.Reveals };
             })
             .ToList();
 

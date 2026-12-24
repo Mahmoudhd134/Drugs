@@ -84,6 +84,10 @@ const errors = {
         attachmentEmpty: "This file is empty.",
         notReleased: "This part isn't released to your clinic yet.",
         featureClosed: "This feature isn't open for your clinic.",
+        shortNameTooLong: "Shorten it to 30 characters",
+        clinicPhoneInvalid: "Write the phone number in digits, 5 to 15 of them",
+        addressTooLong: "Shorten it to 120 characters",
+        pinNotConfirmed: "This wasn't confirmed. Confirm it again.",
         changedByOther: "Someone else changed this while you had it open. Open it again to see their change, then add yours.",
     },
 };

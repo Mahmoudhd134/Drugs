@@ -39,6 +39,10 @@ namespace ClinicHub.Infrastructure.Migrations
                     b.Property<bool>("IsOwner")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Like")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -86,6 +90,9 @@ namespace ClinicHub.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FirstEnteredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("FullName")
@@ -449,6 +456,74 @@ namespace ClinicHub.Infrastructure.Migrations
                     b.ToTable("ClinicLooks");
                 });
 
+            modelBuilder.Entity("ClinicHub.Domain.Foundation.ClinicPlace", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsFirst")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "ClinicId");
+
+                    b.HasIndex(new[] { "ClinicId" }, "IX_ClinicPlaces_First")
+                        .IsUnique()
+                        .HasFilter("\"IsFirst\"");
+
+                    b.ToTable("ClinicPlaces");
+                });
+
+            modelBuilder.Entity("ClinicHub.Domain.Foundation.ClinicProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ShortName")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId")
+                        .IsUnique();
+
+                    b.ToTable("ClinicProfiles");
+                });
+
             modelBuilder.Entity("ClinicHub.Domain.Foundation.FoundationEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -515,6 +590,50 @@ namespace ClinicHub.Infrastructure.Migrations
                         .HasFilter("\"Kind\" = 'waiting'");
 
                     b.ToTable("FoundationEntries");
+                });
+
+            modelBuilder.Entity("ClinicHub.Domain.Foundation.SavedChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Operation")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Piece")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("StaffId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId", "Operation", "Subject", "Piece")
+                        .IsUnique();
+
+                    b.HasIndex("ClinicId", "Subject", "Piece", "Number")
+                        .IsUnique();
+
+                    b.ToTable("SavedChanges", (string)null);
                 });
 
             modelBuilder.Entity("ClinicHub.Domain.Identity.OtpCode", b =>
@@ -1160,7 +1279,34 @@ namespace ClinicHub.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ClinicHub.Domain.Foundation.ClinicPlace", b =>
+                {
+                    b.HasOne("ClinicHub.Domain.Platform.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicHub.Domain.Foundation.ClinicProfile", b =>
+                {
+                    b.HasOne("ClinicHub.Domain.Platform.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ClinicHub.Domain.Foundation.FoundationEntry", b =>
+                {
+                    b.HasOne("ClinicHub.Domain.Platform.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicHub.Domain.Foundation.SavedChange", b =>
                 {
                     b.HasOne("ClinicHub.Domain.Platform.Clinic", null)
                         .WithMany()

@@ -20,6 +20,10 @@ public static class AccessErrors
     public static readonly Error FeatureClosed =
         new("featureClosed", "This feature is not open for the clinic.", ErrorType.Forbidden);
 
+    /// <summary>The act needs its person's PIN and came without a good proof of it.</summary>
+    public static readonly Error PinNotConfirmed =
+        new("pinNotConfirmed", "This was not confirmed.", ErrorType.Validation);
+
     /// <summary>
     /// Login and the clinic picker only (M1.6.0): the user's staff account in an active clinic is deactivated. A
     /// request inside the clinic still answers <see cref="NoAccess"/>.

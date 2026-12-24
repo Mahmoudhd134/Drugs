@@ -12,4 +12,10 @@ public interface IChangeLog
 
 /// <param name="Line">Which setup line it belongs to.</param>
 /// <param name="Subject">The setting's own thing: a service, a role.</param>
-public sealed record SettingChange(Part Line, Subject Subject, Sentence What, string Before, string After);
+/// <param name="Values">What was saved together, each value from and to: one line of the history.</param>
+public sealed record SettingChange(Part Line, Subject Subject, Sentence What, IReadOnlyList<ChangedValue> Values);
+
+/// <param name="Name">What the value is called; null when the change has one value and its sentence says it.</param>
+/// <param name="Before">Null = there was none.</param>
+/// <param name="After">Null = it was cleared.</param>
+public sealed record ChangedValue(Sentence Name, string Before, string After);

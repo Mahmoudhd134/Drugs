@@ -1,5 +1,6 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,8 @@ internal sealed class PlaceReader(
         // One after another: they share the scoped DbContext
         foreach (var (line, announcer) in LinesOf<TPlace, Part>().Where(l => only is null || l.Line == only).OrderBy(l => l.Line))
         {
+            if (!await MaySeeAsync(announcer, cancellationToken))
+                continue;
             var answers = await AskAsync<TPlace, TQuestion, TAnswer>(announcer, question, cancellationToken);
             announced.Add(new Announced<TAnswer>(line, answers ?? [], Failed: answers is null));
         }
@@ -33,11 +36,17 @@ internal sealed class PlaceReader(
         var announced = new List<AnnouncedByModule<TAnswer>>();
         foreach (var (module, announcer) in LinesOf<TPlace, string>().Where(l => only is null || l.Line == only).OrderBy(l => l.Line, StringComparer.Ordinal))
         {
+            if (!await MaySeeAsync(announcer, cancellationToken))
+                continue;
             var answers = await AskAsync<TPlace, TQuestion, TAnswer>(announcer, question, cancellationToken);
             announced.Add(new AnnouncedByModule<TAnswer>(module, answers ?? [], Failed: answers is null));
         }
         return announced;
     }
+
+    /// <summary>Asked before the announcer is built, so that whoever may not see it doesn't hear that it failed either.</summary>
+    private async Task<bool> MaySeeAsync(AnnouncerLine announcer, CancellationToken cancellationToken) =>
+        announcer.SeenBy is null || (await services.GetRequiredService<IActCheck>().CheckAsync(announcer.SeenBy, cancellationToken)).IsYes;
 
     private List<(TLine Line, AnnouncerLine Announcer)> LinesOf<TPlace, TLine>()
     {

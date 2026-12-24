@@ -124,7 +124,7 @@ public class WaitingItemsTests(FoundationAppFixture app) : FoundationTest(app)
     public async Task A_change_of_the_settings_about_no_proper_subject_throws(string module, string id)
     {
         var trial = await Data.Clinic().Trial();
-        var change = new SettingChange(Application.Common.Access.Part.Services, new Subject(module, id), new Sentence("example.priceChanged"), "300", "350");
+        var change = new SettingChange(Application.Common.Access.Part.Services, new Subject(module, id), new Sentence("example.priceChanged"), [new ChangedValue(null, "300", "350")]);
 
         await Should.ThrowAsync<Exception>(() => Host.AsAsync<IChangeLog, Result>(Caller.Of(trial.Owner), changes => changes.AddAsync(change)));
 
@@ -138,7 +138,7 @@ public class WaitingItemsTests(FoundationAppFixture app) : FoundationTest(app)
         var trial = await Data.Clinic().Trial();
         foreach (var module in new[] { "examples", "printouts" })
             (await Host.AsAsync<IChangeLog, Result>(Caller.Of(trial.Owner), changes => changes.AddAsync(
-                new SettingChange(Application.Common.Access.Part.Services, new Subject(module, "service:8"), new Sentence("example.priceChanged"), "300", "350")))).ShouldSucceed();
+                new SettingChange(Application.Common.Access.Part.Services, new Subject(module, "service:8"), new Sentence("example.priceChanged"), [new ChangedValue(null, "300", "350")])))).ShouldSucceed();
 
         (await Host.EntriesAsync(trial.Id)).Select(e => e.Subject).ShouldBe(["examples:service:8", "printouts:service:8"]);
     }

@@ -51,6 +51,9 @@ const foundation: typeof en = {
     /** The strip under the bar with no internet */
     offline: "لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل.",
     amount: "{{amount}} ج",
+    amountRead: "{{amount}} جنيه",
+    amountOnPaper: "{{amount}} ج.م",
+    dayAndTime: "يوم {{weekday}}، {{time}}",
     confirmChange: {
         now: "الآن",
         after: "بعد التغيير",

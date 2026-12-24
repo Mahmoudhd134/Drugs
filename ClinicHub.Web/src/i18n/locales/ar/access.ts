@@ -7,6 +7,16 @@ const access: typeof en = {
         noPermissionTooltip: "ليست لديك صلاحية",
         goHome: "الذهاب إلى صفحة البداية",
         nothingToPick: "ليست لديك صلاحية للبحث في الأدوية أو البروتوكولات.",
+        /** What each sold feature says of itself (`FeatureDeclaration` of the API) */
+        soldFeatures: {
+            staffAndPermissions: {
+                is: "العيادة تضيف موظفيها ووظائفها بنفسها",
+                without: "توقف وتستبدل بنفسك، ونضيف الموظف الزائد بطلب",
+                stops: "تتوقف إضافة موظف وتغيير وظيفته وإنشاء وظيفة وتعديل صلاحياتها",
+                stays: "يبقى كل موظف بوظيفته وصلاحياته، وإيقاف الموظف واستبداله",
+                closing: "الموظفون النشطون: {{staff, count}}. الوظائف: {{jobs, count}}. تبقى كما هي، ولا يضيف أحد في العيادة موظفًا أو وظيفة.",
+            },
+        },
     },
     permissionModules: {
         catalog: "الأدوية والبروتوكولات",
@@ -15,6 +25,7 @@ const access: typeof en = {
         visits: "الزيارة",
         booking: "الحجز والدور",
         clinic: "العيادة",
+        staff: "الموظفون والصلاحيات",
     },
     permissionResources: {
         drugs: "الأدوية",
@@ -25,6 +36,7 @@ const access: typeof en = {
         files: "الملفات",
         bookings: "الحجوزات",
         clinic: "العيادة",
+        staff: "الموظفون",
     },
     permissions: {
         drugs: {
@@ -85,6 +97,11 @@ const access: typeof en = {
             downloadData: "ينزّل بيانات العيادة",
             dayNumbers: "يرى أعداد اليوم",
             sendRequests: "يرسل طلبًا للمنصة",
+        },
+        staff: {
+            add: "يضيف موظفًا",
+            changeJob: "يغيّر وظيفة موظف",
+            editJobs: "ينشئ وظيفة ويعدّل صلاحياتها",
         },
     },
     permissionWords: {

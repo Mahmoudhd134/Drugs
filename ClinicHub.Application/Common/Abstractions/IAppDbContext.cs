@@ -40,6 +40,11 @@ public interface IAppDbContext
     /// <summary>What the foundation keeps until its own mechanisms exist.</summary>
     DbSet<FoundationEntry> FoundationEntries { get; }
     DbSet<ClinicLook> ClinicLooks { get; }
+    DbSet<ClinicPlace> ClinicPlaces { get; }
+    /// <summary>One per clinic at most.</summary>
+    DbSet<ClinicProfile> ClinicProfiles { get; }
+    /// <summary>Written by <c>ISavedChanges</c> alone (Foundation).</summary>
+    DbSet<SavedChange> SavedChangeRows { get; }
     /// <summary>A clinic's or nobody's (<see cref="IClinicOrNone"/>).</summary>
     DbSet<SendRequest> SendRequests { get; }
     DbSet<TimedTask> TimedTasks { get; }

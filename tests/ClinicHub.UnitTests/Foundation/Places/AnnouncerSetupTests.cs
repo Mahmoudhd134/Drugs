@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using ClinicHub.Application;
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.UnitTests.Architecture;
@@ -20,6 +21,8 @@ public class AnnouncerSetupTests
     {
         public Task<IReadOnlyList<TAnswer>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TAnswer>>([]);
     }
+
+    private static readonly Act Seen = new() { Who = new ActWho.EveryStaffMember(), Feature = Feature.Base, Part = Part.Setup };
 
     private sealed class ExampleForms : Says<SetupLineState>, ISetupLine;
     private sealed class OtherForms : Says<SetupLineState>, ISetupLine;
@@ -53,12 +56,12 @@ public class AnnouncerSetupTests
     [InlineData(Part.Setup)]
     [InlineData((Part)99)]
     public void At_what_is_no_line_of_the_setup_page_it_throws_and_names_the_module(Part line) =>
-        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>(line)).Message.ShouldContain(nameof(ExampleForms));
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>(line, Seen)).Message.ShouldContain(nameof(ExampleForms));
 
     [Fact]
     [Trait("Case", "PLACE-010")]
     public void The_first_and_the_last_line_of_the_page_are_taken() =>
-        New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Staff).AddAnnouncer<ISetupLine, OtherForms>(Part.MoreFeatures).ShouldNotBeEmpty();
+        New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Staff, Seen).AddAnnouncer<ISetupLine, OtherForms>(Part.MoreFeatures, Seen).ShouldNotBeEmpty();
 
     private sealed class ExampleLeftOpen : IOpenWork
     {
@@ -92,7 +95,7 @@ public class AnnouncerSetupTests
         ShouldGoByModule<ICopiedSetup, ExampleCopied>();
         ShouldGoByModule<IUsedIn, ExampleUses>();
 
-        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>("examples")).Message.ShouldContain(nameof(ExampleForms));
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>("examples", Seen)).Message.ShouldContain(nameof(ExampleForms));
         Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLeft, LeftInForms>("examples")).Message.ShouldContain(nameof(LeftInForms));
     }
 
@@ -100,11 +103,11 @@ public class AnnouncerSetupTests
     [Trait("Case", "PLACE-034")]
     public void Two_at_one_line_throw_and_both_are_named()
     {
-        var services = New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms);
+        var services = New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms, Seen);
 
-        var message = Should.Throw<InvalidOperationException>(() => services.AddAnnouncer<ISetupLine, OtherForms>(Part.Forms)).Message;
+        var message = Should.Throw<InvalidOperationException>(() => services.AddAnnouncer<ISetupLine, OtherForms>(Part.Forms, Seen)).Message;
         foreach (var name in new[] { nameof(ExampleForms), nameof(OtherForms) }) message.ShouldContain(name);
-        Should.Throw<InvalidOperationException>(() => services.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms), "the same one twice");
+        Should.Throw<InvalidOperationException>(() => services.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms, Seen), "the same one twice");
         // A module's line, and what it says at another place
         services.AddAnnouncer<ISetupLeft, LeftInForms>(Part.Forms);
 
@@ -122,7 +125,7 @@ public class AnnouncerSetupTests
             Modules = services =>
             {
                 services.AddSingleton<ILoggerProvider>(logs);
-                services.AddAnnouncer<ISetupLine, OtherForms>(Part.Forms).AddScoped<ISetupLine, ExampleForms>();
+                services.AddAnnouncer<ISetupLine, OtherForms>(Part.Forms, Seen).AddScoped<ISetupLine, ExampleForms>();
             },
         };
 

@@ -4,7 +4,7 @@ using Shouldly;
 namespace ClinicHub.UnitTests.Access.Authorization;
 
 /// <summary>
-/// The permission catalog (access tech § Backend and § API, foundation tech § Features, permissions, words): 43 keys, first the
+/// The permission catalog (access tech § Backend and § API, foundation tech § Features, permissions, words): 46 keys, first the
 /// older 11 in their order, modules, direct requirements, and the transitive closure <c>WithRequirements</c>.
 /// </summary>
 [Trait("Area", "access")]
@@ -25,7 +25,7 @@ public class PermissionCatalogTests
         var keys = PermissionCatalog.All.Select(p => p.Key).ToList();
 
         keys.Take(11).ShouldBe(Ordinary);
-        keys.Count.ShouldBe(43);
+        keys.Count.ShouldBe(46);
         PermissionCatalog.Keys.ShouldBe(keys, ignoreOrder: true);
     }
 

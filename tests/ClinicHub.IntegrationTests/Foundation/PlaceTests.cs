@@ -20,6 +20,8 @@ public class PlaceTests(FoundationAppFixture app) : FoundationTest(app)
 
     private static void ShouldHaveFormsAloneFailed(IReadOnlyList<Announced<SetupLineState>> lines)
     {
+        // The application's own lines are there too
+        lines = lines.Where(l => l.Line is Part.Services or Part.Forms or Part.Printouts).ToList();
         lines.Select(l => (l.Line, l.Failed)).ShouldBe([(Part.Services, false), (Part.Forms, true), (Part.Printouts, false)]);
         lines[1].Answers.ShouldBeEmpty();
         lines[2].Answers.ShouldHaveSingleItem("asked after the failure, on the same context");

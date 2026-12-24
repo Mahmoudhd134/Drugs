@@ -51,6 +51,12 @@ const foundation = {
     /** The strip under the bar with no internet */
     offline: "No internet. What you press now isn't recorded.",
     amount: "EGP {{amount}}",
+    /** The same amount for a screen reader */
+    amountRead: "{{amount}} pounds",
+    /** On paper and in messages, the same in both languages */
+    amountOnPaper: "{{amount}} ج.م",
+    /** A time after midnight, with the clinic's day it belongs to */
+    dayAndTime: "{{weekday}}, {{time}}",
     confirmChange: {
         now: "Now",
         after: "After the change",

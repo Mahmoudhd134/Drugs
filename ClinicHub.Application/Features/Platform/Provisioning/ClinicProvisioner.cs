@@ -1,4 +1,5 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Application.Features.Platform.Clinics;
 using ClinicHub.Domain.Platform;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ClinicHub.Application.Features.Platform.Provisioning;
 
 /// <inheritdoc />
-internal sealed class ClinicProvisioner(IAppDbContext db, IClinicScope clinicScope, IEnumerable<IClinicSeeder> seeders)
+internal sealed class ClinicProvisioner(IAppDbContext db, IClinicScope clinicScope, IFirstPlace firstPlace, IEnumerable<IClinicSeeder> seeders)
     : IClinicProvisioner
 {
     public async Task<ClinicDetails> ProvisionAsync(string name, string ownerPhone, string ownerName, bool isTrial,
@@ -20,6 +21,7 @@ internal sealed class ClinicProvisioner(IAppDbContext db, IClinicScope clinicSco
         var context = new ClinicSeedContext(clinic.Id, ownerPhone, ownerName, isTrial);
         using (clinicScope.Use(clinic.Id))
         {
+            await firstPlace.MakeAsync(cancellationToken);
             foreach (var seeder in seeders.OrderBy(s => s.Order))
                 await seeder.SeedAsync(context, cancellationToken);
 

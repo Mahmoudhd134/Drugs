@@ -8,6 +8,12 @@ const ui = {
         undo: "Undo",
         notNow: "Not now",
         tryAgain: "Try again",
+        /** A block in the place of what couldn't be read */
+        notShown: "We couldn't show this part.",
+        pageNotShown: "We couldn't show this page.",
+        /** Under a long list */
+        showMore: "Show {{count, count}} more",
+        shownOf: "{{shown, count}} of {{total, count}}",
         noCalendar: "The calendar didn't appear. Try again.",
         checkNow: "Check now",
         moreOptions: "More options",

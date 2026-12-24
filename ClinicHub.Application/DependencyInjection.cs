@@ -1,13 +1,21 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Behaviors;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Contract;
+using ClinicHub.Application.Features.Access.Roles;
+using ClinicHub.Application.Features.Access.SoldFeatures;
 using ClinicHub.Application.Features.Access.StaffMembers;
+using ClinicHub.Application.Features.Access.Temporary;
 using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.Files;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Days;
 using ClinicHub.Application.Features.Foundation.Looks;
 using ClinicHub.Application.Features.Foundation.Places;
+using ClinicHub.Application.Features.Foundation.Profiles;
+using ClinicHub.Application.Features.Foundation.Saving;
+using ClinicHub.Application.Features.Foundation.Profiles.Commands.SaveClinicProfile;
 using ClinicHub.Application.Features.Foundation.Temporary;
 using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Login;
@@ -88,12 +96,20 @@ public static class DependencyInjection
         services.AddScoped<IOpenClinic, OpenClinicReader>();
         services.AddScoped<IPlaceReader, PlaceReader>();
         services.AddScoped<IClinicLooks, ClinicLooks>();
+        services.AddScoped<IFirstPlace, FirstPlace>();
+        services.AddScoped<ISavedChanges, SavedChanges>();
+        services.AddScoped<IReadyRoles, ReadyRoles>();
+        services.AddScoped<IStaffEntries, StaffEntries>();
+        services.AddScoped<ISoldFeatures, SoldFeatureList>();
+        services.AddScoped<IStaffJoining, TemporaryStaffJoining>();
+        services.AddScoped<IPinConfirmation, TemporaryPinConfirmation>();
+        services.AddScoped<IBeganToReadVisits, TemporaryBeganToReadVisits>();
 
         // The foundation's mechanisms: each is a temporary answer until it is built, then its line here changes and no module does
         services.AddScoped<IReleases, TemporaryReleases>();
         services.AddScoped<ITestMode, TemporaryTestMode>();
-        services.AddScoped<IClinicProfile, TemporaryClinicProfile>();
-        services.AddScoped<IClinicDay, TemporaryClinicDay>();
+        services.AddScoped<IClinicProfile, ClinicProfileReader>();
+        services.AddScoped<IClinicDay, ClinicDay>();
         services.AddScoped<ISeesPatients, TemporarySeesPatients>();
         services.AddScoped<IWaysOfWorking, TemporaryWaysOfWorking>();
         services.AddScoped<IStopping, TemporaryStopping>();
@@ -124,7 +140,24 @@ public static class DependencyInjection
         services.AddScoped<IClinicSeeder, OwnerSeeder>();
         services.AddScoped<IClinicSeeder, TemplateCatalogSeeder>();
 
+        // What the modules say at the shared places, and the features they sell
+        services.AddAnnouncer<ISetupLine, StaffLine>(Part.Staff, SeesStaffLine);
+        services.AddAnnouncer<ISetupLeft, StaffLeft>(Part.Staff);
+        services.AddAnnouncer<IDownloadPart, StaffDownload>("access");
+        services.AddAnnouncer<ISetupLine, ClinicProfileLine>(Part.ClinicProfile, SaveClinicProfileCommand.Act);
+        services.AddAnnouncer<ISetupLeft, ClinicProfileLeft>(Part.ClinicProfile);
+        services.AddAnnouncer<IDownloadPart, ClinicProfileDownload>("clinic");
+        services.AddSoldFeature<StaffAndPermissionsNumbers>("access", StaffAndPermissionsFeature.Declaration);
+
         services.CheckAnnouncers();
+        services.CheckSoldFeatures();
         return services;
     }
+
+    /// <summary>Whoever may do anything to the staff.</summary>
+    private static readonly Act SeesStaffLine = new()
+    {
+        Who = new ActWho.HoldsAny(Permissions.Clinic.StaffAccess, Permissions.Staff.Add, Permissions.Staff.ChangeJob, Permissions.Staff.EditJobs),
+        Feature = Feature.Base, Part = Part.Staff, PlatformToo = true,
+    };
 }

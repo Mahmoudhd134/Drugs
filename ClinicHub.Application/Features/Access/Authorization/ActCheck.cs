@@ -12,7 +12,7 @@ internal sealed class ActCheck(ICurrentUser currentUser, ISystemCaller system, I
     public async Task<ActAnswer> CheckAsync(Act act, CancellationToken cancellationToken = default)
     {
         // The platform team works from outside the clinic: its state, releases and features don't stop them
-        if (act.Who is ActWho.PlatformTeam && await IsPlatformTeamAsync(cancellationToken))
+        if ((act.PlatformToo || act.Who is ActWho.PlatformTeam) && await IsPlatformTeamAsync(cancellationToken))
             return new ActAnswer(ActVerdict.Yes);
 
         var access = await permissions.CheckClinicAccessAsync(cancellationToken);

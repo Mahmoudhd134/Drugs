@@ -57,8 +57,7 @@ export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<Se
                         open={isAsking}
                         onClose={() => setIsAsking(false)}
                         title={say("تغيير سعر الكشف؟", "Change the visit price?")}
-                        from={formatAmount(price)}
-                        to={formatAmount(350)}
+                        changes={[{from: formatAmount(price), to: formatAmount(350)}]}
                         act={{label: say("غيّر السعر الآن", "Change the price now"), onPress: async () => {
                             const outcome = await save();
                             if (!outcome) setPrice(350);

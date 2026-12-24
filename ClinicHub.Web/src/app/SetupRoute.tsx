@@ -3,7 +3,7 @@ import {usePermissions} from "../features/access/usePermissions.ts";
 import {useAuth} from "../features/auth/useAuth.ts";
 import {SetupPage} from "../features/foundation/setup/SetupPage.tsx";
 import {NAV_ITEMS} from "./navigation.tsx";
-import {PART_PAGES} from "./partPages.ts";
+import {PART_PAGES} from "./partPages.tsx";
 
 /** The setup page with the modules' pages and those of today this person may open. */
 export const SetupRoute = () => {

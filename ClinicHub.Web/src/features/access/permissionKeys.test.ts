@@ -8,7 +8,7 @@ const agreed = JSON.parse(fixtureText) as {keys: string[]};
 
 describe("the web app's copy of the permission keys @area:access", () => {
     test("it is the backend's, order included @ACT-006", () => {
-        expect(agreed.keys).toHaveLength(43);
+        expect(agreed.keys).toHaveLength(46);
         expect(Object.values(PERMISSIONS).flatMap(resource => Object.values(resource) as string[])).toEqual(agreed.keys);
     });
 

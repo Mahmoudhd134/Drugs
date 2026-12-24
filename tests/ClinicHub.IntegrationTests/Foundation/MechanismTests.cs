@@ -36,7 +36,7 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
         ["ISeesPatients"] = Ask<ISeesPatients>(async x => await x.ListAsync()),
         ["IWaysOfWorking"] = Ask<IWaysOfWorking>(async x => await x.GetAsync(ExampleQueueOrder.Key)),
         ["IStopping"] = Ask<IStopping>(async x => await x.AskAsync(ExampleChangePriceHandler.Of("service:8"))),
-        ["IChangeLog"] = Ask<IChangeLog>(x => x.AddAsync(new SettingChange(Application.Common.Access.Part.Services, ExampleChangePriceHandler.Of("service:8"), new Sentence("example.priceChanged"), "300", "350"))),
+        ["IChangeLog"] = Ask<IChangeLog>(x => x.AddAsync(new SettingChange(Application.Common.Access.Part.Services, ExampleChangePriceHandler.Of("service:8"), new Sentence("example.priceChanged"), [new ChangedValue(null, "300", "350")]))),
         ["IAccessLog"] = Ask<IAccessLog>(x => x.AddAsync(new PatientAccess(1, PatientPart.Of(ExamplePart.File), PatientAccessKind.Opened))),
         ["IWaitingForYou.Add"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8"))),
         ["IWaitingForYou.Settle"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8")), x => x.SettleAsync(ExampleChangePriceHandler.Of("service:8"))),
@@ -61,10 +61,10 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
     [Trait("Case", "ANS-001")]
     public void Every_temporary_answer_has_its_line_here()
     {
-        var temporary = typeof(TemporaryClinicDay).Assembly.GetTypes().Where(t => t.Namespace == typeof(TemporaryClinicDay).Namespace && t is { IsClass: true, IsNested: false })
+        var temporary = typeof(TemporaryStopping).Assembly.GetTypes().Where(t => t.Namespace == typeof(TemporaryStopping).Namespace && t is { IsClass: true, IsNested: false })
             .SelectMany(t => t.GetInterfaces()).Where(i => i.Namespace == typeof(IClinicDay).Namespace).Select(i => i.Name);
 
-        temporary.ShouldBe(Asks.Keys.Select(k => k.Split('.')[0]).Distinct().Append(nameof(IReleases)).Append(nameof(ITestMode)), ignoreOrder: true);
+        temporary.ShouldBe(Asks.Keys.Select(k => k.Split('.')[0]).Distinct().Except([nameof(IClinicDay), nameof(IClinicProfile)]).Append(nameof(IReleases)).Append(nameof(ITestMode)), ignoreOrder: true);
     }
 
     [Theory]

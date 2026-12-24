@@ -36,7 +36,7 @@ describe.each(["ar", "en"] as const)("what saves, without internet (%s) @area:ac
     test("a change confirmed isn't made: the window stays and says why; with the internet back it is made @ANS-054", async () => {
         const [change, onClose] = [vi.fn(), vi.fn()];
         const drawn = (offline: boolean) =>
-            inFrame(<ConfirmChange open onClose={onClose} title="Visit price?" from="300" to="350" act={{label: "Change it", onPress: change}}/>, offline);
+            inFrame(<ConfirmChange open onClose={onClose} title="Visit price?" changes={[{from: "300", to: "350"}]} act={{label: "Change it", onPress: change}}/>, offline);
         const {user, again} = await show(drawn(true), {lang});
         const dialog = await screen.findByRole("dialog", {name: "Visit price?"});
         const press = () => user.click(within(dialog).getByRole("button", {name: "Change it"}));

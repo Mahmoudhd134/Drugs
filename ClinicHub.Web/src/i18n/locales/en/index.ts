@@ -12,6 +12,8 @@ import staff from "./staff.ts";
 import attachments from "./attachments.ts";
 import access from "./access.ts";
 import foundation from "./foundation.ts";
+import clinicProfile from "./clinicProfile.ts";
+import staffing from "./staffing.ts";
 import operations from "./operations.ts";
 import ui from "./ui.ts";
 
@@ -37,6 +39,8 @@ const en = {
     ...attachments,
     ...access,
     ...foundation,
+    ...clinicProfile,
+    ...staffing,
     ...operations,
     ...ui,
 };

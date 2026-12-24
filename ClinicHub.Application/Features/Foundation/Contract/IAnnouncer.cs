@@ -19,6 +19,12 @@ public interface IAtSetupLine;
 /// <summary>A place where each module announces by its own name (<c>"booking"</c>), once at most; it needs no line on the setup page.</summary>
 public interface IByModule;
 
+/// <summary>
+/// A place whose entries aren't for everyone: who sees one is said where it is registered (an <c>Act</c>), and without it the registration is refused.
+/// Whoever may not see it gets nothing of it, not that it failed either.
+/// </summary>
+public interface ISeenBySome;
+
 /// <summary>For a place that asks nothing.</summary>
 public sealed record NoQuestion
 {

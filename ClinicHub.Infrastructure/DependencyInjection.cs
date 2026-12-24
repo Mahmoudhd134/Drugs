@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Foundation.Saving;
 using ClinicHub.Application.Features.Foundation.Temporary;
 using ClinicHub.Application.Features.Identity.Login;
 using ClinicHub.Application.Features.Identity.Sessions;
@@ -53,6 +54,7 @@ public static class DependencyInjection
         services.AddSingleton<IAttachmentFileProvider, PhysicalAttachmentFileProvider>();
 
         services.AddScoped<IFoundationRows, FoundationRows>();
+        services.AddScoped<ISavedChangeRows, SavedChangeRows>();
         services.AddScoped<IRequestRows, RequestRows>();
         services.AddSingleton<ICheckedPart, CheckedData>();
         services.AddSingleton<ICheckedPart, CheckedFiles>();

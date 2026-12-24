@@ -218,10 +218,10 @@ describe("print texts @area:prescription", () => {
 describe("permission keys and labels @area:access", () => {
     const spaKeys = Object.values(PERMISSIONS).flatMap(resource => Object.values(resource) as string[]);
 
-    test("permissions.ts holds the backend's 43 keys, the 11 of an ordinary clinic among them @ACC-008", () => {
+    test("permissions.ts holds the backend's 46 keys, the 11 of an ordinary clinic among them @ACC-008", () => {
         expect(spaKeys).toEqual(expect.arrayContaining(PERMISSION_CATALOG.map(p => p.key)));
-        expect(new Set(spaKeys).size).toBe(43);
-        expect(spaKeys).toHaveLength(43);
+        expect(new Set(spaKeys).size).toBe(46);
+        expect(spaKeys).toHaveLength(46);
     });
 
     test("the web copy starts with the keys of an ordinary clinic, in the API's order @ACC-094", () => {

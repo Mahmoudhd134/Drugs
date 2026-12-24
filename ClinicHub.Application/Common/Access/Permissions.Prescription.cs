@@ -6,10 +6,10 @@ public static partial class Permissions
     public static class Prescriptions
     {
         /// <summary>The prescription page; picking needs the drug list (the protocol picker also needs protocols.list).</summary>
-        [Requires(Drugs.List)] public const string Create = "prescriptions.create";
+        [MedicalContent(false), Requires(Drugs.List)] public const string Create = "prescriptions.create";
         /// <summary>See a prescription and print it again.</summary>
-        public const string Reprint = "prescriptions.reprint";
+        [MedicalContent(false)] public const string Reprint = "prescriptions.reprint";
         /// <summary>Write lab requests, reports, sick leaves and referrals.</summary>
-        public const string OtherPapers = "prescriptions.otherPapers";
+        [MedicalContent(false)] public const string OtherPapers = "prescriptions.otherPapers";
     }
 }

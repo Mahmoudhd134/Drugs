@@ -2,6 +2,7 @@ using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Access.StaffMembers;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Domain.Identity;
@@ -20,6 +21,7 @@ internal sealed class SessionService(
     IMembershipService memberships,
     IAccessCache accessCache,
     IClinicLooks looks,
+    IStaffEntries entries,
     IPostCommitActions postCommit,
     TimeProvider clock) : ISessionService
 {
@@ -78,7 +80,10 @@ internal sealed class SessionService(
         // their older access token still points to. After the commit (IPostCommitActions), so a
         // concurrent request can't cache the rows this transaction is still changing
         if (staffId is { } issuedStaffId)
+        {
+            await entries.EnteredAsync(issuedStaffId, cancellationToken);
             await postCommit.AddAsync(token => accessCache.InvalidateStaffAsync(issuedStaffId, token));
+        }
         var userId = user.Id;
         await postCommit.AddAsync(token => accessCache.InvalidateUserAsync(userId, token));
         var (accessToken, expiresAt) = tokens.CreateAccessToken(user, session, staffId);

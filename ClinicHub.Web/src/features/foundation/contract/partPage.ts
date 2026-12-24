@@ -3,7 +3,7 @@ import type {Part} from "./parts.ts";
 
 /**
  * A module's page on a piece of the clinic's screens: a menu item, or a line of the setup page. The list is put together in
- * src/app (partPages.ts); a piece without a page is plain text.
+ * src/app (partPages.tsx); a piece without a page is plain text.
  */
 export type PartPage = {
     part: Part;

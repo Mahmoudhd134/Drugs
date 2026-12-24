@@ -1,4 +1,5 @@
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.UnitTests.Architecture;
@@ -107,6 +108,8 @@ public class PlaceReaderTests
         Shown(await ReadLinesAsync([ExampleLine.Broken(Part.Printouts), ExampleLine.Broken(Part.Services), ExampleLine.Broken(Part.Forms)]))
             .ShouldBe(["Services: failed", "Forms: failed", "Printouts: failed"]);
 
+    private static readonly Act Seen = new() { Who = new ActWho.EveryStaffMember(), Feature = Feature.Base, Part = Part.Setup };
+
     private sealed class CannotBeBuilt : ISetupLine
     {
         public CannotBeBuilt() => throw new InvalidOperationException("The example can't be built.");
@@ -135,8 +138,8 @@ public class PlaceReaderTests
                 AddReady<ISetupLine>(all, Part.Services, services);
                 _ = fault switch
                 {
-                    "a constructor that throws" => all.AddAnnouncer<ISetupLine, CannotBeBuilt>(Part.Forms),
-                    "a service nobody registered" => all.AddAnnouncer<ISetupLine, LacksItsService>(Part.Forms),
+                    "a constructor that throws" => all.AddAnnouncer<ISetupLine, CannotBeBuilt>(Part.Forms, Seen),
+                    "a service nobody registered" => all.AddAnnouncer<ISetupLine, LacksItsService>(Part.Forms, Seen),
                     "null" => Ready(all, new ExampleLine(Part.Forms, () => null)),
                     _ => Ready(all, new GivesNoTask()),
                 };

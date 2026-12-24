@@ -16,7 +16,7 @@ public static class AgreedPermissions
     private static readonly Fixture File = JsonSerializer.Deserialize<Fixture>(
         System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "permissions.json")), JsonSerializerOptions.Web);
 
-    /// <summary>The 43 registered keys, in order.</summary>
+    /// <summary>The 46 registered keys, in order.</summary>
     public static IReadOnlyList<string> Keys => File.Keys;
 
     /// <summary>The 11 of an ordinary clinic: the first ones.</summary>

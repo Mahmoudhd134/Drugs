@@ -7,7 +7,7 @@ import {RequireAuth} from "../features/auth/components/RequireAuth.tsx";
 import {RequirePermission} from "../features/access/components/RequirePermission.tsx";
 import {PERMISSIONS, type PermissionRule} from "../features/access/permissions.ts";
 import {FirstAllowedPage} from "./FirstAllowedPage.tsx";
-import {PART_PAGES} from "./partPages.ts";
+import {PART_PAGES} from "./partPages.tsx";
 import {AdminLayout} from "../features/admin/components/AdminLayout.tsx";
 import {CLINIC_TABS} from "../features/admin/clinicTabs.tsx";
 import {TrialStrip} from "../features/operations/components/TrialStrip.tsx";

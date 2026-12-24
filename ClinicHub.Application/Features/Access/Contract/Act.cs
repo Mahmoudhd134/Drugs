@@ -25,6 +25,8 @@ public sealed record Act
     public bool OpensPatientData { get; init; }
     /// <summary>Timed and background work may do it too, with nobody signed in (<c>ISystemCaller</c>). Not said: it may not.</summary>
     public bool SystemToo { get; init; }
+    /// <summary>The platform team may do it too, in any clinic and whatever its features. Not said: it may not.</summary>
+    public bool PlatformToo { get; init; }
 }
 
 /// <summary>

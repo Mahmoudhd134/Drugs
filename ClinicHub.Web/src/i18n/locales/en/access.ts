@@ -5,6 +5,16 @@ const access = {
         noPermissionTooltip: "You don't have permission",
         goHome: "Go to the start page",
         nothingToPick: "You don't have permission to search drugs or protocols.",
+        /** What each sold feature says of itself (`FeatureDeclaration` of the API) */
+        soldFeatures: {
+            staffAndPermissions: {
+                is: "The clinic adds its own staff and jobs",
+                without: "You stop and replace staff yourself, and we add an extra staff member when you ask",
+                stops: "Adding staff, changing their jobs, making jobs and editing their permissions stop",
+                stays: "Everyone keeps their job and permissions, and staff can still be stopped and replaced",
+                closing: "Active staff: {{staff, count}}. Jobs: {{jobs, count}}. They stay as they are, and nobody in the clinic adds staff or jobs.",
+            },
+        },
     },
     /** Module names, the role editor's sections (`module` of GET /permissions) */
     permissionModules: {
@@ -14,6 +24,7 @@ const access = {
         visits: "Visit",
         booking: "Booking and queue",
         clinic: "Clinic",
+        staff: "Staff and permissions",
     },
     /** Resource names, to group permissions (role editor) */
     permissionResources: {
@@ -25,6 +36,7 @@ const access = {
         files: "Files",
         bookings: "Bookings",
         clinic: "Clinic",
+        staff: "Staff",
     },
     /** One label per permission key (keep in sync with features/access/permissions.ts) */
     permissions: {
@@ -86,6 +98,11 @@ const access = {
             downloadData: "Download the clinic's data",
             dayNumbers: "See the day's numbers",
             sendRequests: "Send a request to the platform team",
+        },
+        staff: {
+            add: "Add a staff member",
+            changeJob: "Change a staff member's job",
+            editJobs: "Make a job and edit its permissions",
         },
     },
     /** The clinic's words that stand for several older permissions, or for an older one (`PermissionWords` of the API) */

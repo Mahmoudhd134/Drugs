@@ -1,11 +1,12 @@
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Temporary;
 using ClinicHub.Application.Features.Platform.Contract;
 
-namespace ClinicHub.Application.Features.Foundation.Temporary;
+namespace ClinicHub.Application.Features.Foundation.Days;
 
-/// <summary>The answer until the mechanism exists; replacing it is one registration.</summary>
-internal sealed class TemporaryClinicDay(ICurrentClinic clinic, TimeProvider clock) : IClinicDay
+/// <inheritdoc />
+internal sealed class ClinicDay(ICurrentClinic clinic, TimeProvider clock) : IClinicDay
 {
     private static readonly TimeZoneInfo Cairo = TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo");
 
@@ -24,6 +25,13 @@ internal sealed class TemporaryClinicDay(ICurrentClinic clinic, TimeProvider clo
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
         return new DayBounds(StartOf(day), StartOf(day.AddDays(1)));
+    }
+
+    public async Task<Result<DateTime?>> StartOfAsync(DateOnly day, CancellationToken cancellationToken = default)
+    {
+        if (!await clinic.IsTrialAsync(cancellationToken))
+            return FoundationErrors.NotReleased;
+        return StartOf(day);
     }
 
     private static DateTime StartOf(DateOnly day)

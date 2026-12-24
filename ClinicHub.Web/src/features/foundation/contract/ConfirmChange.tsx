@@ -10,9 +10,8 @@ type Props = {
     onClose: () => void;
     /** The change and the thing's own name, as a question. */
     title: string;
-    /** The value now and the value after, as the clinic reads them («300 ج»). */
-    from: string;
-    to: string;
+    /** What changes, and that alone: each value now and after, as the clinic reads them («300 ج»). A name only when there are several. */
+    changes: readonly { name?: string; from: string; to: string }[];
     /** The change by its name, and what makes it. When it answers that it wasn't made, or that nobody knows, the window stays and says so. */
     act: Pick<Act, "label"> & { onPress: () => Done | Promise<Done> };
     /** Why it wasn't made, when the page knows more than that. */
@@ -22,7 +21,7 @@ type Props = {
 };
 
 /** Before a setting changes: what it is and what it becomes. The change starts now. */
-export const ConfirmChange = ({open, onClose, title, from, to, act, problem, children}: Props) => {
+export const ConfirmChange = ({open, onClose, title, changes, act, problem, children}: Props) => {
     const {t} = useTranslation();
     const [outcome, setOutcome] = useState<Done>();
     useEffect(() => {
@@ -42,19 +41,23 @@ export const ConfirmChange = ({open, onClose, title, from, to, act, problem, chi
         return answer;
     };
 
-    const values = [[t("confirmChange.now"), from], [t("confirmChange.after"), to]];
     const error = outcome ? problem ?? t(outcome === "unknown" ? "confirmChange.unknown" : "confirmChange.notDone") : undefined;
     return (
         <Window open={open} onClose={onClose} title={title} error={error} act={{label: act.label, onPress: change, records: true}}>
             <div className="flex flex-col gap-4">
-                <dl className="line-between rounded-inner bg-surface-quiet px-4">
-                    {values.map(([name, value]) => (
-                        <div key={name} className="flex min-h-control flex-wrap items-center justify-between gap-x-4 py-2">
-                            <dt className="text-ink-soft"><Words>{name}</Words></dt>
-                            <dd className="min-w-0 font-strong wrap-break-word"><Words>{value}</Words></dd>
-                        </div>
-                    ))}
-                </dl>
+                {changes.map(({name, from, to}, index) => (
+                    <section key={name ?? index} aria-label={name} className="flex flex-col gap-2">
+                        {name && <h3 className="font-label"><Words>{name}</Words></h3>}
+                        <dl className="line-between rounded-inner bg-surface-quiet px-4">
+                            {[[t("confirmChange.now"), from], [t("confirmChange.after"), to]].map(([when, value]) => (
+                                <div key={when} className="flex min-h-control flex-wrap items-center justify-between gap-x-4 py-2">
+                                    <dt className="text-ink-soft"><Words>{when}</Words></dt>
+                                    <dd className="min-w-0 font-strong wrap-break-word"><Words>{value}</Words></dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                ))}
                 {children && <div><Words>{children}</Words></div>}
                 <p>{t("confirmChange.startsNow")}</p>
             </div>

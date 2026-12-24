@@ -16,6 +16,8 @@ public class Staff : IClinicOwned, IHasTimestamps
     public string FullName { get; set; }
     /// <summary>Inactive staff cannot enter the clinic.</summary>
     public bool IsActive { get; set; } = true;
+    /// <summary>When they first entered this clinic; null = not yet. Written once.</summary>
+    public DateTime? FirstEnteredAt { get; set; }
     public List<StaffRole> Roles { get; set; } = [];
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

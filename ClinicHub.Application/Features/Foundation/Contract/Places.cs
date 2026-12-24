@@ -1,7 +1,7 @@
 namespace ClinicHub.Application.Features.Foundation.Contract;
 
-/// <summary>A line of the setup page: at most one module per line, and only a setup line.</summary>
-public interface ISetupLine : IAnnouncer<NoQuestion, SetupLineState>, IAtSetupLine;
+/// <summary>A line of the setup page: at most one module per line, and only a setup line. Who sees it is said at its registration.</summary>
+public interface ISetupLine : IAnnouncer<NoQuestion, SetupLineState>, IAtSetupLine, ISeenBySome;
 
 /// <param name="State">What it says now ("8 services").</param>
 /// <param name="Missing">What is missing, when something is.</param>
