@@ -272,7 +272,7 @@ clinic A (owner O, assistant S with Assistant), clinic B (owner O, S with a cust
 | ADM-189 | Given Edit on a role, then the title «تعديل الدور «X»» / "Edit the role “X”", the current name and keys ticked; Save → «تم حفظ الدور «X»» | P1 | e2e | [business: messages][adm-b-msg] |
 | ADM-190 | Given a role is renamed, then the Staff tab's chips show the new name without a reload | P1 | e2e | [business: screens][adm-b-screens] |
 | ADM-191 | Given the permission catalog is loading or failed, then the editor shows a spinner, or "Couldn't load" with Retry | P2 | ui | [tech roles/staff screens][adm-t-rsui] |
-| ADM-192 | Given a role holding a key the loaded catalog doesn't know, when saved unchanged, then the key is still sent | P2 | ui | [tech roles/staff screens][adm-t-rsui] |
+| ADM-192 | Given a role holding a key the loaded catalog doesn't know, when saved unchanged, or in a trial clinic's words also after a press, then the key is still sent | P2 | ui | [tech roles/staff screens][adm-t-rsui] |
 | ADM-193 | Given the editor saving, then it can't be closed until the answer | P2 | ui | [tech roles/staff screens][adm-t-rsui] |
 | ADM-194 | Given a phone (375 px), then the role editor is full screen, only its content scrolls and Save/Cancel stay visible | P2 | ui+e2e | [tech roles/staff screens][adm-t-rsui] |
 | ADM-195 | Given the Roles tab request fails, then «تعذّر تحميل البيانات.» with Retry | P2 | ui | [business: messages][adm-b-msg] |

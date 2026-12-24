@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test} from "vitest";
+import {beforeEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {http, HttpResponse} from "msw";
 import {
@@ -17,6 +17,7 @@ import {
     PLATFORM_CONTEXT,
     problem,
     protocolsHandlers,
+    recordRequests,
     refreshSequence,
     server,
     sessionIn,
@@ -160,6 +161,40 @@ describe.each([
             expect(item.contains(marked[0]) || item === marked[0]).toBe(true);
             expect(document.documentElement).toHaveAttribute("lang", lang);
         });
+});
+
+describe.each([["ar", "تسجيل الخروج"], ["en", "Log out"]] as const)("logging out of a trial clinic with unsaved changes (%s) @area:auth", (lang, logOut) => {
+    test.each([["staying", false], ["leaving", true]])("the question comes before the logout; %s @TPL-248", async (_answer, leaves) => {
+        const app = await openAs({lang, route: "/setup"});
+        // Of this load of the app: what a screen with unsaved changes registers
+        const {registerLeaveCheck} = await import("../features/printTemplates/unsavedGuard.ts");
+        let answer: (leave: boolean) => void = () => undefined;
+        const question = vi.fn(() => new Promise<boolean>(resolve => {
+            answer = resolve;
+        }));
+        registerLeaveCheck(question);
+        server.use(http.post(api("/auth/logout"), () => new HttpResponse(null, {status: 204})));
+        const recorded = recordRequests();
+        const logouts = () => recorded.requests.filter(({path}) => path === "/auth/logout").length;
+
+        await app.user.click(await screen.findByRole("button", {name: "Dr. Sara"}));
+        await app.user.click(await screen.findByRole("menuitem", {name: logOut}));
+        await waitFor(() => expect(question.mock.calls.length + logouts()).toBeGreaterThan(0));
+        expect({asked: question.mock.calls.length, loggedOut: logouts()}).toEqual({asked: 1, loggedOut: 0});
+
+        await act(async () => answer(leaves));
+        if (leaves) {
+            await expectPath("/login");
+            expect(logouts()).toBe(1);
+        } else {
+            await act(async () => {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            });
+            expect(logouts()).toBe(0);
+            expect(app.session.getSession().status).toBe("authenticated");
+            expect(screen.getByRole("heading", {level: 1, name: SETUP_TEXTS[lang].setup})).toBeInTheDocument();
+        }
+    });
 });
 
 describe.each(["ar", "en"] as const)("the template clinic and the platform (%s) @area:access", lang => {

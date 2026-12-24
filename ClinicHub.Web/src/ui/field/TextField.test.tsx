@@ -58,6 +58,31 @@ describe("TextField @area:ux", () => {
         expect(field).toHaveValue("1234");
     });
 
+    describe.each(["typed", "pasted"] as const)("a field with a longest length, %s", how => {
+        test.each([
+            ["phone", 11, "0100 000 0184", "01000000184"],
+            ["phone", 11, "(0100)-000-0184", "01000000184"],
+            ["phone", 11, "٠١٠٠ ٠٠٠ ٠١٨٤", "01000000184"],
+            ["phone", 11, "0100 000 0184 55", "01000000184"],
+            ["pin", 4, "1 2 3 4", "1234"],
+            ["pin", 4, "١٢-٣٤", "1234"],
+            ["pin", 4, "12 34 56", "1234"],
+        ] as const)("%s, at most %d, «%s»: a space or a sign takes no digit's place, and none past the length is taken @PART-261", async (kind, most, text, kept) => {
+            const onChange = vi.fn();
+            const {user} = await show(<Held start="">{(value, set) => (
+                <TextField label={LABEL} kind={kind} maxLength={most} value={value} onChange={next => {
+                    onChange(next);
+                    set(next);
+                }}/>
+            )}</Held>);
+            const field = screen.getByLabelText<HTMLInputElement>(LABEL);
+            await enter[how](user, field, text);
+            expect(onChange).toHaveBeenLastCalledWith(kept);
+            for (const [value] of onChange.mock.calls) expect((value as string).length).toBeLessThanOrEqual(most);
+            expect(field).toHaveValue(kept);
+        });
+    });
+
     test("drawn again with an error: the text, the focus and the cursor stay @PART-067", async () => {
         const drawn = (error?: string) => <Held start="">{(value, set) => <TextField label="الاسم" error={error} value={value} onChange={set}/>}</Held>;
         const {user, again} = await show(drawn());

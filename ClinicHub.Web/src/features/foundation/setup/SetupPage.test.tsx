@@ -3,6 +3,7 @@ import {act, screen, waitFor, within} from "@testing-library/react";
 import {
     aPlace,
     failsAt,
+    missesPrices,
     read,
     reads,
     renderFoundation,
@@ -31,8 +32,8 @@ const lineOf = (name: string) => {
 };
 
 const SAID = {
-    ar: {services: "8 خدمات", forms: "3 نماذج", printouts: "4 مطبوعات", heading: "ما تقوله الأجزاء"},
-    en: {services: "8 services", forms: "3 forms", printouts: "4 printouts", heading: "What the parts say"},
+    ar: {services: "8 خدمات", forms: "3 نماذج", printouts: "4 مطبوعات", unpriced: "2 بلا سعر", heading: "ما تقوله الأجزاء"},
+    en: {services: "8 services", forms: "3 forms", printouts: "4 printouts", unpriced: "2 without a price", heading: "What the parts say"},
 };
 
 /** A screen of a module that shows the place, with a heading over it. */
@@ -55,6 +56,15 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
         expect(read(items()[5].textContent)).toBe(printouts + said.printouts);
         // The others keep their names and nothing else
         expect([0, 1, 3, 4, 6].map(at => read(items()[at].textContent))).toEqual([0, 1, 3, 4, 6].map(at => t.lines[at]));
+    });
+
+    test("what is still missing stands on the line too, after its sentence; a line that misses nothing has its sentence alone @PLACE-043", async () => {
+        await open("the setup page", aPlace(missesPrices, saysPrintouts).ask);
+        await waitFor(() => expect(read(items()[2].textContent)).toContain(said.services));
+        const line = read(items()[2].textContent);
+        expect(line.startsWith(services + said.services), line).toBe(true);
+        expect(line.endsWith(said.unpriced), line).toBe(true);
+        expect(read(items()[5].textContent)).toBe(printouts + said.printouts);
     });
 
     test("on a module's own screen only what is announced stands, in the fixed order, under its heading @PLACE-001", async () => {
@@ -132,6 +142,26 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
         await waitFor(() => expect(within(main()).getByRole("button", {name: reads(t.tryAgain)})).toHaveFocus());
         expect(screen.getAllByText(t.failed)).toHaveLength(1);
         expect(items().map(item => read(item.textContent))).toEqual(t.lines);
+    });
+
+    test("a module's screen when nothing could be read: said once, «try again» asks for all, and the focus is never lost @PLACE-044", async () => {
+        const place = aPlace(saysPrintouts, saysServices);
+        place.ask.mockRejectedValueOnce(new Error("example fault")).mockRejectedValueOnce(new Error("example fault"));
+        const {user} = await open("a module's screen", place.ask);
+        const again = () => within(main()).getByRole("button", {name: reads(t.tryAgain)});
+        expect(await screen.findByText(t.failed)).toBeInTheDocument();
+        expect(items()).toEqual([]);
+
+        await user.click(again());
+        await waitFor(() => expect(place.asked()).toEqual(["all", "all"]));
+        await waitFor(() => expect(again()).toHaveFocus());
+        expect(screen.getAllByText(t.failed), "it failed again").toHaveLength(1);
+
+        await user.click(again());
+        await waitFor(() => expect(items().map(item => read(item.textContent))).toEqual([services + said.services, printouts + said.printouts]));
+        expect(place.asked()).toEqual(["all", "all", "all"]);
+        expect(screen.queryByText(t.failed)).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole("heading", {name: said.heading})).toHaveFocus());
     });
 
     test("a part that is gone when it is asked again: the focus goes to the heading over the place @PLACE-037", async () => {
