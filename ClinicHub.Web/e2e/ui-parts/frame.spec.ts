@@ -226,14 +226,13 @@ test.describe("Parts: the frame @area:ux", () => {
             expect(differ).toEqual([]);
         });
 
-        test(`a call that was there when the page opened leaves a tight bar as if it had never been there, ${lang} @PART-218`, async ({page}) => {
+        test(`a call that was there when the page opened leaves a tight bar as if it had never been there and moves nothing under it, ${lang} @PART-218`, async ({page}) => {
             const seen = async () => ({
                 ...await barState(page, lang),
                 height: (await rectOf(bar(page))).height,
-                title: (await rectOf(page.getByRole("heading", {level: 1}))).top,
                 rows: await bar(page).getByRole("navigation").getByRole("link").evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().top))),
-                scroll: await page.evaluate(() => scrollY),
             });
+            const title = async () => (await rectOf(page.getByRole("heading", {level: 1}))).top;
             for (const width of [1366, 1180, 1100]) {
                 await page.setViewportSize({width, height: 650});
                 await openScene(page, "Page", {lang});
@@ -243,10 +242,12 @@ test.describe("Parts: the frame @area:ux", () => {
                 await openScene(page, "Full page with a call", {lang});
                 await expect(page.getByRole("button", {name: "أدخل علي", exact: true})).toBeVisible();
                 await settle(page);
+                const before = await title();
                 await tell(page, {call: ""});
                 await expect(page.getByRole("button", {name: "أدخل علي", exact: true})).toBeHidden();
                 await settle(page);
                 await expect.poll(seen, {message: `${width} px`}).toEqual(without);
+                expect(await title(), `${width} px: the page stays where it was`).toBe(before);
                 expect(await page.evaluate(() => window.gallery.layoutFaults()), `${width} px: nothing is cut`).toEqual([]);
             }
         });

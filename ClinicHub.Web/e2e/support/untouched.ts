@@ -20,7 +20,10 @@ const installReader = () => {
             return !["none", "normal"].includes(getComputedStyle(element, pseudo).content);
         }).map(pseudo => ({element, pseudo})));
     // The browser reports a margin of `auto` as 0 until its next full layout: the element's place on the screen says it instead
-    const names = [...getComputedStyle(document.body)].filter(name => !name.startsWith("margin"));
+    // A name that only an `@property` rule makes is no property of the page: with the css added later it isn't read either
+    const registered = new Set([...document.styleSheets].filter(sheet => !sheet.href || new URL(sheet.href).origin === location.origin)
+        .flatMap(sheet => [...sheet.cssRules]).filter(rule => rule instanceof CSSPropertyRule).map(rule => rule.name));
+    const names = [...getComputedStyle(document.body)].filter(name => !name.startsWith("margin") && !registered.has(name));
     const valueOf = ({element, pseudo}: { element: Element; pseudo: string | null }) => {
         const style = getComputedStyle(element, pseudo);
         const {x, y, width, height} = element.getBoundingClientRect();

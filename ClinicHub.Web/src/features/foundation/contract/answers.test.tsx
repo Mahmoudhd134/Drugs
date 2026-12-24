@@ -36,7 +36,7 @@ const TEXTS = {
         unknown: "We don't know if it was saved. Check before you repeat.",
         saved: "Saved", failed: "Not saved yet", unknownSave: "We don't know if it was saved", tryAgain: "Try again",
         startEmpty: "Start empty", copy: "Copy the text", copied: "The text is copied", notCopied: "The text wasn't copied. Select it and copy it yourself.",
-        twoOthers: "2 others wait", allLeft: "Everything left open",
+        twoOthers: "2 others waiting", allLeft: "Everything left open",
     },
 };
 

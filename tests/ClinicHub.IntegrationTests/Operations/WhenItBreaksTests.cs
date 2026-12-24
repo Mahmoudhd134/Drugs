@@ -505,6 +505,7 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         MoveTo(Trial, request.DueAt);
         var first = Trial.RunBackgroundRoundAsync();
         await first.UntilAsync(firstStarted.Task, "the first run to start");
+        Trial.Clock.Advance(TimeSpan.FromMinutes(5) - OneSecond);
         await Trial.PassUntilAsync(first, "the first run's time to end");
 
         var again = request with { DueAt = Trial.Now().AddMinutes(1), UsefulUntil = Trial.Now().AddHours(1), Subject = $"example-{Unique.Next()}" };
