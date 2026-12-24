@@ -8,6 +8,9 @@ export const onlyDigits = (text: string) => latinDigits(text).replace(/\D/g, "")
 export const phoneDigits = (text: string) =>
     (/^[^\d]*\+/.test(latinDigits(text)) ? "+" : "") + onlyDigits(text);
 
+/** The same, but a text with letters stays as it was typed: the page then says that it is no number. */
+export const phoneOrText = (text: string) => /\p{L}/u.test(text) ? latinDigits(text) : phoneDigits(text);
+
 /** A mobile number as it is read: «0100 000 0184». Any other number stays as it is kept. */
 export const phoneInGroups = (phone: string) => phone.replace(/^(0\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 

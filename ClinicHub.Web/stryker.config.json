@@ -42,7 +42,17 @@
     "src/features/foundation/look/firstPaint.ts",
     "src/features/foundation/look/kept.ts",
     "src/features/foundation/look/storage.ts",
-    "src/features/foundation/contract/formatAmount.ts"
+    "src/features/foundation/contract/formatAmount.ts",
+    "src/ui/list/lines.ts",
+    "src/ui/list/useOneStop.ts",
+    "src/ui/list/useNewLines.ts",
+    "src/ui/block/focusAfter.ts",
+    "src/features/foundation/profile/details.ts",
+    "src/features/foundation/profile/useClinicProfile.ts",
+    "src/features/foundation/contract/formatDay.ts",
+    "src/features/staffing/contract/useOneAnswer.ts",
+    "src/features/staffing/contract/neverLocks.ts",
+    "src/utils/leaveCheck.ts"
   ],
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": {
