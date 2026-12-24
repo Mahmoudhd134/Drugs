@@ -30,7 +30,7 @@ import {
 } from "../support/strip.ts";
 import type {Texts} from "../support/texts.ts";
 import {trialClinic} from "../support/trial.ts";
-import {closeSidebar, expectContextLabel, expectPicker, navTo, openAccountMenu, openSidebar, openSwitchClinic, pickerEntry, toasts} from "../support/ui.ts";
+import {closeSidebar, expectContextLabel, expectPicker, navTo, openAccountMenu, openSidebar, openSwitchClinic, pickerEntry} from "../support/ui.ts";
 import {animationsDone, dialog, expectNoDialog, open, pageChecks, textsOf} from "../support/ux.ts";
 
 /** The strip of a trial copy on the real pages: docs/features/operations/tech.md "The strip", business.md «القواعد التشغيلية». */
@@ -261,7 +261,7 @@ test.describe("The strip of a trial copy @area:ux", () => {
             }
         });
 
-    test("a prescription and the page itself printed from a trial copy: the strip isn't on the paper, and the paper is the same as a real copy's @RUN-022",
+    test("a prescription and the page itself printed from a trial copy: the strip isn't on the paper, and the paper is the same as a real copy's @RUN-022 @smoke",
         async ({page, lang, data}) => {
             test.skip(lang !== "ar", ONE_LANGUAGE);
             test.slow();
@@ -275,7 +275,7 @@ test.describe("The strip of a trial copy @area:ux", () => {
                 await expect(printButton(rx.panel, rt)).toBeEnabled();
                 await moveMouseOff(page);
                 // The toast of the protocol just added is only there the first time
-                await expect(toasts(page)).toHaveCount(0);
+                await expect(page.locator("[data-rht-toaster] > div")).toHaveCount(0);
                 const places = await inPrintMedia(page, async () => {
                     await expect(stripOf(page, lang), "no strip under print media").toBeHidden();
                     return placesOf(page);
@@ -286,6 +286,7 @@ test.describe("The strip of a trial copy @area:ux", () => {
                 const sheets = await printSheets(page);
                 const prescription = await printedPdf(page);
                 await expect(printRoot(page), "the print ended").toHaveCount(0);
+                await moveMouseOff(page);
                 const itself = await printedPdf(page);
                 return {places, sheets, prescription: prescription.pages, itself: itself.pages};
             };
