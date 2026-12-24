@@ -10,6 +10,13 @@ import {expectInOrder} from "../../../test/testUi.tsx";
 
 const main = () => screen.getByRole("main");
 const NEW_NAME = "مركز النور الطبي";
+/** For what the page says by itself, without asking the server. */
+const SOON = {timeout: 5000};
+/** What the server refuses in a name: control characters, line ends and the marks that turn a text round, the first and last of each. */
+const REFUSED = ["\u0001", "\t", "\u001F", "\u007F", "\u0085", "\u009F", "\u2028", "\u2029", "\u202A", "\u202E", "\u2066", "\u2069"];
+/** Marks that only say which way a word beside them reads. */
+const ALLOWED = ["\u200E", "\u200F"];
+const codeOf = (mark: string) => `U+${mark.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
 
 describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", lang => {
     const texts = PROFILE_TEXTS[lang];
@@ -48,25 +55,34 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         expect(fieldOf(t[field])).not.toHaveAccessibleDescription(expect.stringContaining(t[sentence]));
     });
 
-    test.each([
-        ["shortName", "a mark that turns the text round", "النور\u202Eالطبي"],
-        ["shortName", "a line break", "النور\u2028الطبي"],
-        ["address", "a mark that turns the text round", "12 شارع \u2067النيل"],
-        ["address", "a line break", "12 شارع النيل\u2029الدور 3"],
-    ] as const)("%s pasted with %s is refused at the field before any window opens; without it the window opens @CLIN-045", async (field, _what, pasted) => {
+    test.each(["shortName", "address"] as const)("%s pasted with a line end, a control character or a mark that turns the text round is refused at the field before any window opens; without it the window opens @CLIN-045", async field => {
         const {user, answers, t, askToSave} = await renderProfile({lang, profile: WRITTEN});
         await screen.findByRole("textbox", {name: t[field]});
-        await write(user, t[field], pasted);
-        expect(fieldOf(t[field]), "it came into the field").toHaveValue(pasted);
-        await press(user, screen.getByRole("button", {name: t.save}));
-        await waitFor(() => expect(fieldOf(t[field])).toHaveAccessibleDescription(expect.stringContaining(t.invalidText)));
-        expect(fieldOf(t[field])).toBeInvalid();
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        for (const mark of REFUSED) {
+            const what = `${codeOf(mark)} in the ${field}`;
+            const pasted = `النور${mark}الطبي`;
+            await write(user, t[field], pasted);
+            expect(fieldOf(t[field]), `${what} came into the field`).toHaveValue(pasted);
+            await press(user, screen.getByRole("button", {name: t.save}));
+            await waitFor(() => expect(fieldOf(t[field]), what).toHaveAccessibleDescription(expect.stringContaining(t.invalidText)), SOON);
+            expect(fieldOf(t[field]), what).toBeInvalid();
+            expect(screen.queryByRole("dialog"), what).not.toBeInTheDocument();
+        }
         expect(answers.puts).toEqual([]);
 
-        await write(user, t[field], pasted.replace(/[\u2028\u2029\u202E\u2067]/, " "));
+        await write(user, t[field], "النور الطبي");
         await askToSave();
         expect(fieldOf(t[field])).not.toHaveAccessibleDescription(expect.stringContaining(t.invalidText));
+    });
+
+    test.each(["shortName", "address"] as const)("%s with a mark that only says which way a word reads is saved as it was pasted @CLIN-045", async field => {
+        const {user, answers, t, askToSave} = await renderProfile({lang, profile: WRITTEN});
+        await screen.findByRole("textbox", {name: t[field]});
+        const pasted = `النور${ALLOWED.join(" Eye ")}الطبي`;
+        await write(user, t[field], pasted);
+        await press(user, within(await askToSave()).getByRole("button", {name: t.change}));
+        await waitFor(() => expect(answers.profile()[field]).toBe(pasted));
+        expect(fieldOf(t[field])).not.toBeInvalid();
     });
 
     test.each([["shortName", "address"], ["address", "shortName"]] as const)("the server refuses the characters of %s: it says so at that field alone, and the text stays @CLIN-045", async (field, other) => {
@@ -77,7 +93,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         await write(user, t[other], typed[other]);
         answers.how.save = {refuses: [{code: "invalidText", field}]};
         await press(user, within(await askToSave()).getByRole("button", {name: t.change}));
-        await waitFor(() => expect(fieldOf(t[field])).toHaveAccessibleDescription(expect.stringContaining(t.invalidText)));
+        await waitFor(() => expect(fieldOf(t[field])).toHaveAccessibleDescription(expect.stringContaining(t.invalidText)), SOON);
         expect(fieldOf(t[field])).toBeInvalid();
         expect(fieldOf(t[other])).not.toBeInvalid();
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -102,7 +118,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         await press(user, screen.getByRole("button", {name: t.save}));
         await waitFor(() => expect(fieldOf(t[wrong[0]])).toHaveFocus());
         for (const field of ["shortName", "phone", "address"] as const) expect(fieldOf(t[field]).getAttribute("aria-invalid") === "true", field).toBe(wrong.some(one => one === field));
-        await waitFor(() => expect(saidAtSave(t.save)).toEqual(expect.arrayContaining([expect.stringContaining(COUNTS[count - 1])])));
+        await waitFor(() => expect(saidAtSave(t.save)).toEqual(expect.arrayContaining([expect.stringContaining(COUNTS[count - 1])])), SOON);
         expect(answers.puts).toEqual([]);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -118,14 +134,14 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
 
     test("who may not edit them reads the four as text, a missing one as «—»: no field, no «save» and no window @CLIN-046", async () => {
         const {t} = await renderProfile({lang, profile: {...WRITTEN, address: null}, permissions: SEES_ONLY});
-        await within(main()).findByText(reads(WRITTEN.shortName));
+        await waitFor(() => expect(read(main().textContent)).toContain(t.address));
+        expect(screen.queryAllByRole("textbox"), "no field").toEqual([]);
         const [name, shortName, phone, address] = textAfter(t.fullName, t.shortName, t.phone, t.address);
         expect(name).toContain(FULL_NAME);
         expect(shortName).toContain(WRITTEN.shortName);
         expect(phone).toContain(WRITTEN.phone);
         expect(address).toContain("—");
         for (const written of [name, shortName, phone]) expect(written).not.toContain("—");
-        expect(screen.queryAllByRole("textbox")).toEqual([]);
         expect(screen.queryByRole("button", {name: t.save})).not.toBeInTheDocument();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });

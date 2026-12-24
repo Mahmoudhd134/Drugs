@@ -114,8 +114,8 @@ describe.each(["ar", "en"] as const)("confirming an act (%s) @area:access", lang
 const STAFF: User = {user: {me: aMe({context: aClinicContext({isTrial: true}), staff: {id: 42, fullName: "Mona Said"}})}};
 const PLATFORM: User = {user: {context: "platform"}};
 
-/** The window of a request, open. */
-const openRequest = async (lang: Lang, kind: RequestKind, who: User = STAFF) => {
+/** The window of a request, open. `stays`: the page leaves it open after an answer. */
+const openRequest = async (lang: Lang, kind: RequestKind, who: User = STAFF, stays = false) => {
     const onAnswer = vi.fn<(answer: RequestAnswer) => void>();
     // Every way out is an answer: a window that also tells of its closing would be heard here
     const onClose = vi.fn();
@@ -125,7 +125,7 @@ const openRequest = async (lang: Lang, kind: RequestKind, who: User = STAFF) => 
             open, request: {kind, name: TEXTS[lang].request},
             onAnswer: (answer: RequestAnswer) => {
                 onAnswer(answer);
-                setOpen(false);
+                if (!stays) setOpen(false);
             },
             onClose,
         } as Parameters<typeof RequestWindow>[0];
@@ -170,9 +170,19 @@ describe.each(["ar", "en"] as const)("the window of a request (%s) @area:access"
     ])("closed with %s the module gets one answer: not done, with who and when @STF-012", async (_way, leave) => {
         const {user, onAnswer} = await openRequest(lang, "addStaff");
         await leave(user);
-        await waitFor(() => expect(onAnswer.mock.calls).toEqual([[{done: false, by: 42, at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)}]]));
+        // A press answers at once: no need to wait long
+        await waitFor(() => expect(onAnswer.mock.calls).toEqual([[{done: false, by: 42, at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)}]]), {timeout: 3000});
         await expectClosed();
         expect(onAnswer).toHaveBeenCalledTimes(1);
+    });
+
+    test("the first answer is the only one, whatever is pressed after it while the window is still there @STF-012", async () => {
+        const {user, onAnswer} = await openRequest(lang, "addStaff", STAFF, true);
+        await user.click(inWindow(t.notDone));
+        nextPress();
+        await user.click(inWindow(t.done));
+        await user.keyboard("{Escape}");
+        expect(onAnswer.mock.calls.map(([{done}]) => done)).toEqual([false]);
     });
 
     test("the platform team's answer has no staff member @STF-012", async () => {

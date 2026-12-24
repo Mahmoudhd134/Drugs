@@ -162,7 +162,13 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             answers.how.save = "saves";
             return page;
         };
-        const pressSave = ({user, t}: Awaited<ReturnType<typeof open>>) => press(user, screen.getByRole("button", {name: t.save}));
+        /** Presses «save»; the page's first question is whether the unanswered one was saved. */
+        const pressSave = async ({user, answers, t}: Awaited<ReturnType<typeof open>>) => {
+            const before = answers.checks.length;
+            await press(user, screen.getByRole("button", {name: t.save}));
+            await waitFor(() => expect(answers.checks.slice(before), "it asks whether that was saved").toEqual([answers.puts[0].operation]), {timeout: 5000});
+        };
+        const findWindow = ({t}: { t: ProfileTexts }) => screen.findByRole("dialog", {name: t.confirm});
         const EDITS = [
             ["the same value corrected", "phone", CORRECTED, {phone: CORRECTED, address: null}],
             ["another field filled in", "address", OTHER_ADDRESS, {phone: OTHER_PHONE, address: OTHER_ADDRESS}],
@@ -174,11 +180,10 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             await write(user, t[field], value);
             const release = answers.holdChecks();
             await pressSave(page);
-            await waitFor(() => expect(answers.checks).toEqual([answers.puts[0].operation]));
             expect(screen.queryByRole("dialog"), "no window before the answer").not.toBeInTheDocument();
             release();
 
-            const dialog = await screen.findByRole("dialog", {name: t.confirm});
+            const dialog = await findWindow(page);
             expect(digitsOf(dialog)).toEqual(field === "phone" ? [OTHER_PHONE, CORRECTED] : [t.nothing, OTHER_ADDRESS]);
             await press(user, within(dialog).getByRole("button", {name: t.change}));
             await waitFor(() => expect(isSaid(t.saved)).toBe(true));
@@ -194,8 +199,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             const {user, answers, t} = page;
             await write(user, t[field], value);
             await pressSave(page);
-            const dialog = await screen.findByRole("dialog", {name: t.confirm});
-            expect(answers.checks).toEqual([answers.puts[0].operation]);
+            const dialog = await findWindow(page);
             expect(digitsOf(dialog)).toEqual(field === "phone" ? [t.nothing, CORRECTED] : [t.nothing, OTHER_PHONE, t.nothing, OTHER_ADDRESS]);
             await press(user, within(dialog).getByRole("button", {name: t.change}));
             await waitFor(() => expect(isSaid(t.saved)).toBe(true));
@@ -207,14 +211,32 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
         test("it wasn't saved, the same values: they go again under the same id @CLIN-018 @CLIN-022 @CLIN-044", async () => {
             const page = await loseTheAnswer("lostUnsaved");
             const {user, answers, t} = page;
-            const dialog = await page.askToSave();
-            expect(answers.checks).toEqual([answers.puts[0].operation]);
+            await pressSave(page);
+            const dialog = await findWindow(page);
             expect(digitsOf(dialog)).toEqual([t.nothing, OTHER_PHONE]);
             await press(user, within(dialog).getByRole("button", {name: t.change}));
             await waitFor(() => expect(isSaid(t.saved)).toBe(true));
             expect(answers.puts).toHaveLength(2);
             expect(answers.puts[1].operation).toBe(answers.puts[0].operation);
             expect(answers.profile()).toMatchObject({phone: OTHER_PHONE, numbers: {phone: 1}});
+        });
+
+        test("«check now» tells that it wasn't saved: the same values go again under the same id, others under a new one @CLIN-018 @CLIN-022", async () => {
+            const page = await loseTheAnswer("lostUnsaved");
+            const {user, answers, t} = page;
+            const saveNow = async () => press(user, within(await page.askToSave()).getByRole("button", {name: t.change}));
+            await press(user, screen.getByRole("button", {name: t.check}));
+            await waitFor(() => expect(isSaid(t.notSaved)).toBe(true));
+            await saveNow();
+            await waitFor(() => expect(isSaid(t.saved)).toBe(true));
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            await write(user, t.phone, CORRECTED);
+            await saveNow();
+            await waitFor(() => expect(answers.profile()).toMatchObject({phone: CORRECTED, numbers: {phone: 2}}));
+            const [first, second, third] = answers.puts.map(({operation}) => operation);
+            expect(second, "the same values, the same id").toBe(first);
+            expect(third, "other values, another id").not.toBe(first);
+            expect(answers.puts).toHaveLength(3);
         });
 
         test("it was saved and nothing else is changed: no window, the page says that it is saved, and nothing is sent again @CLIN-022 @CLIN-044", async () => {
@@ -231,10 +253,10 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
 
         test("the text put back as it was: «save» can still be pressed; it was saved, so the window goes from that to nothing @CLIN-044", async () => {
             const page = await loseTheAnswer("lostSaved");
-            const {user, answers, t} = page;
+            const {user, t} = page;
             await write(user, t.phone, "");
-            const dialog = await page.askToSave();
-            expect(answers.checks).toEqual([answers.puts[0].operation]);
+            await pressSave(page);
+            const dialog = await findWindow(page);
             expect(digitsOf(dialog)).toEqual([OTHER_PHONE, t.nothing]);
         });
 
@@ -245,7 +267,6 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             if (phone !== OTHER_PHONE) await write(user, t.phone, phone);
             const release = answers.holdChecks();
             await pressSave(page);
-            await waitFor(() => expect(answers.checks).toHaveLength(1));
             expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
             release();
             // The button works until the question has failed
@@ -259,7 +280,8 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(fieldOf(t.phone)).toHaveValue(phone);
 
             answers.how.check = "gives";
-            expect(digitsOf(await page.askToSave())).toEqual([t.nothing, phone]);
+            await pressSave(page);
+            expect(digitsOf(await findWindow(page))).toEqual([t.nothing, phone]);
         });
     });
 

@@ -168,7 +168,9 @@ export const withRequirements = (keys: readonly string[]): Permission[] => {
         PERMISSION_CATALOG.find(p => p.key === key)?.requires.forEach(add);
     };
     keys.forEach(add);
-    return PERMISSION_CATALOG.filter(p => held.has(p.key)).map(p => p.key as Permission);
+    const known = PERMISSION_CATALOG.filter(p => held.has(p.key)).map(p => p.key);
+    // A key that only a trial clinic has stands in no catalog of the fixture, and is held all the same
+    return [...known, ...[...held].filter(key => !known.includes(key))] as Permission[];
 };
 
 /** Every permission key (what the Owner gets in `/me`). */

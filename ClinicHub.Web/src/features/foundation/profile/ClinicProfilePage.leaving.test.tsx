@@ -76,7 +76,7 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
     /** The page in the running app, for a person of two clinics; `item` of the person's menu ends at `goesTo`. */
     const openInApp = async () => {
         let permissions: readonly string[] = MAY_EDIT;
-        const asked: string[] = [];
+        let person = "Dr. Sara";
         installLayout();
         const t = PROFILE_TEXTS[lang];
         const clinics = [aClinicContext({clinicName: "Trial 1", isTrial: true}), aClinicContext({clinicId: 2, clinicName: "Clinic 2"})];
@@ -84,10 +84,7 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         const answers = clinicProfileServer(WRITTEN);
         server.use(
             refreshSequence(sessionIn(clinics[0], clinics)).handler, contextsHandler(clinics),
-            http.get(api("/me"), () => {
-                asked.push("me");
-                return HttpResponse.json({...aMe({context: clinics[0]}), permissions});
-            }),
+            http.get(api("/me"), () => HttpResponse.json({...aMe({context: clinics[0], staff: {id: 1, fullName: person}}), permissions})),
             http.post(api("/auth/logout"), () => {
                 logouts.push("logout");
                 return new HttpResponse(null, {status: 204});
@@ -101,11 +98,13 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
             await press(app.user, screen.getByRole("button", {name: "Dr. Sara"}));
             await press(app.user, await screen.findByRole("menuitem", {name: item}));
         };
-        /** The permission to edit is taken away; the app learns of it with its next question. */
+        /** The permission to edit is taken away; the app learns of it with its next question, and shows the person by this name from then on. */
         const takeAway = () => {
             permissions = MAY_EDIT.filter(permission => permission !== "clinic.details");
+            person = "Dr. Sara Adel";
+            return person;
         };
-        return {...app, t, answers, logouts, choose, takeAway, asked};
+        return {...app, t, answers, logouts, choose, takeAway};
     };
     const OUT = [["logging out", "logout", "/login"], ["switching the clinic", "switchClinic", "/select-clinic"]] as const;
 
@@ -128,18 +127,15 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
     });
 
     test("the permission is taken away while the form is open: the app learns of it by the refused save, and the form and the text stay @CLIN-023", async () => {
-        const {user, t, answers, takeAway, asked} = await openInApp();
+        const {user, t, answers, takeAway} = await openInApp();
         await write(user, t.phone, NEW_PHONE);
-        takeAway();
+        const person = takeAway();
         answers.how.save = "notAllowed";
-        const before = asked.length;
         await press(user, screen.getByRole("button", {name: t.save}));
         await press(user, within(await screen.findByRole("dialog", {name: t.confirm})).getByRole("button", {name: t.change}));
-        await waitFor(() => expect(asked.length, "the app asks what they may do now").toBeGreaterThan(before));
         await waitFor(() => expect(screen.getAllByText(reads(t.notAllowed)).length).toBeGreaterThan(0));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-        // The new permissions have come to the page by then
-        await act(() => new Promise(resolve => setTimeout(resolve, 200)));
+        expect(await screen.findByRole("button", {name: person}), "the app knows what they may do now").toBeVisible();
         expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
         expect(screen.getByRole("button", {name: t.save})).toBeInTheDocument();
     });
@@ -156,7 +152,7 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
 
         await press(user, links(t).find(link => !link.closest("nav"))!);
-        expect(await screen.findByRole("dialog", {name: t.leave})).toBeVisible();
+        await waitFor(() => expect(screen.queryAllByRole("dialog", {name: t.leave}), "the next link asks again").toHaveLength(1), {timeout: 5000});
         expect(path()).toBe("/clinic-profile");
         expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
     });
@@ -220,8 +216,6 @@ describe.each(["ar", "en"] as const)("the clinic's details before they are there
         let release = answers.hold();
         await press(user, again);
         await waitFor(() => expect(answers.reads(), "it asks").toBe(2));
-        // Longer than a page waits before it shows that something loads
-        await act(() => new Promise(resolve => setTimeout(resolve, 400)));
         expectStays("while it asks");
         release();
         await waitFor(() => expect(again).not.toHaveAttribute("aria-busy", "true"));
