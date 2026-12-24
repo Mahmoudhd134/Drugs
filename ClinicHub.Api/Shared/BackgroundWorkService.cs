@@ -14,8 +14,6 @@ public sealed class BackgroundWorkService(
     TimeProvider clock,
     ILogger<BackgroundWorkService> logger) : BackgroundService
 {
-    private bool started;
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!deployment.RunsBackgroundWork)
@@ -44,9 +42,6 @@ public sealed class BackgroundWorkService(
             scope.ServiceProvider.GetRequiredService<ISystemCaller>().Enter();
             // Built here and alone: one that can't be fails its own round only
             var work = (IBackgroundWork)scope.ServiceProvider.GetRequiredService(entry.Work);
-            if (!started)
-                await work.StartAsync(stoppingToken);
-            started = true;
             await work.RunAsync(stoppingToken);
         }
         catch (Exception exception) when (!stoppingToken.IsCancellationRequested)

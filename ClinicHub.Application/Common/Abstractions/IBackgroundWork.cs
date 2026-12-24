@@ -8,8 +8,5 @@ namespace ClinicHub.Application.Common.Abstractions;
 /// </summary>
 public interface IBackgroundWork
 {
-    /// <summary>Once, before the first round after the application started; tried again before the next round when it throws.</summary>
-    Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
     Task RunAsync(CancellationToken cancellationToken);
 }
