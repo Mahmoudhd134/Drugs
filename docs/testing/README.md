@@ -24,8 +24,8 @@ round) and, at most, runs the one test being written ([below](#running-a-single-
 | Tier | When | On CI | ≈ |
 |---|---|---|---|
 | `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 9 jobs |
-| `full` | when the code and its tests are together on the branch, every pull request but into `main`, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 17 jobs |
-| `release` | every pull request into `main` (feature → `main`), at the end of a milestone, before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts); a pull request mutates only what it touched ([below](#what-a-pull-request-into-main-mutates)) | 24 to 28 min, 28 jobs; less on a pull request that touches few critical files |
+| `full` | when the code and its tests are together on the branch, every pull request, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 17 jobs |
+| `release` | by hand only, once after every 3 or 4 steps, and before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts) | 25 to 40 min, 28 jobs |
 
 The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotnet build ClinicHub.sln`:
 [CLAUDE.md](../../CLAUDE.md), [tech overview](../tech/overview.md#development-workflow)).
@@ -33,20 +33,20 @@ The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotne
 ## Continuous integration (GitHub Actions)
 
 `.github/workflows/ci.yml` runs on Linux runners (the repository is public: minutes are free). It runs on every **pull
-request** (into `main`: `release`; into any other branch: `full`) and **by hand**, any tier, on any pushed branch. A push alone runs nothing. A newer run of the same
+request** (`full`) and **by hand**, any tier, on any pushed branch. A push alone runs nothing. A newer run of the same
 pull request or branch cancels the older one.
 
 ### Day to day
 
 1. **While working**, after each change: commit, then `./ci.ps1` (`step`, ≈ 10 min). A failure: read
-   `artifacts/ci/summary.md` (and the traces under `artifacts/ci/`), fix, commit, run again. Changed important logic?
-   Add `-Mutate <that file>`. While writing one test, run only that test on the laptop (seconds).
+   `artifacts/ci/summary.md` (and the traces under `artifacts/ci/`), fix, commit, run again.
+   While writing one test, run only that test on the laptop (seconds).
 2. **A full check without a pull request**: `./ci.ps1 -Tier full`.
 3. **At the end:** open the pull request (`gh pr create --base <target> --fill`); its automatic `full` run is the gate
    (`gh pr checks --watch`). Don't run `./ci.ps1 -Tier full` right before it or on its branch: the pull request runs it
    anyway (on the branch merged with its target). A fix: commit and push, the pull request runs again. Green, and the
    user's OK: `gh pr merge --merge`.
-4. **At a milestone's end:** `./ci.ps1 -Tier release`.
+4. **Once after every 3 or 4 steps:** `./ci.ps1 -Tier release`, for the mutation. No pull request runs it.
 
 Only committed work reaches CI: `ci.ps1` pushes the branch (`git push -u origin HEAD`), and GitHub tests what was
 pushed. Every branch run shows in the Actions tab and the branch under the repository's branches.
@@ -55,8 +55,8 @@ pushed. Every branch run shows in the Actions tab and the branch under the repos
 
 ```powershell
 ./ci.ps1                        # step tier on the current branch (commit first)
-./ci.ps1 -Tier full             # what every pull request runs, except into main
-./ci.ps1 -Tier release          # + mutation of the critical files (what every pull request into main runs)
+./ci.ps1 -Tier full             # what every pull request runs
+./ci.ps1 -Tier release          # + mutation of the critical files, once after every 3 or 4 steps
 ./ci.ps1 -Mutate 'ClinicHub.Application/Features/Identity/Login/Commands/VerifyOtp/VerifyOtpCommandHandler.cs' -Area auth   # + Stryker.NET, scored by the auth tests
 ./ci.ps1 -Tier full -NoWait     # start it and return (the link is printed)
 ```
@@ -75,8 +75,9 @@ the GitHub CLI signed in (`gh auth login`). The same by hand: Actions → CI →
 |---|---|
 | track → the feature's branch | the track's own `step` runs while it works; the merge itself: none |
 | code and tests together on the feature's branch, and each fix round | `./ci.ps1 -Tier full`: every job runs to the end, so one run reports every failure |
-| before each review of the whole | `./ci.ps1 -Tier release` |
-| feature → `main` (pull request, with `main` merged in) | `release` (`full` + mutation of what it touched), **required** green, + the user's merge OK |
+| before each review of the whole | `./ci.ps1 -Tier full` |
+| once after every 3 or 4 steps | `./ci.ps1 -Tier release`: the mutation |
+| feature → `main` (pull request, with `main` merged in) | `full`, **required** green, + the user's merge OK |
 
 ### Who does what
 
@@ -108,8 +109,8 @@ All at once; none stops the others (so one run reports every failure).
 | E2E (1/8 … 8/8) | `full`/`release`: the three main Playwright projects (`ar-desktop`, `en-desktop`, `ar-phone`) in 8 shards of about the same time (`PWTEST_SHARD_WEIGHTS` in `ci.yml`, from a measured run), each with its own API and database | 9 to 11 min each |
 | E2E (template) | `full`/`release`: `ar-desktop-template` alone (`--no-deps`): its `dependencies` in `playwright.config.ts` would keep the whole suite in one shard | 2 min |
 | E2E (shared-catalog) | `full`/`release`: `ar-desktop-shared-catalog` alone (`--no-deps`), for the same reason | 4 min |
-| Mutation (`<file>`) | `release` (the 6 critical files; a pull request: [those it touched](#what-a-pull-request-into-main-mutates)), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | 7 to 26 min; the longest, `VerifyOtpCommandHandler` and `ClinicAndTimestampsInterceptor`, set the time of `release` |
-| Mutation (frontend 1/4 … 4/4) | `release`, with the same rule: StrykerJS on a part of the pure-logic files, parts of about the same time | 6 to 14 min each |
+| Mutation (`<file>`) | `release` ([every critical file](#what-release-mutates)), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | 8 to 38 min; the longest, `VerifyOtpCommandHandler` and `ClinicAndTimestampsInterceptor`, set the time of `release` |
+| Mutation (frontend 1/4 … 4/4) | `release`: StrykerJS on a part of the pure-logic files, parts of about the same time | 6 to 14 min each |
 | Mutation report (frontend) | merges the parts and judges them as one: 85% overall, and every planned file scored in one part (a lost part fails) | 1 min |
 | Gates | merges the e2e reports (fails if the tests reported differ from the `--list` of the tier, so a lost shard or a project no job runs fails it), traceability (`step`: the report; `full`/`release`: the self-test and the gate); fails when any job failed (or a mutation job that Start had planned was skipped). **The one required check** | 1 min |
 
@@ -123,26 +124,18 @@ All at once; none stops the others (so one run reports every failure).
 - `step` on CI runs **every** integration test (they take ≈ 30 s there), not the areas `test.ps1` picks from the diff.
 - The free plan runs 20 jobs at once: a `full` run needs 14 at once, a `release` with every critical file 24 (a few
   wait some minutes), so runs of several sessions at the same moment queue; `step` (7 at once) is the one to use while working.
-- A push to the branch of an open pull request (drafts too) also starts that pull request's run (`full`; into `main`:
-  `release`): on such a branch, `./ci.ps1` with the same tier would run it twice, so wait for the pull request's run instead (`gh pr checks --watch`);
+- A push to the branch of an open pull request (drafts too) also starts that pull request's run (`full`):
+  on such a branch, `./ci.ps1 -Tier full` would run it twice, so wait for the pull request's run instead (`gh pr checks --watch`);
   other tiers' runs come on top of it (and may queue behind it).
 
-### What a pull request into `main` mutates
+### What `release` mutates
 
-`tests/tools/mutation/mutation-plan.ps1` compares the pull request with its target:
+Every critical file: `tests/tools/mutation/mutation-plan.ps1` takes them from `tests/tools/mutation/critical-files.json`. The other
+tiers, and so every pull request, plan no mutation: the run's summary says so, and Gates accepts the skipped jobs only because Start
+planned nothing. A planned job that doesn't run fails, and so does a `release` without mutation.
 
-- a critical file is mutated when its own code or its own tests changed: for the backend every integration test that asserts what the file decides
-  (`tests/tools/mutation/critical-files.json`), for the frontend the test files next to it (`<name>.test.ts`,
-  `<name>.<topic>.test.ts`);
-- **all** the files of a side are mutated when a shared piece changed: its Stryker config, the test harness, a lock file or
-  project file, the workflow itself (`shared` in `critical-files.json`, and `maybeMissing` for files that needn't exist yet, such as
-  `Directory.Build.props`);
-- nothing touched: the mutation jobs are skipped. The run's summary lists the files left out and why the others ran, and Gates
-  accepts the skip only because Start planned nothing: a planned job that doesn't run fails.
-
-`./ci.ps1 -Tier release` always mutates every critical file. A new critical file goes into its Stryker config **and**
-`critical-files.json` (the plan fails when they differ, or when a path in it matches no file), a frontend one with its minutes, which only balance
-the parts.
+A new critical file goes into its Stryker config **and** `critical-files.json` (the plan fails when they differ, or when a file of the
+list doesn't exist), a frontend one with its minutes, which only balance the parts.
 
 ## Running the tests locally: `test.ps1`
 
