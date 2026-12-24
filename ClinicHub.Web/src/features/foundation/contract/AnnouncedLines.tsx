@@ -24,19 +24,20 @@ export const AnnouncedLines = <T, >({heading, read, show}: Props<T>) => {
     const {t} = useTranslation();
     const headingId = useId();
     const {entries, failed, askAll, askAgain} = useAnnounced(read);
+    // The same element before and after the answer: the focus of "try again" finds the heading in it
     if (!entries) {
         return (
-            <div data-place tabIndex={-1} className="outline-none">
+            <section data-place>
                 {failed ? <NotShown onAskAgain={askAll}/> : <Loading><Placeholder shape="row" count={3}/></Loading>}
-            </div>
+            </section>
         );
     }
 
     const shown = entries.filter(({answers, failed: isFailed}) => isFailed || answers.length > 0);
     if (shown.length === 0) return null;
     return (
-        <section data-place tabIndex={-1} aria-labelledby={heading ? headingId : undefined} className="flex flex-col gap-3 outline-none">
-            {heading && <h2 id={headingId} className="text-section font-strong"><Words>{heading}</Words></h2>}
+        <section data-place aria-labelledby={heading ? headingId : undefined} className="flex flex-col gap-3">
+            {heading && <h2 id={headingId} tabIndex={-1} className="text-section font-strong outline-none"><Words>{heading}</Words></h2>}
             <ul className="line-between rounded-surface bg-surface px-4 shadow-raised">
                 {shown.map(({line, answers, failed: isFailed}) => (
                     <li key={line} data-line tabIndex={-1} className="flex min-h-row-setting flex-wrap items-center gap-x-4 gap-y-1 py-2 outline-none">

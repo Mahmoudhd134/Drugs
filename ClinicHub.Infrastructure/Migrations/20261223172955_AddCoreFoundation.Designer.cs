@@ -753,6 +753,10 @@ namespace ClinicHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_SendRequests_Waiting")
+                        .HasFilter("\"State\" = 'waiting'");
+
                     b.HasIndex("ClinicId", "Module", "Key")
                         .IsUnique();
 

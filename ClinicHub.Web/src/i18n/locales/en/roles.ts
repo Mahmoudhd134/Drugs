@@ -47,6 +47,8 @@ const roles = {
             requiredBy: "Needed by: {{names}}",
             // A trial clinic's editor: under a half-ticked box, and the heading of what has no group
             partOfIt: "The role has a part of this. Tick it to give all of it.",
+            // Under an empty box: the role has only what other ticked words need of it
+            partNeededBy: "A part of this is needed by: \u2068{{names}}\u2069. Tick it to give all of it.",
             otherPermissions: "Other permissions",
         },
     },

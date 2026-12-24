@@ -23,7 +23,7 @@ const params = new URLSearchParams(window.location.search);
 const listOf = (name: string, otherwise: string) => (params.get(name) ?? otherwise).split(",").filter(Boolean);
 /** Who announces, in the order they were registered. */
 const announcing = listOf("announce", "services");
-/** Who can't answer: the first time, or always. */
+/** Who can't answer: the first time, or always. `all`: the whole place can't be read. */
 const failing = listOf("fail", "");
 const failsAlways = params.get("again") === "fail";
 const wait = Number(params.get("wait") ?? 0);
@@ -40,10 +40,16 @@ export const asked: string[] = [];
 /** A reader for one screen: each line that fails does so the first time it is asked there. */
 export const createReader = (): ReadPlace<SetupLineState> => {
     const failed = new Set<string>();
+    let hasFailedWhole = false;
     return async only => {
         asked.push(only ?? "all");
         document.documentElement.dataset.asked = asked.join(" ");
+        const failsWhole = only === undefined && failing.includes("all") && (failsAlways || !hasFailedWhole);
         await new Promise(done => window.setTimeout(done, wait));
+        if (failsWhole) {
+            hasFailedWhole = true;
+            throw new Error("The example place can't be read");
+        }
         return announcing.flatMap((name): Announced<SetupLineState>[] => {
             const says = SAYS[name];
             if (!says || (only && says.line !== only)) return [];

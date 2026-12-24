@@ -10,7 +10,7 @@ type Props = Pick<FrameProps, "destinations" | "current" | "onNavigate"> & {
     isCalled: boolean;
 };
 
-/** The computer's, in words, in one row: the search and the words at the bar's end give way first. Below its width the bottom bar has them: css shows one of the two. */
+/** The computer's, in words, in one row: the search and the words at the bar's end become icons first. Below its width the bottom bar has them: css shows one of the two. */
 export const Destinations = ({destinations, current, onNavigate, isCalled}: Props) => {
     const {t} = useTranslation();
     return (
