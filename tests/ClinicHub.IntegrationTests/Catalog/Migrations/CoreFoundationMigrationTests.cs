@@ -22,6 +22,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
     [Trait("Case", "TRIAL-041")]
     [Trait("Case", "TRIAL-042")]
     [Trait("Case", "LOOK-086")]
+    [Trait("Case", "REQ-109")]
     public async Task Down_and_up_twice_only_the_mark_and_the_new_tables_go_and_the_mark_comes_back_false()
     {
         var category = await MigrationData.TestCategoryAsync(App);
@@ -37,6 +38,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
         var rows = await RowsAsync();
         rows.ShouldContain(row => row.StartsWith("Clinics=5:"), "the template and four more");
         await ShouldHaveTheMarkAsync(trials: 1);
+        await ShouldHaveTheIndexOfWhatWaitsAsync("at first");
 
         try
         {
@@ -52,6 +54,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
                 // The dropped mark doesn't come back: also the clinic that had it is an ordinary one
                 await ShouldHaveTheMarkAsync(trials: 0);
                 (await ExistingTablesAsync(App, TableRows.CoreFoundationTables)).ShouldBe(TableRows.CoreFoundationTables.ToList(), $"{time} up");
+                await ShouldHaveTheIndexOfWhatWaitsAsync($"{time} up");
                 (await RowsAsync()).ShouldBe(rows, $"{time} up");
                 (await App.OutsideTheApp.ScalarAsync<long>("""SELECT count(*) FROM "ClinicLooks" """)).ShouldBe(0, "nobody chose for a clinic");
             }
@@ -77,4 +80,13 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
 
     private Task<int> ConstraintCountAsync() => App.OutsideTheApp.ScalarAsync<int>(
         """SELECT count(*)::int FROM pg_constraint WHERE contype = 'c' AND conrelid = '"Clinics"'::regclass AND conname = 'CK_Clinics_TemplateNotTrial'""");
+
+    private async Task ShouldHaveTheIndexOfWhatWaitsAsync(string when)
+    {
+        var index = await App.OutsideTheApp.ScalarAsync<string>(
+            """SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'SendRequests' AND indexname = 'IX_SendRequests_Waiting'""");
+        index.ShouldNotBeNull(when);
+        index.ShouldContain("""("CreatedAt") WHERE""", Case.Sensitive, when);
+        index.ShouldContain("'waiting'", Case.Sensitive, when);
+    }
 }
