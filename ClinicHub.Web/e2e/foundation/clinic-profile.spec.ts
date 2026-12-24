@@ -1,5 +1,7 @@
 import type {Page} from "@playwright/test";
 import {expect, settled, signIn, test} from "../support/fixtures.ts";
+import {shownMenu} from "../support/foundation.ts";
+import {expectInside, nextPress, rectOf, SIZES} from "../support/gallery.ts";
 import {FOUNDATION_TEXTS, type FoundationTexts} from "../support/texts-foundation.ts";
 import {trialClinic} from "../support/trial.ts";
 import {expectNoCutOrOverlap, expectNotCut} from "../support/ux.ts";
@@ -8,11 +10,20 @@ import {expectNoCutOrOverlap, expectNotCut} from "../support/ux.ts";
 // English and the phone.
 
 const DETAILS = {shortName: "عيادة النور", phone: "01000000099", address: "12 شارع النيل"};
+/** The phone as it stands in the window: a mobile in three groups. */
+const GROUPED = "0100 000 0099";
 const WIDTHS = [1366, 768, 390, 320];
 
 const field = (page: Page, name: string) => page.getByRole("textbox", {name});
 const save = (page: Page, f: FoundationTexts) => page.getByRole("button", {name: f.profile.save, exact: true});
 const theWindow = (page: Page, f: FoundationTexts) => page.getByRole("dialog", {name: f.profile.confirm});
+/** On a phone the window's button may lie where «save» was pressed: a press there within half a second counts as the second of a double one. */
+const confirm = async (page: Page, f: FoundationTexts) => {
+    const change = theWindow(page, f).getByRole("button", {name: f.profile.change, exact: true});
+    await expect(change).toBeVisible();
+    await nextPress(page);
+    await change.click();
+};
 const expectDetails = async (page: Page, f: FoundationTexts, {shortName, phone, address}: typeof DETAILS) => {
     await expect(field(page, f.profile.shortName)).toHaveValue(shortName);
     await expect(field(page, f.profile.phone)).toHaveValue(phone);
@@ -44,8 +55,8 @@ test.describe("The clinic's details @area:access", () => {
             await save(page, f).click();
             const dialog = theWindow(page, f);
             await expect(dialog.getByText(f.profile.effect)).toBeVisible();
-            for (const value of Object.values(DETAILS)) await expect(dialog).toContainText(value);
-            await dialog.getByRole("button", {name: f.profile.change, exact: true}).click();
+            for (const value of [DETAILS.shortName, GROUPED, DETAILS.address]) await expect(dialog).toContainText(value);
+            await confirm(page, f);
             await expect(page.getByText(f.profile.saved).first()).toBeVisible();
             await expect(dialog).toHaveCount(0);
 
@@ -62,7 +73,7 @@ test.describe("The clinic's details @area:access", () => {
         await page.route("**/api/v1/clinic-profile", route => route.request().method() === "PUT" ? undefined : route.continue());
         await field(page, f.profile.phone).fill(DETAILS.phone);
         await save(page, f).click();
-        await theWindow(page, f).getByRole("button", {name: f.profile.change, exact: true}).click();
+        await confirm(page, f);
         await expect(page.getByText(f.profile.unknown).first()).toBeVisible({timeout: 15_000});
         await expect(page.getByText(f.profile.notSaved)).toHaveCount(0);
         await expect(page.getByText(f.profile.saved)).toHaveCount(0);
@@ -81,6 +92,7 @@ test.describe("The clinic's details @area:access", () => {
                 await expect(field(page, f.profile.shortName)).toBeVisible();
                 await expectNoCutOrOverlap(page.locator("body"), `the page at ${width} px`);
                 await expectNotCut(page.getByRole("main").locator("p, label, h1, h2, button"), `the page's words at ${width} px`);
+                await expectNotCut(save(page, f), `«${f.profile.save}» at ${width} px`);
                 await healthy();
 
                 await field(page, f.profile.shortName).fill(DETAILS.shortName);
@@ -98,6 +110,48 @@ test.describe("The clinic's details @area:access", () => {
                 await field(page, f.profile.address).fill("");
             });
         }
+    });
+
+    test("on a phone «save» is on the screen from the start, in the place of the menu at the bottom, and covers no field that has the focus @CLIN-048", async ({page, t, lang, data}) => {
+        const f = FOUNDATION_TEXTS[lang];
+        const clinic = await trialClinic(data);
+        await page.setViewportSize(SIZES.phone);
+        await signIn(page, clinic.owner.phone, "asIs", "/setup");
+        const menu = shownMenu(page, f, t.navMain);
+        await expect(menu).toHaveCount(1);
+        const place = await rectOf(menu);
+        expect(place.bottom, "the menu is at the bottom of the screen").toBeGreaterThan(SIZES.phone.height - 2);
+
+        await page.goto("/clinic-profile");
+        await settled(page);
+        await expect(field(page, f.profile.address)).toBeVisible();
+        await expectInside(page, save(page, f), `«${f.profile.save}»`);
+        expect(await page.evaluate(() => window.scrollY), "nobody scrolled").toBe(0);
+        await expect(menu, "the menu is gone").toHaveCount(0);
+        const button = await rectOf(save(page, f));
+        const middle = (button.top + button.bottom) / 2;
+        expect(middle, "where the menu was").toBeGreaterThan(place.top);
+        expect(middle, "where the menu was").toBeLessThan(place.bottom);
+
+        for (const part of ["shortName", "phone", "address"] as const) {
+            await tabTo(page, field(page, f.profile[part]), f.profile[part]);
+            await expectInside(page, field(page, f.profile[part]), f.profile[part]);
+            await expect.poll(async () => (await rectOf(field(page, f.profile[part]))).bottom - (await rectOf(save(page, f))).top, {message: `${f.profile[part]} ends above «${f.profile.save}»`})
+                .toBeLessThanOrEqual(0);
+        }
+    });
+
+    test("on the computer «save» stands after the fields, for the eye and for Tab @CLIN-048", async ({page, lang, data}) => {
+        const f = FOUNDATION_TEXTS[lang];
+        const clinic = await trialClinic(data);
+        await page.setViewportSize(SIZES.computer);
+        await signIn(page, clinic.owner.phone, "asIs", "/clinic-profile");
+        await settled(page);
+        await tabTo(page, field(page, f.profile.address), f.profile.address);
+        const [last, button] = [await rectOf(field(page, f.profile.address)), await rectOf(save(page, f))];
+        expect(button.top, "under the last field").toBeGreaterThanOrEqual(last.bottom);
+        await page.keyboard.press("Tab");
+        await expect(save(page, f)).toBeFocused();
     });
 
     test("by keyboard alone: from the setup line to the three values saved @CLIN-028", async ({page, lang, data}) => {

@@ -2,6 +2,7 @@ import {useState} from "react";
 import {act} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {Outlet, Route, Routes} from "react-router-dom";
+import type {Permission} from "../../features/access/permissions.ts";
 import type {PartPage} from "../../features/foundation/contract/partPage.ts";
 import type {SetupLine} from "../../features/foundation/contract/parts.ts";
 import type {Announced, ReadPlace, SetupLineState} from "../../features/foundation/contract/places.ts";
@@ -89,10 +90,12 @@ type FoundationOptions = {
     readLines?: ReadPlace<SetupLineState>;
     /** The clinic, the person and what the answers say of the look; else clinic 1 "Trial 1", which chose none. */
     source?: Partial<LookSource>;
+    /** The person's; all unless said. */
+    permissions?: readonly Permission[];
 };
 
 /** The frame with `/setup` and the pages of `pages`, as the application's routes hold them. `tell` brings newer answers about the look. */
-export const renderFoundation = async ({lang = "ar", route = "/setup", pages = [], links = [], retry, readLines, source}: FoundationOptions = {}) => {
+export const renderFoundation = async ({lang = "ar", route = "/setup", pages = [], links = [], retry, readLines, source, permissions}: FoundationOptions = {}) => {
     const scroll = installLayout();
     for (const [code, example] of Object.entries(SENTENCES)) i18n.addResourceBundle(code, "translation", {example}, true, true);
     const first: LookSource = {clinicId: 1, clinicName: "Trial 1", personId: 1, answers: [{type: "clinic"}], ...source};
@@ -109,7 +112,7 @@ export const renderFoundation = async ({lang = "ar", route = "/setup", pages = [
                 {pages.map(({path, element}) => <Route key={path} path={`${path.slice(1)}/*`} element={element}/>)}
             </Route>
         </Routes>
-    ), {lang, route, dataRouter: true});
+    ), {lang, route, dataRouter: true, user: {permissions}});
     return {...rendered, scroll, tell: async (next: Partial<LookSource>) => act(async () => change(next))};
 };
 
