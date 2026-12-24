@@ -32,7 +32,7 @@ export const PROFILE_TEXTS = {
         changedByOther: "شخص آخر غيّر هذا وهو مفتوح عندك. افتحه من جديد لترى التغيير، ثم أضف تغييرك.",
         shortNameTooLong: "اختصره إلى 30 حرفًا", phoneInvalid: "اكتب رقم الهاتف بالأرقام، من 5 إلى 15 رقمًا", addressTooLong: "اختصره إلى 120 حرفًا",
         leave: "تخرج بلا حفظ؟", leaveText: "ما كتبته لم يُحفظ.", leaveAct: "اخرج بلا حفظ",
-        notShown: /^لم نستطع عرض هذ/, tryAgain: "حاول مرة أخرى", loading: "جارٍ التحميل", logout: "تسجيل الخروج",
+        notShown: /^لم نستطع عرض هذ/, tryAgain: "حاول مرة أخرى", loading: "جارٍ التحميل", logout: "تسجيل الخروج", switchClinic: "تبديل العيادة",
     },
     en: {
         page: "How we work and clinic address", setup: "Clinic setup",
@@ -47,7 +47,7 @@ export const PROFILE_TEXTS = {
         changedByOther: "Someone else changed this while you had it open. Open it again to see their change, then add yours.",
         shortNameTooLong: "Shorten it to 30 characters", phoneInvalid: "Write the phone number in digits, 5 to 15 of them", addressTooLong: "Shorten it to 120 characters",
         leave: "Leave without saving?", leaveText: "What you wrote isn't saved.", leaveAct: "Leave without saving",
-        notShown: /^We couldn't show this/, tryAgain: "Try again", loading: "Loading", logout: "Log out",
+        notShown: /^We couldn't show this/, tryAgain: "Try again", loading: "Loading", logout: "Log out", switchClinic: "Switch clinic",
     },
 } as const satisfies Record<LanguageCode, unknown>;
 export type ProfileTexts = (typeof PROFILE_TEXTS)[LanguageCode];

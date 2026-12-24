@@ -1,7 +1,7 @@
 import {describe, expect, test} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {http, HttpResponse} from "msw";
-import {aClinicContext, aMe, api, installLayout, refreshSequence, server, sessionIn, startApp} from "../../../test";
+import {aClinicContext, aMe, api, contextsHandler, installLayout, refreshSequence, server, sessionIn, startApp} from "../../../test";
 import {clinicProfileServer, fieldOf, press, PROFILE_TEXTS, renderProfile, write, WRITTEN} from "../../../test/pages/clinicProfile.ts";
 import {read, reads} from "../../../test/pages/foundation.tsx";
 
@@ -73,31 +73,55 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    test("logging out with text that isn't saved asks first too @CLIN-024", async () => {
+    /** The page in the running app, for a person of two clinics; `item` of the person's menu ends at `goesTo`. */
+    const openInApp = async () => {
         installLayout();
         const t = PROFILE_TEXTS[lang];
-        const clinic = aClinicContext({clinicName: "Trial 1", isTrial: true});
+        const clinics = [aClinicContext({clinicName: "Trial 1", isTrial: true}), aClinicContext({clinicId: 2, clinicName: "Clinic 2"})];
         const logouts: string[] = [];
+        const answers = clinicProfileServer(WRITTEN);
         server.use(
-            refreshSequence(sessionIn(clinic)).handler,
-            http.get(api("/me"), () => HttpResponse.json(aMe({context: clinic}))),
+            refreshSequence(sessionIn(clinics[0], clinics)).handler, contextsHandler(clinics),
+            http.get(api("/me"), () => HttpResponse.json(aMe({context: clinics[0]}))),
             http.post(api("/auth/logout"), () => {
                 logouts.push("logout");
                 return new HttpResponse(null, {status: 204});
             }),
-            ...clinicProfileServer(WRITTEN).handlers,
+            ...answers.handlers,
         );
-        const {user, path} = await startApp({route: "/clinic-profile", lang});
+        const app = await startApp({route: "/clinic-profile", lang});
         await screen.findByRole("textbox", {name: t.phone});
+        const choose = async (item: string) => {
+            await press(app.user, screen.getByRole("button", {name: "Dr. Sara"}));
+            await press(app.user, await screen.findByRole("menuitem", {name: item}));
+        };
+        return {...app, t, answers, logouts, choose};
+    };
+    const OUT = [["logging out", "logout", "/login"], ["switching the clinic", "switchClinic", "/select-clinic"]] as const;
+
+    test.each(OUT)("%s with text that isn't saved asks first; staying keeps the text and the session, leaving goes on and asks once @CLIN-024", async (_way, item, goesTo) => {
+        const {user, path, t, answers, logouts, choose} = await openInApp();
         await write(user, t.phone, NEW_PHONE);
-        await press(user, screen.getByRole("button", {name: "Dr. Sara"}));
-        await press(user, await screen.findByRole("menuitem", {name: t.logout}));
-        const question = await screen.findByRole("dialog", {name: t.leave});
-        await press(user, within(question).getByRole("button", {name: t.notNow}));
+        await choose(t[item]);
+        await press(user, within(await screen.findByRole("dialog", {name: t.leave})).getByRole("button", {name: t.notNow}));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(logouts).toEqual([]);
         expect(path()).toBe("/clinic-profile");
         expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
+
+        await choose(t[item]);
+        await press(user, within(await screen.findByRole("dialog", {name: t.leave})).getByRole("button", {name: t.leaveAct}));
+        await waitFor(() => expect(path()).toBe(goesTo));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(logouts).toHaveLength(item === "logout" ? 1 : 0);
+        expect(answers.puts).toEqual([]);
+    });
+
+    test.each(OUT)("%s with nothing typed asks nothing @CLIN-024", async (_way, item, goesTo) => {
+        const {path, t, choose} = await openInApp();
+        await choose(t[item]);
+        await waitFor(() => expect(path()).toBe(goesTo));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 });
 

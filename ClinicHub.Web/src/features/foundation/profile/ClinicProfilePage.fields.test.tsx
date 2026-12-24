@@ -61,7 +61,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
     });
 
     test.each([
-        ["4 digits", "1999"], ["16 digits", "1234567890123456"], ["a word", "الرقم"],
+        ["4 digits", "1999"], ["16 digits", "1234567890123456"], ["a word", "الرقم"], ["a number with a word", "الرقم 01000000009"], ["a number with a letter in it", "0100000000a"],
     ])("a phone of %s is refused at the field, nothing is saved and what was typed stays @CLIN-009", async (_what, typed) => {
         const {user, answers, t} = await renderProfile({lang, profile: WRITTEN});
         await screen.findByRole("textbox", {name: t.phone});
