@@ -126,7 +126,7 @@ A place is an interface of the foundation that other modules implement (`Feature
 (`IAtSetupLine`); at `IDownloadPart`, `IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup` and `IUsedIn` by its own name (`IByModule`), so a module without a line there announces too. The screen that gathers names no module. The setup page asks for no announced lines: no module announces one, and there is no server route for them.
 
 **Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`, or with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line or the name is said there, not by the class.
-A name where a line belongs, or a line where a name does, doesn't compile, neither when registering nor when reading. These throw when the application starts: two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, and an announcer registered as any other service. One of the last kind that is
+These throw when the application starts: a name where a line belongs or a line where a name does, two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, and an announcer registered as any other service. One of the last kind that is
 added past that check is logged when its place is read, and the others are shown.
 
 `IPlaceReader.ReadAsync` (`PlaceReader`):

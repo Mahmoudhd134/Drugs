@@ -9,25 +9,29 @@ namespace ClinicHub.Application.Features.Foundation.Places;
 internal sealed record AnnouncerLine(Type Place, object Line, Type Announcer);
 
 /// <summary>
-/// How a module's announcer is registered (in <c>AddApplication</c>). A place takes a line or a module's name, never the other: that doesn't
-/// compile. Every other mistake throws there, when the application starts.
+/// How a module's announcer is registered (in <c>AddApplication</c>): with a line or with the module's name, as the place says. Every mistake
+/// throws there, when the application starts.
 /// </summary>
 public static class AnnouncerSetup
 {
-    /// <summary>At a line of the setup page.</summary>
+    /// <summary>At a line of the setup page, at a place of <see cref="IAtSetupLine"/>.</summary>
     public static IServiceCollection AddAnnouncer<TPlace, TAnnouncer>(this IServiceCollection services, Part line)
-        where TPlace : class, IAtSetupLine where TAnnouncer : class, TPlace
+        where TPlace : class where TAnnouncer : class, TPlace
     {
+        if (!typeof(IAtSetupLine).IsAssignableFrom(typeof(TPlace)))
+            throw new InvalidOperationException($"{typeof(TAnnouncer).Name}: at {typeof(TPlace).Name} a module announces by its name, not at a line ({line}).");
         if (!Enum.IsDefined(line) || line <= Part.Setup)
             throw new InvalidOperationException($"{typeof(TAnnouncer).Name}: {line} is no line of the setup page.");
         return Add<TPlace, TAnnouncer>(services, line);
     }
 
-    /// <summary>By the module's own name.</summary>
+    /// <summary>By the module's own name, at a place of <see cref="IByModule"/>.</summary>
     public static IServiceCollection AddAnnouncer<TPlace, TAnnouncer>(this IServiceCollection services, string module)
-        where TPlace : class, IByModule where TAnnouncer : class, TPlace
+        where TPlace : class where TAnnouncer : class, TPlace
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        if (!typeof(IByModule).IsAssignableFrom(typeof(TPlace)))
+            throw new InvalidOperationException($"{typeof(TAnnouncer).Name}: at {typeof(TPlace).Name} a module announces at its line of the setup page, not by a name ({module}).");
         return Add<TPlace, TAnnouncer>(services, module);
     }
 
