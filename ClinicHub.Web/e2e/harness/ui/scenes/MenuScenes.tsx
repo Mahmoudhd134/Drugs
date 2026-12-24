@@ -31,6 +31,30 @@ export const GuardedMenus = ({atOnce = false, log, answer}: ExampleTools & { atO
     );
 };
 
+/** A guarded list whose lines are nearly all button, so that a line's menu lies over the buttons of the next lines. */
+export const MenusOverLines = ({atOnce = false, log, answer}: ExampleTools & { atOnce?: boolean }) => {
+    const act = (what: string, name: string) => {
+        log(`${what} ${name}`);
+        return atOnce ? undefined : answer();
+    };
+    return (
+        <PressGuard>
+            <ul className="flex flex-col bg-surface p-4">
+                {PEOPLE.slice(0, 8).map(name => (
+                    <li key={name} data-line className="flex min-h-row-list items-center gap-3">
+                        <div className="grow"><Button size="line" wide name={`أدخل ${name}`} onPress={() => log(`enter ${name}`)}>أدخل</Button></div>
+                        <Menu of={name} items={[
+                            {id: "undo", label: "تراجع", onPress: () => act("undo", name)},
+                            {id: "print", label: "اطبع", onPress: () => act("print", name)},
+                            {id: "note", label: "أضف ملاحظة", onPress: () => act("note", name)},
+                        ]}/>
+                    </li>
+                ))}
+            </ul>
+        </PressGuard>
+    );
+};
+
 /** A menu that opens over buttons, outside any guard. */
 export const MenuOverButtons = ({log}: ExampleTools) => (
     <div className="flex flex-col bg-surface p-4">

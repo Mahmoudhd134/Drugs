@@ -79,7 +79,7 @@ const doublePress = (press: Way, twice: Way) => async ({page}: { page: Page }) =
     await openMenu(page, menu, "اطبع", press);
     await twice(page, place);
     expect(await logOf(page), "one act").toEqual(["print"]);
-    for (const wait of [300, 600]) {
+    for (const wait of [300, 600, 2000]) {
         await page.clock.runFor(wait);
         await expect(page.getByRole("menu"), "the menu is gone").toHaveCount(0);
         await press(page, place);
@@ -87,12 +87,104 @@ const doublePress = (press: Way, twice: Way) => async ({page}: { page: Page }) =
     }
     await page.clock.runFor(100);
     await press(page, place);
-    await expect.poll(async () => (await logOf(page)).length, {message: "at 1 second what lies there acts"}).toBe(2);
+    await expect.poll(async () => (await logOf(page)).length, {message: "at 3 seconds what lies there acts"}).toBe(2);
+    await page.clock.resume();
+};
+
+const FIRST = "علي حسن";
+const ITEMS = ["تراجع", "اطبع", "أضف ملاحظة"] as const;
+/**
+ * Opens the first line's menu, which lies over the lines after it. Gives, for each item, a spot of it that lies over the
+ * button of one of these lines, and whose button that is.
+ */
+const openOverLines = async (page: Page, press: Way) => {
+    const lines = await page.getByRole("button", {name: /^أدخل /}).evaluateAll(all => all.map(one => {
+        const {left, right, top, bottom} = one.getBoundingClientRect();
+        return {name: one.getAttribute("aria-label") ?? "", left, right, top, bottom};
+    }));
+    await openMenu(page, page.locator("[aria-haspopup=menu]").first(), ITEMS[0], press);
+    const spots: { spot: Spot; under: string }[] = [];
+    for (const name of ITEMS) {
+        const box = await rectOf(item(page, name));
+        const over = lines.map(line => ({
+            under: line.name.replace("أدخل ", ""),
+            left: Math.max(box.left, line.left), right: Math.min(box.right, line.right), top: Math.max(box.top, line.top), bottom: Math.min(box.bottom, line.bottom),
+        })).sort((a, b) => (b.bottom - b.top) - (a.bottom - a.top))[0];
+        expect(Math.min(over.right - over.left, over.bottom - over.top), `${name} lies over a line's button`).toBeGreaterThan(8);
+        expect(over.under, `${name} lies over another person's line`).not.toBe(FIRST);
+        spots.push({under: over.under, spot: [(over.left + over.right) / 2, (over.top + over.bottom) / 2]});
+    }
+    return spots;
+};
+/** The second press comes `gap` ms after the first, on the same item's place or on another's. */
+const secondPress = (press: Way, gap: number, second: number) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Menus over lines at once");
+    const spots = await openOverLines(page, press);
+    await press(page, spots[0].spot);
+    if (gap) await page.clock.runFor(gap);
+    await press(page, spots[second].spot);
+    expect(await logOf(page), "the first item's act, and nothing else").toEqual([`undo ${FIRST}`]);
+    for (const at of [1_000, 2_900]) {
+        await page.clock.runFor(at === 1_000 ? at - gap : 1_900);
+        await expect(page.getByRole("menu"), "the menu is gone").toHaveCount(0);
+        for (const {spot} of spots) await press(page, spot);
+        expect(await logOf(page), `${at} ms after it, nothing where the menu stood`).toEqual([`undo ${FIRST}`]);
+    }
+    await page.clock.runFor(100);
+    await press(page, spots[second].spot);
+    await expect.poll(() => logOf(page), {message: "at 3 seconds the line acts"}).toEqual([`undo ${FIRST}`, `enter ${spots[second].under}`]);
+    await page.clock.resume();
+};
+const secondPresses = (press: Way, by: string) => {
+    for (const gap of [0, 100, 200])
+        for (const [second, where] of [[0, "on the same item's place"], [1, "on the next item's place"], [2, "on the last item's place"]] as const)
+            test(`${by}, a second press ${gap} ms after an item, ${where}, does nothing and never reaches the line under it @PART-240`, secondPress(press, gap, second));
+};
+/** The answer comes 100 ms after the press: it wasn't done, so only a double press is kept away. */
+const shortAfterNotDone = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Menus over lines", {answer: "fail", wait: 100});
+    const [{spot, under}] = await openOverLines(page, press);
+    await press(page, spot);
+    for (const wait of [200, 200]) {
+        await page.clock.runFor(wait);
+        await press(page, spot);
+        expect(await logOf(page), "a double press doesn't reach the line under it").toEqual([`undo ${FIRST}`]);
+    }
+    await page.clock.runFor(100);
+    await press(page, spot);
+    await expect.poll(() => logOf(page), {message: "at half a second the line acts"}).toEqual([`undo ${FIRST}`, `enter ${under}`]);
+    await page.clock.resume();
+};
+const openedAgain = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Menu over buttons");
+    const menu = page.locator("[aria-haspopup=menu]");
+    await press(page, await openMenu(page, menu, "اطبع", press));
+    await page.clock.runFor(1_000);
+    await expect(page.getByRole("menu"), "the menu is gone").toHaveCount(0);
+    await press(page, await openMenu(page, menu, "أضف ملاحظة", press));
+    await expect.poll(() => logOf(page), {message: "the item of the menu opened again acts"}).toEqual(["print", "note"]);
     await page.clock.resume();
 };
 
 test.describe("Parts: the menu's acts @area:ux", () => {
     onlyOnce();
+
+    secondPresses(byMouse, "by mouse");
+    test("by mouse, after an item that isn't done the lines under the menu are deaf for half a second only @PART-242", shortAfterNotDone(byMouse));
+    test("by mouse, a menu opened again where it stood takes its press @PART-243", openedAgain(byMouse));
+
+    test("when the mouse leaves the place where the menu stood and comes back, the line under it acts at once @PART-240", async ({page}) => {
+        await openStopped(page, "Menus over lines at once");
+        const [{spot, under}] = await openOverLines(page, byMouse);
+        await byMouse(page, spot);
+        await page.clock.runFor(500);
+        await expect(page.getByRole("menu"), "the menu is gone").toHaveCount(0);
+        await page.mouse.move(...await middleOf(button(page, "أدخل نعمة")), {steps: 5});
+        await page.mouse.move(...spot, {steps: 5});
+        await byMouse(page, spot);
+        await expect.poll(() => logOf(page)).toEqual([`undo ${FIRST}`, `enter ${under}`]);
+        await page.clock.resume();
+    });
 
     test("by mouse the place of a line that its menu took away is deaf for 3 seconds @PART-238", guardedPlace(byMouse));
     test("by mouse an act that isn't done leaves the line free at once @PART-238", freeAfterNotDone(byMouse));
@@ -156,6 +248,10 @@ test.describe("Parts: the menu's acts @area:ux", () => {
 
 test.describe("Parts: the menu's acts by touch @area:ux", () => {
     onlyOnce("ar-phone");
+
+    secondPresses(byTouch, "by touch");
+    test("by touch, after an item that isn't done the lines under the menu are deaf for half a second only @PART-242", shortAfterNotDone(byTouch));
+    test("by touch, a menu opened again where it stood takes its press @PART-243", openedAgain(byTouch));
 
     test("by touch the place of a line that its menu took away is deaf for 3 seconds @PART-238", guardedPlace(byTouch));
     test("by touch an act that isn't done leaves the line free at once @PART-238", freeAfterNotDone(byTouch));
