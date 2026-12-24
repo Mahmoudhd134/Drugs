@@ -7,6 +7,7 @@ import {GuardedList} from "../scenes/GuardedList.tsx";
 import {GuardedMenus, MenuOverButtons, MenusOverLines} from "../scenes/MenuScenes.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
 import {PanelGoesScene} from "../scenes/PanelGoesScene.tsx";
+import {SecondPressScene} from "../scenes/SecondPressScene.tsx";
 import {SevenWaiting} from "../scenes/StripScene.tsx";
 import {WindowOverList, WindowScene} from "../scenes/WindowScene.tsx";
 import {WrongFieldsScene} from "../scenes/WrongFieldsScene.tsx";
@@ -49,6 +50,13 @@ export const examples: Example[] = [
     {title: "Panel whose buttons go", show: tools => <PanelGoesScene {...tools}/>},
     {title: "Booking that closes", show: tools => <BookingScene closes {...tools}/>},
     {title: "Booking", show: tools => <BookingScene {...tools}/>},
+    {title: "Second press", show: tools => <SecondPressScene {...tools}/>},
+    {title: "Second press, the line goes at once", show: tools => <SecondPressScene line="goes at once" {...tools}/>},
+    {title: "Second press, a line comes above", show: tools => <SecondPressScene line="gets one above" {...tools}/>},
+    {title: "Second press, a window", show: tools => <SecondPressScene opens="window" {...tools}/>},
+    {title: "Second press, a strip", show: tools => <SecondPressScene strip="done" {...tools}/>},
+    {title: "Second press, a strip that opens", show: tools => <SecondPressScene strip="opened" {...tools}/>},
+    {title: "Second press, calls", show: tools => <SecondPressScene calls {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},
     {title: "Mixed text in a window", show: () => <MixedWindow/>},
     {title: "Mixed text in a frame", show: () => <MixedFrame/>},

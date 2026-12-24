@@ -1,0 +1,243 @@
+import type {Page} from "@playwright/test";
+import {expect, test} from "../support/fixtures.ts";
+import {logOf, onlyOnce, openScene, rectOf, settle, SIZES, type GallerySettings} from "../support/gallery.ts";
+
+/*
+ * The place of a pressed button is deaf to everything but that button itself: from the press on, as long as its act runs and
+ * for the guard's time after it; when it only opened something, for the half second of a double press.
+ */
+
+const START = new Date("2026-12-23T18:00:00");
+type Spot = readonly [x: number, y: number];
+type Way = (page: Page, spot: Spot) => Promise<void>;
+const byMouse: Way = (page, spot) => page.mouse.click(...spot);
+const byTouch: Way = (page, spot) => page.touchscreen.tap(...spot);
+
+/** Opens a scene with the clock stopped, so that every second is counted here. */
+const openStopped = async (page: Page, scene: string, settings: GallerySettings = {}) => {
+    await page.clock.install({time: START});
+    await page.clock.pauseAt(new Date(START.getTime() + 1_000));
+    await openScene(page, scene, settings);
+};
+const button = (page: Page, name: string) => page.getByRole("button", {name, exact: true});
+const spotOf = async (page: Page, name: string): Promise<Spot> => {
+    const {left, right, top, bottom} = await rectOf(button(page, name));
+    return [(left + right) / 2, (top + bottom) / 2];
+};
+/** The name of the button that lies there now: without one a test of a second press proves nothing. */
+const nameAt = async (page: Page, spot: Spot) => {
+    await settle(page);
+    return page.evaluate(([x, y]) => {
+        const found = document.elementFromPoint(x, y)?.closest("button");
+        return found ? found.getAttribute("aria-label") ?? found.textContent ?? "" : "";
+    }, spot);
+};
+/** Presses there at each of these times after the last act, and nothing is done. */
+const expectDeaf = async (page: Page, press: Way, spot: Spot, times: number[], log: string[], since = 0) => {
+    let now = since;
+    for (const at of times) {
+        await page.clock.runFor(at - now);
+        now = at;
+        await press(page, spot);
+        expect(await logOf(page), `pressed after ${at} ms: nothing`).toEqual(log);
+    }
+};
+const expectActs = async (page: Page, press: Way, spot: Spot, log: string[], what: string) => {
+    await press(page, spot);
+    await expect.poll(() => logOf(page), {message: what}).toEqual(log);
+};
+
+const afterNotDone = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press", {answer: "fail", wait: 300});
+    const place = await spotOf(page, "وصل سارة محمود");
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(page.getByText("لم يُسجَّل وصول سارة محمود."), "the page says so").toBeVisible();
+    const under = await nameAt(page, place);
+    expect(under, "the lines moved: another person's button is there").toMatch(/^وصل (?!سارة محمود)/);
+    const first = ["arrive سارة محمود"];
+    await expectDeaf(page, press, place, [0, 400, 1_500, 2_900], first);
+    await page.clock.runFor(100);
+    await expectActs(page, press, place, [...first, under.replace("وصل", "arrive")], "at 3 seconds it acts");
+    await page.clock.resume();
+};
+const retry = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press", {answer: "fail", wait: 300});
+    await press(page, await spotOf(page, "وصل سارة محمود"));
+    await page.clock.runFor(300);
+    await expect(page.getByText("لم يُسجَّل وصول سارة محمود.")).toBeVisible();
+    await settle(page);
+    await expectActs(page, press, await spotOf(page, "وصل سارة محمود"), ["arrive سارة محمود", "arrive سارة محمود"], "the button itself acts at once, wherever it is now");
+    await page.clock.resume();
+};
+
+const ofTheStrip = (press: Way, answers: "done" | "opened") => async ({page}: { page: Page }) => {
+    await openStopped(page, answers === "done" ? "Second press, a strip" : "Second press, a strip that opens");
+    const place = await spotOf(page, "أكمل علي حسن");
+    await press(page, place);
+    await expect(button(page, "أكمل علي حسن"), "it is gone").toHaveCount(0);
+    const under = await nameAt(page, place);
+    expect(under, "the next person's stands there").toBe("أكمل منى");
+    const first = ["continue علي حسن"];
+    await expectDeaf(page, press, place, answers === "done" ? [0, 120, 450, 1_500, 2_900] : [0, 120, 450], first);
+    await page.clock.runFor(100);
+    await expectActs(page, press, place, [...first, "continue منى"], "then it acts");
+    await page.clock.resume();
+};
+
+const intoThePanel = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press");
+    // Where a button of the panel comes to lie: seen once before
+    const names = ["علي حسن", "منى", "سارة محمود", "كريم عادل", "هدى سمير"];
+    const places = await Promise.all(names.map(name => spotOf(page, `تفاصيل ${name}`)));
+    await button(page, `تفاصيل ${names[0]}`).focus();
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(1_000);
+    const under = [];
+    for (const place of places) under.push(await nameAt(page, place));
+    const index = under.findIndex(name => name.startsWith("زيارة "));
+    expect(index, `a button of the panel lies over a line's: ${under.join(", ")}`).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(4_000);
+    await expect(page.getByRole("complementary", {name: names[0]})).toHaveCount(0);
+    const before = [`details ${names[0]}`, "close", `details ${names[index]}`];
+
+    await press(page, places[index]);
+    await page.clock.runFor(50);
+    await expectDeaf(page, press, places[index], [50, 120, 300, 450], before, 50);
+    await page.clock.runFor(100);
+    await expectActs(page, press, places[index], [...before, `in the panel ${under[index].replace("زيارة ", "")}`], "after half a second the panel's button acts");
+    await page.clock.resume();
+};
+const overTheWindow = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press, a window");
+    const place = await spotOf(page, "تفاصيل علي حسن");
+    await press(page, place);
+    await page.clock.runFor(50);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectDeaf(page, press, place, [50, 120, 300, 450], ["details علي حسن"], 50);
+    await expect(page.getByRole("dialog"), "the window stays").toBeVisible();
+    await page.clock.resume();
+};
+const nextCall = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press, calls");
+    const act = page.getByRole("region", {name: "مطلوب الآن"}).getByRole("button", {name: "أدخل", exact: true});
+    const {left, right, top, bottom} = await rectOf(act);
+    const place = [(left + right) / 2, (top + bottom) / 2] as const;
+    await press(page, place);
+    expect(await nameAt(page, place), "the next call's button is there").toBe("أدخل");
+    await expectDeaf(page, press, place, [0, 120, 450], ["send in علي حسن"]);
+    await page.clock.runFor(100);
+    await expectActs(page, press, place, ["send in علي حسن", "send in منى"], "after half a second it is the next one's");
+    await page.clock.resume();
+};
+
+/** The answer takes 4 seconds, longer than the guard's own time. */
+const whileItRuns = (press: Way, scene: string) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene, {wait: 4_000});
+    const place = await spotOf(page, "وصل سارة محمود");
+    await press(page, place);
+    await page.clock.runFor(100);
+    const under = await nameAt(page, place);
+    expect(under, "another person's button is there").toMatch(/^وصل (?!سارة محمود)/);
+    const first = ["arrive سارة محمود"];
+    await expectDeaf(page, press, place, [100, 450, 1_500, 3_900], first, 100);
+    await page.clock.runFor(100);
+    // Its answer came: from here the 3 seconds
+    await expectDeaf(page, press, place, [250, 1_500, 2_900], first);
+    await page.clock.runFor(100);
+    const then = await nameAt(page, place);
+    await expectActs(page, press, place, [...first, then.replace("وصل", "arrive")], "at 3 seconds after its answer it acts");
+    await page.clock.resume();
+};
+
+const presses = (press: Way, by: string) => {
+    test(`${by}, an act that wasn't done and whose result moves the lines: the place doesn't reach the person who is there now @PART-271`, afterNotDone(press));
+    test(`${by}, after an act that wasn't done its own button acts again at once @PART-271`, retry(press));
+    test(`${by}, a second press on the return strip doesn't go on to the next person @PART-272`, ofTheStrip(press, "done"));
+    test(`${by}, a second press on the return strip whose act only opens something doesn't either @PART-272`, ofTheStrip(press, "opened"));
+    test(`${by}, a second press doesn't land in the panel that opened @PART-273`, intoThePanel(press));
+    test(`${by}, a second press doesn't close the window that opened @PART-273`, overTheWindow(press));
+    test(`${by}, a second press on a call whose act only opens the page doesn't answer the next call @PART-273`, nextCall(press));
+    for (const [scene, what] of [["Second press, the line goes at once", "the line goes at the press"], ["Second press, a line comes above", "a line comes above meanwhile"]] as const)
+        test(`${by}, as long as an act runs its place is deaf, when ${what} @PART-274`, whileItRuns(press, scene));
+};
+
+test.describe("Parts: a second press never reaches another person @area:ux", () => {
+    onlyOnce();
+    test.beforeEach(({page}) => page.setViewportSize(SIZES.phone));
+
+    presses(byMouse, "by mouse");
+
+    for (const [name, key] of [["Enter", "Enter"], ["Space", " "]] as const) {
+        test(`${name} pressed twice on the return strip is one act @PART-272`, async ({page}) => {
+            await openStopped(page, "Second press, a strip");
+            await button(page, "أكمل علي حسن").focus();
+            await page.keyboard.press(key);
+            await page.clock.runFor(120);
+            await page.keyboard.press(key);
+            expect(await logOf(page)).toEqual(["continue علي حسن"]);
+            await page.clock.resume();
+        });
+
+        test(`${name} held on a switch turns it once; released and pressed again, once more @PART-275`, async ({page}) => {
+            await openStopped(page, "Second press");
+            const open = button(page, "تفاصيل علي حسن");
+            await open.focus();
+            await page.keyboard.press("Enter");
+            await page.clock.runFor(2_000);
+            const theSwitch = page.getByRole("switch", {name: "يكلَّم قبل الموعد"});
+            await theSwitch.focus();
+            // Down again without up is what a held key sends
+            for (let i = 0; i < 8; i++) {
+                await page.keyboard.down(key);
+                await page.clock.runFor(40);
+            }
+            await page.keyboard.up(key);
+            await expect.poll(() => logOf(page)).toEqual(["details علي حسن", "switch true"]);
+            await expect(theSwitch).toBeChecked();
+            await page.keyboard.press(key);
+            await expect.poll(() => logOf(page), {message: "released and pressed again"}).toEqual(["details علي حسن", "switch true", "switch false"]);
+            await page.clock.resume();
+        });
+
+        test(`${name} held on a button that opens a panel doesn't turn the switch that has the focus there @PART-275`, async ({page}) => {
+            await openStopped(page, "Second press");
+            await button(page, "تفاصيل علي حسن").focus();
+            for (let i = 0; i < 12; i++) {
+                await page.keyboard.down(key);
+                await page.clock.runFor(100);
+            }
+            await page.keyboard.up(key);
+            await page.clock.runFor(1_000);
+            // Space opens it only when it is released
+            await expect(page.getByRole("switch", {name: "يكلَّم قبل الموعد"})).toBeFocused();
+            expect(await logOf(page)).toEqual(["details علي حسن"]);
+            await page.clock.resume();
+        });
+    }
+
+    test("Space pressed in the second in which keys are deaf and released after it presses nothing @PART-230", async ({page}) => {
+        await openStopped(page, "Guarded menus at once");
+        await page.locator("li", {hasText: "منى"}).locator("[aria-haspopup=menu]").focus();
+        await page.keyboard.press("Enter");
+        await page.clock.runFor(200);
+        await expect(page.getByRole("menuitem", {name: "ألغِ الحجز", exact: true})).toBeFocused();
+        await page.keyboard.press("Enter");
+        const next = button(page, "أدخل سارة محمود");
+        await expect(next, "the next line's button has the focus").toBeFocused();
+        await page.clock.runFor(900);
+        await page.keyboard.down(" ");
+        await page.clock.runFor(300);
+        await page.keyboard.up(" ");
+        expect(await logOf(page), "nothing").toEqual(["cancel منى"]);
+        await page.keyboard.press(" ");
+        await expect.poll(() => logOf(page), {message: "pressed anew it acts"}).toEqual(["cancel منى", "enter سارة محمود"]);
+        await page.clock.resume();
+    });
+});
+
+test.describe("Parts: a second press never reaches another person, by touch @area:ux", () => {
+    onlyOnce("ar-phone");
+    presses(byTouch, "by touch");
+});
