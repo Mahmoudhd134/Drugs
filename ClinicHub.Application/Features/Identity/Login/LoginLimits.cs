@@ -6,10 +6,13 @@ using Microsoft.EntityFrameworkCore;
 namespace ClinicHub.Application.Features.Identity.Login;
 
 /// <summary>From the same rules the login enforces (<see cref="LoginRules"/>).</summary>
-internal sealed class LoginLimits(IAppDbContext db, OtpSettings otp, TimeProvider clock) : ILoginLimits
+internal sealed class LoginLimits(IAppDbContext db, IPhoneNormalizer phones, PlatformSettings platform, OtpSettings otp, TimeProvider clock) : ILoginLimits
 {
-    public async Task<LoginLimit> AskAsync(string phone, LoginAttempt attempt, CancellationToken cancellationToken = default)
+    public async Task<LoginLimit> AskAsync(string typed, LoginAttempt attempt, CancellationToken cancellationToken = default)
     {
+        // Codes are found by the stored form: in any other nothing would be found, and the answer would always be yes
+        if (phones.Normalize(typed, platform.DefaultRegion) is not { } phone)
+            return new LoginLimit(false, null);
         var now = clock.GetUtcNow().UtcDateTime;
         if (attempt == LoginAttempt.EnterCode)
         {

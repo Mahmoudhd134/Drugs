@@ -51,6 +51,10 @@ export const WordPicker = ({words, definitions, value, onChange, disabled}: Prop
                                                 disabled={disabled}
                                                 slotProps={{
                                                     input: {
+                                                        // MUI only says it (aria-checked): the box itself must be half ticked too
+                                                        ref: (box: HTMLInputElement | null) => {
+                                                            if (box) box.indeterminate = state === "part";
+                                                        },
                                                         "aria-disabled": locked || undefined,
                                                         "aria-describedby": hint ? hintId : undefined,
                                                     },

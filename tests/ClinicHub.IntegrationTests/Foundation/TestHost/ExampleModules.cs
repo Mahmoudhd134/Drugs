@@ -233,10 +233,20 @@ public sealed class ExampleFormsLine(AppDbContext db, TimeProvider clock) : ISet
     public const string MissingTable = "ExampleTableThatIsMissing";
     public const string Added = "added by the line that fails";
 
+    /// <summary>It catches its own failed query and answers as if all were well.</summary>
+    public static readonly AsyncLocal<bool> HidesItsFailure = new();
+
     public async Task<IReadOnlyList<SetupLineState>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken)
     {
         db.FoundationEntries.Add(ExampleModules.Row(Added, clock));
-        await db.Database.ExecuteSqlRawAsync($"DELETE FROM \"{MissingTable}\"", cancellationToken);
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync($"DELETE FROM \"{MissingTable}\"", cancellationToken);
+        }
+        catch (Exception) when (HidesItsFailure.Value)
+        {
+            // What a careless module does
+        }
         return [];
     }
 }

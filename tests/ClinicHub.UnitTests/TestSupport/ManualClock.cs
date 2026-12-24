@@ -10,6 +10,7 @@ public sealed class ManualClock(DateTimeOffset start) : TimeProvider
     private readonly List<ManualTimer> timers = [];
     private readonly List<(TimeSpan Within, TaskCompletionSource Set)> waiting = [];
     private DateTimeOffset now = start;
+    private int created;
 
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
@@ -48,8 +49,20 @@ public sealed class ManualClock(DateTimeOffset start) : TimeProvider
         }
     }
 
+    /// <summary>How many timers there were in all, and how many still wait.</summary>
+    public (int All, int Waiting) Timers
+    {
+        get
+        {
+            lock (sync)
+                return (created, timers.Count);
+        }
+    }
+
     public override ITimer CreateTimer(TimerCallback callback, object state, TimeSpan dueTime, TimeSpan period)
     {
+        lock (sync)
+            created++;
         var timer = new ManualTimer(this, callback, state);
         timer.Change(dueTime, period);
         return timer;

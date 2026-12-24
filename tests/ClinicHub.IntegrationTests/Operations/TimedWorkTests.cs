@@ -66,9 +66,9 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
 
     [Fact]
     [Trait("Case", "REQ-030")]
-    public async Task The_work_looks_for_due_tasks_every_minute()
+    public void The_work_looks_for_due_tasks_every_minute()
     {
-        var works = await Trial.InScopeAsync(null, services => Task.FromResult(services.GetServices<IBackgroundWork>().Select(w => w.Every).ToList()));
+        var works = Trial.Services.GetServices<BackgroundWorkEntry>().Select(w => w.Every).ToList();
 
         works.ShouldNotBeEmpty();
         works.ShouldAllBe(every => every == TimeSpan.FromMinutes(1));
@@ -199,7 +199,6 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
 
         await using var again = app.CreateCopy();
         MoveTo(again, request.DueAt);
-        await again.StartBackgroundWorkAsync();
         await again.RunBackgroundRoundAsync();
 
         app.Works.RunsOf(request.Subject).ShouldBe(0);
@@ -234,7 +233,6 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     {
         var (clinic, request) = await AskedAsync();
         await using var real = app.CreateCopy(isTrial: false);
-        await real.StartBackgroundWorkAsync();
 
         MoveTo(real, request.DueAt - OneSecond);
         await real.RunBackgroundRoundAsync();

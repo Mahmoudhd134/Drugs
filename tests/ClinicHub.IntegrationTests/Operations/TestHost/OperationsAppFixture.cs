@@ -1,5 +1,6 @@
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Operations.Contract;
+using ClinicHub.Application.Features.Operations.Requests;
 using ClinicHub.Application.Features.Operations.SelfCheck;
 using ClinicHub.Infrastructure.Database;
 using ClinicHub.IntegrationTests.Harness.Hosting;
@@ -46,7 +47,7 @@ public sealed class OperationsAppFixture : AppFixture
         services.AddTransient<IRequestHandler<ExampleCommandOfTheSystem, Result>, ExampleCommandHandler<ExampleCommandOfTheSystem>>();
         services.AddSingleton(Works);
         if (withTheModule)
-            services.AddScoped<ITimedWork, ExampleWork>();
+            services.AddTimedWork<ExampleWork>(ExampleWorks.Name);
         services.ConfigureDbContext<AppDbContext>((_, options) => options.AddInterceptors(MeetingPoint));
         // Background work too; its tests have an app of their own (SelfCheckAppFixture)
         services.RemoveAll<ISelfCheck>();

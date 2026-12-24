@@ -21,6 +21,7 @@ Sources: [foundation tech § Places](../../features/foundation/tech.md#places), 
 | PLACE-032 | Given a line that added something and then failed, when the caller saves, then only the caller's own is saved, in a transaction or not | P0 | api | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-033 | Given a line whose module can't be built, or gives null, then it alone is failed, at its own place; asked again alone, it answers once it works | P0 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-034 | Given two modules registered at one line, then it throws and names both; one registered without a line throws when the place is read | P1 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
+| PLACE-035 | Given a line read inside a transaction whose module hides its own failed query, then it is failed at its own place, the others answer, and the caller's own is saved | P1 | api | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-029 | Given the application's assemblies, then no example module is in them | P0 | unit | [foundation tech § Testing notes](../../features/foundation/tech.md#testing-notes) |
 
 ## The menu, the setup page and the first screen

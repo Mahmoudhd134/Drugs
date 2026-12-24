@@ -14,6 +14,8 @@ public class SendRequest : IClinicOrNone, IHasTimestamps
     /// <summary>The state's name (<c>SendState</c>, camel case); so is <see cref="Failure"/>.</summary>
     public string State { get; set; }
     public string Failure { get; set; }
+    /// <summary>"Sent" is only a trial copy's answer: no carrier had it.</summary>
+    public bool IsTrialAnswer { get; set; }
     public DateTime UsefulUntil { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

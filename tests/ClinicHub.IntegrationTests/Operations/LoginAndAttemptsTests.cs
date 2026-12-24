@@ -167,4 +167,19 @@ public class LoginAndAttemptsTests(OperationsAppFixture app) : IntegrationTest(a
         (await App.LatestCodeAsync(phone)).Attempts.ShouldBe(0);
         await (await Anonymous().VerifyOtpAsync(phone, code)).ShouldBeOkAsync();
     }
+
+    [Fact]
+    [Trait("Case", "REQ-091")]
+    public async Task A_number_in_another_form_is_the_same_number_and_what_is_no_number_may_never_try()
+    {
+        var phone = Unique.Phone();
+        await CodeAsync(App.Factory, phone);
+        var again = App.Factory.Now().AddSeconds(60);
+
+        // +20 10… written as people write it
+        foreach (var written in new[] { phone, phone.Replace("+20", "0"), phone.Replace("+20", "0020") })
+            (await MayTryAsync(App.Factory, written, AttemptKind.AskForCode)).ShouldBe(new AttemptAnswer(false, again), written);
+        foreach (var kind in new[] { AttemptKind.AskForCode, AttemptKind.WrongCode })
+            (await MayTryAsync(App.Factory, "example", kind)).ShouldBe(new AttemptAnswer(false));
+    }
 }

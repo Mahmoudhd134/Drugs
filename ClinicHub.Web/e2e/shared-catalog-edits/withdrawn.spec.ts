@@ -249,7 +249,11 @@ const visitMarks = async (page: Page, admin: Page, lang: Lang, w: AdminDrug, pro
     await settled(page);
     const rx = new RxPage(page, rt);
     await rx.openProtocolsTab();
+    // The list before the search has the protocol too: a mark opened there goes with that list when the search's own comes
+    const searched = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/protocols" && new URL(r.url()).searchParams.get("search") === protocolName);
     await rx.search("protocols").fill(protocolName);
+    await searched;
+    await settled(page);
     const option = rx.option(protocolName);
     // Inside the picker option (a control): no Tab stop of its own (contract D17)
     await check(page, markIn(option, st.withdrawnCount(1)), "prescription tab card", true);

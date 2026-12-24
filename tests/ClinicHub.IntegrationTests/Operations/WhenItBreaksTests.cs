@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Operations.Contract;
+using ClinicHub.Application.Features.Operations.Requests;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.Domain.Operations;
 using ClinicHub.Infrastructure.Database;
@@ -24,7 +25,22 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
     private const string Text = "Your visit is tomorrow at 6";
     private static readonly TimeSpan OneSecond = TimeSpan.FromSeconds(1);
 
+    private readonly LetGo letGo = new();
+
     private ClinicHubFactory Trial => App.Factory;
+
+    /// <summary>What a call that never ends waits for. Disposed, it ends, with a moment to finish what it still does.</summary>
+    private sealed class LetGo : IAsyncDisposable
+    {
+        private readonly TaskCompletionSource source = new();
+
+        public Task Task => source.Task;
+
+        public async ValueTask DisposeAsync()
+        {
+            if (source.TrySetResult()) await Task.Delay(500);
+        }
+    }
 
     private static TimedRequest NewRequest(ClinicHubFactory copy) =>
         new(OperationsKit.NewKey(), ExampleWorks.Name, copy.Now().AddHours(1), copy.Now().AddHours(3), $"example-{Unique.Next()}");
@@ -258,10 +274,13 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         await using var copy = app.CreateCopy(isTrial: false, carrier);
         var message = NewMessage(copy);
         var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        carrier.Then = _ =>
+        // Whatever this test comes to, the call ends with it: one left behind may hold a connection
+        await using var end = letGo;
+        carrier.Then = async _ =>
         {
             called.TrySetResult();
-            return new TaskCompletionSource<SendAnswer>().Task;
+            await letGo.Task;
+            return new SendAnswer(SendState.Sent);
         };
 
         var sending = SendAsync(copy, null, message);
@@ -298,7 +317,6 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
 
         await using var second = app.CreateCopy();
         MoveTo(second, Trial.Now().AddMinutes(1));
-        await second.StartBackgroundWorkAsync();
         await second.RunBackgroundRoundAsync();
         (await StateAsync(second, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Working));
         finish.SetResult();
@@ -318,12 +336,11 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         MoveTo(Trial, request.DueAt);
         (await App.OutsideTheApp.ExecuteAsync("""UPDATE "TimedTasks" SET "State" = 'working', "UpdatedAt" = @p1 WHERE "Key" = @p0""", request.Key.Key, Trial.Now())).ShouldBe(1);
 
-        await Trial.StartBackgroundWorkAsync();
-        Trial.Clock.Advance(TimeSpan.FromMinutes(5) - OneSecond);
+        Trial.Clock.Advance(TimeSpan.FromMinutes(6));
         await Trial.RunBackgroundRoundAsync();
         (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Working));
 
-        Trial.Clock.Advance(TimeSpan.FromMinutes(1));
+        Trial.Clock.Advance(OneSecond);
         await Trial.RunBackgroundRoundAsync();
         (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.Interrupted));
         app.Works.RunsOf(request.Subject).ShouldBe(0);
@@ -360,10 +377,13 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         var next = NewRequest(Trial) with { DueAt = request.DueAt + OneSecond };
         foreach (var asked in new[] { request, next }) await AskAsync(Trial, clinic.Id, asked);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        app.Works.When(request.Subject, _ =>
+        await using var end = letGo;
+        var name = Unique.Name("Protocol", "بروتوكول");
+        app.Works.When(request.Subject, async services =>
         {
+            await SaveAsync(services, name);
             started.TrySetResult();
-            return new TaskCompletionSource().Task;
+            await letGo.Task;
         });
         MoveTo(Trial, next.DueAt);
 
@@ -374,12 +394,68 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         app.Works.TokenOf(request.Subject).IsCancellationRequested.ShouldBeFalse();
         await Trial.PassUntilAsync(round, "the task's time to end");
 
-        var end = await StateAsync(Trial, clinic.Id, request);
-        end.State.ShouldBe(TimedState.Failed);
-        end.Failure.ShouldNotBeNull();
-        new FailureKind?[] { FailureKind.Fault, FailureKind.Refused, FailureKind.Interrupted, FailureKind.NotAvailable }.ShouldNotContain(end.Failure);
+        (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.TookTooLong));
         app.Works.TokenOf(request.Subject).IsCancellationRequested.ShouldBeTrue("it is told to stop");
         (await StateAsync(Trial, clinic.Id, next)).ShouldBe(new TimedAnswer(TimedState.Done));
+
+        // It ends after all, well, and too late: nothing it saved is kept, and its state stays
+        await letGo.DisposeAsync();
+        (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.TookTooLong));
+        (await SavedAsync(name)).ShouldBe(0);
+    }
+
+    public enum HowItEnds { Well, Refused, Throws }
+
+    [Theory]
+    [Trait("Case", "REQ-088")]
+    [InlineData(HowItEnds.Well, TimedState.Done, null)]
+    [InlineData(HowItEnds.Refused, TimedState.Failed, FailureKind.Refused)]
+    [InlineData(HowItEnds.Throws, TimedState.Failed, FailureKind.Fault)]
+    public async Task What_a_task_saved_stays_only_when_it_ended_well(HowItEnds how, TimedState state, FailureKind? failure)
+    {
+        var clinic = await Data.Clinic();
+        var request = NewRequest(Trial);
+        await AskAsync(Trial, clinic.Id, request);
+        var name = Unique.Name("Protocol", "بروتوكول");
+        app.Works.WhenItGives(request.Subject, async services =>
+        {
+            await SaveAsync(services, name);
+            return how switch
+            {
+                HowItEnds.Well => Result.Success(),
+                HowItEnds.Refused => CommonErrors.Conflict,
+                _ => throw new InvalidOperationException("example fault"),
+            };
+        });
+        MoveTo(Trial, request.DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(state, failure));
+        (await SavedAsync(name)).ShouldBe(how == HowItEnds.Well ? 1 : 0);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-089")]
+    public async Task A_task_the_application_stops_in_the_middle_of_is_interrupted_at_once_and_what_it_saved_is_gone()
+    {
+        var clinic = await Data.Clinic();
+        var request = NewRequest(Trial);
+        await AskAsync(Trial, clinic.Id, request);
+        var name = Unique.Name("Protocol", "بروتوكول");
+        using var stopping = new CancellationTokenSource();
+        app.Works.When(request.Subject, async services =>
+        {
+            await SaveAsync(services, name);
+            await stopping.CancelAsync();
+            app.Works.TokenOf(request.Subject).ThrowIfCancellationRequested();
+        });
+        MoveTo(Trial, request.DueAt);
+
+        await SwallowAsync(() => Trial.RunBackgroundRoundAsync(stopping.Token));
+
+        (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.Interrupted));
+        (await SavedAsync(name)).ShouldBe(0);
     }
 
     // ---- One module's fault ----
@@ -389,7 +465,7 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
     public async Task A_work_that_can_not_be_built_fails_its_own_task_and_the_other_modules_run()
     {
         var clinic = await Data.Clinic();
-        await using var copy = app.CreateCopy(services: services => services.AddScoped<ITimedWork, ExampleBrokenWork>());
+        await using var copy = app.CreateCopy(services: services => services.AddTimedWork<ExampleBrokenWork>(ExampleBrokenWork.WorkName));
         var broken = NewRequest(copy) with { Work = ExampleBrokenWork.WorkName };
         var other = NewRequest(copy) with { DueAt = broken.DueAt + OneSecond };
         foreach (var asked in new[] { broken, other }) await AskAsync(copy, clinic.Id, asked);
@@ -421,7 +497,24 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "REQ-090")]
+    public async Task A_subject_over_200_letters_or_an_outcomes_name_over_50_throws_and_the_longest_are_taken()
+    {
+        var clinic = await Data.Clinic();
+        var longest = NewRequest(Trial) with { Subject = new string('s', 200) };
+        var tooLong = NewRequest(Trial) with { Subject = new string('s', 201) };
+        Task TellAsync(string what) => Trial.InScopeAsync(clinic.Id, services => services.Get<IOutcomes>().ReportAsync(new Outcome.Success(what)));
+
+        (await AskAsync(Trial, clinic.Id, longest)).State.ShouldBe(TimedState.WaitingForItsTime);
+        await TellAsync(new string('w', 50));
+
+        await Should.ThrowAsync<ArgumentException>(() => AskAsync(Trial, clinic.Id, tooLong));
+        await Should.ThrowAsync<ArgumentException>(() => TellAsync(new string('w', 51)));
+        (await StateAsync(Trial, clinic.Id, tooLong)).ShouldBeNull();
+    }
+
+    [Fact]
     [Trait("Case", "REQ-086")]
     public void Two_works_with_one_name_stop_the_application_from_starting() =>
-        Should.Throw<Exception>(() => app.CreateCopy(services: services => services.AddScoped<ITimedWork, ExampleWork>()).Dispose());
+        Should.Throw<Exception>(() => app.CreateCopy(services: services => services.AddTimedWork<ExampleWork>(ExampleWorks.Name)).Dispose());
 }

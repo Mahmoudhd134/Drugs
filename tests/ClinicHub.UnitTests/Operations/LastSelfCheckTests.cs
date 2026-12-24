@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Operations.SelfCheck;
 using ClinicHub.UnitTests.TestSupport;
@@ -79,7 +80,11 @@ public class LastSelfCheckTests
         // Deaf to being cancelled, as a hung disk is
         Of(part).Do = _ => new TaskCompletionSource().Task;
         var hanging = check.RunAsync(CancellationToken.None);
-        await Task.WhenAll(Of(part).Started, clock.TimerWithinAsync(Limit)).WaitAsync(Patience);
+        await Of(part).Started.WaitAsync(Patience);
+        // Both limits were set and the other part's is over: moved earlier, the clock would end that one too
+        var waited = Stopwatch.StartNew();
+        while (clock.Timers != (2, 1) && waited.Elapsed < Patience)
+            await Task.Delay(1);
 
         clock.Advance(Limit);
         await hanging.WaitAsync(Patience);

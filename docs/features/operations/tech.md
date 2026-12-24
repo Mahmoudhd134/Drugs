@@ -23,11 +23,11 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
 | `IErasing` | The test patient's files of the named records are hidden as a delete hides them; the bytes stay: `Erased`. Another patient, or nobody is the test patient (the answer for now): `Refused`, nothing changes | `Failed`, nothing changes |
 | `IOutcomes` | One row, nobody is alerted | The same |
 | `IBackups` | Null: none yet | The same |
-| `ITimedRequests` | Done once at its time by its `ITimedWork`, no second try | `Failed`, never runs |
+| `ITimedRequests` | Done once at its time by its `ITimedWork`, no second try; at most 5 minutes | `Failed`, never runs |
 
 - **One key, one request.** `RequestKey(Module, Key)` counts per clinic and module, also with no clinic and also at the same moment: a unique index and "on conflict do
   nothing", never a check before the insert. The second one gets the first one's state; what it asked differently is ignored. If the first rolls back, the second is made.
-- A blank or too long module (over 50) or key (over 200) throws: a programmer error. The one-statement writes are `IRequestRows` (`RequestRows`, Infrastructure).
+- A blank or too long module (over 50) or key (over 200), a timed request's subject over 200 and an outcome's name over 50 throw with a clear message: a programmer error. So do a work name nobody registered and a `UsefulUntil` that isn't after `DueAt`. That none of them holds a phone, a name or a text is the module's to keep to. The one-statement writes are `IRequestRows` (`RequestRows`, Infrastructure).
 - **Sending.** The waiting row is committed first, then the carrier is called, with no transaction and no connection held, then its answer is written: so a key never sends twice, whatever stops in between. The answer is written also when the caller has gone. An equal request at the same moment gets the state there is, `Waiting` while the first one is
   being carried.
 - **Inside a transaction**, so in every command, the row is saved with it, the answer is `Waiting`, and the carrier is called after the commit (`IAfterCommit`); rolled back, nothing is sent and no row is left. The number and the text wait in memory only. In a trial copy without a carrier the code comes back beside `Waiting`, since
@@ -35,15 +35,22 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
 - **`Unknown`:** a carrier has 30 seconds (`ICarrier.Longest`); one that takes longer, or gives up by itself for time, may still have delivered. When the application stops after the commit and before the answer is written, the row stays `Waiting` until the next round (`SendingRound`, every minute) finds it older than those 30 seconds or past
   `UsefulUntil`, and makes it `Unknown`. It isn't sent again by itself: a module that wants that asks with another key. A real answer that comes after the round takes the place of `Unknown`; the round never changes any other state.
 - Only the request that made the row gets
-  `CodeForScreen`: a repeated one's code was never sent. A carrier that throws: `NotDelivered`/`Fault`. The row holds the state only, never the number, the text or the code. The code is handed on in memory. Neither goes into a log line. At `UsefulUntil` or later: `TooLate`,
+  `CodeForScreen`: a repeated one's code was never sent. A carrier that throws: `NotDelivered`/`Fault`. The row holds the state only, never the number, the text or the code. The code is handed on in memory. Neither goes into a log line. "Sent" without a carrier is marked in the row (`IsTrialAnswer`): when the copy becomes a real one, the same key answers `NotDelivered`/`NotAvailable`, never `Sent`. At `UsefulUntil` or later: `TooLate`,
   not sent. A carrier that never tells of an arrival leaves it `Sent`. **Today's login doesn't use this** and shows its code as before in every copy.
-- **Attempts.** `LoginLimits` and the login share one set of rules (`LoginRules`). `WrongCode` is "no" when the phone's latest code took all its wrong tries; the time is then when a new code may be asked for.
-- **Outcomes** are saved apart from the caller's transaction, so a failure told while it rolls back isn't lost.
+- **Attempts.** `LoginLimits` and the login share one set of rules (`LoginRules`), and the number is first brought to its stored form, as the login does; one that is no phone number is "no" without a time. `WrongCode` is "no" when the phone's latest code took all its wrong tries; the time is then when a new code may be asked for.
+- **Outcomes** are saved apart from the caller's transaction, so a failure told while it rolls back isn't lost. A success is told only after the commit (`IAfterCommit`): told inside, it stays also when the transaction rolls back.
 - **Moving and cancelling.** The key names the thing, not the time. `AskAsync` with a key that exists changes nothing; a booking that moves calls `ReplaceAsync` with the same key, one that is cancelled `CancelAsync`. `ReplaceAsync` makes the request when there is none, and one that
   waits, was cancelled, missed or failed waits for its new time. One that is being done or is done stays, and its state comes back: to do the thing once more, ask with another key. `CancelAsync` turns only a waiting one into `NoLongerNeeded`; null when nobody asked. Both are single updates with the
   state in the condition, so at the same moment as a round the task is either moved or done, never both.
+- **Registering timed work:** `services.AddTimedWork<ReminderWork>("booking.remind")` in `AddApplication`. The name stays in the rows. Two works with one name throw when the application starts.
 - **Timed work** (`TimedWorkRound`) asks for a clinic in context. At `DueAt` it runs once, also when two rounds overlap (the row is claimed in one statement), inside the clinic. At `UsefulUntil` or later: `Missed`. `NoLongerNeeded`: the work says so,
-  its `ITimedWork` is gone, or the clinic is suspended or deleted (`IOpenClinic`, Platform). Each task has a DI scope of its own, where the caller is the system (`ISystemCaller`), so it may send the commands whose act allows that ([foundation](../foundation/tech.md#acts)). `RunAsync` gives a `Result`: a failure ends the task as `Failed`/`Refused`, and the log gets its codes. It throws: `Failed`/`Fault`; the others still run. Found `Working` when the application starts: `Failed`/`Interrupted`, not run again. What still waits when a trial copy becomes a real one: `Failed`/`NotAvailable` at its time.
+  its name isn't registered any more (one line in the log), or the clinic is suspended or deleted (`IOpenClinic`, Platform). Each task has a DI scope of its own, where the caller is the system (`ISystemCaller`), so it may send the commands whose act allows that ([foundation](../foundation/tech.md#acts)). Only the work it asks for is built, so one that can't
+  be built fails its own tasks alone.
+  - **One transaction** holds the whole run and its `Done`: what the work saved in its scope is committed with that, or not at all. `RunAsync` gives a `Result`: a failure is `Failed`/`Refused`, and the log gets its codes. An exception is `Failed`/`Fault`. The others still run.
+  - **The limit** is 5 minutes (`ITimedWork.Longest`): then its token ends, the task is `Failed`/`TookTooLong` and the next one runs, also when the work never looks at the token. Such a one keeps its connection until it ends, but finds its row closed, so nothing it saved is committed. What isn't in that transaction can't be taken back: a connection of its own, a file, a call to
+    another service. So the work passes the token on and stops when it ends; what must happen outside goes through `IAfterCommit`.
+  - **A stop of the application** ends the token: `Failed`/`Interrupted`, written at once. A task that had just ended well is still committed. After a hard stop the row stays `Working`; the first round that finds it so for more than 6 minutes makes it `Failed`/`Interrupted`. So a second running copy never touches what the first one is doing. It isn't run again by itself.
+  - What still waits when a trial copy becomes a real one: `Failed`/`NotAvailable` at its time.
 - **Failures** are a kind (`FailureKind`), what failed (a fixed name of the code), the clinic and the time. No place for a patient, a number, a text or a code. The log gets the exception's type, not its message.
 - States in the tables are the enum's names in camel case; their texts are `sendStates.*` and `timedStates.*`.
 - `IErasing` hides through `IAttachmentService`, all the records or none, so it needs a signed-in user as every delete of a file does; only the module that owns the files names the records.
@@ -52,12 +59,12 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
 ## After a commit
 `IAfterCommit` (`TransactionRunner`), beside `IPostCommitActions`, which stays as it is and also runs after a rollback. It runs once, after the **outermost** transaction
 really committed, and already sees the saved data. `IsInTransaction` tells whether an action would wait. An action runs in the clinic it was queued in, or in none, also when that block is over by then. Forgotten on a rollback, at every retry, and when the inner command that queued it goes back to its savepoint. No transaction: at once. A transaction the runner
-didn't open: throws and runs nothing. One that throws is logged by type; the others run and the caller keeps its success. The post-commit actions run first.
+didn't open: throws and runs nothing. One that throws is logged by type; the others run and the caller keeps its success. The caller waits for all of them, one after another. An action may never run, when the application stops after the commit: what must not be lost is saved in the transaction. The post-commit actions run first.
 
 ## Work with nobody pressing
-`IBackgroundWork` (`Every`, `StartAsync`, `RunAsync`), registered as such (scoped, by its type) in `AddApplication`; one hosted service per work (`BackgroundWorkService<TWork>`, `Api/Shared`: Infrastructure has no hosting
-reference), which does nothing when `RunsBackgroundWork` is off. The first round runs when the application starts, then one every `Every`, never two of a work together. `StartAsync` runs once before the first round. A new DI scope each round,
-the system as its caller (`ISystemCaller`), no clinic until the work enters one. The rounds' SQL isn't logged at `Information`, whatever the settings file says (`BackgroundLogs`, a condition added to every filter rule); at `Debug` it still is, and so are warnings and errors. A round that throws is logged by type and the next still runs. Users, every minute: `SelfCheckRound`, `TimedWorkRound` and `SendingRound`. A test resolves the `IBackgroundWork`s and calls them.
+`IBackgroundWork` (`RunAsync`), registered with its interval in `AddApplication`: `services.AddBackgroundWork<SendingRound>(every: TimeSpan.FromMinutes(1))`; one registered as any other service, or twice, throws when the application starts. One hosted service per work (`BackgroundWorkService`, `Api/Shared`: Infrastructure has no hosting
+reference), which does nothing when `RunsBackgroundWork` is off. Each builds its own work only, for each round: one that can't be built costs one log line a round, and the application and the others go on. The first round runs when the application starts, then one every interval, never two of a work together. A new DI scope each round,
+the system as its caller (`ISystemCaller`), no clinic until the work enters one. The rounds' SQL isn't logged at `Information`, whatever the settings file says (`BackgroundLogs`, a condition added to every filter rule); at `Debug` it still is, and so are warnings and errors. A round that throws is logged by type and the next still runs. Users, every minute: `SelfCheckRound`, `TimedWorkRound` and `SendingRound`. A test takes the registered `BackgroundWorkEntry`s, resolves each `Work` and calls it.
 
 ## Self-check
 `ISelfCheck` (`LastSelfCheck`, a singleton), parts `ICheckedPart` (singletons, Infrastructure):
@@ -85,7 +92,7 @@ Migration `AddCoreFoundation`. `SendRequests` and `OutcomeReports` are `IClinicO
 
 | Table | Columns |
 |---|---|
-| `SendRequests` | `ClinicId?`, `Module`, `Key`, `IsCode`, `State`, `Failure`, `UsefulUntil`. Unique `(ClinicId, Module, Key)`, nulls equal |
+| `SendRequests` | `ClinicId?`, `Module`, `Key`, `IsCode`, `State`, `Failure`, `IsTrialAnswer`, `UsefulUntil`. Unique `(ClinicId, Module, Key)`, nulls equal |
 | `TimedTasks` | `ClinicId`, `Module`, `Key`, `Work`, `Subject`, `DueAt`, `UsefulUntil`, `State`, `Failure`. Unique `(ClinicId, Module, Key)`; index `(State, DueAt)` |
 | `OutcomeReports` | `ClinicId?`, `What`, `At`, `Level` (null = it succeeded), `Failure` |
 | `SelfCheck` | One row, `Id` 1 (a check constraint): `Value`, `At` |
