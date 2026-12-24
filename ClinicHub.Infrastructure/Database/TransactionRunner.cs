@@ -1,6 +1,5 @@
 using ClinicHub.Application.Common.Abstractions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -34,6 +33,8 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
         }
         catch
         {
+            // Nothing of it was saved, so nothing of it may wait for the next save in this scope, maybe in another clinic
+            db.ChangeTracker.Clear();
             afterCommit.Clear();
             throw;
         }
@@ -55,29 +56,17 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
 
     public async Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken = default)
     {
-        var added = new List<EntityEntry>();
-        void Remember(object sender, EntityTrackedEventArgs tracked)
-        {
-            if (!tracked.FromQuery)
-                added.Add(tracked.Entry);
-        }
-
-        db.ChangeTracker.Tracked += Remember;
+        if (db.Database.CurrentTransaction is { } current)
+            return await JoinAsync(current, read, _ => true, cancellationToken);
+        var before = new TrackedRows(db);
         try
         {
-            return db.Database.CurrentTransaction is { } current
-                ? await JoinAsync(current, read, _ => true, cancellationToken)
-                : await read(cancellationToken);
+            return await read(cancellationToken);
         }
         catch
         {
-            foreach (var entry in added)
-                entry.State = EntityState.Detached;
+            before.PutBack();
             throw;
-        }
-        finally
-        {
-            db.ChangeTracker.Tracked -= Remember;
         }
     }
 
@@ -180,16 +169,17 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
     }
 
     /// <summary>
-    /// Inside an outer transaction: a savepoint, released on success and rolled back to on failure. The
-    /// change tracker is not cleared here (it also holds the outer unit's entities), so rows the inner unit
-    /// saved stay tracked as saved: an outer handler must not reuse them after an inner failure.
+    /// Inside an outer transaction: a savepoint, released on success and rolled back to on failure. What the outer one hadn't saved yet is
+    /// saved before it, so the inner one's failure can't take that along, and the context goes back to what it held then.
     /// </summary>
     private async Task<T> JoinAsync<T>(IDbContextTransaction transaction,
         Func<CancellationToken, Task<T>> work, Func<T, bool> commit, CancellationToken cancellationToken)
     {
+        await db.SaveChangesAsync(cancellationToken);
         var savepoint = $"command_{Guid.NewGuid():N}";
-        var queuedBefore = afterCommit.Count;
         await transaction.CreateSavepointAsync(savepoint, cancellationToken);
+        var before = new TrackedRows(db);
+        var queuedBefore = afterCommit.Count;
         T result;
         try
         {
@@ -203,7 +193,6 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
         }
         catch
         {
-            ForgetQueuedSince(queuedBefore);
             // Best effort: if the connection is broken, the original exception is the one to report
             try
             {
@@ -213,12 +202,19 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             {
                 // The outer transaction fails with it anyway
             }
+            Forget();
             throw;
         }
 
-        ForgetQueuedSince(queuedBefore);
         await transaction.RollbackToSavepointAsync(savepoint, cancellationToken);
+        Forget();
         return result;
+
+        void Forget()
+        {
+            ForgetQueuedSince(queuedBefore);
+            before.PutBack();
+        }
     }
 
     private void ForgetQueuedSince(int count) => afterCommit.RemoveRange(count, afterCommit.Count - count);
@@ -226,24 +222,28 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
     /// <summary>For <see cref="IAfterCommit"/>: it may be about a patient or a message, so a failure is logged by its type only.</summary>
     private async Task RunQuietlyAsync(Func<CancellationToken, Task> action)
     {
+        var before = new TrackedRows(db);
         try
         {
             await action(CancellationToken.None);
         }
         catch (Exception exception)
         {
+            before.PutBack();
             logger.LogError("Something queued for after a commit failed: {ExceptionType}", exception.GetType().FullName);
         }
     }
 
     private async Task RunSafelyAsync(Func<CancellationToken, Task> action)
     {
+        var before = new TrackedRows(db);
         try
         {
             await action(CancellationToken.None);
         }
         catch (Exception exception)
         {
+            before.PutBack();
             logger.LogError(exception, "A post-commit action failed");
         }
     }
