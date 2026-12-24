@@ -15,6 +15,9 @@ export const isThemeName = (name: unknown): name is ThemeName => Object.keys(THE
 export type LookChoice = { theme: ThemeName; colour: string | null };
 export const ownColour = (theme: ThemeName) => THEMES[theme].colour;
 
+/** A colour with no hue at all: the bars and the ground are plain greys. */
+export const NO_HUE = "#808080";
+
 const worked = new Map<string, DerivedTheme>();
 export const shadesOf = ({theme, colour}: LookChoice): DerivedTheme => {
     const choices = {...THEMES[theme], colour: colour ?? ownColour(theme)};

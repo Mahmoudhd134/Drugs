@@ -11,7 +11,7 @@ import { refuseSwitchingOff } from './eslint/lintComments.js'
 refuseSwitchingOff('src', ['modules/borders', 'ui/values'])
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-harness'] },
+  { ignores: ['dist', 'dist-harness', '**/.vite'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

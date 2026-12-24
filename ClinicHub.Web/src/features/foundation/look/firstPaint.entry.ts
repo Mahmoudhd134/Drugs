@@ -1,5 +1,5 @@
 import {block, media, NIGHT} from "../../../ui/theme/css.ts";
-import {FIXED, type LookChoice, shadesOf} from "../../../ui/theme/look.ts";
+import {FIXED, type LookChoice, NO_HUE, shadesOf} from "../../../ui/theme/look.ts";
 import {OURS} from "./choice.ts";
 import {FIRST_PAINT_ID, type FirstPaint} from "./firstPaint.ts";
 import {readLook} from "./kept.ts";
@@ -16,8 +16,7 @@ const NOT_A_CLINIC = /^\/(?:login|select-clinic|admin|platform)(?:\/|$)/;
 /** An address only a trial clinic has. */
 const TRIAL_CLINIC = /^\/setup(?:\/|$)/;
 const LONGEST_WAIT = 2000;
-/** With no hue at all the bars and the ground are plain greys. */
-const NO_COLOUR: LookChoice = {...OURS, colour: "#808080"};
+const NO_COLOUR: LookChoice = {...OURS, colour: NO_HUE};
 
 const css = (look: LookChoice) => {
     const {light, dark} = shadesOf(look);
