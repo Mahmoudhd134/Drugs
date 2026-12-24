@@ -31,7 +31,18 @@
     "src/features/printTemplates/layoutHistory.ts",
     "src/features/printTemplates/testPrintSample.ts",
     "src/features/attachments/functions.ts",
-    "src/ui/theme/derive.ts"
+    "src/ui/theme/derive.ts",
+    "src/features/roles/wordChoice.ts",
+    "src/features/access/contract/permissionWords.ts",
+    "src/ui/text/direction.ts",
+    "src/ui/field/digits.ts",
+    "src/ui/field/days.ts",
+    "src/features/foundation/look/letter.ts",
+    "src/features/foundation/look/choice.ts",
+    "src/features/foundation/look/firstPaint.ts",
+    "src/features/foundation/look/kept.ts",
+    "src/features/foundation/look/storage.ts",
+    "src/features/foundation/contract/formatAmount.ts"
   ],
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": {

@@ -25,7 +25,7 @@ round) and, at most, runs the one test being written ([below](#running-a-single-
 |---|---|---|---|
 | `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 9 jobs |
 | `full` | when the code and its tests are together on the branch, every pull request, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 17 jobs |
-| `release` | by hand only, once after every 3 or 4 steps, and before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 6 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts) | 25 to 40 min, 28 jobs |
+| `release` | by hand only, once after every 3 or 4 steps, and before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 49 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts) | not measured yet with the longer list; about 70 jobs, 20 at a time |
 
 The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotnet build ClinicHub.sln`:
 [CLAUDE.md](../../CLAUDE.md), [tech overview](../tech/overview.md#development-workflow)).
@@ -122,8 +122,8 @@ All at once; none stops the others (so one run reports every failure).
   `mirror.gcr.io` (`CLINICHUB_POSTGRES_IMAGE`; locally `postgres:17`), Chromium without Playwright's extra fonts (the
   app's fonts come from Google Fonts), 3 Playwright workers per job.
 - `step` on CI runs **every** integration test (they take ≈ 30 s there), not the areas `test.ps1` picks from the diff.
-- The free plan runs 20 jobs at once: a `full` run needs 14 at once, a `release` with every critical file 24 (a few
-  wait some minutes), so runs of several sessions at the same moment queue; `step` (7 at once) is the one to use while working.
+- The free plan runs 20 jobs at once: a `full` run needs 14 at once, a `release` with every critical file about 70 (most
+  wait their turn), so runs of several sessions at the same moment queue; `step` (7 at once) is the one to use while working.
 - A push to the branch of an open pull request (drafts too) also starts that pull request's run (`full`):
   on such a branch, `./ci.ps1 -Tier full` would run it twice, so wait for the pull request's run instead (`gh pr checks --watch`);
   other tiers' runs come on top of it (and may queue behind it).
@@ -164,7 +164,7 @@ first load with the same message (`CatalogLoader.InstallHint`, `PYTHON_HINT`).
 |---|---|---|
 | `step` | all backend unit, all Vitest (`npm run test`), integration **smoke** (`Tier=Smoke`) + the **infra** self-tests + the integration tests of the chosen areas, e2e **smoke** (`npm run e2e -- --grep @smoke`) only when files under `ClinicHub.Web/` changed, traceability report | unknown case IDs and skips without a bug ID fail |
 | `full` | everything (integration and unit with coverage), Vitest with coverage (`npm run test:coverage`), the whole e2e suite (Chromium) | backend coverage (90% lines, 85% branches; 95% branches per critical module), Vitest coverage (95% lines, 90% branches per pure-logic file), traceability (100% P0 and P1; P2 reported, not gated) |
-| `release` | `full` + Stryker.NET on the 6 critical backend files (`tests/stryker-config.json`, below) + StrykerJS (`npm run test:mutation`); e2e stays Chromium only | + mutation score ≥ 85% on **each** critical backend file, and overall on the frontend pure logic |
+| `release` | `full` + Stryker.NET on the 49 critical backend files (`tests/stryker-config.json`, below) + StrykerJS (`npm run test:mutation`); e2e stays Chromium only | + mutation score ≥ 85% on **each** critical backend file, and overall on the frontend pure logic |
 
 Gates only go up; lowering one needs the user's OK ([design D5](../design/m1.6-test-foundation.md#d5-coverage-and-mutation-gates)).
 
@@ -239,8 +239,11 @@ Tools come from the local manifest `.config/dotnet-tools.json` (`dotnet tool res
 Mutation proves that the tests catch bugs, not just run the code (a mutant = the code with one small change; a
 surviving mutant = no test noticed). It is gated in `release` only.
 
-**Backend (Stryker.NET): the 6 critical files.** The gate (85%, **on each file**) covers only the 6 riskiest files (the
-user's trim, 2026-10-15; the list is `tests/stryker-config.json`):
+**Backend (Stryker.NET): the 49 critical files.** The gate (85%, **on each file**) began with the 6 riskiest files. Since 2026-12-24
+43 more are listed: those behind every save (transactions, what a failed command leaves), every permission, and sending and timed
+work, and the other logic beside them with more than two mutants. Several of these are still below 85%, so `release` is red on them
+until their tests are added. The list is `tests/stryker-config.json`; the first 6, and of the others the four that every save or
+every permission passes through:
 
 | File | Why | Its tests (`-Area`) |
 |---|---|---|
@@ -250,6 +253,10 @@ user's trim, 2026-10-15; the list is `tests/stryker-config.json`):
 | `ClinicHub.Application/Features/Identity/Login/Commands/VerifyOtp/VerifyOtpCommandHandler.cs` | login | `auth` |
 | `ClinicHub.Application/Features/Identity/Sessions/Commands/RefreshSession/RefreshSessionCommandHandler.cs` | refresh rotation, reuse grace | `auth` |
 | `ClinicHub.Application/Features/Access/StaffMembers/MembershipService.cs` | entry refusals, enterable clinics | `auth` |
+| `ClinicHub.Infrastructure/Database/TransactionRunner.cs` | every command's transaction, what runs after it, what a failure leaves | `operations` |
+| `ClinicHub.Infrastructure/Database/TrackedRows.cs` | the loaded rows go back to what they were when something inside fails | `operations` |
+| `ClinicHub.Application/Features/Access/Authorization/ActCheck.cs` | who may do an act, and why not | `access` |
+| `ClinicHub.Application/Features/Access/Authorization/RunningActs.cs` | one's own only, and the line that patient data was opened | `access` |
 
 After changing one of these files or its tests, prove the area's tests on it:
 `./ci.ps1 -Mutate '<file>'[,'<file>'] -Area auth` (one CI job per file; `./test.ps1 -Tier step -Area auth -Mutate …` runs
