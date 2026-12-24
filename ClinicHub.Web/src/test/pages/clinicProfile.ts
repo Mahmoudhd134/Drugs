@@ -3,11 +3,13 @@ import type {UserEvent} from "@testing-library/user-event";
 import {createElement} from "react";
 import {http, HttpResponse} from "msw";
 import {vi} from "vitest";
+import type {Permission} from "../../features/access/permissions.ts";
 import type {SetupLine} from "../../features/foundation/contract/parts.ts";
 import type {Announced, SetupLineState} from "../../features/foundation/contract/places.ts";
 import type {ClinicProfile, ProfileChanges, ProfileField} from "../../features/foundation/profile/api.ts";
 import {ClinicProfilePage} from "../../features/foundation/profile/ClinicProfilePage.tsx";
 import type {LanguageCode} from "../../i18n/languages.ts";
+import {ALL_PERMISSIONS} from "../data.ts";
 import {api, networkError, problem} from "../msw.ts";
 import {server} from "../server.ts";
 import {leaveWithMouse, nextPress} from "../testUi.tsx";
@@ -20,7 +22,7 @@ export const FULL_NAME = "عيادة النور للأمراض الجلدية";
 /** Written out from the agreed texts, never imported from `locales`. */
 export const PROFILE_TEXTS = {
     ar: {
-        page: "طرق العمل وعنوان العيادة", setup: "إعداد العيادة",
+        page: "طرق العمل وعنوان العيادة", fullName: "اسم العيادة", setup: "إعداد العيادة",
         shortName: "الاسم المختصر", phone: "هاتف العيادة", address: "العنوان", save: "احفظ",
         shortNameHelp: "يظهر على موبايل المريض. لا تكتب التخصص.",
         whereShown: "تظهر في الرسائل. الورق المطبوع يعدّله فريق المنصة.",
@@ -30,12 +32,12 @@ export const PROFILE_TEXTS = {
         notRecorded: "لم يُسجَّل: لا يوجد إنترنت، ولن يُرسل وحده. اضغط مرة أخرى عندما يعود.",
         notAllowed: "لم يُحفظ شيء: لم تعد لديك صلاحية تعديل بيانات العيادة. ما كتبته ما زال هنا.",
         changedByOther: "شخص آخر غيّر هذا وهو مفتوح عندك. افتحه من جديد لترى التغيير، ثم أضف تغييرك.",
-        shortNameTooLong: "اختصره إلى 30 حرفًا", phoneInvalid: "اكتب رقم الهاتف بالأرقام، من 5 إلى 15 رقمًا", addressTooLong: "اختصره إلى 120 حرفًا",
+        invalidText: "النص يحتوي على رموز غير مسموح بها.", shortNameTooLong: "اختصره إلى 30 حرفًا", phoneInvalid: "اكتب رقم الهاتف بالأرقام، من 5 إلى 15 رقمًا", addressTooLong: "اختصره إلى 120 حرفًا",
         leave: "تخرج بلا حفظ؟", leaveText: "ما كتبته لم يُحفظ.", leaveAct: "اخرج بلا حفظ",
-        notShown: /^لم نستطع عرض هذ/, tryAgain: "حاول مرة أخرى", loading: "جارٍ التحميل", logout: "تسجيل الخروج", switchClinic: "تبديل العيادة",
+        notShown: /^لم نستطع عرض هذ/, tryAgain: "حاول مرة أخرى", loading: "جارٍ التحميل", logout: "تسجيل الخروج", noServer: "تعذّر الاتصال بالخادم. تحقّق من الاتصال.", switchClinic: "تبديل العيادة",
     },
     en: {
-        page: "How we work and clinic address", setup: "Clinic setup",
+        page: "How we work and clinic address", fullName: "Clinic name", setup: "Clinic setup",
         shortName: "Short name", phone: "Clinic phone", address: "Address", save: "Save",
         shortNameHelp: "Shown on the patient's phone. Don't include the specialty.",
         whereShown: "Shown in messages. The platform team changes printed paper.",
@@ -45,9 +47,9 @@ export const PROFILE_TEXTS = {
         notRecorded: "Not recorded: there is no internet, and it won't be sent by itself. Press again when it is back.",
         notAllowed: "Nothing was saved: you no longer have permission to change the clinic's details. What you wrote is still here.",
         changedByOther: "Someone else changed this while you had it open. Open it again to see their change, then add yours.",
-        shortNameTooLong: "Shorten it to 30 characters", phoneInvalid: "Write the phone number in digits, 5 to 15 of them", addressTooLong: "Shorten it to 120 characters",
+        invalidText: "The text contains characters that aren't allowed.", shortNameTooLong: "Shorten it to 30 characters", phoneInvalid: "Write the phone number in digits, 5 to 15 of them", addressTooLong: "Shorten it to 120 characters",
         leave: "Leave without saving?", leaveText: "What you wrote isn't saved.", leaveAct: "Leave without saving",
-        notShown: /^We couldn't show this/, tryAgain: "Try again", loading: "Loading", logout: "Log out", switchClinic: "Switch clinic",
+        notShown: /^We couldn't show this/, tryAgain: "Try again", loading: "Loading", logout: "Log out", noServer: "Can't reach the server. Check your connection.", switchClinic: "Switch clinic",
     },
 } as const satisfies Record<LanguageCode, unknown>;
 export type ProfileTexts = (typeof PROFILE_TEXTS)[LanguageCode];
@@ -70,20 +72,32 @@ const FAULTS: Record<ProfileField, { code: string; isWrong: (value: string) => b
 
 type Put = ProfileChanges & { operation: string };
 /** How a save ends: `lost…`: the connection breaks before or after the server saved. */
-type SaveEnd = "saves" | "fails" | "lostUnsaved" | "lostSaved" | "notAllowed";
+type SaveEnd = "saves" | "fails" | "lostUnsaved" | "lostSaved" | "notAllowed" | { refuses: { code: string; field: ProfileField }[] };
 
 /**
  * A server that keeps the details and the number of each, and every save it was sent. `read` and `save` say how the next answers end,
- * until they are set again; `hold` keeps every answer to a read until its function is called.
+ * until they are set again, `check` those to "was it saved?"; `hold` and `holdChecks` keep every answer to a read or to that question
+ * until their function is called.
  */
 export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
     let profile = aClinicProfile(start);
-    let held: Promise<void> | undefined;
+    const held: { read?: Promise<void>; check?: Promise<void> } = {};
     const puts: Put[] = [];
     const checks: string[] = [];
+    let reads = 0;
     const done = new Set<string>();
-    const how: { read: "gives" | "fails"; save: SaveEnd } = {read: "gives", save: "saves"};
+    const how: { read: "gives" | "fails"; save: SaveEnd; check: "gives" | "fails" } = {read: "gives", save: "saves", check: "gives"};
 
+    const hold = (what: keyof typeof held) => {
+        let release!: () => void;
+        held[what] = new Promise(resolve => {
+            release = () => {
+                held[what] = undefined;
+                resolve();
+            };
+        });
+        return release;
+    };
     const write = (changes: ProfileChanges) => {
         for (const field of FIELDS) {
             const change = changes[field];
@@ -103,12 +117,14 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
 
     const handlers = [
         http.get(api("/clinic-profile"), async () => {
-            await held;
+            reads++;
+            await held.read;
             return how.read === "fails" ? problem(500, "unexpected") : HttpResponse.json(profile);
         }),
         http.put(api("/clinic-profile"), async ({request}) => {
             const put = await request.json() as Put;
             puts.push(put);
+            if (typeof how.save === "object") return problem(400, how.save.refuses[0].code, {errors: how.save.refuses});
             switch (how.save) {
                 case "fails": return problem(500, "unexpected");
                 case "notAllowed": return problem(403, "forbidden");
@@ -119,9 +135,11 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
                 case "saves": return save(put);
             }
         }),
-        http.get(api("/saved-changes/:operation"), ({params}) => {
+        http.get(api("/saved-changes/:operation"), async ({params}) => {
             const operation = String(params.operation);
             checks.push(operation);
+            await held.check;
+            if (how.check === "fails") return networkError();
             return HttpResponse.json({saved: done.has(operation)});
         }),
         setupLinesHandler([{line: "clinicProfile", failed: false, answers: [{state: {key: "clinicProfile.line.state"}}]}]),
@@ -130,6 +148,8 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
     return {
         handlers, puts, checks, how,
         profile: () => profile,
+        /** How often the details were asked for. */
+        reads: () => reads,
         /** Someone else saves these meanwhile. */
         otherSaves: (values: Partial<Record<ProfileField, string>>) =>
             write(Object.fromEntries(Object.entries(values).map(([field, value]) => [field, {value, seen: 0}]))),
@@ -137,16 +157,8 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
         rename: (name: string) => {
             profile = {...profile, name};
         },
-        hold: () => {
-            let release!: () => void;
-            held = new Promise(resolve => {
-                release = () => {
-                    held = undefined;
-                    resolve();
-                };
-            });
-            return release;
-        },
+        hold: () => hold("read"),
+        holdChecks: () => hold("check"),
     };
 };
 
@@ -176,12 +188,15 @@ export const write = async (user: UserEvent, label: string, text: string) => {
     await user.paste(text);
 };
 
-/** The page in a trial clinic's frame, with its server: one that holds `profile`, or `answers`, which the test told something before. */
-export const renderProfile = async ({lang = "ar", route = "/clinic-profile", profile, answers = clinicProfileServer(profile)}: {
-    lang?: LanguageCode; route?: string; profile?: Partial<ClinicProfile>; answers?: ReturnType<typeof clinicProfileServer>;
+/**
+ * The page in a trial clinic's frame, with its server: one that holds `profile`, or `answers`, which the test told something before.
+ * `permissions`: the person's; unless said they may edit the details.
+ */
+export const renderProfile = async ({lang = "ar", route = "/clinic-profile", profile, answers = clinicProfileServer(profile), permissions = MAY_EDIT}: {
+    lang?: LanguageCode; route?: string; profile?: Partial<ClinicProfile>; answers?: ReturnType<typeof clinicProfileServer>; permissions?: readonly Permission[];
 } = {}) => {
     server.use(...answers.handlers);
-    const rendered = await renderFoundation({lang, route, pages: [{part: "clinicProfile", path: "/clinic-profile", element: createElement(ClinicProfilePage)}]});
+    const rendered = await renderFoundation({lang, route, permissions, pages: [{part: "clinicProfile", path: "/clinic-profile", element: createElement(ClinicProfilePage)}]});
     const t = PROFILE_TEXTS[lang];
     return {
         ...rendered, answers, t,
@@ -192,6 +207,9 @@ export const renderProfile = async ({lang = "ar", route = "/clinic-profile", pro
         },
     };
 };
+
+/** What a person holds who may open everything, the details' editing among it. */
+export const MAY_EDIT: readonly Permission[] = [...new Set<Permission>([...ALL_PERMISSIONS, "clinic.details"])];
 
 /** The device loses its internet, or has it back. */
 export const connect = (isOnline: boolean) => act(async () => {

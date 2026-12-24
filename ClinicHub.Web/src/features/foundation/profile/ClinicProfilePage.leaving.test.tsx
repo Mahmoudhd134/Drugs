@@ -1,8 +1,8 @@
 import {describe, expect, test} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {http, HttpResponse} from "msw";
-import {aClinicContext, aMe, api, contextsHandler, installLayout, refreshSequence, server, sessionIn, startApp} from "../../../test";
-import {clinicProfileServer, fieldOf, press, PROFILE_TEXTS, renderProfile, write, WRITTEN} from "../../../test/pages/clinicProfile.ts";
+import {aClinicContext, aMe, api, contextsHandler, findToast, installLayout, networkError, refreshSequence, server, sessionIn, startApp} from "../../../test";
+import {clinicProfileServer, fieldOf, MAY_EDIT, press, PROFILE_TEXTS, type ProfileTexts, renderProfile, write, WRITTEN} from "../../../test/pages/clinicProfile.ts";
 import {read, reads} from "../../../test/pages/foundation.tsx";
 
 // The page of the clinic's details before its values are there, and when it is left: docs/features/foundation/tech.md.
@@ -18,7 +18,7 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
     };
     type Page = Awaited<ReturnType<typeof open>>;
     /** The link back to the setup page, and the menu's: named the same. */
-    const links = (t: Page["t"]) => screen.getAllByRole("link", {name: reads(t.setup)});
+    const links = (t: ProfileTexts) => screen.getAllByRole("link", {name: reads(t.setup)});
     const WAYS: [way: string, leave: (page: Page) => Promise<void>][] = [
         ["the back button", ({user, t}) => press(user, links(t).find(link => !link.closest("nav"))!)],
         ["the menu", ({user, t}) => press(user, links(t).find(link => link.closest("nav"))!)],
@@ -75,6 +75,8 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
 
     /** The page in the running app, for a person of two clinics; `item` of the person's menu ends at `goesTo`. */
     const openInApp = async () => {
+        let permissions: readonly string[] = MAY_EDIT;
+        const asked: string[] = [];
         installLayout();
         const t = PROFILE_TEXTS[lang];
         const clinics = [aClinicContext({clinicName: "Trial 1", isTrial: true}), aClinicContext({clinicId: 2, clinicName: "Clinic 2"})];
@@ -82,7 +84,10 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         const answers = clinicProfileServer(WRITTEN);
         server.use(
             refreshSequence(sessionIn(clinics[0], clinics)).handler, contextsHandler(clinics),
-            http.get(api("/me"), () => HttpResponse.json(aMe({context: clinics[0]}))),
+            http.get(api("/me"), () => {
+                asked.push("me");
+                return HttpResponse.json({...aMe({context: clinics[0]}), permissions});
+            }),
             http.post(api("/auth/logout"), () => {
                 logouts.push("logout");
                 return new HttpResponse(null, {status: 204});
@@ -96,7 +101,11 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
             await press(app.user, screen.getByRole("button", {name: "Dr. Sara"}));
             await press(app.user, await screen.findByRole("menuitem", {name: item}));
         };
-        return {...app, t, answers, logouts, choose};
+        /** The permission to edit is taken away; the app learns of it with its next question. */
+        const takeAway = () => {
+            permissions = MAY_EDIT.filter(permission => permission !== "clinic.details");
+        };
+        return {...app, t, answers, logouts, choose, takeAway, asked};
     };
     const OUT = [["logging out", "logout", "/login"], ["switching the clinic", "switchClinic", "/select-clinic"]] as const;
 
@@ -116,6 +125,40 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(logouts).toHaveLength(item === "logout" ? 1 : 0);
         expect(answers.puts).toEqual([]);
+    });
+
+    test("the permission is taken away while the form is open: the app learns of it by the refused save, and the form and the text stay @CLIN-023", async () => {
+        const {user, t, answers, takeAway, asked} = await openInApp();
+        await write(user, t.phone, NEW_PHONE);
+        takeAway();
+        answers.how.save = "notAllowed";
+        const before = asked.length;
+        await press(user, screen.getByRole("button", {name: t.save}));
+        await press(user, within(await screen.findByRole("dialog", {name: t.confirm})).getByRole("button", {name: t.change}));
+        await waitFor(() => expect(asked.length, "the app asks what they may do now").toBeGreaterThan(before));
+        await waitFor(() => expect(screen.getAllByText(reads(t.notAllowed)).length).toBeGreaterThan(0));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        // The new permissions have come to the page by then
+        await act(() => new Promise(resolve => setTimeout(resolve, 200)));
+        expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
+        expect(screen.getByRole("button", {name: t.save})).toBeInTheDocument();
+    });
+
+    test("a logout that fails, after they chose to leave: they are still here with their text, and the next link asks again @CLIN-024", async () => {
+        const {user, path, t, choose} = await openInApp();
+        server.use(http.post(api("/auth/logout"), () => networkError()));
+        await write(user, t.phone, NEW_PHONE);
+        await choose(t.logout);
+        await press(user, within(await screen.findByRole("dialog", {name: t.leave})).getByRole("button", {name: t.leaveAct}));
+        expect(await findToast()).toBe(t.noServer);
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(path()).toBe("/clinic-profile");
+        expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
+
+        await press(user, links(t).find(link => !link.closest("nav"))!);
+        expect(await screen.findByRole("dialog", {name: t.leave})).toBeVisible();
+        expect(path()).toBe("/clinic-profile");
+        expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
     });
 
     test.each(OUT)("%s with nothing typed asks nothing @CLIN-024", async (_way, item, goesTo) => {
@@ -159,6 +202,39 @@ describe.each(["ar", "en"] as const)("the clinic's details before they are there
         await press(user, again);
         await screen.findByRole("textbox", {name: t.phone});
         expect(fieldOf(t.phone)).toHaveValue(WRITTEN.phone);
+        expect(within(main()).queryByRole("button", {name: t.tryAgain})).not.toBeInTheDocument();
+    });
+
+    test("asked again: while it asks and when it fails again the block, its button and the focus stay; when the values come the focus goes to the heading @CLIN-025 @PART-298", async () => {
+        const answers = clinicProfileServer(WRITTEN);
+        answers.how.read = "fails";
+        const {user, t} = await renderProfile({lang, answers});
+        const again = await within(main()).findByRole("button", {name: t.tryAgain});
+        const expectStays = (when: string) => {
+            expect(within(main()).queryByRole("button", {name: t.tryAgain}), `the same button ${when}`).toBe(again);
+            expect(again, `the focus ${when}`).toHaveFocus();
+            expect(within(main()).getByText(text => t.notShown.test(read(text)))).toBeVisible();
+            expectNoFields(t);
+        };
+
+        let release = answers.hold();
+        await press(user, again);
+        await waitFor(() => expect(answers.reads(), "it asks").toBe(2));
+        // Longer than a page waits before it shows that something loads
+        await act(() => new Promise(resolve => setTimeout(resolve, 400)));
+        expectStays("while it asks");
+        release();
+        await waitFor(() => expect(again).not.toHaveAttribute("aria-busy", "true"));
+        expectStays("after it failed again");
+
+        answers.how.read = "gives";
+        release = answers.hold();
+        await press(user, again);
+        await waitFor(() => expect(answers.reads()).toBe(3));
+        expectStays("while it asks once more");
+        release();
+        await screen.findByRole("textbox", {name: t.phone});
+        await waitFor(() => expect(screen.getByRole("heading", {level: 1, name: t.page})).toHaveFocus());
         expect(within(main()).queryByRole("button", {name: t.tryAgain})).not.toBeInTheDocument();
     });
 });

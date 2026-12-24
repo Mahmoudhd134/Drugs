@@ -3,7 +3,7 @@ import {describe, expect, test, vi} from "vitest";
 import {screen, waitFor, within} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {aClinicContext, aMe, renderWithProviders} from "../../../test";
-import {leaveWithMouse, nextPress, plain} from "../../../test/testUi.tsx";
+import {leaveWithMouse, nextPress, plain, pressBeside} from "../../../test/testUi.tsx";
 import {UiRoot} from "../../../ui/root/UiRoot.tsx";
 import {ConfirmWithPin} from "./ConfirmWithPin.tsx";
 import {type RequestAnswer, type RequestKind, RequestWindow} from "./RequestWindow.tsx";
@@ -114,27 +114,22 @@ describe.each(["ar", "en"] as const)("confirming an act (%s) @area:access", lang
 const STAFF: User = {user: {me: aMe({context: aClinicContext({isTrial: true}), staff: {id: 42, fullName: "Mona Said"}})}};
 const PLATFORM: User = {user: {context: "platform"}};
 
-/** The window of a request, open; `leaves` are the times it was closed without an answer. */
+/** The window of a request, open. */
 const openRequest = async (lang: Lang, kind: RequestKind, who: User = STAFF) => {
     const onAnswer = vi.fn<(answer: RequestAnswer) => void>();
+    // Every way out is an answer: a window that also tells of its closing would be heard here
     const onClose = vi.fn();
     const Request = () => {
         const [open, setOpen] = useState(true);
-        return (
-            <UiRoot>
-                <RequestWindow
-                    open={open} request={{kind, name: TEXTS[lang].request}}
-                    onAnswer={answer => {
-                        onAnswer(answer);
-                        setOpen(false);
-                    }}
-                    onClose={() => {
-                        onClose();
-                        setOpen(false);
-                    }}
-                />
-            </UiRoot>
-        );
+        const props = {
+            open, request: {kind, name: TEXTS[lang].request},
+            onAnswer: (answer: RequestAnswer) => {
+                onAnswer(answer);
+                setOpen(false);
+            },
+            onClose,
+        } as Parameters<typeof RequestWindow>[0];
+        return <UiRoot><RequestWindow {...props}/></UiRoot>;
     };
     const {user} = await renderWithProviders(<Request/>, {lang, ...who});
     return {user, dialog: await screen.findByRole("dialog"), onAnswer, onClose};
@@ -162,15 +157,22 @@ describe.each(["ar", "en"] as const)("the window of a request (%s) @area:access"
         });
     });
 
+    test("it has two answers, and beside them only the button that closes a window @STF-012", async () => {
+        const {dialog} = await openRequest(lang, "addStaff");
+        const names = within(dialog).getAllByRole("button").map(button => plain(button.getAttribute("aria-label") ?? button.textContent));
+        expect(names.sort()).toEqual([t.close, t.done, t.notDone].sort());
+    });
+
     test.each<[string, (user: UserEvent) => Promise<void>]>([
         ["Esc", user => user.keyboard("{Escape}")],
         ["the close button", user => user.click(inWindow(t.close))],
-    ])("closed with %s nothing was done, and no answer is given @STF-012", async (_way, leave) => {
-        const {user, onAnswer, onClose} = await openRequest(lang, "addStaff");
+        ["a press beside it", user => pressBeside(user, screen.getByRole("dialog"))],
+    ])("closed with %s the module gets one answer: not done, with who and when @STF-012", async (_way, leave) => {
+        const {user, onAnswer} = await openRequest(lang, "addStaff");
         await leave(user);
+        await waitFor(() => expect(onAnswer.mock.calls).toEqual([[{done: false, by: 42, at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)}]]));
         await expectClosed();
-        expect(onClose).toHaveBeenCalledTimes(1);
-        expect(onAnswer).not.toHaveBeenCalled();
+        expect(onAnswer).toHaveBeenCalledTimes(1);
     });
 
     test("the platform team's answer has no staff member @STF-012", async () => {
