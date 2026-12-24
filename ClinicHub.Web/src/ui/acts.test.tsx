@@ -19,7 +19,7 @@ import {Menu} from "./menu/Menu.tsx";
 import {ResultMessage} from "./result/ResultMessage.tsx";
 import {Strip} from "./strip/Strip.tsx";
 import {Strips} from "./strip/Strips.tsx";
-import {anAnswer, holdKey, leaveWithMouse, listen, plain, show, stopClock} from "../test/testUi.tsx";
+import {anAnswer, holdKey, leaveWithMouse, listen, plain, said, show, stopClock} from "../test/testUi.tsx";
 import {Held} from "./testHeld.tsx";
 import type {Outcome, Press} from "./types.ts";
 import {Window} from "./window/Window.tsx";
@@ -200,7 +200,7 @@ describe("An act that only opened something @area:ux", () => {
     });
 
     const chooseDetails = async (user: UserEvent, byMouse: boolean) => {
-        const opener = screen.getByRole("button", {name: (name: string) => plain(name) === "خيارات أكثر: علي حسن"});
+        const opener = screen.getByRole("button", {name: said("خيارات أكثر: علي حسن")});
         act(() => opener.focus());
         await (byMouse ? user.click(opener) : user.keyboard("{Enter}"));
         const details = await screen.findByRole("menuitem", {name: /^تفاصيل/});
@@ -257,12 +257,15 @@ describe("A key held down on an act @area:ux", () => {
 
     test.each(HELD.flatMap(([part, drawn]) => ENDS.flatMap(([when, answer]) => (["Enter", "Space"] as const).map(key => ({part, drawn, when, answer, key})))))(
         "$part, $when, that stays there: $key held is one press; released and pressed again it is another @PART-244", async ({drawn, answer, key}) => {
+            const clock = stopClock();
             const onPress = vi.fn(answer);
             const {user} = await show(drawn({onPress}));
             act(() => button().focus());
             await holdKey(user, key);
             expect(onPress).toHaveBeenCalledTimes(1);
             expect(button()).toHaveFocus();
+            // A call guards its place: the keys are deaf there for a second after an act
+            await clock.pass(1_000);
             await user.keyboard(`[${key}]`);
             expect(onPress).toHaveBeenCalledTimes(2);
         });
@@ -353,7 +356,9 @@ describe("What records something, with no internet @area:ux", () => {
 
 describe("A field that saves by itself, with no internet @area:ux", () => {
     const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء"].map(name => ({value: name, label: name}));
-    const CLEAR = "امسح: يوم الراحة";
+    const clear = () => screen.getByRole("button", {name: said("امسح: يوم الراحة")});
+    /** Between two presses of a person the page draws at least once. */
+    const drawnAgain = () => act(async () => void await new Promise(done => setTimeout(done, 50)));
     type Told = { onChange: (value: unknown) => void; onClear: () => void; records?: boolean };
     /** The fields hold their value like a page does: one that took the change would show it. */
     const FIELDS = {
@@ -411,7 +416,9 @@ describe("A field that saves by itself, with no internet @area:ux", () => {
         for (const element of CONTROLS[kind].disabled()) expect(element).toHaveAttribute("aria-disabled", "true");
         expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
         await press(user);
+        await drawnAgain();
         await press(user);
+        await drawnAgain();
         expect(onChange).not.toHaveBeenCalled();
         expectStart(kind);
         expect(screen.queryByRole("listbox"), "no list opens").not.toBeInTheDocument();
@@ -429,12 +436,12 @@ describe("A field that saves by itself, with no internet @area:ux", () => {
         const [onChange, onClear] = [vi.fn(), vi.fn()];
         const field = FIELDS[kind]({onChange, onClear, records: true});
         const {user, again} = await show(inFrame(field, true));
-        await user.click(button(CLEAR));
+        await user.click(clear());
         expect(onClear).not.toHaveBeenCalled();
         expectStart(kind);
         expect(screen.getAllByText(NOT_RECORDED.ar)).toHaveLength(1);
         again(inFrame(field, false));
-        await user.click(button(CLEAR));
+        await user.click(clear());
         expect(onClear).toHaveBeenCalledTimes(1);
     });
 
@@ -475,7 +482,7 @@ describe("A field that saves by itself, with no internet @area:ux", () => {
         const onChange = vi.fn();
         const {user, again} = await show(inFrame(drawText(onChange, {long, records: true}), true), {lang});
         const heard = listen();
-        const said = () => heard.filter(text => text.includes(WHY[lang]));
+        const sentences = () => heard.filter(text => text.includes(WHY[lang]));
         act(() => note().focus());
         expect(screen.queryByText(WHY[lang], {exact: false})).not.toBeInTheDocument();
         await user.keyboard("a");
@@ -484,13 +491,13 @@ describe("A field that saves by itself, with no internet @area:ux", () => {
         await user.keyboard("bc");
         expect(note()).toHaveValue("abc");
         expect(onChange.mock.calls).toEqual([["a"], ["ab"], ["abc"]]);
-        await waitFor(() => expect(said()).toHaveLength(1));
+        await waitFor(() => expect(sentences()).toHaveLength(1));
         again(inFrame(drawText(onChange, {long, records: true}), false));
         await waitFor(() => expect(screen.queryByText(WHY[lang], {exact: false})).not.toBeInTheDocument());
         expect(note()).toHaveValue("abc");
         await user.keyboard("d");
         expect(onChange).toHaveBeenLastCalledWith("abcd");
-        expect(said(), "with the internet back nothing is said").toHaveLength(1);
+        expect(sentences(), "with the internet back nothing is said").toHaveLength(1);
     });
 
     test("a text without the mark says nothing @PART-251", async () => {
