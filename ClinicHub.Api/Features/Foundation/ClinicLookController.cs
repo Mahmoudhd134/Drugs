@@ -21,6 +21,6 @@ public class ClinicLookController(ISender sender) : BaseApiController
     {
         var logo = await sender.Send(new OpenClinicLogoQuery(id), cancellationToken);
         // A clinic without looks has no logo either: the answer of a missing one
-        return logo.Error == FoundationErrors.NotReleased ? ((Result)ClinicLogo.NotFound).ToProblem() : logo.ToFile();
+        return logo.Error == FoundationErrors.NotReleased ? ((Result)FoundationErrors.LogoNotFound).ToProblem() : logo.ToFile();
     }
 }
