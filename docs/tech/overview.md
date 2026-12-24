@@ -68,8 +68,8 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
     Users/                     IPhoneNormalizer/PhoneNormalizer (+ ValidPhone(), ConfigPhones), IUserAccounts/UserAccounts
                                (GetOrCreateAsync: the one way to find or create a user by phone), IIdentitySeeder/IdentitySeeder
                                (super admins); Queries/GetMe
-  Features/Access/             AccessErrors, Permissions (every permission: Permissions.<Module>.cs per module, their order in
-                               Permissions.cs), RequiresAttribute, PermissionModuleAttribute; sub-features:
+  Features/Access/             AccessErrors; every permission is in Common/Access (Permissions.<Module>.cs per module, their
+                               order in Permissions.cs, its two attributes); sub-features:
     Authorization/             PermissionCatalog, PermissionSet, IPermissionService/PermissionService, IAccessCache;
                                Queries/GetPermissions
     Roles/                     DefaultRoles, RoleDto, RoleErrors, RoleRules; Commands/ (CreateRole, UpdateRole,
@@ -91,6 +91,10 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
                                (SavePrescriptionTemplate, DeletePrescriptionTemplate), Queries/GetPrescriptionTemplate;
                                PaperImages/ (the paper's picture: six use cases on IAttachmentService); no
                                clinic id anywhere: the current clinic's template
+  Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
+  Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
+                               Places/, Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+  Features/Operations/         Contract/ (the six requests), SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
                                no use cases: features call the service from their own
@@ -231,7 +235,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   `ClinicHub.Application/Features/<Module>/<SubFeature>/Commands|Queries/<UseCase>/`, files named after it
   (`CreateDrugCommand.cs`, `CreateDrugCommandHandler.cs`, `CreateDrugCommandValidator.cs`). DTOs, services and
   the sub-feature's error class (`DrugErrors`) sit at the sub-feature root; a module root only holds
-  `<Module>Errors.cs` (and Access's `Permissions*.cs` and its two attributes). Sub-feature folder names never equal a type name (`StaffMembers`, not
+  `<Module>Errors.cs`. Sub-feature folder names never equal a type name (`StaffMembers`, not
   `Staff`); namespaces follow folders. Every service and seeder is used through an interface and registered under it
   (exemptions in [architecture § 3.7](../design/architecture.md#37-folder-structure-and-naming)).
   No shared interfaces or base validators between create and update.
@@ -280,7 +284,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
 - **Errors**: every error response is one ProblemDetails shape (see [Errors](#errors-problemdetails)). Codes are
   API contracts: declared once in the feature's error class (`CommonErrors`, `DrugErrors`, `ProtocolErrors`,
   `CategoryErrors`, `SharedDrugErrors`, `IdentityErrors`, `AccessErrors`, `ClinicErrors`, `RoleErrors`,
-  `StaffErrors`, `PrescriptionTemplateErrors`, `AttachmentErrors`). Add new codes
+  `StaffErrors`, `PrescriptionTemplateErrors`, `AttachmentErrors`, `FoundationErrors`). Add new codes
   there **and** under `errors.*` in both locale files. A code that may name a clinic (`clinicSuspended`,
   `staffInactive`: the `clinicNames` field below) also has `errors.<code>_named` (plural forms, `{{clinics}}`). The transport codes (`unauthorized`, `invalidRequest`,
   `conflict`, `methodNotAllowed`, `unexpected`) have no keys on purpose: the SPA shows `errors.generic` for them;
@@ -302,7 +306,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   (a platform token whose user is still a super admin; anything else 403 `forbidden`). Read the caller from
   `ICurrentUser` (claims), never from the body.
 - **Permissions:** every clinic action carries `[HasPermission(Permissions.X.Y)]` (implies the clinic
-  policy). Adding a permission is one constant in its module's file, `Application/Features/Access/Permissions.<Module>.cs` (one partial
+  policy). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
   class; a new resource class needs `[PermissionModule("…")]` and its line in `Permissions.Resources`, the catalog's order) (+ the SPA
   mirror and labels). Changes to staff, roles, clinics or
   users must call the `IAccessCache.Invalidate*` method from the
@@ -409,7 +413,7 @@ Attachments (Attachments)
 ```
 
 Details: [login tech](../features/auth/tech.md), [access tech](../features/access/tech.md),
-[print templates tech](../features/prescription-templates/tech.md), [attachments tech](../features/attachments/tech.md).
+[print templates tech](../features/prescription-templates/tech.md), [foundation](../features/foundation/tech.md#data-model) (`FoundationEntries`, `ClinicLooks`), [operations](../features/operations/tech.md#data-model) (`SendRequests`, `TimedTasks`, `OutcomeReports`, `SelfCheck`), [attachments tech](../features/attachments/tech.md).
 
 Every table except the join tables `RolePermissions` and `StaffRoles` has `CreatedAt`/`UpdatedAt`
 (`timestamptz`, UTC, set on save). `Drugs`, `Protocols`
@@ -461,7 +465,9 @@ Drugs                       Protocols
 | GET | `/auth/contexts` | Contexts the user can pick |
 | POST | `/auth/logout` | Revokes the session, clears the cookie → 204 |
 | GET | `/me` | User, context, staff, permissions (expanded keys in a clinic context) |
-| GET | `/permissions` | The permission catalog `[{ key, module, resource, action, requires }]` (any access token) |
+| GET | `/deployment` | `{ isTrialCopy }`, no login ([operations](../features/operations/tech.md)) |
+| GET | `/self-check` | Does it work? 200 or 503, no login ([operations](../features/operations/tech.md)) |
+| GET | `/permissions` | The permissions of an ordinary clinic `[{ key, module, resource, action, requires }]` (any access token) |
 | GET | `/drugs?search=&source=&categoryId=&subCategoryId=&page=1&pageSize=20` | Paged own + active shared drugs (`source` = `all`/`shared`/`own`; category filters; `subCategoryId` = id or `none`), own first (newest first; with a search prefix matches first, then by name) |
 | GET | `/drugs/tree?search=&source=` | The drug tree's counts: categories → subcategories (the «بدون تصنيف فرعي» bucket last) with their match counts for the same search and `source` as `/drugs`; rows with 0 matches left out (`drugs.list`, M1.7c) |
 | GET | `/drugs/{id}` | One drug, own or shared (a withdrawn shared one with `withdrawn: true`) |
@@ -807,7 +813,7 @@ so a `--no-build` update would apply nothing); check with `migrations list`. Add
 Login in Development: `Otp:Mode` is `Display`, so the code is shown on the login page (and logged
 by the API). Seeded phones (`appsettings.Development.json`): `01000000002` = "Dev Owner", Owner in
 both demo clinics and both trial clinics; `01000000003` = "Dev Assistant", Assistant (no deletes) in "Demo clinic" and
-Viewer (read only) in "Second demo clinic", Assistant in "Trial 1" and "Trial 2"; `01000000001` = super admin (platform + template clinic). Any other valid number
+Viewer (read only) in "Second demo clinic", the ready Assistant of a trial clinic (none of today's pages) in "Trial 1" and "Trial 2"; `01000000001` = super admin (platform + template clinic). Any other valid number
 gets a code but no access. API calls need a token:
 
 ```bash
@@ -840,7 +846,7 @@ what to test is the [test catalog](../testing/catalog/README.md). The test runs 
 databases (`drags_it_*`, `drags_e2e_*`), never `drags`, so Rider can keep running the API. Still check UI changes in
 the browser at `http://localhost:5173` (Arabic and English, phone width).
 
-Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.md` (`deploy.ps1`).
+Small fixes the owner asks for go directly to `main`; everything else on its own branch, merged by a pull request. Production build and IIS deployment: see `DEPLOY.md` (`deploy.ps1`).
 
 ## Known limitations / tech debt
 

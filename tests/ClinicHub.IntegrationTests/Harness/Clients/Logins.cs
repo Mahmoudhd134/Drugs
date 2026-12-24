@@ -1,6 +1,6 @@
 using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Login.Commands.RequestOtp;
-using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Domain.Identity;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;

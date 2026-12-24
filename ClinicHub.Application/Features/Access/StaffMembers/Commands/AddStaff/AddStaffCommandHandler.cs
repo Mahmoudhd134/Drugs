@@ -4,6 +4,7 @@ using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Roles;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Domain.Access;
 using Microsoft.EntityFrameworkCore;

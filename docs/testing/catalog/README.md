@@ -23,7 +23,7 @@ case and its source disagree, the source wins and the case is fixed.
 | Column | Meaning |
 |---|---|
 | ID | `<AREA>-<NNN>`. Fixed from this version on: a removed case leaves its number unused, a new case takes the area's next number |
-| Case | One behavior: given / when / then. Codes in backticks; messages quoted exactly as in `ar.ts` (Arabic) and `en.ts` (English, "en …"). A name inside a message is wrapped in the bidi isolates U+2068/U+2069 (not shown) |
+| Case | One behavior: given / when / then. Codes in backticks; messages quoted exactly as in `locales/ar` (Arabic) and `locales/en` (English, "en …"). A name inside a message is wrapped in the bidi isolates U+2068/U+2069 (not shown) |
 | P | **P0** acceptance-critical (the client would notice; data, isolation, security, the main flows); **P1** an important rule or message; **P2** an edge case or cosmetic |
 | Level | Where the case is cheapest to test reliably: `unit` (a pure function), `api` (integration through HTTP), `ui` (a component), `e2e` (a browser journey), `manual` (only what can't be automated: pasting into Word or Notepad, a real phone, the HTTPS deployment). Two levels (`api+e2e`): a rule enforced by the server whose message the user sees; the case needs a test at each |
 | Source | The doc section that states the behavior (relative links) |
@@ -67,7 +67,7 @@ Cases per area and priority, and per level (a case with two levels counts once i
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | [AUTH](auth.md) | 60 | 86 | 57 | 203 | 5 | 116 | 55 | 48 | 1 |
 | [ISO](iso.md) | 22 | 19 | 6 | 47 | 0 | 42 | 1 | 5 | 0 |
-| [ACC](acc.md) | 36 | 33 | 26 | 95 | 8 | 59 | 16 | 12 | 1 |
+| [ACC](acc.md) | 37 | 33 | 26 | 96 | 9 | 59 | 16 | 12 | 1 |
 | [ERR](err.md) | 4 | 18 | 10 | 32 | 9 | 20 | 3 | 2 | 0 |
 | [ADM](adm.md) | 58 | 145 | 92 | 295 | 3 | 167 | 79 | 49 | 0 |
 | [DRUG](drug.md) | 24 | 48 | 32 | 104 | 0 | 66 | 23 | 16 | 0 |
@@ -81,5 +81,8 @@ Cases per area and priority, and per level (a case with two levels counts once i
 | [TPL](tpl.md) | 92 | 272 | 80 | 444 | 87 | 41 | 180 | 172 | 6 |
 | [ATT](att.md) | 83 | 105 | 28 | 216 | 67 | 82 | 62 | 17 | 2 |
 | [MOD](mod.md) | 10 | 8 | 0 | 18 | 18 | 0 | 0 | 0 | 0 |
-| [TRIAL](trial.md) | 19 | 16 | 1 | 36 | 0 | 34 | 1 | 1 | 0 |
-| **All** | **641** | **1052** | **514** | **2207** | **387** | **838** | **616** | **495** | **18** |
+| [TRIAL](trial.md) | 19 | 17 | 1 | 37 | 0 | 35 | 1 | 1 | 0 |
+| [ACT](act.md) | 37 | 7 | 0 | 44 | 26 | 18 | 0 | 0 | 0 |
+| [PLACE](place.md) | 8 | 4 | 0 | 12 | 9 | 3 | 0 | 0 | 0 |
+| [ANS](ans.md) | 18 | 7 | 0 | 25 | 7 | 18 | 0 | 0 | 0 |
+| **All** | **705** | **1071** | **514** | **2290** | **430** | **878** | **616** | **495** | **18** |

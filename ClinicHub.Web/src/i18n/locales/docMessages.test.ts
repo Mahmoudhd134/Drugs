@@ -16,7 +16,7 @@ import taperingDoc from "../../../../docs/features/tapering/business.md?raw";
 
 /*
  * I18N-013: every message the business docs quote («الرسائل التي تظهر للمستخدم» of every feature) is the Arabic text
- * the app shows. Each doc message (or each part of it) is mapped to the ar.ts text that shows it, rendered with the
+ * the app shows. Each doc message (or each part of it) is mapped to the Arabic text that shows it, rendered with the
  * doc's own placeholder names (e.g. «اسم العيادة»); the bidi isolates the app adds around names are not in the docs.
  * Every row of every table must be mapped (or listed below as a description, not a text), so a new doc message fails
  * this test until it is mapped.

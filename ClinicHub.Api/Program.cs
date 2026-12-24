@@ -19,6 +19,7 @@ builder.Services.AddSingleton(appSettings.Auth);
 builder.Services.AddSingleton(appSettings.Otp);
 builder.Services.AddSingleton(appSettings.Platform);
 builder.Services.AddSingleton(appSettings.Attachments);
+builder.Services.AddSingleton(appSettings.Deployment);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

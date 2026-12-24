@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Catalog.Categories;
 using ClinicHub.Application.Features.Catalog.Drugs;
 using ClinicHub.IntegrationTests.Harness.Assertions;

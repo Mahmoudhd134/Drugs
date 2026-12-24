@@ -235,7 +235,7 @@ public class AttachmentUploadRulesTests(AttachmentsAppFixture app) : AttachmentT
     public async Task No_permission_and_a_huge_body_answers_403_not_a_size_error()
     {
         var clinic = await Data.Clinic();
-        var listOnly = await Login.WithPermissionsAsync(clinic, Application.Features.Access.Permissions.Drugs.List);
+        var listOnly = await Login.WithPermissionsAsync(clinic, Application.Common.Access.Permissions.Drugs.List);
 
         var response = await listOnly.UploadAsync($"{ClinicRoute}/{InM()}", "huge.png", FileSamples.Png(15 * MegaByte));
 

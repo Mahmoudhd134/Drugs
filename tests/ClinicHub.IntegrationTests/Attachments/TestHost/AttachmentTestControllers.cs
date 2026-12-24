@@ -1,11 +1,12 @@
 using ClinicHub.Api.Controllers;
 using ClinicHub.Api.Errors;
-using ClinicHub.Api.Features.Access;
 using ClinicHub.Api.Features.Attachments;
 using ClinicHub.Api.Features.Identity;
 using ClinicHub.Api.Features.Platform;
-using ClinicHub.Application.Features.Access;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Api.Shared;
+using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Attachments.Contract;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

@@ -1,6 +1,7 @@
 using System.Reflection;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.Files;
 using ClinicHub.UnitTests.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;

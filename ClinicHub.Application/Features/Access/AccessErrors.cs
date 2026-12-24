@@ -16,6 +16,10 @@ public static class AccessErrors
     public static readonly Error ClinicSuspended =
         new("clinicSuspended", "The clinic is suspended.", ErrorType.Forbidden);
 
+    /// <summary>The act belongs to a feature that is closed for the clinic.</summary>
+    public static readonly Error FeatureClosed =
+        new("featureClosed", "This feature is not open for the clinic.", ErrorType.Forbidden);
+
     /// <summary>
     /// Login and the clinic picker only (M1.6.0): the user's staff account in an active clinic is deactivated. A
     /// request inside the clinic still answers <see cref="NoAccess"/>.

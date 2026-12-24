@@ -17,7 +17,7 @@ import type {Protocol} from "../types.ts";
 import {ProtocolsPage} from "./ProtocolsPage.tsx";
 
 // The protocols list: docs/features/protocols/tech.md "Frontend" (ProtocolsPage: card grid, 12 per page); texts from
-// ar.ts / en.ts (protocols.*).
+// locales/ar / locales/en (protocols.*).
 
 const manyProtocols = (count: number) =>
     Array.from({length: count}, (_, i) => aProtocol({name: `Protocol ${String(i + 1).padStart(2, "0")}`, items: [anItem(aDrug())]}));

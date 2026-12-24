@@ -1,6 +1,6 @@
-using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Settings;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Features.Catalog.Categories;
 using ClinicHub.Domain.Access;
 using ClinicHub.Domain.Identity;
 using ClinicHub.Domain.Platform;

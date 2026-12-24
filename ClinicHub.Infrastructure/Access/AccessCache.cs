@@ -34,6 +34,7 @@ public sealed class AccessCache(HybridCache cache, IServiceScopeFactory scopes) 
                         x.Staff.Id, x.Staff.UserId, x.Staff.ClinicId, x.Staff.FullName, x.Staff.IsActive,
                         x.Clinic.Status,
                         x.Clinic.DeletedAt != null,
+                        x.Clinic.IsTrial,
                         x.Staff.Roles.Any(r => r.Role.IsOwner),
                         x.Staff.Roles.OrderBy(r => r.RoleId).Select(r => r.RoleId).ToList()))
                     .FirstOrDefaultAsync(token)),

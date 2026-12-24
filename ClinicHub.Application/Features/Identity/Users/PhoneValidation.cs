@@ -1,4 +1,5 @@
 using ClinicHub.Application.Common.Validation;
+using ClinicHub.Application.Features.Identity.Contract;
 using FluentValidation;
 
 namespace ClinicHub.Application.Features.Identity.Users;

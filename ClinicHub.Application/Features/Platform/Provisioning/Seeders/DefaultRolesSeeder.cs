@@ -5,7 +5,7 @@ using ClinicHub.Domain.Access;
 namespace ClinicHub.Application.Features.Platform.Provisioning.Seeders;
 
 /// <summary>
-/// Step 10: the default roles (<see cref="DefaultRoles"/>: Owner, Doctor, Assistant) with their permissions.
+/// Step 10: the default roles of an ordinary or a trial clinic (<see cref="DefaultRoles.Of"/>) with their permissions.
 /// Their clinic is the current one (filled on insert).
 /// </summary>
 internal sealed class DefaultRolesSeeder(IAppDbContext db) : IClinicSeeder
@@ -14,7 +14,7 @@ internal sealed class DefaultRolesSeeder(IAppDbContext db) : IClinicSeeder
 
     public async Task SeedAsync(ClinicSeedContext context, CancellationToken cancellationToken)
     {
-        db.Roles.AddRange(DefaultRoles.Templates.Select(t => new Role
+        db.Roles.AddRange(DefaultRoles.Of(context.IsTrial).Select(t => new Role
         {
             Name = t.Name,
             IsOwner = t.Permissions is null,

@@ -1,5 +1,6 @@
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.Files;
 using ClinicHub.Infrastructure.Attachments;
 using ClinicHub.Infrastructure.Database;

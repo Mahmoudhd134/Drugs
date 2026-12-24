@@ -1,3 +1,4 @@
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Hosting;

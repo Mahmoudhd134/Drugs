@@ -1,3 +1,5 @@
+using ClinicHub.Application.Features.Identity.Contract;
+
 namespace ClinicHub.Application.Features.Identity.Users;
 
 /// <summary>Phones read from configuration (<c>Platform:*Phones</c>), for the startup seeding.</summary>

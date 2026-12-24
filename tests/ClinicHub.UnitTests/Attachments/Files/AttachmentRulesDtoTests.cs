@@ -1,4 +1,4 @@
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Common.Settings;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Attachments.Files;

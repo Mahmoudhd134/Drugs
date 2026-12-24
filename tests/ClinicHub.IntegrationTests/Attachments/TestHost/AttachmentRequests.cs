@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Clients;
 using Shouldly;

@@ -2,6 +2,7 @@ using System.Globalization;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Attachments.FileTypes;
 using ClinicHub.Domain.Attachments;
 using ClinicHub.Domain.Common;

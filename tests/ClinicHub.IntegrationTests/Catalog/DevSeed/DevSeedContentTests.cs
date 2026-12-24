@@ -1,6 +1,8 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Features.Platform.Clinics;
+using ClinicHub.Application.Features.Platform.Provisioning;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.Infrastructure.Platform;
 using ClinicHub.IntegrationTests.Admin;
@@ -8,6 +10,7 @@ using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 
@@ -207,6 +210,44 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "TRIAL-037")]
+    public async Task A_seed_that_fails_at_its_last_clinic_leaves_nothing_and_the_next_start_seeds_everything()
+    {
+        var (owner, assistant) = (Unique.Phone(), Unique.Phone());
+        await using (var failing = DevApp(owner, assistant, services: FailAtTheLastClinic))
+        {
+            var before = await App.RowCountsAsync();
+
+            (await Should.ThrowAsync<InvalidOperationException>(() => SeedAsync(failing))).Message.ShouldBe(FailingProvisioner.Message);
+
+            (await App.RowCountsAsync()).ShouldBe(before);
+        }
+
+        await using var dev = DevApp(owner, assistant);
+        await SeedAsync(dev);
+
+        await SeededClinicsShouldBeAsDocumentedAsync();
+        (await TemplateContentAsync()).ShouldBe((2, 1));
+    }
+
+    /// <summary>Everything is seeded before "Trial 2" fails.</summary>
+    private static void FailAtTheLastClinic(IServiceCollection services)
+    {
+        var real = services.Single(s => s.ServiceType == typeof(IClinicProvisioner)).ImplementationType;
+        services.RemoveAll<IClinicProvisioner>();
+        services.AddScoped<IClinicProvisioner>(provider =>
+            new FailingProvisioner((IClinicProvisioner)ActivatorUtilities.CreateInstance(provider, real)));
+    }
+
+    private sealed class FailingProvisioner(IClinicProvisioner real) : IClinicProvisioner
+    {
+        public const string Message = "The last clinic fails";
+
+        public Task<ClinicDetails> ProvisionAsync(string name, string ownerPhone, string ownerName, bool isTrial, CancellationToken cancellationToken) =>
+            name == FourClinics[^1] ? throw new InvalidOperationException(Message) : real.ProvisionAsync(name, ownerPhone, ownerName, isTrial, cancellationToken);
+    }
+
+    [Fact]
     [Trait("Case", "TRIAL-034")]
     public async Task Outside_development_no_clinic_is_seeded()
     {
@@ -223,7 +264,7 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
     private static readonly string[] FourClinics = [StartupSeeder.DemoClinicName, StartupSeeder.SecondDemoClinicName, .. TrialClinics];
 
     /// <summary>The app as in Development (its dev phones set); its own startup doesn't run the dev seed.</summary>
-    private ClinicHubFactory DevApp(string ownerPhone, string assistantPhone, CapturedLogs logs = null)
+    private ClinicHubFactory DevApp(string ownerPhone, string assistantPhone, CapturedLogs logs = null, Action<IServiceCollection> services = null)
     {
         var settings = new Dictionary<string, string>
         {
@@ -232,7 +273,7 @@ public class DevSeedContentTests(AppFixture app) : IntegrationTest(app)
         };
         var level = CapturedLogs.LevelSetting<StartupSeeder>();
         settings[level.Key] = level.Value;
-        var dev = App.CreateVariant(settings, logs is null ? null : (Action<IServiceCollection>)logs.Register);
+        var dev = App.CreateVariant(settings, logs is null ? services : logs.Register);
         dev.Start();
         return dev;
     }

@@ -23,7 +23,7 @@ const SOURCES = Object.entries(import.meta.glob<string>(["./**/*.{ts,tsx}", "!./
 }));
 
 describe("attachments texts @area:attachments", () => {
-    test("every attachments key exists in en.ts and in ar.ts, with a text @ATT-256", () => {
+    test("every attachments key exists in English and in Arabic, with a text @ATT-256", () => {
         expect(Object.keys(arTexts).sort()).toEqual(Object.keys(enTexts).sort());
         for (const [key, text] of [...Object.entries(enTexts), ...Object.entries(arTexts)]) expect(text.trim(), key).not.toBe("");
     });

@@ -119,6 +119,18 @@ public class ModuleBordersTests
     public void A_table_of_another_module_read_through_the_context_is_caught_with_none_of_its_types_named(string member) =>
         Check(member, usings: "using Microsoft.EntityFrameworkCore;").Crossings.ShouldContain($"{A} -> table BetaRows");
 
+    [Theory]
+    [Trait("Case", "MOD-008")]
+    [InlineData("ClinicHub.Domain.Beta.BetaRow", "table BetaRows", "a table with a DbSet, by another way")]
+    [InlineData("ClinicHub.Domain.Beta.Hidden", "table Hidden", "a table without one")]
+    public void A_table_read_by_its_entitys_type_is_a_read_of_the_table(string entity, string table, string how)
+    {
+        var borders = new ModuleBorders(Sample($"object M(Microsoft.EntityFrameworkCore.DbContext db) => db.Set<{entity}>().ToList();",
+            ("ClinicHub.Domain/Beta/Hidden.cs", "namespace ClinicHub.Domain.Beta; public class Hidden { public int Id { get; set; } }")));
+
+        borders.Against([$"{A} -> {entity["ClinicHub.".Length..]}"]).ShouldBe([$"new use of another module: {A} -> {table}"], how);
+    }
+
     [Fact]
     [Trait("Case", "MOD-008")]
     public void An_entry_for_the_entity_does_not_open_its_table()
@@ -159,11 +171,30 @@ public class ModuleBordersTests
     [InlineData("public record Bad(ClinicHub.Domain.Beta.BetaRow Row);")]
     [InlineData("public interface IBad { System.Linq.IQueryable<int> Rows { get; } }")]
     [InlineData("public interface IBad { Microsoft.EntityFrameworkCore.DbSet<ClinicHub.Domain.Beta.BetaRow> Rows { get; } }")]
+    [InlineData("public interface IBad { System.Linq.IOrderedQueryable<int> Rows { get; } }")]
+    [InlineData("public interface IBad { Microsoft.EntityFrameworkCore.Query.IIncludableQueryable<string, int> Rows { get; } }")]
     [InlineData("public class Bad { }")]
     public void A_contract_with_an_entity_a_query_or_a_class_is_refused(string code) =>
         new ModuleBorders(Sample("", ("ClinicHub.Application/Features/Beta/Contract/Bad.cs",
                 $"namespace ClinicHub.Application.Features.Beta.Contract; {code}")))
             .Problems.ShouldNotBeEmpty();
+
+    [Theory]
+    [Trait("Case", "MOD-011")]
+    [InlineData("public interface IBad { ClinicHub.Domain.Beta.Dose Usual(); }")]
+    [InlineData("public interface IBad { List<ClinicHub.Domain.Beta.Step> Steps(); }")]
+    [InlineData("public record Bad(ClinicHub.Domain.Beta.Dose? Usual);")]
+    public void A_contract_that_shows_a_stored_type_without_a_table_of_its_own_is_refused(string code) =>
+        new ModuleBorders(Sample("",
+                ("ClinicHub.Domain/Beta/Stored.cs", """
+                    namespace ClinicHub.Domain.Beta;
+                    public class Holder { public int Id { get; set; } public Dose Usual { get; set; } }
+                    public class Dose { public List<Step> Steps { get; set; } }
+                    public class Step { public int Days { get; set; } }
+                    public interface IHolders { Microsoft.EntityFrameworkCore.DbSet<Holder> Holders { get; } }
+                    """),
+                ("ClinicHub.Application/Features/Beta/Contract/Bad.cs", $"namespace ClinicHub.Application.Features.Beta.Contract; {code}")))
+            .Problems.ShouldHaveSingleItem().ShouldContain("a contract never shows a stored type");
 
     [Theory]
     [Trait("Case", "MOD-011")]

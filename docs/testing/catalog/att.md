@@ -279,7 +279,7 @@ Examples: clinics A and B; M = `clinicPaper` with its override (PNG and JPEG, 10
 | ATT-253 | Given the harness page in Arabic, English and at phone width, then axe, cut-text and RTL checks pass with a long Arabic file name, in the list, the selection, a failed row, the previews (image, text, no viewer) and the confirmation; a long name with no space wraps inside its row | P0 | e2e | § 12 |
 | ATT-254 | Given a phone width, then a file can be picked, uploaded, previewed and deleted; a PDF the browser can't show offers Download | P1 | e2e | § 12 |
 | ATT-255 | Given the production build (`ClinicHub.Api/wwwroot`, read from disk: the run's copy holds the harness), then the harness page isn't in it | P1 | e2e | § 12 |
-| ATT-256 | Every `attachments.*` key exists in `en.ts` and `ar.ts` | P1 | unit | § 12 |
+| ATT-256 | Every `attachments.*` key exists in the English and the Arabic texts | P1 | unit | § 12 |
 | ATT-263 | Given a touch device (no precise pointer, `pointer: coarse`), then the drop hint is hidden and the Choose files button stays; given a desktop, then the hint shows | P1 | e2e | Contract § 2 |
 | ATT-278 | Given a phone, then a row's icon buttons stay 36 px with a small gap between them, in the selection and the list | P2 | e2e | Contract § 2 |
 | ATT-281 | Given a double click on the preview's Close, when the second click lands on the page beneath, then no other file previews or downloads | P1 | e2e | Contract § 2 |

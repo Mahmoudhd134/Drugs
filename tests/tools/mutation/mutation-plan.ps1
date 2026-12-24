@@ -48,7 +48,7 @@ foreach ($side in @(@('backend', $backend, ''), @('frontend', $frontend, 'Clinic
     }
 }
 
-# Every path of the lists stands for at least one file
+# Every path of the lists stands for at least one file, except those of maybeMissing
 $repositoryFiles = @(git -c core.quotePath=false -C $Root ls-files)
 if ($LASTEXITCODE -ne 0 -or $repositoryFiles.Count -eq 0) { throw "git lists no files in $Root" }
 $paths = @($lists.shared.both) + @($lists.shared.backend) + @($lists.shared.frontend) +
@@ -63,8 +63,8 @@ if ($ChangedFiles) {
     $changed = @(Get-Content -LiteralPath $ChangedFiles -Encoding UTF8 | Where-Object { $_ })
     if ($changed.Count -eq 0) { throw 'the list of changed files is empty' }
     $why = 'the critical files this pull request touched'
-    $sharedBackend = @($changed | Where-Object { Test-Glob $_ (@($lists.shared.both) + @($lists.shared.backend)) })
-    $sharedFrontend = @($changed | Where-Object { Test-Glob $_ (@($lists.shared.both) + @($lists.shared.frontend)) })
+    $sharedBackend = @($changed | Where-Object { Test-Glob $_ (@($lists.shared.both) + @($lists.shared.backend) + @($lists.maybeMissing.both) + @($lists.maybeMissing.backend)) })
+    $sharedFrontend = @($changed | Where-Object { Test-Glob $_ (@($lists.shared.both) + @($lists.shared.frontend) + @($lists.maybeMissing.both) + @($lists.maybeMissing.frontend)) })
     if ($sharedBackend.Count -gt 0) { $why += "; the whole backend list, for $($sharedBackend[0])" }
     else {
         $chosenBackend = @($backend | Where-Object {

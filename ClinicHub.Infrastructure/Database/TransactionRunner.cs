@@ -10,7 +10,7 @@ namespace ClinicHub.Infrastructure.Database;
 /// the outermost transaction it opened has ended.
 /// </summary>
 public sealed class TransactionRunner(AppDbContext db, ILogger<TransactionRunner> logger)
-    : ITransactionRunner, IPostCommitActions
+    : ITransactionRunner, IPostCommitActions, IAfterCommit
 {
     private readonly List<Func<CancellationToken, Task>> postCommit = [];
 
@@ -36,6 +36,13 @@ public sealed class TransactionRunner(AppDbContext db, ILogger<TransactionRunner
         }
     }
 
+    public Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken = default) =>
+        db.Database.CurrentTransaction is { } current ? JoinAsync(current, read, _ => true, cancellationToken) : read(cancellationToken);
+
+    /// <inheritdoc cref="IAfterCommit.AddAsync" />
+    Task IAfterCommit.AddAsync(Func<CancellationToken, Task> action) => throw new NotImplementedException();
+
+    /// <inheritdoc cref="IPostCommitActions.AddAsync" />
     public async Task AddAsync(Func<CancellationToken, Task> action)
     {
         ArgumentNullException.ThrowIfNull(action);

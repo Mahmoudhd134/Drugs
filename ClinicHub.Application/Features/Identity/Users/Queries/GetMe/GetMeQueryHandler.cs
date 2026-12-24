@@ -1,7 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Common.Results;
-using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Identity.Sessions;
 using ClinicHub.Domain.Identity;
 using Microsoft.EntityFrameworkCore;

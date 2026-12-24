@@ -111,7 +111,7 @@ A pure refactor that applies the rules in § 3.7 (no behavior, API or schema cha
 in `permissions.ts` changed):
 
 - **Sub-feature folders**: Identity → `Login/`, `Sessions/`, `Users/`; Access → `Authorization/`, `Roles/`,
-  `StaffMembers/`. Module roots keep only `IdentityErrors`, `AccessErrors` and Access's `Permissions.cs`.
+  `StaffMembers/`. Module roots keep only `IdentityErrors`, `AccessErrors` and Access's `Permissions.cs` (in `Common/Access` since modules have borders, § 3.7).
   Files moved with `git mv`; namespaces follow the folders. The Api and Infrastructure folders have no flat roots
   (Api: `Features/Drugs`, `Protocols`, `Identity`, `Access`; Infrastructure: `Database`, `Identity`, `Access`,
   `Platform`) and kept their layout.
@@ -188,7 +188,7 @@ ClinicHub.Api              → Application, Infrastructure
 | Project | Contains |
 |---|---|
 | **Domain** | Entities (`Drug`, `Protocol`, `ProtocolItem`, `Clinic`, `User`, `OtpCode`, `Session`, `Staff`, `Role`, `RolePermission`, `StaffRole`), owned values (`Dosing`, `TaperStep`), code lists (`DosingCodes`, `ClinicStatus`, `ContextTypes`), pure rules (`DosingRules`), markers (`IClinicOwned`, `IHasTimestamps`), field limits (`FieldLimits`) |
-| **Application** | Use cases (commands, queries, handlers, validators), DTOs, errors, MediatR abstractions and behaviors, `Result`/`Error`, abstractions implemented elsewhere (`IAppDbContext`, `IClinicContext`, `ICurrentUser`, `IAccessCache`, `IOtpSender`, `IOtpLock`, `ITokenService`, `ITransactionRunner`, `IPostCommitActions`, `IStartupSeeder`), `IClinicScope` (implemented in `Features/Platform/Clinics`), application services that are not use cases, each behind an interface (`IPermissionService`, `IMembershipService`, `ISessionService`, `IIdentitySeeder`, `IUserAccounts`, `IPhoneNormalizer`; internal: `IClinicProvisioner` and the `IClinicSeeder`s), the `Permissions` constants and catalog, `DefaultRoles`, the settings classes it reads (`Common/Settings`) |
+| **Application** | Use cases (commands, queries, handlers, validators), DTOs, errors, MediatR abstractions and behaviors, `Result`/`Error`, abstractions implemented elsewhere (`IAppDbContext`, `IClinicContext`, `ICurrentUser`, `IAccessCache`, `IOtpSender`, `IOtpLock`, `ITokenService`, `ITransactionRunner`, `IPostCommitActions`, `IStartupSeeder`), `IClinicScope` (implemented in `Features/Platform/Clinics`), application services that are not use cases, each behind an interface (`IPermissionService`, `IMembershipService`, `ISessionService`, `IIdentitySeeder`, `IUserAccounts`, `IPhoneNormalizer`; `IClinicProvisioner`; internal: the `IClinicSeeder`s), the `Permissions` constants and catalog, `DefaultRoles`, the settings classes it reads (`Common/Settings`) |
 | **Infrastructure** | `AppDbContext` (implements `IAppDbContext`), one `IEntityTypeConfiguration<T>` per entity, the clinic query filter, the clinic/timestamps interceptor, migrations, `TransactionRunner` (also `IPostCommitActions`), `AccessCache` (HybridCache), `TokenService` (JWT) + `AuthClaims`, `DisplayOtpSender` (later SMS), `OtpLock` (advisory lock), `JwtValidation` (the token key and validation, read by the Api), `StartupSeeder` (`IStartupSeeder`; needs EF internals) |
 | **Api** | Thin controllers (+ the refresh cookie in `AuthController`), authentication and authorization setup, `CurrentUser` (claims reader: needs `HttpContext`), `[HasPermission]` and its handlers, the clinic middleware, the `ApiProblemFactory` and every error source, `Result` → HTTP mapping, SPA hosting (`wwwroot`), `Program.cs`, config binding and validation (`AppSettings`), `Database.MigrateAsync()` |
 
@@ -403,7 +403,8 @@ public interface IAppDbContext
 
 ```
 ClinicHub.Application/
-  Common/                      Result, Error, ErrorType, CommonErrors, MediatR abstractions,
+  Common/                      Access/ (every permission: Permissions.cs with their order, Permissions.<Module>.cs, its two attributes),
+                               Result, Error, ErrorType, CommonErrors, MediatR abstractions,
                                behaviors, abstractions (IAppDbContext, ICurrentUser, IStartupSeeder…)
   Features/
    Catalog/
@@ -427,7 +428,7 @@ ClinicHub.Application/
       DrugErrors.cs
     Protocols/ …
    Identity/
-    IdentityErrors.cs            ← the only file at a module root (Access also has Permissions*.cs and its attributes)
+    IdentityErrors.cs            ← the only file at a module root
     Login/                       phone + OTP → session start
       IOtpLock.cs  IOtpSender.cs  OtpHash.cs
       Commands/RequestOtp/  Commands/VerifyOtp/  Queries/GetOtpMode/
@@ -436,16 +437,14 @@ ClinicHub.Application/
       ITokenService.cs
       Commands/RefreshSession/  Commands/SwitchContext/  Commands/Logout/  Queries/GetContexts/
     Users/
-      IPhoneNormalizer.cs  PhoneNormalizer.cs  PhoneValidation.cs  ConfigPhones.cs  IIdentitySeeder.cs  IdentitySeeder.cs
+      PhoneNormalizer.cs  PhoneValidation.cs  ConfigPhones.cs  IIdentitySeeder.cs  IdentitySeeder.cs
       IUserAccounts.cs  UserAccounts.cs   (GetOrCreateAsync(phone): the one way to find or create a user by phone)
       Queries/GetMe/
    Access/
     AccessErrors.cs
-    Permissions.cs               the partial class and the order of its resources (Resources)
-    Permissions.Catalog.cs  Permissions.Prescription.cs   every permission, one file per module
-    RequiresAttribute.cs  PermissionModuleAttribute.cs
+    Contract/                    IPermissionService.cs  PermissionSet.cs   what the other modules may use (Module borders, below)
     Authorization/
-      PermissionCatalog.cs  PermissionSet.cs  IPermissionService.cs  PermissionService.cs  IAccessCache.cs
+      PermissionCatalog.cs  PermissionService.cs  IAccessCache.cs
       Queries/GetPermissions/
     Roles/                       DefaultRoles.cs  RoleDto.cs (+ RoleMappings)  RoleErrors.cs  RoleRules.cs
       Commands/CreateRole/  Commands/UpdateRole/  Commands/DeleteRole/  Queries/GetRoles/
@@ -456,7 +455,7 @@ ClinicHub.Application/
     Clinics/                     ClinicErrors.cs  ClinicDto.cs  ClinicQueries.cs (NotDeleted, Manageable, SelectDetails)  ClinicScope.cs
       Commands/CreateClinic/  Commands/RenameClinic/  Commands/SuspendClinic/  Commands/ActivateClinic/  Commands/DeleteClinic/
       Queries/GetClinics/  Queries/GetClinic/
-    Provisioning/                IClinicProvisioner.cs  ClinicProvisioner.cs  IClinicSeeder.cs (+ ClinicSeedContext), all internal
+    Provisioning/                IClinicProvisioner.cs  ClinicProvisioner.cs  IClinicSeeder.cs (+ ClinicSeedContext); internal but for IClinicProvisioner, which the dev seed calls
       Seeders/                   DefaultRolesSeeder.cs  OwnerSeeder.cs  TemplateCatalogSeeder.cs
 ```
 
@@ -470,7 +469,7 @@ Role names are compared case-insensitively with provider-neutral LINQ (`Name.ToL
 name lowered with the invariant culture), so Application references no database provider. The provisioner always runs in its caller's transaction: the `CreateClinicCommand`
 handler calls it, and the dev seed for its trial clinics; everyone else sends the command.
 
-- **A module root holds only `<Module>Errors.cs`** (Access also holds `Permissions*.cs` and its two attributes, § 7.1). Everything else
+- **A module root holds only `<Module>Errors.cs`**. Everything else
   lives in a **sub-feature folder**: `Module/SubFeature/{Commands,Queries}/UseCase/`, with the sub-feature's
   shared types (DTOs, services, interfaces, helpers) at the sub-feature root.
 - **Sub-feature folder names never equal a type name.** Namespaces follow folders, so a namespace
@@ -534,7 +533,7 @@ refuses:
 - a folder that is no module and no shared place, and a table whose entity belongs to no module;
 - a name it can't resolve, since that could hide a use.
 
-The list is `ModuleCrossings.cs` in the same folder (240 uses when the rule came in), one `from -> to` line each, sorted, from top-level type to
+The list is `ModuleCrossings.cs` in the same folder (240 uses when the rule came in, 199 now), one `from -> to` line each, sorted, from top-level type to
 top-level type, without the leading `ClinicHub.`. A table has its own line, `-> table <DbSet>`: an entry for the entity doesn't open its table. An
 entry that no longer matches a use fails the test, as does one repeated or out of order. No list allows the last three points above. Shared places
 are not checked: they may name any module's types. The check needs the package `Microsoft.CodeAnalysis.CSharp`, which only the unit test project
@@ -549,7 +548,8 @@ nothing in the app depends on it. Files outside `src/features` are not checked e
 Don't pass one module's code to another through a shared file.
 
 No comment switches the rule off. The lint stops when a comment in `src` names it, disables every rule at once, or sets rules for its file
-(`ClinicHub.Web/eslint/lintComments.js`); a comment that names another rule, such as `react-hooks/exhaustive-deps`, works as usual.
+(`ClinicHub.Web/eslint/lintComments.js`); a comment that names another rule, such as `react-hooks/exhaustive-deps`, works as usual. It
+reads the plain text, so a string or a sentence that starts like such a comment stops the lint too: write it in another way.
 
 ---
 
@@ -686,12 +686,12 @@ frontend `permissions.ts`. Keys are stored in the database, so they never change
 
 **Changed in M1.4 (part 3, done), so it scales to hundreds of permissions:**
 
-1. **`Permissions` is one partial class in `Access/`**, one file per module (`Permissions.Catalog.cs`,
+1. **`Permissions` is one partial class in `Common/Access/`** (a shared place: every module adds its file), one file per module (`Permissions.Catalog.cs`,
    `Permissions.Prescription.cs`), its resource classes marked with `[PermissionModule]` and listed in catalog order in
    `Permissions.Resources` (`Permissions.cs`). Usage is unchanged (`Permissions.Drugs.Create`).
 
    ```cs
-   // Application/Features/Access/Permissions.Catalog.cs
+   // Application/Common/Access/Permissions.Catalog.cs
    public static partial class Permissions
    {
        [PermissionModule("catalog")]
