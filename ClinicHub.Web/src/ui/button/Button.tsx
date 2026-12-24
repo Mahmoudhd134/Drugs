@@ -1,6 +1,8 @@
 import {useId} from "react";
 import {TriangleAlert} from "lucide-react";
 import {cx} from "../cx.ts";
+import {NotRecorded} from "../root/NotRecorded.tsx";
+import {useCannotRecord} from "../root/offline.ts";
 import {Words} from "../text/Words.tsx";
 import type {ButtonKind, ButtonProps, ButtonSize} from "./types.ts";
 import {StillTrying} from "./StillTrying.tsx";
@@ -36,12 +38,19 @@ const SIDES_WITH_MARK: Record<ButtonSize, string> = {
 const MARKS: Record<ButtonSize, string> = {line: cx("size-3"), normal: cx("size-4"), big: cx("size-icon")};
 
 export const Button = ({
-    children, onPress, kind = "normal", size = "normal", icon, filled = false, working = false, disabledReason, name, wide = false, ref,
+    children, onPress, kind = "normal", size = "normal", icon, filled = false, working = false, disabledReason, records, name, wide = false, ref,
 }: ButtonProps) => {
     const reasonId = useId();
     const isDisabled = Boolean(disabledReason);
-    const {isWorking: isOwnWork, handlers} = usePress(onPress, working || isDisabled);
+    const {cannotRecord, told, tell} = useCannotRecord(records);
+    const {isWorking: isOwnWork, handlers} = usePress(cannotRecord ? () => {
+        tell();
+        return "notDone";
+    } : onPress, working || isDisabled);
     const isWorking = working || isOwnWork;
+    // What was pressed before the internet went still works
+    const isRefusing = cannotRecord && !isDisabled && !isWorking;
+    const looksDisabled = isDisabled || isRefusing;
     const isFilledDanger = kind === "danger" && filled;
     // Danger on a page is known without its colour
     const Icon = icon ?? (kind === "danger" && !filled ? TriangleAlert : undefined);
@@ -53,14 +62,14 @@ export const Button = ({
                 type="button"
                 aria-label={name}
                 aria-busy={isWorking || undefined}
-                aria-disabled={isDisabled || undefined}
-                aria-describedby={isDisabled ? reasonId : undefined}
+                aria-disabled={looksDisabled || undefined}
+                aria-describedby={isDisabled || (isRefusing && told > 0) ? reasonId : undefined}
                 className={cx(
                     "outlined focus-ring inline-flex min-w-target max-w-full items-center justify-center rounded-control text-body font-label press-change",
                     HEIGHTS[size],
                     isWorking && !Icon ? SIDES_WITH_MARK[size] : SIDES[size],
-                    isDisabled ? DISABLED : isFilledDanger ? FILLED_DANGER : KINDS[kind],
-                    !isDisabled && !isWorking && "active:scale-98",
+                    looksDisabled ? DISABLED : isFilledDanger ? FILLED_DANGER : KINDS[kind],
+                    !looksDisabled && !isWorking && "active:scale-98",
                     isWorking && "cursor-default",
                     wide && "w-full",
                 )}
@@ -70,6 +79,7 @@ export const Button = ({
                 <span className="min-w-0 wrap-break-word"><Words>{children}</Words></span>
             </button>
             {isWorking && <StillTrying/>}
+            {isRefusing && <NotRecorded id={reasonId} told={told}/>}
             {isDisabled && <span id={reasonId} className="text-support text-ink-soft"><Words>{disabledReason}</Words></span>}
         </span>
     );

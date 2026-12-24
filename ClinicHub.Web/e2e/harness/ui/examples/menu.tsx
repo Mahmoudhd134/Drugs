@@ -1,6 +1,7 @@
-import {CalendarX, Pencil, Phone, Printer} from "lucide-react";
+import {CalendarX, Pencil, Phone, Printer, UserCheck} from "lucide-react";
 import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import type {MenuItem} from "../../../../src/ui/menu/types.ts";
+import {OfflineContext} from "../../../../src/ui/root/offline.ts";
 import type {Example, ExampleTools} from "../Example.ts";
 import {InLanguage, type Say} from "../InLanguage.tsx";
 
@@ -20,6 +21,10 @@ export const examples: Example[] = [
         title: "At the end side",
         show: tools => <InLanguage>{say => <div className="flex justify-end"><Menu of={say("منى سعيد", "Mona Said")} items={items(say, tools)}/></div>}</InLanguage>,
     },
+    {title: "Offline", show: tools => <InLanguage>{say => <OfflineContext value><div className="flex"><Menu items={[
+        {id: "arrived", label: say("سجّل الوصول", "Mark as arrived"), icon: UserCheck, records: true, onPress: () => tools.log("arrived")},
+        ...items(say, tools),
+    ]}/></div></OfflineContext>}</InLanguage>},
     {
         title: "Long text",
         show: tools => <InLanguage>{say => (

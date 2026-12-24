@@ -6,9 +6,11 @@ import {Button} from "../button/Button.tsx";
 import {IconButton} from "../button/IconButton.tsx";
 import {returnFocus} from "../root/focus.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
+import {runPress} from "../root/runPress.ts";
 import {useKept} from "../root/useKept.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {Words} from "../text/Words.tsx";
+import type {Outcome, Press} from "../types.ts";
 import type {WindowProps} from "./types.ts";
 import {useScrolls} from "./useScrolls.ts";
 
@@ -21,7 +23,7 @@ export const Window = (props: WindowProps) => {
     const leave = useRef<HTMLButtonElement>(null);
     const popup = useRef<HTMLDivElement>(null);
     /** The act's promise. While it is there nothing closes the window. */
-    const work = useRef<Promise<void> | null>(null);
+    const work = useRef<Promise<Outcome> | null>(null);
     const shown = useKept(props, open);
 
     useLayoutEffect(() => {
@@ -34,8 +36,8 @@ export const Window = (props: WindowProps) => {
         if (!work.current) onClose();
     };
     const act = () => {
-        const answer = props.act.onPress();
-        if (!answer) return;
+        const answer = runPress(props.act.onPress);
+        if (!(answer instanceof Promise)) return answer;
         const own = answer.finally(() => {
             if (work.current === own) work.current = null;
         });
@@ -78,7 +80,7 @@ type InsideProps = WindowProps & {
     titleRef: Ref<HTMLHeadingElement>;
     leaveRef: Ref<HTMLButtonElement>;
     onLeave: () => void;
-    onAct: () => void | Promise<void>;
+    onAct: Press;
 };
 
 const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLeave, onAct}: InsideProps) => {
@@ -113,7 +115,7 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
             <div className="flex shrink-0 flex-col gap-4 px-6 pt-4 pb-6">
                 {forGood && <p className="font-label">{t("ui.cannotUndo")}</p>}
                 <div className="flex flex-wrap items-center gap-3">
-                    <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} onPress={onAct}>
+                    <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} records={act.records} onPress={onAct}>
                         {act.label}
                     </Button>
                     <Button ref={leaveRef} kind="quiet" size="big" onPress={onLeave}>{leave ?? t("ui.notNow")}</Button>

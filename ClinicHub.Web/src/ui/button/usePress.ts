@@ -1,9 +1,10 @@
 import {type KeyboardEvent, type MouseEvent, useContext, useRef, useState} from "react";
-import type {Press} from "../types.ts";
+import {runPress} from "../root/runPress.ts";
+import type {Outcome, Press} from "../types.ts";
 import {GuardContext} from "./guard.ts";
 
 /** One press at a time: from a press until its promise ends the button works and is deaf. */
-export const usePress = (onPress: Press, isOff: boolean) => {
+export const usePress = (onPress: Press, isOff = false) => {
     const begin = useContext(GuardContext);
     // The state comes a moment later than a second press can
     const isBusy = useRef(false);
@@ -13,21 +14,18 @@ export const usePress = (onPress: Press, isOff: boolean) => {
         if (isOff || isBusy.current) return;
         isBusy.current = true;
         const end = begin?.(event.currentTarget);
-        let isWell = false;
-        try {
-            const answer = onPress();
-            if (answer) {
-                setIsWorking(true);
-                // What went wrong is the page's to say: it made the promise
-                isWell = await answer.then(() => true, () => false);
-            } else {
-                isWell = true;
-            }
-        } finally {
-            isBusy.current = false;
-            setIsWorking(false);
-            end?.(isWell);
+        const answer = runPress(onPress);
+        let outcome: Outcome;
+        if (answer instanceof Promise) {
+            setIsWorking(true);
+            outcome = await answer;
+        } else {
+            outcome = answer;
         }
+        isBusy.current = false;
+        setIsWorking(false);
+        // With no answer it may have been done: only what surely wasn't may be pressed again at once
+        end?.(outcome !== "notDone");
     };
 
     return {

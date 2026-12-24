@@ -21,7 +21,8 @@ const Acts = ({say, log, answer}: ExampleTools & { say: Say }) => {
                     kind: "done", number: 7, text: say("وصل علي حسن.", "Ali Hassan has arrived."),
                     act: {onPress: async () => {
                         log("undo");
-                        await answer();
+                        const outcome = await answer();
+                        if (outcome) return outcome;
                         tell({kind: "done", text: say("علي حسن لم يصل بعد.", "Ali Hassan has not arrived yet.")});
                     }},
                 })}>{say("وصل علي", "Ali arrived")}</Button>

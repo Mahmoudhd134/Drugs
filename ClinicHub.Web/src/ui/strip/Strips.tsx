@@ -12,7 +12,7 @@ export const Strips = ({items, most = 3, rest, onOpenRest}: StripsProps) => {
             {items.slice(0, Math.max(most, 1)).map(({id, text, act}, index) => (
                 <li key={id} className={cx("min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 computer:flex-nowrap", index === 0 ? "flex" : "hidden computer:flex")}>
                     <span className="min-w-field-short flex-1 wrap-break-word computer:flex-initial"><Words>{text}</Words></span>
-                    {act && <span className="shrink-0"><Button size="line" onPress={act.onPress}>{act.label}</Button></span>}
+                    {act && <span className="shrink-0"><Button size="line" records={act.records} onPress={act.onPress}>{act.label}</Button></span>}
                 </li>
             ))}
             {restOnPhone > 0 && (

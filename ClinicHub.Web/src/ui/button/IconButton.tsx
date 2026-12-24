@@ -11,7 +11,7 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 export const IconButton = ({icon: Icon, name, onPress, size = "normal", ref}: IconButtonProps) => {
-    const {isWorking, handlers} = usePress(onPress, false);
+    const {isWorking, handlers} = usePress(onPress);
     return (
         <Tooltip text={name}>
             <button

@@ -33,7 +33,7 @@ The feature's document, then these rules, then the values files, then your own j
 
 1. Read the feature's document or the task. Write down: who uses it, on which device, in what situation, which actions and how often each. If frequency isn't given, assume it and write the assumption down.
 2. Decide the kind of page: list, record, form, settings, or a window. Read that part of [pages](reference/pages.md) and its [actions](reference/actions.md) and [states](reference/states.md). For the controls read [parts](reference/parts.md).
-3. Put the page in a `UiRoot` and build it from the parts in `ClinicHub.Web/src/ui` ([their contract](../ui-parts.md)): the root brings the values, day and night. What each name is for: [names](../../../ClinicHub.Web/src/ui/theme/names.md).
+3. The page stands in the app's one Frame, inside a `UiRoot`; it builds neither. Build it from the parts in `ClinicHub.Web/src/ui` ([their contract](../ui-parts.md)): the root brings the values, day and night. What each name is for: [names](../../../ClinicHub.Web/src/ui/theme/names.md).
 4. Write the real words first, from the feature's document, then lay them out. [words](reference/words.md)
 5. Build the working day's content, then the longest, the empty, the failing.
 6. Check with [checks](reference/checks.md): run the scripts, look at every picture, do the task with the keyboard alone. Fix what fails, run again.
