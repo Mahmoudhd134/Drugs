@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ClinicHub.Application;
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Foundation.Contract;
@@ -6,6 +7,7 @@ using ClinicHub.UnitTests.Architecture;
 using ClinicHub.UnitTests.TestSupport;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Foundation.Places;
@@ -112,11 +114,37 @@ public class AnnouncerSetupTests
 
     [Fact]
     [Trait("Case", "PLACE-034")]
-    public async Task One_registered_past_the_setup_is_not_silently_missing()
+    public async Task One_registered_past_the_setup_is_logged_and_the_others_answer()
     {
-        var clinic = new ClinicInMemory { Modules = services => services.AddScoped<ISetupLine, ExampleForms>() };
+        var logs = new KeptLogs();
+        var clinic = new ClinicInMemory
+        {
+            Modules = services =>
+            {
+                services.AddSingleton<ILoggerProvider>(logs);
+                services.AddAnnouncer<ISetupLine, OtherForms>(Part.Forms).AddScoped<ISetupLine, ExampleForms>();
+            },
+        };
 
-        (await Should.ThrowAsync<InvalidOperationException>(() => clinic.AskAsync<IPlaceReader, IReadOnlyList<Announced<SetupLineState>>>(
-            reader => reader.ReadAsync<ISetupLine, NoQuestion, SetupLineState>(NoQuestion.Value)))).Message.ShouldContain(nameof(ISetupLine));
+        var lines = await clinic.AskAsync<IPlaceReader, IReadOnlyList<Announced<SetupLineState>>>(reader => reader.ReadAsync<ISetupLine, NoQuestion, SetupLineState>(NoQuestion.Value));
+
+        var one = lines.ShouldHaveSingleItem();
+        (one.Line, one.Failed).ShouldBe((Part.Forms, false));
+        logs.Errors.ShouldContain(message => message.Contains(nameof(ISetupLine)));
+    }
+
+    private sealed class KeptLogs : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Errors { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable BeginScope<TState>(TState state) => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Dispose() { }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+        {
+            if (logLevel >= LogLevel.Error) Errors.Enqueue($"{formatter(state, exception)} {exception}");
+        }
     }
 }

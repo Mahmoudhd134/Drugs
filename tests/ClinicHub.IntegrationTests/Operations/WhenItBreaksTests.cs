@@ -331,6 +331,52 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         carrier.Carried.Count.ShouldBe(1);
     }
 
+    [Fact]
+    [Trait("Case", "REQ-100")]
+    public async Task What_became_of_a_message_can_be_asked_later_and_asking_sends_nothing()
+    {
+        var clinic = await Data.Clinic();
+        var other = await Data.Clinic();
+        var carrier = new ExampleCarrier();
+        await using var copy = app.CreateCopy(isTrial: false, carrier);
+        Task<SendAnswer> AskAboutAsync(int clinicId, RequestKey key) => copy.InScopeAsync(clinicId, services => services.Get<ISending>().GetAsync(key));
+
+        foreach (var (then, expected) in new (Func<CancellationToken, Task<SendAnswer>>, SendAnswer)[]
+        {
+            (_ => Task.FromResult(new SendAnswer(SendState.Sent)), new SendAnswer(SendState.Sent)),
+            (_ => throw new InvalidOperationException("example fault"), new SendAnswer(SendState.NotDelivered, FailureKind.Fault)),
+        })
+        {
+            carrier.Then = then;
+            var message = NewMessage(copy);
+            var before = carrier.Carried.Count;
+            (await AskAboutAsync(clinic.Id, message.Key)).ShouldBeNull("nobody asked yet");
+            await copy.InScopeAsync(clinic.Id, services => services.Get<ISender>().Send(new ExampleCommand(async inner =>
+            {
+                await inner.Get<ISending>().SendAsync(message);
+                (await inner.Get<ISending>().GetAsync(message.Key)).ShouldBe(new SendAnswer(SendState.Waiting));
+                return Result.Success();
+            })));
+
+            (await AskAboutAsync(clinic.Id, message.Key)).ShouldBe(expected);
+            (await AskAboutAsync(other.Id, message.Key)).ShouldBeNull("another clinic's");
+            (carrier.Carried.Count - before).ShouldBe(1);
+        }
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-100")]
+    public async Task Asked_what_became_of_it_a_code_is_never_told_again_and_a_trial_copys_answer_is_none_in_a_real_one()
+    {
+        var clinic = await Data.Clinic();
+        var code = new CodeToSend(OperationsKit.NewKey(), Phone, "482913", Trial.Now().AddMinutes(10));
+        (await Trial.InScopeAsync(clinic.Id, services => services.Get<ISending>().SendAsync(code))).CodeForScreen.ShouldBe(code.Code);
+
+        (await Trial.InScopeAsync(clinic.Id, services => services.Get<ISending>().GetAsync(code.Key))).ShouldBe(new SendAnswer(SendState.Sent));
+        await using var real = app.CreateCopy(isTrial: false);
+        (await real.InScopeAsync(clinic.Id, services => services.Get<ISending>().GetAsync(code.Key))).ShouldBe(new SendAnswer(SendState.NotDelivered, FailureKind.NotAvailable));
+    }
+
     // ---- The end of a task ----
 
     [Fact]

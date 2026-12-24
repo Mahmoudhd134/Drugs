@@ -492,6 +492,8 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
         var (done, moved) = (new TimedAnswer(TimedState.Done), Later(request));
 
         (await CancelAsync(Trial, clinic, request)).ShouldBe(done);
+        // Nothing moved: not done twice
+        (await ReplaceAsync(Trial, clinic, request with { Subject = moved.Subject })).ShouldBe(done);
         (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(Waits);
 
         // Not before its new time, then once
