@@ -37,8 +37,32 @@ const expectListOnlyCloses = async (page: Page, press: Press) => {
     await expect.poll(() => logOf(page), {message: "the next press acts"}).toEqual(["act", "done"]);
 };
 
+const LEAVING = [["appears", "Error that appears on leaving"], ["goes", "Error that goes on leaving"]] as const;
+/** The field has the focus; in the second scene what is typed makes it right. */
+const openLeaving = async (page: Page, scene: string) => {
+    await openScene(page, scene);
+    const field = page.getByRole("textbox", {name: "السبب"});
+    await field.click();
+    if (scene.includes("goes")) await field.fill("مسافر يومين");
+    await settle(page);
+    return page.getByRole("button", {name: "احفظ", exact: true});
+};
+
 test.describe("Parts: choices, menus and calendars @area:ux", () => {
     onlyOnce();
+
+    for (const [what, scene] of LEAVING)
+        test(`an error that ${what} when the field is left doesn't lose the press on the button under it @PART-197`, async ({page}) => {
+            const save = await openLeaving(page, scene);
+            await page.mouse.move(...await middleOf(save));
+            await page.mouse.down();
+            // The hand is slower than the page: what the leaving changes is drawn before the button is let go
+            await settle(page);
+            await page.mouse.up();
+            await expect.poll(() => logOf(page)).toEqual(["saved"]);
+            await settle(page);
+            await expect(page.getByText("اكتب السبب.", {exact: true}), "the field was looked at").toHaveCount(what === "appears" ? 1 : 0);
+        });
 
     test("a chosen option has a filled mark, the main edge and its tint @PART-051", async ({page}) => {
         for (const colorScheme of ["light", "dark"] as const) {
@@ -181,6 +205,13 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
 
 test.describe("Parts: menus and lists by touch @area:ux", () => {
     onlyOnce("ar-phone");
+
+    for (const [what, scene] of LEAVING)
+        test(`by touch an error that ${what} when the field is left doesn't lose the press either @PART-197`, async ({page}) => {
+            const save = await openLeaving(page, scene);
+            await page.touchscreen.tap(...await middleOf(save));
+            await expect.poll(() => logOf(page)).toEqual(["saved"]);
+        });
 
     test("a touch outside a list in a window only closes the list @PART-088", async ({page}) => {
         await expectListOnlyCloses(page, (x, y) => page.touchscreen.tap(x, y));

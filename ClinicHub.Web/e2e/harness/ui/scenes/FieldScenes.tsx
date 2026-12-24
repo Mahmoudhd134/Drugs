@@ -1,7 +1,9 @@
 import {useEffect, useState} from "react";
+import {Button} from "../../../../src/ui/button/Button.tsx";
 import {ChoiceField} from "../../../../src/ui/field/ChoiceField.tsx";
 import {DateField} from "../../../../src/ui/field/DateField.tsx";
 import {SelectField} from "../../../../src/ui/field/SelectField.tsx";
+import {TextField} from "../../../../src/ui/field/TextField.tsx";
 import type {Day} from "../../../../src/ui/field/types.ts";
 import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Loading} from "../../../../src/ui/placeholder/Loading.tsx";
@@ -77,6 +79,23 @@ export const Loads = ({answer}: ExampleTools) => {
                 <ul>{PEOPLE.slice(0, 3).map(name => <li key={name} className="flex min-h-row-list items-center">{name}</li>)}</ul>
             ) : <Loading><Placeholder shape="row" count={3}/></Loading>}
             <p>بعد القائمة</p>
+        </div>
+    );
+};
+
+/** A field that must be filled, looked at when it is left, over the button that saves. */
+export const LooksOnLeaving = ({start, log}: ExampleTools & { start: string }) => {
+    const [text, setText] = useState(start);
+    const [error, setError] = useState<string | undefined>("اكتب السبب.");
+    const [isLooked, setIsLooked] = useState(start !== "");
+    return (
+        <div className="flex flex-col items-start gap-4 p-4">
+            <TextField label="السبب" value={text} onChange={setText} error={isLooked ? error : undefined}
+                       onLeave={() => {
+                           setIsLooked(true);
+                           setError(text.trim().length > 3 ? undefined : "اكتب السبب.");
+                       }}/>
+            <Button kind="main" onPress={() => log("saved")}>احفظ</Button>
         </div>
     );
 };

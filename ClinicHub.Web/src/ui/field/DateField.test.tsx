@@ -34,7 +34,6 @@ const saysDay = (text: string, day: string) => {
 const dayIn = (grid: HTMLElement, day: string) =>
     [...within(grid).queryAllByRole("button"), ...within(grid).queryAllByRole("gridcell")]
         .find(cell => saysDay(plain(cell.getAttribute("aria-label")), day))!;
-const isReal = (day: Day) => !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
 
 const PIECES = {ar: [/يوم/, /شهر/, /سنة|عام/], en: [/day/i, /month/i, /year/i]};
 const typeDay = async (user: Awaited<ReturnType<typeof show>>["user"], parts: string[], lang: "ar" | "en" = "ar") => {
@@ -141,14 +140,14 @@ describe("DateField: typed @area:ux", () => {
     });
 
     test.each([
-        ["31", "2", "2026"], ["31", "4", "2026"], ["29", "2", "2027"],
-    ])("%s/%s/%s doesn't exist: it isn't given to the page and doesn't stay @PART-064", async (...parts) => {
+        ["31", "11", "2025"], ["31", "2", "2026"], ["31", "4", "2026"], ["29", "2", "2027"],
+    ])("%s/%s/%s doesn't exist: it stays as typed, is wrong, and never becomes another day @PART-195", async (...parts) => {
         const {user, onChange} = await showField(null);
         await typeDay(user, parts);
         await user.click(screen.getByText("بعد الموعد"));
-        const [day] = await screen.findAllByRole("spinbutton", {name: PIECES.ar[0]});
-        expect(day).not.toHaveTextContent(parts[0]);
-        for (const [value] of onChange.mock.calls) expect(value === null || isReal(value as Day), String(value)).toBe(true);
+        for (const [i, part] of parts.entries()) expect(await screen.findByRole("spinbutton", {name: PIECES.ar[i]})).toHaveTextContent(part);
+        expect(document.querySelector("[aria-invalid=true]"), "the field is wrong").not.toBeNull();
+        expect(onChange.mock.calls.filter(([value]) => value !== null)).toEqual([]);
     });
 
     test.each([["21", "12", "2026"], ["31", "12", "2026"]])("%s/%s/%s is outside the least and the most: no day, and the field says which there are @PART-066", async (...parts) => {

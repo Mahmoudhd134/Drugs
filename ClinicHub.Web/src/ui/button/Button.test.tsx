@@ -1,5 +1,6 @@
 import {act, fireEvent, screen, waitFor} from "@testing-library/react";
 import {CalendarPlus} from "lucide-react";
+import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
 import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../testUi.tsx";
 import {Button} from "./Button.tsx";
@@ -196,5 +197,56 @@ describe("PressGuard @area:ux", () => {
         expect(button).not.toHaveAttribute("aria-busy", "true");
         await user.click(button);
         expect(onEnter.mock.calls).toEqual([["علي حسن"], ["علي حسن"]]);
+    });
+});
+
+describe("A pressed button that goes away @area:ux", () => {
+    const atOnce = (): void => undefined;
+    const afterAnAnswer = (): Promise<void> => Promise.resolve();
+    const Arrivals = ({answer, guarded}: { answer: () => void | Promise<void>; guarded: boolean }) => {
+        const [names, setNames] = useState(["علي حسن", "منى سعيد", "عادل كامل"]);
+        const arrive = (name: string) => {
+            const goes = () => setNames(now => now.filter(one => one !== name));
+            const answered = answer();
+            return answered ? answered.then(goes) : goes();
+        };
+        const list = (
+            <ul>
+                {names.map(name => <li key={name} data-line=""><Button size="line" name={`وصل ${name}`} onPress={() => arrive(name)}>وصل</Button></li>)}
+            </ul>
+        );
+        return <section aria-labelledby="waiting"><h2 id="waiting" tabIndex={-1}>المنتظرون</h2>{guarded ? <PressGuard>{list}</PressGuard> : list}</section>;
+    };
+
+    test.each([
+        ["at once, in a list", atOnce, false], ["after an answer, in a list", afterAnAnswer, false],
+        ["at once, in a guard", atOnce, true], ["after an answer, in a guard", afterAnAnswer, true],
+    ] as const)("%s: the focus goes to what took its place, by keyboard and by mouse @PART-196", async (_when, answer, guarded) => {
+        for (const byMouse of [false, true]) {
+            const {user, unmount} = await show(<Arrivals answer={answer} guarded={guarded}/>);
+            if (byMouse) await user.click(theButton("وصل علي حسن"));
+            else {
+                await user.tab();
+                await user.keyboard("{Enter}");
+            }
+            await waitFor(() => expect(theButton("وصل منى سعيد")).toHaveFocus());
+            unmount();
+        }
+    });
+
+    test("nothing took its place: the focus goes to the section's heading @PART-196", async () => {
+        const Once = () => {
+            const [there, setThere] = useState(true);
+            return (
+                <main>
+                    <h1>مرضى اليوم</h1>
+                    <section aria-labelledby="left"><h2 id="left">باقٍ من الأمس</h2>{there && <Button onPress={() => setThere(false)}>أغلق اليوم</Button>}</section>
+                </main>
+            );
+        };
+        const {user} = await show(<Once/>);
+        await user.tab();
+        await user.keyboard("{Enter}");
+        await waitFor(() => expect(screen.getByRole("heading", {name: "باقٍ من الأمس"})).toHaveFocus());
     });
 });

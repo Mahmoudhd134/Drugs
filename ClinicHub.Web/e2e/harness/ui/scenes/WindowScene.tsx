@@ -29,3 +29,19 @@ export const WindowScene = ({fields, log, answer}: ExampleTools & { fields: numb
         </div>
     );
 };
+
+/** A window over a page that is full of buttons: whatever lies under its act can be pressed. */
+export const WindowOverList = ({log, answer}: ExampleTools) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="flex flex-col">
+            <Button wide onPress={() => setOpen(true)}>احجز لمنى</Button>
+            {Array.from({length: 24}, (_, index) => <Button key={index} wide onPress={() => log(`line ${index + 1}`)}>{`سطر ${index + 1}`}</Button>)}
+            <Window open={open} onClose={() => setOpen(false)} title="احجز لمنى؟" act={{label: "احجز", onPress: async () => {
+                log("booked");
+                await answer();
+                setOpen(false);
+            }}}>الخميس 24 ديسمبر، الساعة 6:30 م.</Window>
+        </div>
+    );
+};

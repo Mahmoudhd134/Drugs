@@ -71,7 +71,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-061 | Given money of 0, `1,200` and «١٢٠٠», then the values are 0, 1200 and 1200; the currency is read by its full name | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P9, P7 |
 | PART-062 | Given a date field with near days, then they are choices with their words («اليوم», «غدًا», the weekday with its date), and «يوم آخر» opens the typed date and the month | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-063 | Given the month, then arrows move by day (mirrored in Arabic) and week, Page Up and Down by month, Home and End in the week, which starts on Saturday in Arabic and Sunday in English; Enter takes the day; each day is read with its full date | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10, X6 |
-| PART-064 | Given 24, 12 and 2026 typed in the day, month and year, in Arabic or Latin digits, then the day is `2026-12-24`; a day that doesn't exist can't be typed | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-064 | Given 24, 12 and 2026 typed in the day, month and year, in Arabic or Latin digits, then the day is `2026-12-24`; a day half typed is none | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-065 | Given a device whose clock says another day, then «اليوم» and «غدًا» are those of the day the page gives, also over a month's and a year's end | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-066 | Given a day outside the least and the most, then it can't be chosen | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-067 | Given a field that is drawn again with an error, then the text and the cursor stay | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), A15 |
@@ -197,3 +197,14 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-170 | Given the panel in Arabic, when a person finds a name, chooses, takes a date, types a price and presses the main button by keyboard alone, then it is done once, and the focus was never lost on the way | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery), X5 |
 | PART-171 | Given 390 and 320 px with the on-screen keyboard's height taken away, then in each step the focused field, its open results or calendar and the main button are on the screen, and none covers another | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery), decision 8 |
 | PART-172 | Given the same by touch, in English, and at night, then it is done as well | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery) |
+
+## After an act, and what is wrong
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-191 | Given a window closed by its act over a list, when its place is pressed again 0.3, 0.6 and 2.9 seconds later, by mouse or touch, then nothing under it is pressed; at 3 seconds it is. Closed without its act, the next press acts at once | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
+| PART-192 | Given a window closed by its act, when Enter comes 0.35 and 0.9 seconds later, then it doesn't open again; at 1 second it does. Closed without its act, Enter opens it at once | P0 | ui | [ui-parts](../../design/ui-parts.md), A4 |
+| PART-194 | Given a menu item whose act still runs, when it is chosen again, then the act runs once and it shows that it works; after the answer it can be chosen again | P0 | ui | [ui-parts](../../design/ui-parts.md), A4 |
+| PART-195 | Given a day that doesn't exist typed (31 11, 31 2, 31 4, 29 2 of a common year), then the page never gets another day, what was typed stays, and the field is wrong | P0 | ui | [ui-parts](../../design/ui-parts.md), P10 |
+| PART-196 | Given a pressed button that goes away, at once or after its answer, in a list, in a guard or alone, then the focus is on what took its place, else on the section's heading | P0 | ui | [ui-parts](../../design/ui-parts.md), X7 |
+| PART-197 | Given a field whose error appears, or goes, when it is left, when the button under it is pressed, by mouse and by touch, then the press counts, once | P0 | e2e | [ui-parts](../../design/ui-parts.md), A15 |

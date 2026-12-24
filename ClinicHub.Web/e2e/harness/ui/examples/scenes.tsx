@@ -1,12 +1,12 @@
 import type {Example} from "../Example.ts";
 import {BookingScene} from "../scenes/BookingScene.tsx";
 import {EveryKind, Icons, LongWords} from "../scenes/ButtonScenes.tsx";
-import {CalendarAnywhere, Choice, Corners, Loads, TallMenu} from "../scenes/FieldScenes.tsx";
+import {CalendarAnywhere, Choice, Corners, Loads, LooksOnLeaving, TallMenu} from "../scenes/FieldScenes.tsx";
 import {FrameScene} from "../scenes/FrameScene.tsx";
 import {GuardedList} from "../scenes/GuardedList.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
 import {SevenWaiting} from "../scenes/StripScene.tsx";
-import {WindowScene} from "../scenes/WindowScene.tsx";
+import {WindowOverList, WindowScene} from "../scenes/WindowScene.tsx";
 
 /** What the browser tests of behaviour open (e2e/ui-parts), each alone. */
 export const examples: Example[] = [
@@ -24,6 +24,9 @@ export const examples: Example[] = [
     {title: "List that loads", show: tools => <Loads {...tools}/>},
     {title: "Window", show: tools => <WindowScene fields={2} {...tools}/>},
     {title: "Tall window", show: tools => <WindowScene fields={14} {...tools}/>},
+    {title: "Window over a list", show: tools => <WindowOverList {...tools}/>},
+    {title: "Error that appears on leaving", show: tools => <LooksOnLeaving start="" {...tools}/>},
+    {title: "Error that goes on leaving", show: tools => <LooksOnLeaving start="لا" {...tools}/>},
     {title: "Seven waiting", show: tools => <SevenWaiting {...tools}/>},
     {title: "Page", show: tools => <FrameScene {...tools}/>},
     {title: "Page with a panel", show: tools => <FrameScene first={{panel: "fields"}} {...tools}/>},

@@ -92,3 +92,66 @@ test.describe("Parts: the window @area:ux", () => {
         });
     }
 });
+
+const START = new Date("2026-12-23T18:00:00");
+/** The window is open over the list and the clock stands: from here every second is counted. */
+const openOverList = async (page: Page) => {
+    await page.clock.install({time: START});
+    await openScene(page, "Window over a list", {wait: 600});
+    await page.getByRole("button", {name: "احجز لمنى", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "احجز لمنى؟"});
+    await expect(dialog).toBeVisible();
+    await settle(page);
+    await page.clock.pauseAt(new Date(START.getTime() + 60_000));
+    const middle = async (name: string) => {
+        const {left, right, top, bottom} = await rectOf(dialog.getByRole("button", {name, exact: true}));
+        return [(left + right) / 2, (top + bottom) / 2] as const;
+    };
+    return {dialog, middle};
+};
+/** What it does after it was closed by its act: the same place is deaf for 3 seconds. */
+const expectDeaf = async (page: Page, press: (x: number, y: number) => Promise<void>) => {
+    const {dialog, middle} = await openOverList(page);
+    const place = await middle("احجز");
+    await press(...place);
+    await page.clock.runFor(600);
+    let now = 0;
+    for (const at of [300, 600, 2900]) {
+        await page.clock.runFor(at - now);
+        now = at;
+        await expect(dialog, `${at} ms: it is closed`).toBeHidden();
+        await press(...place);
+        expect(await logOf(page), `pressed ${at} ms after the answer: nothing under it`).toEqual(["booked"]);
+    }
+    await page.clock.runFor(100);
+    await press(...place);
+    await expect.poll(() => logOf(page), {message: "at 3 seconds what lies there acts"}).toEqual(["booked", expect.stringMatching(/^line /)]);
+    await page.clock.resume();
+};
+
+test.describe("Parts: after a window @area:ux", () => {
+    onlyOnce();
+
+    test("closed by its act, its place is deaf for 3 seconds @PART-191", async ({page}) => {
+        await expectDeaf(page, (x, y) => page.mouse.click(x, y));
+    });
+
+    test("closed without its act, the next press in its place acts at once @PART-191", async ({page}) => {
+        const {dialog, middle} = await openOverList(page);
+        const place = await middle("ليس الآن");
+        await page.mouse.click(...place);
+        await page.clock.runFor(300);
+        await expect(dialog).toBeHidden();
+        await page.mouse.click(...place);
+        await expect.poll(() => logOf(page)).toEqual([expect.stringMatching(/^line /)]);
+        await page.clock.resume();
+    });
+});
+
+test.describe("Parts: after a window, by touch @area:ux", () => {
+    onlyOnce("ar-phone");
+
+    test("closed by its act, its place is deaf for 3 seconds @PART-191", async ({page}) => {
+        await expectDeaf(page, (x, y) => page.touchscreen.tap(x, y));
+    });
+});

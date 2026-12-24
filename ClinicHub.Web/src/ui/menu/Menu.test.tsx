@@ -3,7 +3,7 @@ import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
 import {Ban, Pencil} from "lucide-react";
 import {Button} from "../button/Button.tsx";
-import {expectIcon, expectInOrder, plain, said, show} from "../testUi.tsx";
+import {anAnswer, expectIcon, expectInOrder, plain, said, show} from "../testUi.tsx";
 import {Menu} from "./Menu.tsx";
 import type {MenuItem} from "./types.ts";
 
@@ -113,6 +113,29 @@ describe("Menu @area:ux", () => {
         const button = screen.getByRole("button", {name: said(name)});
         if (button.querySelector("svg")) expect(plain(button.textContent)).toBe("");
         else expect(plain(button.textContent)).toBe("⋯");
+    });
+
+    test("an item whose act still runs can't be started again, and shows that it works @PART-194", async () => {
+        const answer = anAnswer();
+        const onPress = vi.fn(() => answer.promise);
+        const {user} = await show(<Menu items={[{id: "print", label: "اطبع", onPress}, {id: "note", label: "أضف ملاحظة", onPress: vi.fn()}]}/>);
+        const choose = async () => {
+            await user.click(theButton());
+            await screen.findByRole("menu");
+            const print = screen.getByRole("menuitem", {name: /^اطبع/});
+            const works = print.closest("[aria-busy=true]") !== null || print.querySelector("[aria-busy=true]") !== null;
+            await user.click(print);
+            if (screen.queryByRole("menu")) await user.keyboard("{Escape}");
+            await expectClosed();
+            return works;
+        };
+
+        expect(await choose(), "before").toBe(false);
+        expect(await choose(), "while it runs").toBe(true);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        await answer.come();
+        expect(await choose(), "after the answer").toBe(false);
+        expect(onPress).toHaveBeenCalledTimes(2);
     });
 
     test.each([

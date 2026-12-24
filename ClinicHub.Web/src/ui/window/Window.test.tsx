@@ -1,4 +1,4 @@
-import {screen, waitFor, within} from "@testing-library/react";
+import {act, screen, waitFor, within} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
@@ -6,7 +6,7 @@ import {Button} from "../button/Button.tsx";
 import {ChoiceField} from "../field/ChoiceField.tsx";
 import {TextField} from "../field/TextField.tsx";
 import {Held} from "../testHeld.tsx";
-import {anAnswer, expectInOrder, pressBeside, show} from "../testUi.tsx";
+import {anAnswer, expectInOrder, pressBeside, show, stopClock} from "../testUi.tsx";
 import type {WindowProps} from "./types.ts";
 import {Window} from "./Window.tsx";
 
@@ -153,5 +153,62 @@ describe("Window @area:ux", () => {
         expectInOrder(within(dialog).getByText("لم يُستعمل الحساب."), within(dialog).getByText(words), button("احذف الحساب"));
         again(drawn(false));
         expect(screen.queryByText(words)).not.toBeInTheDocument();
+    });
+});
+
+describe("After a window @area:ux", () => {
+    const Page = ({done}: { done: () => void }) => {
+        const [open, setOpen] = useState(false);
+        const act = () => {
+            done();
+            setOpen(false);
+        };
+        return <>
+            <Button onPress={() => setOpen(true)}>أوقف منى</Button>
+            <Window open={open} onClose={() => setOpen(false)} title={TITLE} act={{label: "أوقف الدخول", onPress: act}}>كل ما سُجّل باسم منى يبقى.</Window>
+        </>;
+    };
+    const showPage = async () => {
+        const clock = stopClock();
+        const done = vi.fn();
+        const {user} = await show(<Page done={done}/>);
+        await user.tab();
+        await user.keyboard("{Enter}");
+        await clock.pass(500);
+        expect(screen.getByRole("dialog", {name: TITLE})).toBeInTheDocument();
+        return {clock, user, done};
+    };
+    const expectClosedOn = (opener: string) => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(button(opener)).toHaveFocus();
+    };
+
+    test("closed by its act: Enter 0.35 and 0.9 seconds later doesn't open it again; at 1 second it does @PART-192", async () => {
+        const {clock, user, done} = await showPage();
+        await act(async () => button("أوقف الدخول").focus());
+        await user.keyboard("{Enter}");
+        for (const wait of [350, 550]) {
+            await clock.pass(wait);
+            expectClosedOn("أوقف منى");
+            await user.keyboard("{Enter}");
+            await clock.pass(0);
+            expectClosedOn("أوقف منى");
+        }
+        await clock.pass(100);
+        await user.keyboard("{Enter}");
+        await clock.pass(500);
+        expect(screen.getByRole("dialog", {name: TITLE})).toBeInTheDocument();
+        expect(done).toHaveBeenCalledTimes(1);
+    });
+
+    test("closed without its act: Enter opens it again as soon as it is closed @PART-192", async () => {
+        const {clock, user, done} = await showPage();
+        await user.keyboard("{Escape}");
+        await clock.pass(350);
+        expectClosedOn("أوقف منى");
+        await user.keyboard("{Enter}");
+        await clock.pass(500);
+        expect(screen.getByRole("dialog", {name: TITLE})).toBeInTheDocument();
+        expect(done).not.toHaveBeenCalled();
     });
 });
