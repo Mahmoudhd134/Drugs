@@ -120,7 +120,11 @@ export const Frame = ({
         return () => observer.disconnect();
     }, [isOffline, hasSearch, hasMainButton, stripBox, mainBox]);
 
-    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: `calc(100dvh - ${SCREEN_TOP})`, isHeld: true});
+    // A call that was there when the page opened came over nothing: its room only follows its height, which changes when the
+    // font arrives. Held, that would hide the top of the page. Once it is gone, every call holds the page
+    const [openedWith, setOpenedWith] = useState(call?.call?.id);
+    if (openedWith !== undefined && call?.call?.id !== openedWith) setOpenedWith(undefined);
+    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: `calc(100dvh - ${SCREEN_TOP})`, isHeld: openedWith === undefined});
     const callFocus = useCallFocus(isCalled, callBox);
 
     useBehind(page, Boolean(panelPlace?.isOver));
