@@ -19,6 +19,9 @@ The times (3 minutes, 30 seconds) are proven on a clock that only moves when the
 | RUN-010 | Given the database is down, then the address still answers within a second, without asking the database | P0 | api | [operations tech § Self-check](../../features/operations/tech.md#self-check) |
 | RUN-011 | Given the answer, then nothing may keep it (`no-store`), and the text of the error isn't in it | P1 | api | [operations tech § API](../../features/operations/tech.md#api) |
 | RUN-012 | Given a trial copy or a real one, then the self-check works the same | P2 | api | [operations tech § Self-check](../../features/operations/tech.md#self-check) |
+| RUN-013 | Given something else holds the check's file for a moment, then it is tried again and there is no "no: files"; held through all tries, then no for that part, and yes again once it is let go | P1 | unit | [operations tech § Self-check](../../features/operations/tech.md#self-check) |
+| RUN-014 | Given a server older than PostgreSQL 15, when the application starts, then it stops with a sentence that names 15 and the server's version; 15 itself starts | P1 | unit | [tech overview § Migrations](../../tech/overview.md) |
+| RUN-015 | Given a real copy that logs at Information, when the background rounds run, then none of their database commands is in the log, a request's are, and a failed round is | P1 | api | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |
 
 ## What the browser is told
 

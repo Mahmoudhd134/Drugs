@@ -40,6 +40,8 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
             .AddSingleton<TimeProvider>(clock)
             .AddSingleton(new DeploymentSettings { RunsBackgroundWork = runsBackgroundWork })
             .AddSingleton(diary)
+            .AddSingleton<ICurrentUser>(new ClinicInMemory { IsTheSystem = true })
+            .AddScoped<ISystemCaller, SystemCaller>()
             .AddScoped<IBackgroundWork, ExampleRound>()
             .AddBackgroundWork()
             .BuildServiceProvider(validateScopes: true);
@@ -68,6 +70,21 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         (await NextRoundAsync()).ShouldBe("round");
         (await NextRoundAsync()).ShouldBe("round");
         diary.Rounds.Distinct().Count().ShouldBe(3);
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-062")]
+    [Trait("Case", "ACT-065")]
+    public async Task A_round_is_done_as_the_system_and_a_scope_beside_it_is_not()
+    {
+        await StartAsync();
+        await NextAsync();
+        await NextAsync();
+        await NextRoundAsync();
+
+        diary.AsTheSystem.ShouldBe([true, true]);
+        await using var beside = services.CreateAsyncScope();
+        beside.ServiceProvider.GetRequiredService<ISystemCaller>().IsSystem.ShouldBeFalse();
     }
 
     [Fact]
@@ -138,6 +155,7 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         public Channel<string> Lines { get; } = Channel.CreateUnbounded<string>();
         /// <summary>The work of each round: another one, as each round has its own scope.</summary>
         public ConcurrentQueue<Guid> Rounds { get; } = new();
+        public ConcurrentQueue<bool> AsTheSystem { get; } = new();
         public int MostTogether { get; private set; }
         /// <summary>Null: all is well.</summary>
         public Func<string, Task> Do { get; set; }
@@ -159,7 +177,7 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         }
     }
 
-    private sealed class ExampleRound(Diary diary) : IBackgroundWork
+    private sealed class ExampleRound(Diary diary, ISystemCaller caller) : IBackgroundWork
     {
         private readonly Guid id = Guid.NewGuid();
 
@@ -170,6 +188,7 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         public Task RunAsync(CancellationToken cancellationToken)
         {
             diary.Rounds.Enqueue(id);
+            diary.AsTheSystem.Enqueue(caller.IsSystem);
             return diary.WriteAsync("round");
         }
     }

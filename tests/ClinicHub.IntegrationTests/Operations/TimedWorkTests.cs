@@ -416,7 +416,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
-    [Trait("Case", "REQ-060")]
+    [Trait("Case", "REQ-067")]
     public async Task Cancelled_it_never_runs_and_waits_again_only_when_it_is_replaced()
     {
         var (clinic, request) = await AskedAsync();
@@ -438,7 +438,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
-    [Trait("Case", "REQ-061")]
+    [Trait("Case", "REQ-068")]
     public async Task One_that_is_done_stays_done_when_it_is_replaced_or_cancelled()
     {
         var (clinic, request) = await AskedAsync();
@@ -455,7 +455,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Theory]
-    [Trait("Case", "REQ-061")]
+    [Trait("Case", "REQ-068")]
     [InlineData(TimedState.Missed)]
     [InlineData(TimedState.Failed)]
     public async Task One_that_was_missed_or_failed_waits_for_its_new_time_when_it_is_replaced(TimedState before)
@@ -477,7 +477,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
-    [Trait("Case", "REQ-061")]
+    [Trait("Case", "REQ-068")]
     public async Task One_that_is_being_done_is_left_alone()
     {
         var (clinic, request) = await AskedAsync();
@@ -500,7 +500,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
-    [Trait("Case", "REQ-062")]
+    [Trait("Case", "REQ-069")]
     public async Task Replaced_at_the_moment_a_round_finds_it_due_it_runs_at_one_of_the_two_times_and_never_at_both()
     {
         var (clinic, request) = await AskedAsync();
