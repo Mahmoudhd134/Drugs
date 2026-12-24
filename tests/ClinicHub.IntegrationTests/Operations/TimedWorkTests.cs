@@ -484,19 +484,25 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
 
     [Fact]
     [Trait("Case", "REQ-068")]
-    public async Task One_that_is_done_stays_done_when_it_is_replaced_or_cancelled()
+    public async Task One_that_is_done_stays_done_when_it_is_cancelled_and_waits_again_when_it_is_replaced()
     {
         var (clinic, request) = await AskedAsync();
         MoveTo(Trial, request.DueAt);
         await Trial.RunBackgroundRoundAsync();
         var (done, moved) = (new TimedAnswer(TimedState.Done), Later(request));
 
-        (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(done);
         (await CancelAsync(Trial, clinic, request)).ShouldBe(done);
+        // Nothing moved: not done twice
+        (await ReplaceAsync(Trial, clinic, request with { Subject = moved.Subject })).ShouldBe(done);
+        (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(Waits);
 
-        MoveTo(Trial, moved.DueAt);
+        // Not before its new time, then once
         await Trial.RunBackgroundRoundAsync();
         app.Works.RunsAmong(request.Subject, moved.Subject).ShouldBe([request.Subject]);
+        MoveTo(Trial, moved.DueAt);
+        foreach (var _ in Enumerable.Range(0, 2)) await Trial.RunBackgroundRoundAsync();
+        app.Works.RunsAmong(request.Subject, moved.Subject).ShouldBe([request.Subject, moved.Subject]);
+        (await StateAsync(Trial, clinic, request)).ShouldBe(done);
     }
 
     [Theory]

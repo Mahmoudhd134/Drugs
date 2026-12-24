@@ -300,6 +300,83 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         carrier.Carried.Count.ShouldBe(1);
     }
 
+    [Fact]
+    [Trait("Case", "REQ-098")]
+    public async Task What_a_carrier_says_after_a_round_gave_its_message_up_takes_the_place_of_not_known_and_a_round_changes_nothing_else()
+    {
+        var carrier = new ExampleCarrier();
+        await using var copy = app.CreateCopy(isTrial: false, carrier);
+        var message = NewMessage(copy) with { UsefulUntil = copy.Now().AddSeconds(5) };
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var end = letGo;
+        carrier.Then = async _ =>
+        {
+            called.TrySetResult();
+            await letGo.Task;
+            return new SendAnswer(SendState.Sent);
+        };
+        var sending = SendAsync(copy, null, message);
+        await sending.UntilAsync(called.Task, "the carrier to be called");
+        copy.Clock.Advance(10 * OneSecond);
+        await copy.RunBackgroundRoundAsync();
+        (await SendStateAsync(message.Key)).ShouldBe("unknown");
+
+        await letGo.DisposeAsync();
+
+        (await sending.WaitAsync(OperationsKit.Patience)).ShouldBe(new SendAnswer(SendState.Sent));
+        (await SendStateAsync(message.Key)).ShouldBe("sent");
+        copy.Clock.Advance(TimeSpan.FromDays(1));
+        await copy.RunBackgroundRoundAsync();
+        (await SendAsync(copy, null, message)).ShouldBe(new SendAnswer(SendState.Sent));
+        carrier.Carried.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-100")]
+    public async Task What_became_of_a_message_can_be_asked_later_and_asking_sends_nothing()
+    {
+        var clinic = await Data.Clinic();
+        var other = await Data.Clinic();
+        var carrier = new ExampleCarrier();
+        await using var copy = app.CreateCopy(isTrial: false, carrier);
+        Task<SendAnswer> AskAboutAsync(int clinicId, RequestKey key) => copy.InScopeAsync(clinicId, services => services.Get<ISending>().GetAsync(key));
+
+        foreach (var (then, expected) in new (Func<CancellationToken, Task<SendAnswer>>, SendAnswer)[]
+        {
+            (_ => Task.FromResult(new SendAnswer(SendState.Sent)), new SendAnswer(SendState.Sent)),
+            (_ => throw new InvalidOperationException("example fault"), new SendAnswer(SendState.NotDelivered, FailureKind.Fault)),
+        })
+        {
+            carrier.Then = then;
+            var message = NewMessage(copy);
+            var before = carrier.Carried.Count;
+            (await AskAboutAsync(clinic.Id, message.Key)).ShouldBeNull("nobody asked yet");
+            await copy.InScopeAsync(clinic.Id, services => services.Get<ISender>().Send(new ExampleCommand(async inner =>
+            {
+                await inner.Get<ISending>().SendAsync(message);
+                (await inner.Get<ISending>().GetAsync(message.Key)).ShouldBe(new SendAnswer(SendState.Waiting));
+                return Result.Success();
+            })));
+
+            (await AskAboutAsync(clinic.Id, message.Key)).ShouldBe(expected);
+            (await AskAboutAsync(other.Id, message.Key)).ShouldBeNull("another clinic's");
+            (carrier.Carried.Count - before).ShouldBe(1);
+        }
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-100")]
+    public async Task Asked_what_became_of_it_a_code_is_never_told_again_and_a_trial_copys_answer_is_none_in_a_real_one()
+    {
+        var clinic = await Data.Clinic();
+        var code = new CodeToSend(OperationsKit.NewKey(), Phone, "482913", Trial.Now().AddMinutes(10));
+        (await Trial.InScopeAsync(clinic.Id, services => services.Get<ISending>().SendAsync(code))).CodeForScreen.ShouldBe(code.Code);
+
+        (await Trial.InScopeAsync(clinic.Id, services => services.Get<ISending>().GetAsync(code.Key))).ShouldBe(new SendAnswer(SendState.Sent));
+        await using var real = app.CreateCopy(isTrial: false);
+        (await real.InScopeAsync(clinic.Id, services => services.Get<ISending>().GetAsync(code.Key))).ShouldBe(new SendAnswer(SendState.NotDelivered, FailureKind.NotAvailable));
+    }
+
     // ---- The end of a task ----
 
     [Fact]
@@ -406,6 +483,56 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         await letGo.DisposeAsync();
         (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.TookTooLong));
         (await SavedAsync(name)).ShouldBe(0);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-099")]
+    public async Task A_run_given_up_that_ends_late_does_not_close_the_one_that_took_its_place()
+    {
+        var clinic = await Data.Clinic();
+        var request = NewRequest(Trial);
+        await AskAsync(Trial, clinic.Id, request);
+        var (late, own) = (Unique.Name("Protocol", "بروتوكول"), Unique.Name("Protocol", "بروتوكول"));
+        TaskCompletionSource NewMoment() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (firstStarted, secondStarted, secondEnds) = (NewMoment(), NewMoment(), NewMoment());
+        await using var end = letGo;
+        app.Works.When(request.Subject, async services =>
+        {
+            await SaveAsync(services, late);
+            firstStarted.TrySetResult();
+            await letGo.Task;
+        });
+        MoveTo(Trial, request.DueAt);
+        var first = Trial.RunBackgroundRoundAsync();
+        await first.UntilAsync(firstStarted.Task, "the first run to start");
+        await Trial.PassUntilAsync(first, "the first run's time to end");
+
+        var again = request with { DueAt = Trial.Now().AddMinutes(1), UsefulUntil = Trial.Now().AddHours(1), Subject = $"example-{Unique.Next()}" };
+        (await Trial.InScopeAsync(clinic.Id, services => services.Get<ITimedRequests>().ReplaceAsync(again))).ShouldBe(new TimedAnswer(TimedState.WaitingForItsTime));
+        app.Works.When(again.Subject, async services =>
+        {
+            await SaveAsync(services, own);
+            secondStarted.TrySetResult();
+            await secondEnds.Task;
+        });
+        MoveTo(Trial, again.DueAt);
+        var second = Trial.RunBackgroundRoundAsync();
+        try
+        {
+            await second.UntilAsync(secondStarted.Task, "the second run to start");
+            // The first one ends now, well
+            await letGo.DisposeAsync();
+            (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Working));
+        }
+        finally
+        {
+            secondEnds.TrySetResult();
+        }
+        await second.WaitAsync(OperationsKit.Patience, "the second round");
+
+        (await StateAsync(Trial, clinic.Id, request)).ShouldBe(new TimedAnswer(TimedState.Done));
+        (await SavedAsync(late)).ShouldBe(0);
+        (await SavedAsync(own)).ShouldBe(1);
     }
 
     public enum HowItEnds { Well, Refused, Throws }

@@ -4,10 +4,12 @@ using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Infrastructure.Database;
 using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
@@ -192,6 +194,81 @@ public class ActTests(FoundationAppFixture app) : FoundationTest(app)
         // Its line went back with it
         await Should.ThrowAsync<InvalidOperationException>(() => SendAsync(staff, Sending(endsWell: false)));
         (await Host.EntriesAsync(trial.Id)).ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [Trait("Case", "ACT-069")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_access_line_that_went_back_with_a_part_of_the_transaction_does_not_count(bool throws)
+    {
+        var trial = await Data.Clinic().Trial();
+        var staff = await StaffHoldingAsync(trial, Permissions.Patients.List);
+
+        async Task<Result> Work(IServiceProvider services)
+        {
+            try
+            {
+                await services.GetRequiredService<ITransactionRunner>().RunAsync(async _ =>
+                {
+                    (await LogAsync(services)).ShouldSucceed();
+                    return throws ? throw new ExampleFault() : false;
+                }, isKept => isKept);
+            }
+            catch (ExampleFault)
+            {
+                // The act goes on without it
+            }
+            return Result.Success();
+        }
+
+        (await Should.ThrowAsync<InvalidOperationException>(() => SendAsync(staff, new ExampleOnPatientData(Work)))).Message.ShouldContain(nameof(ExampleOnPatientData));
+        (await Host.EntriesAsync(trial.Id)).ShouldBeEmpty();
+
+        // A line beside the part that went back is enough
+        (await SendAsync(staff, new ExampleOnPatientData(async services =>
+        {
+            (await LogAsync(services)).ShouldSucceed();
+            return await Work(services);
+        }))).ShouldSucceed();
+        (await Host.EntriesAsync(trial.Id)).ShouldHaveSingleItem();
+    }
+
+    private sealed class ExampleFault : Exception;
+
+    [Theory]
+    [Trait("Case", "ACT-070")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_a_passing_database_error_only_the_last_try_counts_for_the_access_line_and_the_limit(bool isLimit)
+    {
+        var trial = await Data.Clinic().Trial();
+        var staff = await StaffHoldingAsync(trial, Permissions.Patients.List, Permissions.Visits.Read);
+        await using var copy = App.CreateVariant(services: services =>
+        {
+            ExampleModules.Add(services);
+            services.ConfigureDbContext<AppDbContext>((_, options) =>
+                options.UseNpgsql(App.Factory.ConnectionString, npgsql => npgsql.EnableRetryOnFailure(3, TimeSpan.Zero, null)));
+        });
+        var tries = 0;
+        async Task<Result> Work(IServiceProvider services)
+        {
+            if (++tries > 1) return Result.Success();
+            if (isLimit) LimitOf(services);
+            else (await LogAsync(services)).ShouldSucceed();
+            await services.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync(
+                "DO $$ BEGIN RAISE EXCEPTION 'passing' USING ERRCODE = 'serialization_failure'; END $$");
+            return Result.Success();
+        }
+
+        await using var scope = copy.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<CallerOfTheScope>().Caller = Caller.Of(staff);
+        using var inClinic = scope.ServiceProvider.GetRequiredService<IClinicScope>().Use(trial.Id);
+        await Should.ThrowAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<ISender>()
+            .Send<Result>(isLimit ? new ExampleLimited(Work) : new ExampleOnPatientData(Work)));
+
+        tries.ShouldBe(2);
+        (await Host.EntriesAsync(trial.Id)).ShouldBeEmpty();
     }
 
     [Fact]

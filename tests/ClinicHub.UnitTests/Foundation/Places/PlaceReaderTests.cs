@@ -12,16 +12,16 @@ namespace ClinicHub.UnitTests.Foundation.Places;
 [Trait("Area", "access")]
 public class PlaceReaderTests
 {
-    /// <summary>An example module at a place of the setup page: its line, and what it says there.</summary>
+    /// <summary>An example module at a place of the setup page: its line or its module's name, and what it says there.</summary>
     private interface IExample
     {
-        Part Line { get; }
+        object Line { get; }
     }
 
-    private class Example<TQuestion, TAnswer>(Part line, Func<TQuestion, IReadOnlyList<TAnswer>> says) : IAnnouncer<TQuestion, TAnswer>, IExample
+    private class Example<TQuestion, TAnswer>(object line, Func<TQuestion, IReadOnlyList<TAnswer>> says) : IAnnouncer<TQuestion, TAnswer>, IExample
     {
         public int Asked { get; private set; }
-        public Part Line => line;
+        public object Line => line;
 
         public async Task<IReadOnlyList<TAnswer>> AnnounceAsync(TQuestion question, CancellationToken cancellationToken)
         {
@@ -54,7 +54,7 @@ public class PlaceReaderTests
     }
 
     private static Task<IReadOnlyList<Announced<TAnswer>>> ReadAsync<TPlace, TQuestion, TAnswer>(ClinicInMemory clinic, TQuestion question,
-        Part? only = null, CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer> =>
+        Part? only = null, CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>, IAtSetupLine =>
         clinic.AskAsync<IPlaceReader, IReadOnlyList<Announced<TAnswer>>>(reader => reader.ReadAsync<TPlace, TQuestion, TAnswer>(question, only, cancellationToken));
 
     private static Task<IReadOnlyList<Announced<SetupLineState>>> ReadLinesAsync(ISetupLine[] modules, Part? only = null, CancellationToken cancellationToken = default) =>
@@ -207,19 +207,23 @@ public class PlaceReaderTests
     // ---- Every place ----
 
     private sealed class ExampleLeft(SetupLeft says) : Example<NoQuestion, SetupLeft>(Part.Services, _ => [says]), ISetupLeft;
-    private sealed class ExampleDownload(DownloadPart says) : Example<NoQuestion, DownloadPart>(Part.Services, _ => [says]), IDownloadPart;
-    private sealed class ExampleOpenWork(OpenWorkOf of, OpenWork says) : Example<OpenWorkOf, OpenWork>(Part.Services, q => q == of ? [says] : []), IOpenWork;
-    private sealed class ExampleFields(PaperField says) : Example<NoQuestion, PaperField>(Part.Services, _ => [says]), IPaperFields;
-    private sealed class ExampleWorthALook(WorthALookOn on, WorthALook says) : Example<WorthALookOn, WorthALook>(Part.Services, q => q == on ? [says] : []), IWorthALook;
-    private sealed class ExampleCopied(CopiedSetup says) : Example<NoQuestion, CopiedSetup>(Part.Services, _ => [says]), ICopiedSetup;
+    private sealed class ExampleDownload(DownloadPart says) : Example<NoQuestion, DownloadPart>("examples", _ => [says]), IDownloadPart;
+    private sealed class ExampleOpenWork(OpenWorkOf of, OpenWork says) : Example<OpenWorkOf, OpenWork>("examples", q => q == of ? [says] : []), IOpenWork;
+    private sealed class ExampleFields(PaperField says) : Example<NoQuestion, PaperField>("examples", _ => [says]), IPaperFields;
+    private sealed class ExampleWorthALook(WorthALookOn on, WorthALook says) : Example<WorthALookOn, WorthALook>("examples", q => q == on ? [says] : []), IWorthALook;
+    private sealed class ExampleCopied(CopiedSetup says) : Example<NoQuestion, CopiedSetup>("examples", _ => [says]), ICopiedSetup;
+
+    private static Task<IReadOnlyList<AnnouncedByModule<TAnswer>>> ReadByModuleAsync<TPlace, TQuestion, TAnswer>(ClinicInMemory clinic, TQuestion question,
+        string only = null) where TPlace : IAnnouncer<TQuestion, TAnswer>, IByModule =>
+        clinic.AskAsync<IPlaceReader, IReadOnlyList<AnnouncedByModule<TAnswer>>>(reader => reader.ReadByModuleAsync<TPlace, TQuestion, TAnswer>(question, only));
 
     /// <summary>Nobody announces: empty. Then the module does: its one announcement, whole.</summary>
-    private static async Task ShouldCarryAsync<TPlace, TQuestion, TAnswer>(TPlace module, TQuestion question, TAnswer said) where TPlace : class, IAnnouncer<TQuestion, TAnswer>
+    private static async Task ShouldCarryAsync<TPlace, TQuestion, TAnswer>(TPlace module, TQuestion question, TAnswer said) where TPlace : class, IAnnouncer<TQuestion, TAnswer>, IByModule
     {
-        (await ReadAsync<TPlace, TQuestion, TAnswer>(With<TPlace>(), question)).ShouldBeEmpty(typeof(TPlace).Name);
+        (await ReadByModuleAsync<TPlace, TQuestion, TAnswer>(With<TPlace>(), question)).ShouldBeEmpty(typeof(TPlace).Name);
 
-        var one = (await ReadAsync<TPlace, TQuestion, TAnswer>(With(module), question)).ShouldHaveSingleItem();
-        (one.Line, one.Failed).ShouldBe((Part.Services, false));
+        var one = (await ReadByModuleAsync<TPlace, TQuestion, TAnswer>(With(module), question)).ShouldHaveSingleItem();
+        (one.Module, one.Failed).ShouldBe(("examples", false));
         one.Answers.ShouldHaveSingleItem().ShouldBe(said);
     }
 
@@ -231,7 +235,10 @@ public class PlaceReaderTests
         var day = new DateOnly(2027, 1, 2);
 
         var left = new SetupLeft(eight, "setup/services", BlocksHandover: true);
-        await ShouldCarryAsync<ISetupLeft, NoQuestion, SetupLeft>(new ExampleLeft(left), NoQuestion.Value, left);
+        (await ReadAsync<ISetupLeft, NoQuestion, SetupLeft>(With<ISetupLeft>(), NoQuestion.Value)).ShouldBeEmpty();
+        var one = (await ReadAsync<ISetupLeft, NoQuestion, SetupLeft>(With<ISetupLeft>(new ExampleLeft(left)), NoQuestion.Value)).ShouldHaveSingleItem();
+        (one.Line, one.Failed).ShouldBe((Part.Services, false));
+        one.Answers.ShouldHaveSingleItem().ShouldBe(left);
 
         var download = new DownloadPart("services.csv", ["name", "price"], ["terms.pdf"], HoldsDoctorsWords: true);
         await ShouldCarryAsync<IDownloadPart, NoQuestion, DownloadPart>(new ExampleDownload(download), NoQuestion.Value, download);
@@ -247,6 +254,30 @@ public class PlaceReaderTests
 
         var copied = new CopiedSetup("service", ["form"], ["price"]);
         await ShouldCarryAsync<ICopiedSetup, NoQuestion, CopiedSetup>(new ExampleCopied(copied), NoQuestion.Value, copied);
+    }
+
+    private sealed class ExampleOfModule(string module, Func<IReadOnlyList<OpenWork>> says) : Example<OpenWorkOf, OpenWork>(module, _ => says()), IOpenWork;
+
+    [Fact]
+    [Trait("Case", "PLACE-039")]
+    public async Task Modules_without_a_line_on_the_setup_page_answer_in_the_order_of_their_names_and_one_that_fails_leaves_the_others()
+    {
+        static OpenWork Open(string sentence) => new(new Sentence(sentence), 1, "examples", []);
+        var works = false;
+        IOpenWork[] modules =
+        [
+            new ExampleOfModule("visits", () => [Open("exampleVisits.open")]),
+            new ExampleOfModule("payments", () => works ? [Open("examplePayments.open")] : throw new InvalidOperationException("The example can't answer.")),
+            new ExampleOfModule("booking", () => [Open("exampleBooking.open")]),
+        ];
+        static IEnumerable<string> Shown(IReadOnlyList<AnnouncedByModule<OpenWork>> all) =>
+            all.Select(a => $"{a.Module}: {(a.Failed ? "failed" : "")}{string.Join(", ", a.Answers.Select(w => w.What.Key))}");
+
+        Shown(await ReadByModuleAsync<IOpenWork, OpenWorkOf, OpenWork>(With(modules), new OpenWorkOf(3)))
+            .ShouldBe(["booking: exampleBooking.open", "payments: failed", "visits: exampleVisits.open"]);
+
+        works = true;
+        Shown(await ReadByModuleAsync<IOpenWork, OpenWorkOf, OpenWork>(With(modules), new OpenWorkOf(3), only: "payments")).ShouldBe(["payments: examplePayments.open"]);
     }
 
     [Fact]
