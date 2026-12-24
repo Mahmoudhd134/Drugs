@@ -224,6 +224,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-217 | Given the same, when the first answer is that there is none and a call comes later, then nothing outside the bar moves, on computer and phone | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
 | PART-218 | Given a page that opened with a call in a tight bar, when the call leaves, then the bar and the page stand as on a page that never had one | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
 | PART-219 | Given a dangerous item of a menu, when it is pressed, then it looks different from when the pointer is only on it | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts) (States), P21 |
+| PART-220 | Given a call and the focus on «اقفل أو بدّل», when the window gets narrower and the call goes under the bar, or wider and it comes back, then the focus stays on that button; Tab comes to the call after it when the call is under the bar, and before it when it is in the bar | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), X3, X7 |
 
 ## After an act, and what is wrong
 

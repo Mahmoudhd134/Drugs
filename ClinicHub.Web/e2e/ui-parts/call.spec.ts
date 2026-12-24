@@ -1,6 +1,7 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
 import {expectOnTop, logOf, onlyOnce, openScene, rectOf, settle, SIZES, tell} from "../support/gallery.ts";
+import type {Lang} from "../support/texts.ts";
 
 const enter = (page: Page) => page.getByRole("button", {name: "أدخل علي", exact: true});
 const noReply = (page: Page) => page.getByRole("button", {name: /^(لا رد|No reply)$/});
@@ -120,6 +121,45 @@ test.describe("Parts: the doctor's call @area:ux", () => {
             expect(await page.evaluate(() => window.gallery.watchStill()), "there is a page to watch").toBeGreaterThan(10);
             await callComes(page);
             expect(await page.evaluate(() => window.gallery.movedSince())).toEqual([]);
+        });
+
+    for (const [lang, name] of [["ar", "اقفل أو بدّل"], ["en", "Lock or switch user"]] as [Lang, string][])
+        test(`the focus stays on the lock while the call goes under the bar and back, and Tab goes on in reading order, ${lang} @PART-220`, async ({page}) => {
+            const lock = page.getByRole("banner").getByRole("button", {name, exact: true});
+            const expectCall = async (place: "in the bar" | "under the bar") => {
+                await expect.poll(async () => {
+                    const [bar, button] = [await rectOf(page.getByRole("banner")), await rectOf(noReply(page))];
+                    return button.top >= bar.bottom - 1 ? "under the bar" : "in the bar";
+                }, {message: "the call"}).toBe(place);
+                await settle(page);
+                await expect(lock, `the call is ${place}: the focus`).toBeFocused();
+            };
+            await page.setViewportSize({width: 1600, height: 650});
+            await openScene(page, "Page", {lang});
+            await tell(page, {destinations: 5});
+            await callComes(page);
+            await page.keyboard.press("Tab");
+            await lock.focus();
+            await expectCall("in the bar");
+
+            await page.setViewportSize({width: 1100, height: 650});
+            await expectCall("under the bar");
+            await page.keyboard.press("Tab");
+            await expect(enter(page), "after the lock comes the call").toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(noReply(page)).toBeFocused();
+            await page.keyboard.press("Shift+Tab");
+            await page.keyboard.press("Shift+Tab");
+            await expect(lock).toBeFocused();
+
+            await page.setViewportSize({width: 1600, height: 650});
+            await expectCall("in the bar");
+            await page.keyboard.press("Shift+Tab");
+            await expect(noReply(page), "before the lock comes the call").toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(lock).toBeFocused();
+            await page.keyboard.press("Tab");
+            expect(await page.evaluate(() => document.activeElement!.closest("main") !== null), "after the lock comes the page").toBe(true);
         });
 
     test("on the phone what lies under the call is reached by scrolling up @PART-152", async ({page}) => {
