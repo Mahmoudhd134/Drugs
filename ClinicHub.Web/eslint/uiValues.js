@@ -153,13 +153,16 @@ const uiValues = {
     }
 
     /** A property of a style object, or a drawing's attribute, checked as the line of css it becomes. `there`: how names are found where it is written. */
+    /** A number says pixels, also written as a text: `strokeWidth="3"`. */
+    const isPlainNumber = (name, text) => typeof text === 'number' || (!name.startsWith('--') && /^(?:\d+\.?\d*|\.\d+)$/.test(text))
+
     const checkDeclaration = (node, property, value, there = find, at = node) => {
       const name = property.startsWith('--') ? property : property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
       const values = valuesOf(value, there)
       // With a value known only at run time the property itself is still read
       for (const { node: origin, text } of values.length > 0 ? values : [{ node, text: '' }]) {
         written.add(origin)
-        for (const fault of faultsOfDrawing(`${name}: ${typeof text === 'number' && text !== 0 && !UNITLESS.test(name) ? `${text}px` : text};`))
+        for (const fault of faultsOfDrawing(`${name}: ${isPlainNumber(name, text) && Number(text) !== 0 && !UNITLESS.test(name) ? `${text}px` : text};`))
           context.report({ node: at, messageId: 'value', data: { what: fault.what, text: `${property}: ${text}` } })
       }
     }

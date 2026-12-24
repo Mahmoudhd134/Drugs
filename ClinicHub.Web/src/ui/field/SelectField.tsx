@@ -13,7 +13,9 @@ import {box, list, listLine, offBox} from "./look.ts";
 import {cx} from "../cx.ts";
 import {Words} from "../text/Words.tsx";
 import type {SelectFieldProps} from "./types.ts";
-import {useRefusal} from "./useRefusal.ts";
+import {refuseKeys, useRefusal} from "./useRefusal.ts";
+
+const OPENING_KEYS = ["Enter", " ", "ArrowDown", "ArrowUp"];
 
 export const SelectField = <T extends string | number>({options, value, onChange, onClear, readOnly, records, ...texts}: SelectFieldProps<T>) => {
     const {t} = useTranslation();
@@ -39,7 +41,7 @@ export const SelectField = <T extends string | number>({options, value, onChange
                              tell(next, reason);
                          }} modal={false}>
                 <div className="flex items-center gap-2">
-                    <Select.Trigger ref={trigger} onKeyDownCapture={ignoreHeld} id={ids.control} aria-labelledby={ids.label} aria-describedby={describedBy} aria-disabled={isRefusing || undefined} aria-invalid={texts.error ? true : undefined}
+                    <Select.Trigger ref={trigger} onKeyDownCapture={ignoreHeld} {...isRefusing && refuseKeys(OPENING_KEYS, tellWhy)} id={ids.control} aria-labelledby={ids.label} aria-describedby={describedBy} aria-disabled={isRefusing || undefined} aria-invalid={texts.error ? true : undefined}
                                     className={cx(isRefusing ? offBox : box, "flex cursor-pointer items-center justify-between gap-2 text-start")}>
                         <span className={cx("min-w-0 wrap-anywhere", chosen === undefined && "text-ink-soft")}><Words>{chosen ?? t("ui.choose")}</Words></span>
                         <ChevronDown aria-hidden className="size-icon text-ink-soft"/>
