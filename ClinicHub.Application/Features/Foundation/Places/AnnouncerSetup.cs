@@ -8,21 +8,24 @@ namespace ClinicHub.Application.Features.Foundation.Places;
 /// <param name="Line">A <see cref="Part"/>, or the module's name.</param>
 internal sealed record AnnouncerLine(Type Place, object Line, Type Announcer);
 
-/// <summary>How a module's announcer is registered (in <c>AddApplication</c>). Every mistake throws there, when the application starts.</summary>
+/// <summary>
+/// How a module's announcer is registered (in <c>AddApplication</c>). A place takes a line or a module's name, never the other: that doesn't
+/// compile. Every other mistake throws there, when the application starts.
+/// </summary>
 public static class AnnouncerSetup
 {
     /// <summary>At a line of the setup page.</summary>
     public static IServiceCollection AddAnnouncer<TPlace, TAnnouncer>(this IServiceCollection services, Part line)
-        where TPlace : class where TAnnouncer : class, TPlace
+        where TPlace : class, IAtSetupLine where TAnnouncer : class, TPlace
     {
         if (!Enum.IsDefined(line) || line <= Part.Setup)
             throw new InvalidOperationException($"{typeof(TAnnouncer).Name}: {line} is no line of the setup page.");
         return Add<TPlace, TAnnouncer>(services, line);
     }
 
-    /// <summary>By the module's name, at a place read that way (<see cref="IUsedIn"/>).</summary>
+    /// <summary>By the module's own name.</summary>
     public static IServiceCollection AddAnnouncer<TPlace, TAnnouncer>(this IServiceCollection services, string module)
-        where TPlace : class where TAnnouncer : class, TPlace
+        where TPlace : class, IByModule where TAnnouncer : class, TPlace
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(module);
         return Add<TPlace, TAnnouncer>(services, module);
@@ -31,12 +34,15 @@ public static class AnnouncerSetup
     /// <summary>Refuses an announcer registered as any other service: no reader would ever ask it.</summary>
     internal static void CheckAnnouncers(this IServiceCollection services)
     {
-        if (services.FirstOrDefault(s => !s.IsKeyedService && IsPlace(s.ServiceType)) is { } plain)
-            throw PastTheSetup(plain.ServiceType);
+        var known = LinesIn(services).ToList();
+        if (services.FirstOrDefault(s => IsPlace(s.ServiceType)
+                && !(s.IsKeyedService && known.Any(a => a.Place == s.ServiceType && a.Line.Equals(s.ServiceKey)))) is { } plain)
+            throw new InvalidOperationException(
+                $"An announcer at {plain.ServiceType.Name} is registered without its line or its module's name: use {nameof(AnnouncerSetup)}.{nameof(AddAnnouncer)}.");
     }
 
-    internal static InvalidOperationException PastTheSetup(Type place) =>
-        new($"An announcer at {place.Name} is registered without its line: use {nameof(AnnouncerSetup)}.{nameof(AddAnnouncer)}.");
+    private static IEnumerable<AnnouncerLine> LinesIn(IServiceCollection services) =>
+        services.Where(s => !s.IsKeyedService).Select(s => s.ImplementationInstance).OfType<AnnouncerLine>();
 
     private static bool IsPlace(Type type) =>
         type.IsInterface && type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IAnnouncer<,>));
@@ -46,9 +52,7 @@ public static class AnnouncerSetup
     {
         if (!IsPlace(typeof(TPlace)))
             throw new InvalidOperationException($"{typeof(TPlace).Name} is no place to announce at.");
-        var other = services.Where(s => !s.IsKeyedService).Select(s => s.ImplementationInstance).OfType<AnnouncerLine>()
-            .FirstOrDefault(a => a.Place == typeof(TPlace) && a.Line.Equals(line));
-        if (other is not null)
+        if (LinesIn(services).FirstOrDefault(a => a.Place == typeof(TPlace) && a.Line.Equals(line)) is { } other)
             throw new InvalidOperationException(
                 $"{other.Announcer.Name} and {typeof(TAnnouncer).Name}: two announcers at {typeof(TPlace).Name} for {line}.");
         return services.AddKeyedScoped<TPlace, TAnnouncer>(line)

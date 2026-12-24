@@ -15,7 +15,7 @@ internal sealed class PlaceReader(
     ILogger<PlaceReader> logger) : IPlaceReader
 {
     public async Task<IReadOnlyList<Announced<TAnswer>>> ReadAsync<TPlace, TQuestion, TAnswer>(TQuestion question, Part? only = null,
-        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>
+        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>, IAtSetupLine
     {
         var announced = new List<Announced<TAnswer>>();
         // One after another: they share the scoped DbContext
@@ -27,11 +27,11 @@ internal sealed class PlaceReader(
         return announced;
     }
 
-    public async Task<IReadOnlyList<AnnouncedByModule<TAnswer>>> ReadByModuleAsync<TPlace, TQuestion, TAnswer>(TQuestion question,
-        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>
+    public async Task<IReadOnlyList<AnnouncedByModule<TAnswer>>> ReadByModuleAsync<TPlace, TQuestion, TAnswer>(TQuestion question, string only = null,
+        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>, IByModule
     {
         var announced = new List<AnnouncedByModule<TAnswer>>();
-        foreach (var (module, announcer) in LinesOf<TPlace, string>().OrderBy(l => l.Line, StringComparer.Ordinal))
+        foreach (var (module, announcer) in LinesOf<TPlace, string>().Where(l => only is null || l.Line == only).OrderBy(l => l.Line, StringComparer.Ordinal))
         {
             var answers = await AskAsync<TPlace, TQuestion, TAnswer>(announcer, question, cancellationToken);
             announced.Add(new AnnouncedByModule<TAnswer>(module, answers ?? [], Failed: answers is null));
@@ -41,13 +41,10 @@ internal sealed class PlaceReader(
 
     private List<(TLine Line, AnnouncerLine Announcer)> LinesOf<TPlace, TLine>()
     {
-        // Such a one would be missing from every screen and nobody would know
+        // Registered after the check at the start: missing from the screen, and no reason to keep the others from it
         if (registered.IsService(typeof(TPlace)))
-            throw AnnouncerSetup.PastTheSetup(typeof(TPlace));
-        return lines.Where(l => l.Place == typeof(TPlace))
-            .Select(l => (l.Line is TLine line ? line
-                : throw new InvalidOperationException($"{l.Announcer.Name} is registered for {l.Line}, and {typeof(TPlace).Name} is read by {typeof(TLine).Name}."), l))
-            .ToList();
+            logger.LogError("An announcer at {Place} is registered without its line or its module's name, so it is never asked", typeof(TPlace).Name);
+        return lines.Where(l => l.Place == typeof(TPlace)).Select(l => ((TLine)l.Line, l)).ToList();
     }
 
     /// <summary>Null when it couldn't answer. Built here too, so that a constructor that throws is its own failure alone.</summary>

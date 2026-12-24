@@ -122,11 +122,12 @@ the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in t
 - A key without a word is shown last, under "Other permissions".
 
 ## Places
-A place is an interface of the foundation that other modules implement (`Features/Foundation/Contract/Places.cs`): `ISetupLine`, `ISetupLeft`, `IDownloadPart`,
-`IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup`, `IUsedIn`. The screen that gathers names no module. The setup page asks for no announced lines: no module announces one, and there is no server route for them.
+A place is an interface of the foundation that other modules implement (`Features/Foundation/Contract/Places.cs`). At `ISetupLine` and `ISetupLeft` a module announces at its line of the setup page
+(`IAtSetupLine`); at `IDownloadPart`, `IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup` and `IUsedIn` by its own name (`IByModule`), so a module without a line there announces too. The screen that gathers names no module. The setup page asks for no announced lines: no module announces one, and there is no server route for them.
 
-**Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`; at `IUsedIn` with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line is said there, not by the class.
-These throw when the application starts: two announcers at one place and line, a line that isn't one of the setup page, and an announcer registered as any other service. The last one also throws when its place is read.
+**Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`, or with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line or the name is said there, not by the class.
+A name where a line belongs, or a line where a name does, doesn't compile, neither when registering nor when reading. These throw when the application starts: two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, and an announcer registered as any other service. One of the last kind that is
+added past that check is logged when its place is read, and the others are shown.
 
 `IPlaceReader.ReadAsync` (`PlaceReader`):
 - builds and asks each on its own, one after another (they share a `DbContext`), in the order of `Part`, whatever the order of registration;
@@ -136,7 +137,7 @@ These throw when the application starts: two announcers at one place and line, a
 - nobody announces: an empty list. `only` asks one line again;
 - there is no time limit: a slow announcer holds the page.
 
-`ReadByModuleAsync` is the same for `IUsedIn`, in the order of the modules' names.
+`ReadByModuleAsync` is the same for the places read by name, in the order of the modules' names.
 
 ## Mechanisms and their temporary answers
 Each is an interface in `Features/Foundation/Contract` with a `Temporary…` class (`Features/Foundation/Temporary`). Replacing one is its line in `AddApplication`. In a clinic that isn't a
