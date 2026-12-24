@@ -276,8 +276,10 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         // Whatever this test comes to, the call ends with it: one left behind may hold a connection
         await using var end = letGo;
-        carrier.Then = async _ =>
+        CancellationToken told = default;
+        carrier.Then = async token =>
         {
+            told = token;
             called.TrySetResult();
             await letGo.Task;
             return new SendAnswer(SendState.Sent);
@@ -289,9 +291,11 @@ public class WhenItBreaksTests(OperationsAppFixture app) : IntegrationTest(app)
         (await SendAsync(copy, null, message).WaitAsync(OperationsKit.Patience, "the same request beside it")).ShouldBe(new SendAnswer(SendState.Waiting));
         copy.Clock.Advance(29 * OneSecond);
         sending.IsCompleted.ShouldBeFalse();
+        told.IsCancellationRequested.ShouldBeFalse();
         await copy.PassUntilAsync(sending, "the carrier's time to end");
 
         (await sending).ShouldBe(new SendAnswer(SendState.Unknown));
+        told.IsCancellationRequested.ShouldBeTrue("it is told to stop");
         (await SendStateAsync(message.Key)).ShouldBe("unknown");
         carrier.Carried.Count.ShouldBe(1);
     }
