@@ -154,6 +154,23 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
         await expect.poll(() => logOf(page)).toEqual(["print"]);
     });
 
+    test("a dangerous item shows that it is pressed, not only that the pointer is on it @PART-219", async ({page}) => {
+        await openExample(page, "menu", "With words");
+        await page.locator("[aria-haspopup=menu]").click();
+        const item = page.getByRole("menuitem", {name: /^ألغِ الحجز/});
+        const look = () => item.evaluate(e => [e, ...e.querySelectorAll("*")].map(one => {
+            const {backgroundColor, color, borderColor, outline, boxShadow, opacity, filter, scale, transform, textDecoration} = getComputedStyle(one);
+            return [backgroundColor, color, borderColor, outline, boxShadow, opacity, filter, scale, transform, textDecoration].join();
+        }).join("; "));
+        await item.hover();
+        const tint = await colorOf(page, "danger-soft");
+        await expect.poll(() => item.evaluate(e => getComputedStyle(e).backgroundColor), {message: "under the pointer"}).toBe(tint);
+        await settle(page);
+        const hovered = await look();
+        await page.mouse.down();
+        await expect.poll(look, {message: "while it is pressed"}).not.toBe(hovered);
+    });
+
     test("with the system's own colours the chosen option and the state of a switch are seen @PART-205", async ({page}) => {
         await page.emulateMedia({forcedColors: "active"});
         const fillOf = (role: "radio" | "switch", name: string) => page.getByRole(role, {name, exact: true}).evaluate(e => {

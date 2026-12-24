@@ -98,6 +98,30 @@ test.describe("Parts: the doctor's call @area:ux", () => {
         await expectOnTop(title, "the title is still under it");
     });
 
+    test("a call that comes with the first answer counts as there when the page opened: no scroll, and the title is below it @PART-216", async ({page}) => {
+        await page.setViewportSize(SIZES.phone);
+        await openScene(page, "Page that asks for a call");
+        const title = page.getByRole("heading", {name: "مرضى اليوم"});
+        await expectOnTop(title, "the title, before the answer");
+        await expect(noReply(page), "no call yet").toBeHidden();
+        await callComes(page);
+        const box = await callBox(page);
+        await expect.poll(async () => (await rectOf(title)).top - await box.evaluate(e => e.getBoundingClientRect().bottom), {message: "the title is below the call"}).toBeGreaterThanOrEqual(0);
+        expect(await page.evaluate(() => scrollY), "the page didn't scroll").toBe(0);
+        await expectOnTop(title, "the title");
+    });
+
+    for (const size of ["computer", "phone"] as const)
+        test(`when the first answer was that there is no call, one that comes later moves nothing, ${size} @PART-217`, async ({page}) => {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Page that asks for a call");
+            await tell(page, {call: ""});
+            await settle(page);
+            expect(await page.evaluate(() => window.gallery.watchStill()), "there is a page to watch").toBeGreaterThan(10);
+            await callComes(page);
+            expect(await page.evaluate(() => window.gallery.movedSince())).toEqual([]);
+        });
+
     test("on the phone what lies under the call is reached by scrolling up @PART-152", async ({page}) => {
         await page.setViewportSize(SIZES.phone);
         for (const [scene, what] of [["Page", page.getByRole("heading", {name: "مرضى اليوم"})],

@@ -125,8 +125,6 @@ describe("the css of the parts and of today's pages @area:ux", () => {
             // The system's own colours win over every class, as they do in the browser
             if (inside(rule).some(({name, params}) => name === "media" && params.replace(/\s/g, "") === "(forced-colors:active)")) return;
             const around = inside(rule).map(({name}) => name);
-            // The system's own colours win over every class, and stand under the attribute like the rest
-            if (inside(rule).some(({name, params}) => name === "media" && params === "(forced-colors: active)")) return;
             if (!around.includes("layer") && !around.includes("keyframes") && rule.nodes.some(node => node.type === "decl" && !node.prop.startsWith("--") && node.prop !== "color-scheme")) unlayered.push(rule.selector);
         });
         expect(unlayered).toEqual([]);

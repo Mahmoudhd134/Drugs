@@ -182,7 +182,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
 | PART-160 | Given the frame, then its parts come in the order of the contract, with a banner, a named navigation and a main; the open destination is the current page; a plain press is the page's and one with Ctrl the browser's | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), L1, X8 |
-| PART-161 | Given the bar gets narrower down to 1100 px, then the search becomes an icon first, and no destination's word is cut | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1 |
+| PART-161 | Given the bar gets narrower down to 1100 px, then the search becomes an icon first, then «مشكلة أو طلب» and «اقفل أو بدّل», and no destination's word is cut | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1 |
 | PART-162 | Given 3, 4, 5 and 6 destinations below 1100 px, then the bottom bar shows at most 4 and «المزيد», whose menu holds the rest | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), L2 |
 | PART-163 | Given the on-screen keyboard is open, then the bottom bar is hidden, and comes back after it | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L2 |
 | PART-164 | Given the first Tab, then «اذهب إلى المحتوى» shows, and Enter puts the focus in the content, past the bar | P0 | e2e | [ui-parts](../../design/ui-parts.md#frame), X5 |
@@ -217,7 +217,13 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-210 | Given the bar's search with nothing typed, then the field shows what can be searched for, which is its name too | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), P6 |
 | PART-211 | Given a sentence with a phone number in each part that takes a text, at 320 px, then the number is never broken over two lines | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X13 |
 | PART-212 | Given a page that opens with a call, when the call then grows (its font arrives late), then the page doesn't scroll and starts right below the call | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
-| PART-213 | Given the bar gets narrower down to 1100 px, then the search becomes an icon first and only then the buttons at the bar's end; these keep their whole words as their names, show them in a tooltip and do the same | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1, P18 |
+| PART-213 | Given the bar gets narrower down to 1100 px, then the search becomes an icon first and only then the buttons at the bar's end; these keep their whole words as their names and do the same | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1, P18 |
+| PART-214 | Given the buttons at the bar's end as icons, Arabic and English, when one is under the mouse or focused by keyboard, then a tooltip says its words; given them as words, then there is no tooltip | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), P18 |
+| PART-215 | Given each width round the one where the search or the buttons at the bar's end change, when the window comes to it from a wider and from a narrower one, then the bar is the same | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1 |
+| PART-216 | Given a frame that doesn't know yet whether there is a call, when the first answer brings one, then the page doesn't scroll and its title is below the call | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
+| PART-217 | Given the same, when the first answer is that there is none and a call comes later, then nothing outside the bar moves, on computer and phone | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
+| PART-218 | Given a page that opened with a call in a tight bar, when the call leaves, then the bar and the page stand as on a page that never had one | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
+| PART-219 | Given a dangerous item of a menu, when it is pressed, then it looks different from when the pointer is only on it | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts) (States), P21 |
 
 ## After an act, and what is wrong
 

@@ -17,8 +17,8 @@ const DESTINATIONS = [["today", "اليوم", List], ["patients", "المرضى"
 
 export type FrameStage = {
     clinic: string; logo?: string; destinations: number; waiting: number; offline: boolean;
-    /** The doctor calls: nobody, a person, or one with a name of 60 letters. */
-    call: "" | "person" | "long";
+    /** The doctor calls: nobody, a person, or one with a name of 60 letters; or nobody answered yet whether he does. */
+    call: "" | "person" | "long" | "loading";
     /** The open panel: none, a long one with fields, or one to read. */
     panel: "" | "fields" | "read";
     /** Whose panel it is, once a line opened it; the panel is always the same person's unless the scene follows the lines. */
@@ -51,7 +51,7 @@ export const FrameScene = ({log, first}: ExampleTools & { first?: Partial<FrameS
                bell={{count: stage.waiting, onPress: () => log("bell")}}
                search={<BarSearch label="ابحث عن مريض" text={search} onTextChange={setSearch} keyOf={name => name} nameOf={name => name}
                                   show={name => name} onChoose={name => log(`found ${name}`)} results={PEOPLE.filter(name => name.includes(search))}/>}
-               call={{
+               call={stage.call === "loading" ? "loading" : {
                    call: stage.call ? {id: stage.call, number: 5, name: stage.call === "long" ? LONG_PERSON : "علي حسن", doctor: "د. هدى"} : null,
                    act: {label: "أدخل علي", onPress: answered("entered")}, onNoReply: answered("no reply"),
                }}

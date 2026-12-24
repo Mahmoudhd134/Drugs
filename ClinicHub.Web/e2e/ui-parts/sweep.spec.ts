@@ -185,7 +185,7 @@ test.describe("Parts: every part in every state @area:ux", () => {
                     rows[lang] = await page.evaluate(() => window.gallery.rows());
                     await page.evaluate(() => window.gallery.doubleTexts());
                     for (const size of ["computer", "phone"] as const) {
-                        // The bar has one row on the computer: how it makes room is PART-161
+                        // The bar has one row on the computer: how it makes room is PART-161 and PART-213
                         if (size === "computer" && (part === "frame" || part === "page" || part === "booking")) continue;
                         await resize(page, SIZES[size]);
                         const where = `${name}, ${lang}, twice as long, ${SIZES[size].width} px`;

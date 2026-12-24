@@ -33,6 +33,8 @@ export const examples: Example[] = [
     {title: "Page with a panel", show: tools => <FrameScene first={{panel: "fields"}} {...tools}/>},
     {title: "Page with a menu", show: tools => <FrameScene first={{menu: true}} {...tools}/>},
     {title: "Page with a call", show: tools => <FrameScene first={{call: "person"}} {...tools}/>},
+    {title: "Full page with a call", show: tools => <FrameScene first={{call: "person", destinations: 6}} {...tools}/>},
+    {title: "Page that asks for a call", show: tools => <FrameScene first={{call: "loading"}} {...tools}/>},
     {title: "Page with a result", show: tools => <FrameScene first={{result: true}} {...tools}/>},
     {title: "Page without internet", show: tools => <FrameScene first={{offline: true}} {...tools}/>},
     {title: "Page whose panel follows the line", show: tools => <FrameScene first={{follows: true}} {...tools}/>},
