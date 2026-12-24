@@ -6,6 +6,7 @@ import {describe, expect, test, vi} from "vitest";
 import {Button} from "./button/Button.tsx";
 import {PressGuard} from "./button/PressGuard.tsx";
 import {DoctorCall} from "./call/DoctorCall.tsx";
+import {SwitchField} from "./field/SwitchField.tsx";
 import {Frame} from "./frame/Frame.tsx";
 import {MainButton} from "./frame/MainButton.tsx";
 import {PageTop} from "./frame/PageTop.tsx";
@@ -135,6 +136,44 @@ describe("What records something, with no internet @area:ux", () => {
         await user.keyboard("{Enter}");
         const reasons = (button().getAttribute("aria-describedby") ?? "").split(" ").map(id => plain(document.getElementById(id)?.textContent));
         expect(reasons).toContain(NOT_RECORDED[lang]);
+    });
+
+    const drawSwitch = (onChange: () => void, records?: boolean) =>
+        <SwitchField label="الحجز من البيت" words={{on: "مفتوح", off: "مقفول"}} on={false} records={records} onChange={onChange}/>;
+    const theSwitch = () => screen.getByRole("switch", {name: "الحجز من البيت"});
+
+    test.each([
+        ["the mouse", (user: UserEvent) => user.click(theSwitch())],
+        ["its words", (user: UserEvent) => user.click(screen.getByText("الحجز من البيت"))],
+        ["Space", async (user: UserEvent) => {
+            theSwitch().focus();
+            await user.keyboard(" ");
+        }],
+    ])("a switch, by %s: looks disabled, takes the press, doesn't turn and says why, tied to it; with the internet back it turns @PART-236", async (_way, press) => {
+        const onChange = vi.fn();
+        const {user, again} = await show(inFrame(drawSwitch(onChange, true), true));
+        const heard = listen();
+        expect(theSwitch()).toHaveAttribute("aria-disabled", "true");
+        expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
+        await press(user);
+        await press(user);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(theSwitch()).toHaveAttribute("aria-checked", "false");
+        expect(theSwitch()).toHaveAccessibleDescription(NOT_RECORDED.ar);
+        await waitFor(() => expect(heard.filter(text => text.includes(NOT_RECORDED.ar)), "read out at each press").toHaveLength(2));
+        again(inFrame(drawSwitch(onChange, true), false));
+        await waitFor(() => expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument());
+        expect(theSwitch()).not.toHaveAttribute("aria-disabled", "true");
+        await press(user);
+        expect(onChange.mock.calls).toEqual([[true]]);
+    });
+
+    test("a switch that records nothing works on @PART-236", async () => {
+        const onChange = vi.fn();
+        const {user} = await show(inFrame(drawSwitch(onChange), true));
+        await user.click(theSwitch());
+        expect(onChange.mock.calls).toEqual([[true]]);
+        expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
     });
 
     test.each(PARTS)("%s that only opens or reads works on @PART-189", async (_part, drawn, press) => {
