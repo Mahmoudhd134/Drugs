@@ -25,7 +25,7 @@ const CITIES: Choice[] = [
 ];
 
 type Props = { log: ExampleTools["log"]; label: Words; choices: Choice[]; start?: string; select?: boolean; clears?: boolean; help?: Words; error?: Words }
-    & Pick<ChoiceFieldProps<string>, "layout" | "optional" | "readOnly">;
+    & Pick<ChoiceFieldProps<string>, "layout" | "optional" | "readOnly" | "records">;
 
 const Chosen = ({log, label, choices, start, select, clears, help, error, layout, ...props}: Props) => {
     const w = useWords();
@@ -58,7 +58,7 @@ const OnOff = ({log, answer, label, start = false, box, records, words, help, er
         });
     };
     const texts = {label: w(...label), help: help && w(...help), error: error && w(...error)};
-    return box ? <CheckboxField {...texts} checked={on} onChange={next => void change(next)}/>
+    return box ? <CheckboxField {...texts} records={records} checked={on} onChange={next => void change(next)}/>
         : <SwitchField {...texts} records={records} on={on} onChange={change} words={words && {on: w(...words[0]), off: w(...words[1])}}/>;
 };
 
@@ -82,6 +82,9 @@ export const choiceExamples: Example[] = [
     {title: "Switch without words", show: ({log}) => <OnOff log={log} label={["صوت عند النداء", "Sound with a call"]} start/>},
     {title: "Switch with error", show: ({log}) => <OnOff log={log} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN} error={["لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again."]}/>},
     {title: "Switch, offline", show: ({log}) => <OfflineContext value><OnOff log={log} records label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN} start/></OfflineContext>},
+    {title: "Checkbox, offline", show: ({log}) => <OfflineContext value><OnOff log={log} box records label={["أبلغ المريض", "Tell the patient"]} start/></OfflineContext>},
+    {title: "Choice, offline", show: ({log}) => <OfflineContext value><Chosen log={log} records label={["نوع الزيارة", "Kind of visit"]} choices={VISITS} start="again" optional clears/></OfflineContext>},
+    {title: "Select, offline", show: ({log}) => <OfflineContext value><Chosen log={log} records label={["المحافظة", "City"]} choices={CITIES} select start="tanta"/></OfflineContext>},
     {title: "Checkbox", show: ({log}) => <OnOff log={log} box label={["أبلغ المريض", "Tell the patient"]}/>},
     {title: "Checkbox checked", show: ({log}) => <OnOff log={log} box label={["أبلغ المريض", "Tell the patient"]} start help={["تصله رسالة بالموعد الجديد.", "A message with the new time is sent."]}/>},
     {title: "Checkbox with error", show: ({log}) => <OnOff log={log} box label={["قرأت التنبيه للمريض", "The alert was read to the patient"]} error={["اقرأ التنبيه أولًا.", "Read the alert first."]}/>},
