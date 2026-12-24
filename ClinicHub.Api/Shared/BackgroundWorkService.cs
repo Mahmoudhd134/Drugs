@@ -46,6 +46,7 @@ public sealed class BackgroundWorkService<TWork>(
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<ISystemCaller>().Enter();
             var work = WorkOf(scope.ServiceProvider);
             if (!started)
                 await work.StartAsync(stoppingToken);

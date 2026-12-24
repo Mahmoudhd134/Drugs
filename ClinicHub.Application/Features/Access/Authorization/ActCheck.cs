@@ -1,13 +1,15 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Domain.Platform;
 
 namespace ClinicHub.Application.Features.Access.Authorization;
 
 /// <summary>Asks, in this order: the clinic, the account, the release, the feature, the permission.</summary>
-internal sealed class ActCheck(ICurrentUser currentUser, IAccessCache cache, IPermissionService permissions, IReleases releases,
-    IOpenFeatures features) : IActCheck
+internal sealed class ActCheck(ICurrentUser currentUser, ISystemCaller system, IClinicContext clinic, IAccessCache cache,
+    IPermissionService permissions, IReleases releases, IOpenFeatures features) : IActCheck
 {
     public async Task<ActAnswer> CheckAsync(Act act, CancellationToken cancellationToken = default)
     {
@@ -15,7 +17,7 @@ internal sealed class ActCheck(ICurrentUser currentUser, IAccessCache cache, IPe
         if (act.Who is ActWho.PlatformTeam && await IsPlatformTeamAsync(cancellationToken))
             return new ActAnswer(ActVerdict.Yes);
 
-        var access = await permissions.CheckClinicAccessAsync(cancellationToken);
+        var access = system.IsSystem ? await CheckClinicOfSystemAsync(cancellationToken) : await permissions.CheckClinicAccessAsync(cancellationToken);
         if (access == AccessErrors.ClinicSuspended)
             return No(ActRefusal.Clinic);
         if (access == AccessErrors.NoAccess)
@@ -25,6 +27,10 @@ internal sealed class ActCheck(ICurrentUser currentUser, IAccessCache cache, IPe
         if (!await PassesFeatureAsync(act, cancellationToken))
             return No(ActRefusal.Feature);
 
+        // It holds no permission: the act itself says whether the system may
+        if (system.IsSystem)
+            return access is null && (act.SystemToo || act.Who is ActWho.TheSystem) ? new ActAnswer(ActVerdict.Yes) : No(ActRefusal.Permission);
+
         var held = await permissions.GetAsync(cancellationToken);
         // What is left of access: a caller who is in no clinic
         if (access is not null || !Allows(act.Who, held))
@@ -33,6 +39,17 @@ internal sealed class ActCheck(ICurrentUser currentUser, IAccessCache cache, IPe
     }
 
     private static ActAnswer No(ActRefusal refusal) => new(ActVerdict.No, refusal);
+
+    /// <summary>The clinic its work entered, asked each time: one scope may go from clinic to clinic.</summary>
+    private async Task<Error> CheckClinicOfSystemAsync(CancellationToken cancellationToken)
+    {
+        if (clinic.ClinicId is not { } clinicId)
+            return CommonErrors.Forbidden;
+        var access = await cache.GetClinicAsync(clinicId, cancellationToken);
+        if (access is null || access.IsDeleted)
+            return AccessErrors.NoAccess;
+        return access.Status == ClinicStatus.Active ? null : AccessErrors.ClinicSuspended;
+    }
 
     /// <summary>For now the super admin is every level.</summary>
     private async Task<bool> IsPlatformTeamAsync(CancellationToken cancellationToken) =>
