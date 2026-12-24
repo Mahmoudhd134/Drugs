@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {colorOf, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
+import {colorOf, logOf, nextPress, onlyOnce, openExample, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
 
 const START = new Date("2026-12-23T18:00:00");
 const ANSWER = 600;
@@ -139,6 +139,7 @@ test.describe("Parts: buttons @area:ux", () => {
             await page.keyboard.up(key);
             await expect.poll(() => logOf(page)).toEqual(["two"]);
             await expect(button).toBeFocused();
+            await nextPress(page);
             await page.keyboard.press(key);
             await expect.poll(() => logOf(page), {message: "released and pressed again"}).toEqual(["two", "two"]);
         });

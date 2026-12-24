@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectNear, expectOnTop, logOf, onlyOnce, openScene, rectOf, settle, SIZES, tell} from "../support/gallery.ts";
+import {expectNear, expectOnTop, logOf, nextPress, onlyOnce, openScene, rectOf, settle, SIZES, tell} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 /** The message round «تراجع»: the nearest box that shows its sentence too. */
@@ -16,6 +16,7 @@ const pressUndo = async (page: Page, times: number, what: string) => {
     await expectOnTop(message(page), `${what}: the message`);
     const undo = page.getByRole("button", {name: "تراجع", exact: true});
     await expectOnTop(undo, `${what}: «تراجع»`);
+    await nextPress(page);
     await undo.click();
     await expect.poll(() => logOf(page), {message: `${what}: pressed`}).toEqual(Array<string>(times).fill("undo"));
 };
