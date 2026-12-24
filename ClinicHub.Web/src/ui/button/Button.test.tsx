@@ -3,6 +3,7 @@ import {CalendarPlus} from "lucide-react";
 import {useState} from "react";
 import {describe, expect, test, vi} from "vitest";
 import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../../test/testUi.tsx";
+import {MainButton} from "../frame/MainButton.tsx";
 import {Button} from "./Button.tsx";
 import {IconButton} from "./IconButton.tsx";
 import {PressGuard} from "./PressGuard.tsx";
@@ -38,6 +39,19 @@ describe("Button @area:ux", () => {
         await waitFor(() => expect(tooltip(name)).toBeDefined());
         await user.click(theButton(name));
         expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    test("a button disabled without a reason can't be written @PART-025", () => {
+        // Checked with the types: each line below fails there as soon as the part takes it
+        const written = [
+            // @ts-expect-error a disabled button says why
+            <Button key="1" onPress={vi.fn()} disabled>احفظ</Button>,
+            // @ts-expect-error a disabled button says why
+            <IconButton key="2" onPress={vi.fn()} icon={CalendarPlus} name="احجز" disabled/>,
+            // @ts-expect-error a disabled button says why
+            <MainButton key="3" onPress={vi.fn()} disabled>احفظ</MainButton>,
+        ];
+        expect(written).toHaveLength(3);
     });
 
     test("disabled: reached by Tab, its reason beside it and tied to it, and no press does anything @PART-024", async () => {

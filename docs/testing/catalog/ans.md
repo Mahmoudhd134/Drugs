@@ -56,3 +56,5 @@ The example modules that ask are in the tests only.
 | ANS-051 | Given an item that waits, when someone else puts it again, then it is kept with that person and that time | P1 | api | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
 | ANS-052 | Given a change of the settings, then it is about a thing of its module: the same id in two modules is two things; without a module or an id, or too long, it throws and nothing is kept | P1 | api | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
 | ANS-053 | Given an access line, then what was opened is a value of the module's own list, kept by its name; no text can be given in its place | P0 | api | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
+
+**Not here yet:** the ways of working (`IWaysOfWorking`) have no case about their names and result sentences: no module has declared a point with ways. The first one brings it.

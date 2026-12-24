@@ -102,8 +102,8 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
             expect(lineOf(services), "the same line, not drawn again").toBe(servicesLine);
             expect(lineOf(forms)).toBe(formsLine);
             expect([servicesLine, formsLine].map(line => read(line.textContent))).toEqual([services + said.services, forms + said.forms]);
-            // The button is gone, the focus isn't: it is at the line that came back
-            await waitFor(() => expect(lineOf(printouts).contains(document.activeElement)).toBe(true));
+            // The button is gone, the focus isn't: it is on the line that came back
+            await waitFor(() => expect(lineOf(printouts)).toHaveFocus());
         });
 
     test("the setup page when nothing could be read: the names stay, said once above them, and «try again» asks for all @PLACE-036", async () => {

@@ -301,7 +301,7 @@ public class ModuleBordersTests
 
     // ---- The real source ----
 
-    private static List<(string, string)> Source()
+    internal static List<(string Path, string Code)> Source()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root.FullName, "ClinicHub.sln")))

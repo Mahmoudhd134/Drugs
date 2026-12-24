@@ -32,6 +32,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-022 | Given an icon without a word, then its name is what is read, and its tooltip shows the same | P1 | ui | [ui-parts](../../design/ui-parts.md#button), P5 |
 | PART-023 | Given a press whose answer is on its way, then the label stays, the mark appears within 100 ms, the width is the same, and the button is `aria-busy` | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), P4, S16 |
 | PART-024 | Given a disabled button, then it has `aria-disabled` and not `disabled`, Tab reaches it, its reason is written beside it and tied to it, and mouse, Enter and Space do nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#button), P4, X10 |
+| PART-025 | Given a button that is disabled without a reason, then it can't be written: the types refuse it, on a button, an icon button and a main button | P2 | ui | [ui-parts](../../design/ui-parts.md#button), P4 |
 | PART-026 | Given words too long for one line, then they wrap to two lines before being cut | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), P3 |
 | PART-027 | Given no answer after 3 seconds, then the button says «ما زلنا نحاول. لا تضغط مرة أخرى.», read once; at 2.9 seconds it doesn't | P1 | ui | [ui-parts](../../design/ui-parts.md#button), A15, S16 |
 | PART-030 | Given a press that is still working, when it is pressed again by mouse, touch, Enter and Space, then the act runs once | P0 | ui | [ui-parts](../../design/ui-parts.md#button), A4, decision 1 |
@@ -264,3 +265,11 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-239 | Given a menu anywhere, when an item is pressed twice, by mouse or touch, then its act runs once, and for 1 second nothing that lies under the item is pressed | P0 | e2e | [ui-parts](../../design/ui-parts.md#menu), A4 |
 | PART-241 | Given a menu opened again while its act runs, when the answer takes its line away, then the focus goes to what took its place | P0 | ui | [ui-parts](../../design/ui-parts.md#menu), X7, decision 9 |
 | PART-193 | Given the booking panel on a phone closed by its act, when its place is touched again within 3 seconds, then no destination opens | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
+
+## Left to the page
+
+The parts can't hold these, so no case stands for them here; the first page that meets one brings its case.
+
+- **An answer that never comes** ends after 10 seconds with "we don't know": the page ends its own promise (S16). What the parts do with that answer: PART-186, PART-230.
+- **One window, one panel at a time**, and what was typed in a panel that another replaces: the page says which one is `open`.
+- **The number of missing fields** beside the main button, and the amount in its words: the page's own words. The focus on the first wrong field: PART-190.
