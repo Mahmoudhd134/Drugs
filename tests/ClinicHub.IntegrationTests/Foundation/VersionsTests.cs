@@ -148,6 +148,23 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         (await Host.EntriesAsync(trial.Id)).Where(e => e.Kind == ExampleModules.Kind).Select(e => e.Subject).ShouldBe(["Amal's", "Badr's"], ignoreOrder: true);
     }
 
+    [Fact]
+    [Trait("Case", "ANS-031")]
+    public async Task Of_two_who_change_one_draft_at_the_same_moment_one_stays_and_the_other_is_refused()
+    {
+        var trial = await Data.Clinic().Trial();
+        var people = new[] { ("Amal's", Caller.Of(trial.Owner)), ("Badr's", Caller.Of(await Data.Staff(trial).WithRole("Owner"))) };
+        var seen = (await SaveAsync(people[0].Item2, "as it was", null)).ShouldSucceed();
+        Clock.Advance(TimeSpan.FromMinutes(1));
+
+        var results = await AtTheSameMomentAsync(people.Select(person => (Func<Task<Result<Draft>>>)(() => SaveAsync(person.Item2, person.Item1, seen.ChangedAt))));
+
+        var first = results.ToList().FindIndex(r => r.IsSuccess);
+        first.ShouldNotBe(-1, "one of them is saved");
+        results[1 - first].ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        ShouldRead((await DraftAsync(people[0].Item2)).Content, people[first].Item1);
+    }
+
     /// <summary>Each has read what it needs and stands before its first change; then the table is given free.</summary>
     private async Task<Result<T>[]> AtTheSameMomentAsync<T>(IEnumerable<Func<Task<Result<T>>>> calls)
     {

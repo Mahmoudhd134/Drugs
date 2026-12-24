@@ -2,6 +2,7 @@ using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Contract;
+using MediatR;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Architecture;
@@ -15,7 +16,8 @@ public class ActDeclarationsTests
 {
     private const string Known = "examples.known";
     private const string Lifts = "examples.lifts";
-    private static readonly HashSet<string> Keys = [Known, Lifts];
+    private const string Sold = "examples.sold";
+    private static readonly PermissionDefinition[] Keys = [Key(Known), Key(Lifts), Key(Sold, Feature.Payments)];
 
     internal static IReadOnlyList<Type> ApplicationTypes { get; } =
         new[] { typeof(Domain.Access.Role), typeof(Application.DependencyInjection), typeof(Infrastructure.DependencyInjection), typeof(Program) }
@@ -33,7 +35,7 @@ public class ActDeclarationsTests
         IReadOnlyList<string> problems =
         [
             .. ActDeclarations.OfKeys([.. PermissionCatalog.All]),
-            .. ActDeclarations.OfRequests(requests, PermissionCatalog.Keys, RequestsWithoutAct.All),
+            .. ActDeclarations.OfRequests(requests, [.. PermissionCatalog.All], RequestsWithoutAct.All),
         ];
 
         // Every problem in full: Shouldly would cut the list
@@ -150,6 +152,44 @@ public class ActDeclarationsTests
     [Trait("Case", "ACT-035")]
     public void An_act_that_opens_patient_data_to_the_holder_of_a_link_is_refused() =>
         ShouldBeRefused<LinkToPatientData>("opens patient data to the holder of a link");
+
+    // ---- Complete, and still wrong ----
+
+    private record LiftedByItsOwnKey : IQuery<int>, IHasAct { public static Act Act => Whole() with { Own = new OwnOnly(Known) }; }
+    private record LiftedByTheOneOfSeveral : IQuery<int>, IHasAct { public static Act Act => Whole(new ActWho.HoldsAny(Lifts)) with { Own = new OwnOnly(Lifts) }; }
+    private record CommandThatReads : ICommand, IHasAct { public static Act Act => Whole(new ActWho.Holds(Sold)) with { Feature = Feature.Payments, WhenClosed = ActKind.ReadOld }; }
+    private record QueryThatReads : IQuery<int>, IHasAct { public static Act Act => CommandThatReads.Act; }
+    private record BaseBySoldKey : ICommand, IHasAct { public static Act Act => Whole(new ActWho.Holds(Sold)); }
+    private record BaseBySeveral : ICommand, IHasAct { public static Act Act => Whole(new ActWho.HoldsAny(Known, Sold)); }
+
+    [Fact]
+    [Trait("Case", "ACT-056")]
+    public void An_act_that_lacks_nothing_and_contradicts_itself_is_refused()
+    {
+        ShouldBeRefused<LiftedByItsOwnKey>("is limited to one's own until 'examples.known', the key it asks for");
+        ShouldBeRefused<LiftedByTheOneOfSeveral>("is limited to one's own until 'examples.lifts', the key it asks for");
+        Check<CompleteQuery>().ShouldBeEmpty("another of its keys leaves the limit in place");
+        ShouldBeRefused<CommandThatReads>("changes something and is declared as reading what was there");
+        Check<QueryThatReads>().ShouldBeEmpty();
+        ShouldBeRefused<BaseBySoldKey>("is of Base and asks for a key of a sold feature");
+        Check<BaseBySeveral>().ShouldBeEmpty("whoever holds the base's key may do it, closed or not");
+    }
+
+    private record WithoutAnswer : IRequest, IHasAct { public static Act Act => Whole(); }
+    private record Stream : IStreamRequest<int>, IHasAct { public static Act Act => Whole(); }
+    private record WithoutResult : IRequest<int>;
+
+    [Fact]
+    [Trait("Case", "ACT-057")]
+    public void What_can_be_sent_and_is_neither_a_command_nor_a_query_is_refused_with_an_act_too()
+    {
+        const string fault = "is neither a command nor a query, so nothing checks who may send it";
+        ActDeclarations.Requests([typeof(WithoutAnswer), typeof(Stream), typeof(WithoutResult)]).ShouldBe([typeof(WithoutAnswer), typeof(Stream), typeof(WithoutResult)]);
+        ShouldBeRefused<WithoutAnswer>(fault);
+        ShouldBeRefused<Stream>(fault);
+        ShouldBeRefused<WithoutResult>(fault);
+        Check<WithoutResult>(ActDeclarations.Name(typeof(WithoutResult))).ShouldContain($"{ActDeclarations.Name(typeof(WithoutResult))}: {fault}", "the list of the older ones doesn't excuse it");
+    }
 
     // ---- Requests without an act ----
 

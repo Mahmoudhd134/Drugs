@@ -55,6 +55,8 @@ suggestions stand in `tests/fixtures/permissions.json`. The modules and commands
 | ACT-036 | Given a new command or query without an act, then it is refused, naming it; the older ones are a written list | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-037 | Given that list, when an entry stays for a request that was declared or removed, or is repeated, then it is refused; an entry added to it is refused against the base branch (`tests/tools/crossings`) | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-038 | Given the real assemblies, then nothing is refused | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-056 | Given an act that lacks nothing and contradicts itself (limited to one's own until the very key it asks for, a command that says it only reads, one of the base that asks for a sold feature's key alone), then each is refused | P1 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-057 | Given something that can be sent and is neither a command nor a query (no answer, an answer of its own, a stream), then it is refused, with an act or in the list too: the check never sees it | P1 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 
 ## The check
 
