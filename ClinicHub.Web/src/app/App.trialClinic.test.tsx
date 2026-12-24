@@ -29,6 +29,7 @@ import {setupLinesHandler} from "../test/pages/clinicProfile.ts";
 import {read, SETUP_TEXTS} from "../test/pages/foundation.tsx";
 import type {LanguageCode} from "../i18n/languages.ts";
 import type {Context, Me} from "../features/auth/types.ts";
+import type {Announced, SetupLineState} from "../features/foundation/contract/places.ts";
 
 // A trial clinic in the running app: docs/features/foundation/tech.md "In the SPA" (the setup page, the first screen, every
 // other clinic), business.md «شاشات العيادة التجريبية» and «القواعد التشغيلية». In a browser: e2e/foundation.
@@ -75,6 +76,26 @@ const openAs = async ({lang = "en", route = "/", context = trial, contexts = [co
     return startApp({route, lang});
 };
 
+/** How often the server has answered what the modules say on the lines; it tells this person nothing. */
+const countLinesAnswers = () => {
+    let count = 0;
+    server.use(http.get(api("/clinic-setup/lines"), () => {
+        count++;
+        return HttpResponse.json([]);
+    }));
+    return () => count;
+};
+/** Everything the setup page waits for is there: its heading, the person with their permissions, and the answer about the lines. */
+const expectWholeSetupPage = async (t: (typeof SETUP_TEXTS)[LanguageCode], linesAnswers: () => number) => {
+    expect(await screen.findByRole("heading", {level: 1, name: t.setup})).toBeInTheDocument();
+    // Their name comes with the same answer as their permissions
+    expect((await screen.findAllByText("Dr. Sara")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(linesAnswers()).toBe(1));
+    await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 50));
+    });
+};
+
 const namesOf = (elements: HTMLElement[]) => elements.map(element => read(element.textContent));
 const currentPages = (name: string) => screen.queryByRole("region", {name});
 
@@ -119,13 +140,29 @@ describe.each(["ar", "en"] as const)("the setup page of a trial clinic (%s) @are
 
     test.each([["assistant", ROLES.assistant], ["secretary", ROLES.secretary]])(
         "an %s, who may open none of them, has no such block, its heading included @PLACE-030", async (_role, permissions) => {
+            const lines = countLinesAnswers();
             await openAs({lang, route: "/setup", permissions});
-            // Their name comes with the same answer as their permissions
-            expect((await screen.findAllByText("Dr. Sara")).length).toBeGreaterThan(0);
+            await expectWholeSetupPage(t, lines);
             expect(currentPages(t.currentPages)).not.toBeInTheDocument();
             expect(screen.queryByText(t.currentPages)).not.toBeInTheDocument();
             expect(within(screen.getByRole("main")).queryAllByRole("link")).toEqual([]);
         });
+
+    test("the line of the clinic's details is a link to their page for who may edit them @PLACE-076", async () => {
+        const details = t.lines[4];
+        await openAs({lang, route: "/setup", permissions: ["clinic.details"]});
+        const links = await within(await screen.findByRole("main")).findAllByRole("link");
+        expect(links.map(link => [link.getAttribute("href"), read(link.textContent)])).toEqual([["/clinic-profile", details]]);
+    });
+
+    test("for who holds everything of before but not that, the line is its name, and nothing to press @PLACE-076", async () => {
+        const lines = countLinesAnswers();
+        await openAs({lang, route: "/setup", permissions: ALL_PERMISSIONS});
+        await expectWholeSetupPage(t, lines);
+        const line = within(screen.getByRole("main")).getAllByRole("listitem")[4];
+        expect(read(line.textContent)).toBe(t.lines[4]);
+        expect(line.querySelector("a, button")).toBeNull();
+    });
 
     test("the permissions couldn't be read: the block says so, and «try again» brings the links @PLACE-030", async () => {
         const {user} = await openAs({lang, route: "/setup", meFails: true});
@@ -151,6 +188,55 @@ describe.each(["ar", "en"] as const)("the setup page of a trial clinic (%s) @are
         else expect(await screen.findByRole("heading", {level: 1, name: t.setup})).toBeInTheDocument();
         await expectPath(path);
         expect(screen.queryByText(t.noPermission)).not.toBeInTheDocument();
+    });
+});
+
+/** What the module says of the clinic's details, written out: docs/features/foundation/business.md. */
+const DETAILS_LINE = {
+    ar: {holds: "الاسم المختصر والهاتف والعنوان", noShortName: "الاسم المختصر ناقص. بدونه لا تُرسل رسائل للمرضى.", noPhone: "رقم العيادة ناقص"},
+    en: {
+        holds: "Short name, phone and address", noShortName: "The short name is missing. Without it, no messages go to patients.",
+        noPhone: "The clinic's phone number is missing",
+    },
+};
+
+describe.each(["ar", "en"] as const)("what stands beside the names on the setup page (%s) @area:access", lang => {
+    const t = SETUP_TEXTS[lang];
+    const said = DETAILS_LINE[lang];
+    const details = t.lines[4];
+    const MAY_EDIT = [...ALL_PERMISSIONS, "clinic.details"];
+    const lines = () => namesOf(within(screen.getByRole("main")).getAllByRole("listitem"));
+    /** The clinic's details with this missing, by the key the server sends. */
+    const lacks = (missing?: string): Announced<SetupLineState> => ({
+        line: "clinicProfile", failed: false,
+        answers: [{state: {key: "clinicProfile.line.state"}, missing: missing ? {key: `clinicProfile.line.${missing}`} : null}],
+    });
+
+    test.each([
+        ["with nothing written", "bothMissing", ` · ${said.noShortName} ${said.noPhone}`],
+        ["without a short name", "shortNameMissing", ` · ${said.noShortName}`],
+        ["without a phone", "phoneMissing", ` · ${said.noPhone}`],
+        ["whole", undefined, ""],
+    ])("the clinic's details %s: the sentence on their line @CLIN-030", async (_what, missing, sentence) => {
+        server.use(setupLinesHandler([lacks(missing)]));
+        await openAs({lang, route: "/setup", permissions: MAY_EDIT});
+        await waitFor(() => expect(lines()[4]).toBe(`${details}${said.holds}${sentence}`));
+    });
+
+    test("a line without a page says nothing beside its name, whatever its module says, or when it failed @PLACE-077", async () => {
+        server.use(setupLinesHandler([
+            {line: "staff", failed: false, answers: [{state: {key: "staffing.line.staff", values: {count: 5}}, missing: {key: "staffing.line.nobodySeesPatients"}}]},
+            {line: "services", failed: true, answers: []},
+            lacks(),
+            {line: "dataDownload", failed: true, answers: []},
+        ]));
+        const {user} = await openAs({lang, route: "/setup", permissions: MAY_EDIT});
+        // They come with one answer: this one is there, so the others would be too
+        await waitFor(() => expect(lines()[4]).toBe(details + said.holds));
+        await user.click(screen.getByRole("button", {name: t.moreOptions}));
+        expect(lines()).toEqual([
+            ...t.lines.map(name => name === details ? details + said.holds : name), ...t.more, t.prescription, t.protocols, t.drugs,
+        ]);
     });
 });
 

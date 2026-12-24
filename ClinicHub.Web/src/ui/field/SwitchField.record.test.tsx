@@ -20,7 +20,7 @@ const Panel = ({onChange, answers}: { onChange: (id: string, on: boolean) => voi
             <h2>{doctor.id}</h2>
             <button type="button" onClick={() => setShown(AHMED)}>أحمد من جديد</button>
             <SwitchField
-                key={doctor.id} label={LABEL} words={{on: "مفتوح", off: "مقفول"}} on={doctor.isOpen}
+                subject={doctor.id} label={LABEL} words={{on: "مفتوح", off: "مقفول"}} on={doctor.isOpen}
                 onChange={async on => {
                     onChange(doctor.id, on);
                     if (doctor.id === AHMED) setShown(HODA);

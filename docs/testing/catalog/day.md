@@ -21,6 +21,7 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 | DAY-018 | Given any member of a trial clinic asks for the clinic's day, then the server's answer, whatever the device's clock; in an ordinary clinic `notReleased` | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | DAY-019 | Given an evening nobody closed, then the day after it has no start while now is before the next midnight, the latest moment that evening can hold; at that moment, and days later, it starts there; today and the starts of the days agree at every moment | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | DAY-020 | Given a session that runs, that ended before or after midnight, or that was closed days later, then its day lasts until it ended and until the next midnight at the latest, and neighbouring days meet without a gap or an overlap | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
+| DAY-021 | Given a screen left open, then it asks for the clinic's day again every 5 minutes, and when its tab is looked at again, and shows the new one | P1 | ui | [foundation tech](../../features/foundation/tech.md) |
 
 ## How it is written
 
