@@ -70,9 +70,9 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-060 | Given a money field, then its unit is beside it, is part of what a screen reader says, and can't be typed over | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P9 |
 | PART-061 | Given money of 0, `1,200` and «١٢٠٠», then the values are 0, 1200 and 1200; the currency is read by its full name | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P9, P7 |
 | PART-062 | Given a date field with near days, then they are choices with their words («اليوم», «غدًا», the weekday with its date), and «يوم آخر» opens the typed date and the month | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
-| PART-063 | Given the month, then arrows move by day (mirrored in Arabic) and week, Page Up and Down by month, Home and End in the week, which starts on Saturday in Arabic and Sunday in English; Enter takes the day; each day is read with its full date | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10, X6 |
+| PART-063 | Given the month, then arrows move by day (mirrored in Arabic) and week, Page Up and Down by month, Home and End in the week, which starts on Saturday in both languages; Enter takes the day; each day is read with its full date | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10, X6 |
 | PART-064 | Given 24, 12 and 2026 typed in the day, month and year, in Arabic or Latin digits, then the day is `2026-12-24`; a day half typed is none | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
-| PART-065 | Given a device whose clock says another day, then «اليوم» and «غدًا» are those of the day the page gives, also over a month's and a year's end | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-065 | Given a device whose clock says another day, then «اليوم» and «غدًا» are those of the day the page gives, also over a month's and a year's end and in the month itself | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-066 | Given a day outside the least and the most, then it can't be chosen | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-067 | Given a field that is drawn again with an error, then the text and the cursor stay | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), A15 |
 
@@ -134,7 +134,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-114 | Given Esc, the close button or the phone's back button, then only the panel closes, and the page keeps its scroll and the focus returns to what opened it | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), L8, X7 |
 | PART-116 | Given a menu or window opened from a panel, then the first Esc closes that, the second the panel | P1 | ui | [ui-parts](../../design/ui-parts.md#panel), X6 |
 | PART-117 | Given the panel that was open before, then the way back to it is the first of the panel's buttons; the caller's panel and an ordinary one are both regions named by their title | P1 | ui | [ui-parts](../../design/ui-parts.md#panel) |
-| PART-118 | Given an open panel on a tablet, then the page behind it can't be reached by keyboard, pointer or screen reader; a press on it closes the panel as its close button does and does nothing to what was pressed; on the computer the same press acts on the page and the panel stays | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), L7 |
+| PART-118 | Given an open panel on a tablet, then the page behind it, a search in it too, can't be reached by keyboard, pointer or screen reader; a press on it closes the panel as its close button does and does nothing to what was pressed; on the computer the same press acts on the page and the panel stays | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel), L7 |
 
 ## Strips
 
@@ -159,7 +159,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-137 | Given an act by keyboard, then the focus never goes by itself to «تراجع» or to the opposite act | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A4, X7, decision 9 |
 | PART-138 | Given «تراجع» or close has the focus, when the message leaves, then the focus isn't lost to nothing | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), X7, decision 9 |
 | PART-139 | Given no result yet, then one empty polite region is there already; each new id puts its sentence in it, without the buttons' words; the same sentence with a new id is read again | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), X9 |
-| PART-140 | Given an act that failed, then it is an alert | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A15, X9 |
+| PART-140 | Given an act that failed, then it is an alert, and its act is «حاول مرة أخرى», never «تراجع» | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A15, X9 |
 | PART-141 | Given an answer that never came, then its act is «تأكد الآن», it is neither an alert nor told as done, and it is there again after the part was removed and shown | P0 | ui | [ui-parts](../../design/ui-parts.md#result-message), A15, decision 5 |
 
 ## The doctor's call
@@ -197,6 +197,25 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-170 | Given the panel in Arabic, when a person finds a name, chooses, takes a date, types a price and presses the main button by keyboard alone, then it is done once, and the focus was never lost on the way | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery), X5 |
 | PART-171 | Given 390 and 320 px with the on-screen keyboard's height taken away, then in each step the focused field, its open results or calendar and the main button are on the screen, and none covers another | P0 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery), decision 8 |
 | PART-172 | Given the same by touch, in English, and at night, then it is done as well | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-gallery) |
+
+## Small states and words
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-198 | Given five destinations at 1100, 1280, 1366 and 1440 px, Arabic and English, then they stand in one row and the bar is as high as ever, with a call too; the search is an icon before anything wraps, and opens from it | P0 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1, L4b |
+| PART-199 | Given a window whose act wasn't done, or nobody knows, then the page's sentence stands above the buttons and is read out, the window stays, and the sentence goes when the page takes it away; on the phone it is all on the screen | P0 | ui+e2e | [ui-parts](../../design/ui-parts.md#window), A15 |
+| PART-200 | Given a year typed with two digits, when the typed date is left, then the field is wrong with its own sentence, the page gets no day, and four digits make it right | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
+| PART-201 | Given no internet and an open panel, then on the phone the sentence stands at the panel's top, over its title; on tablet and computer the page's own shows and the panel has none | P1 | e2e | [ui-parts](../../design/ui-parts.md#panel), L4e |
+| PART-202 | Given a switch whose answer is on its way, then it keeps its state, shows that it works and takes no press; done, it has the new state; not done, unknown or failed, the old one, and it can be pressed again at once | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), A15 |
+| PART-203 | Given a search that failed, then its list says so and never that nothing was found or that it is loading, reads it out, and offers «حاول مرة أخرى» by mouse, Tab and ArrowDown; the text stays, and new results show | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), A15 |
+| PART-204 | Given a menu's item under the pointer, then the dangerous one has the tint of danger and another the quiet one of the look, which changes while it is pressed | P1 | e2e | [ui-parts](../../design/ui-parts.md#menu), P21, K3 |
+| PART-205 | Given the system's own colours, then the chosen option differs from the others, a switch that is on from one that is off, and its thumb from the switch | P1 | e2e | [ui-parts](../../design/ui-parts.md#fields) |
+| PART-206 | Given an act with a `name` in any part, then that is its button's name, and it holds the words that are seen | P1 | ui | [ui-parts](../../design/ui-parts.md#for-all-parts), X8 |
+| PART-207 | Given 390 and 320 px, Arabic and English, then the icons of the bottom bar stand on one line, whether the words under them take one row or two | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L2 |
+| PART-208 | Given a date field that has its day, then the typed date shows and the month waits behind «اعرض الشهر», whose press loses no focus; without a day the month is open | P1 | ui | [ui-parts](../../design/ui-parts.md#fields), X7 |
+| PART-209 | Given Arabic and English, then the frame and the call say the words of the list: «مشكلة أو طلب» / "Problem or request", «اقفل أو بدّل» / "Lock or switch user", «المزيد» / "More", «مطلوب الآن» / "Patient called now" | P1 | ui | [words](../../design/clinic-ui/reference/words.md), W6a, W11 |
+| PART-210 | Given the bar's search with nothing typed, then the field shows what can be searched for, which is its name too | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), P6 |
+| PART-211 | Given a sentence with a phone number in each part that takes a text, at 320 px, then the number is never broken over two lines | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X13 |
 
 ## After an act, and what is wrong
 

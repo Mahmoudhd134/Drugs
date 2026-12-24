@@ -31,7 +31,7 @@ const choose = async (user: UserEvent) => {
     await screen.findByRole("menu");
     await user.click(screen.getByRole("menuitem", {name: /^سجّل/}));
 };
-type Acting = { onPress: Press; records?: boolean };
+type Acting = { onPress: Press; records?: boolean; name?: string };
 const PARTS: [part: string, drawn: (act: Acting) => ReactNode, press: (user: UserEvent) => Promise<void>][] = [
     ["a button", act => <Button {...act}>سجّل</Button>, press],
     ["a main button", act => <MainButton {...act}>سجّل</MainButton>, press],
@@ -100,6 +100,14 @@ const inFrame = (page: ReactNode, offline: boolean) => (
         {page}
     </Frame>
 );
+
+describe("What an act is called @area:ux", () => {
+    test.each(PARTS.filter(([part]) => part !== "a menu item"))("%s: its name says whose it is, and holds the words that are seen @PART-206", async (_part, drawn) => {
+        await show(drawn({onPress: nothing, name: "سجّل حضور علي حسن"}));
+        expect(plain(button("سجّل حضور علي حسن").textContent)).toBe("سجّل");
+        expect(screen.queryByRole("button", {name: "سجّل"})).not.toBeInTheDocument();
+    });
+});
 
 describe("What records something, with no internet @area:ux", () => {
     test.each(PARTS)("%s: looks disabled, takes the press, doesn't act and says why; with the internet back it acts @PART-189", async (part, drawn, press) => {

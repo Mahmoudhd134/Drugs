@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectInside, expectNear, expectOnTop, fromStart, logOf, onlyOnce, openScene, rectOf, settle, SIZES, UI_TEXTS} from "../support/gallery.ts";
+import {expectInside, expectNear, expectOnTop, fromStart, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const openWindow = async (page: Page, scene: "Window" | "Tall window", lang: Lang = "ar") => {
@@ -75,6 +75,29 @@ test.describe("Parts: the window @area:ux", () => {
             }
         }
     });
+
+    for (const [lang, size, answer, words, act, error] of [
+        ["ar", {width: 390, height: 700}, "fail", "أوقف وانتظر", "أوقف دخول منى", "لم يُحفظ. حاول مرة أخرى."],
+        ["en", {width: 320, height: 480}, "unknown", "Stop and wait", "Stop Mona's access", "We don't know if it was saved. Check before you repeat it."],
+    ] as const)
+        test(`on the phone the sentence of an act that wasn't done stands above the buttons, all of it on the screen, ${size.width} px, ${lang} @PART-199`, async ({page}) => {
+            await page.setViewportSize(size);
+            await openExample(page, "window", "Waits for an answer", {lang, answer, wait: 100});
+            await page.getByRole("button", {name: words, exact: true}).click();
+            const dialog = page.getByRole("dialog");
+            await expect(dialog).toBeVisible();
+            await settle(page);
+            const [button, leave] = [dialog.getByRole("button", {name: act, exact: true}), dialog.getByRole("button", {name: UI_TEXTS[lang].notNow, exact: true})];
+            await button.click();
+            const sentence = dialog.getByRole("alert").getByText(error, {exact: true});
+            await expect(sentence).toBeVisible();
+            await settle(page);
+            expect((await rectOf(sentence)).bottom, "above the buttons").toBeLessThanOrEqual((await rectOf(button)).top);
+            for (const part of [sentence, button, leave]) await expectOnTop(part, "the sentence and the buttons");
+            await expectInside(page, dialog, "the window");
+            expect(await page.evaluate(() => window.gallery.layoutFaults()), "nothing is cut").toEqual([]);
+            expect(await logOf(page), "the window stays").toEqual(["act"]);
+        });
 
     for (const lang of ["ar", "en"] as Lang[]) {
         test(`the act is first at the start side, then the leaving button; the close button is at the end corner, ${lang} @PART-100`, async ({page}) => {

@@ -96,9 +96,11 @@ try {
     Test-Pages 'fewer old pages' @('src/app/App.tsx') 0
     Test-Pages 'an added old page' ($oldPages + 'src/features/new-one') 1 @('added: src/features/new-one')
     Test-Pages 'a renamed old page' @('src/app/App.tsx', 'src/features/other') 1 @('added: src/features/other')
-    Set-Lists $old
-    Remove-Item (Join-Path $repo $pages[0])
-    if ((Invoke-Tool).Code -eq 0) { [void]$failures.Add('a deleted list of old pages passed') }
+    foreach ($path in $pages) {
+        Set-Lists $old
+        Remove-Item (Join-Path $repo $path)
+        if ((Invoke-Tool).Code -eq 0) { [void]$failures.Add("a deleted list ($path) passed") }
+    }
 
     Test-Names 'the same names' $oldNames 0
     Test-Names 'fewer names' @('b.OldQuery') 0

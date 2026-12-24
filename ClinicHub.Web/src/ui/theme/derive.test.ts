@@ -58,6 +58,10 @@ describe("the values worked out of a clinic's choices @area:ux", () => {
         expect(new Set(kinds.map(({grey}) => grey)).size).toBe(2);
     });
 
+    test.each(["", "red", "#abc", "07495D", "#07495D80", "#07495G"])("«%s» is no #RRGGBB: it is refused @LOOK-039", colour => {
+        expect(() => themeOf(colour)).toThrow("#RRGGBB");
+    });
+
     test("capital and small letters give the same @LOOK-007", () => {
         expect(themeOf("#C8102E")).toEqual(themeOf("#c8102e"));
     });

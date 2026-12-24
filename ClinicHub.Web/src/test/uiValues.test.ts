@@ -1,4 +1,6 @@
+import {spawnSync} from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {Linter} from "eslint";
@@ -17,6 +19,7 @@ const loadCssRules = async () => await import(/* @vite-ignore */ cssRulesPath) a
 const loadComments = async () => await import(/* @vite-ignore */ commentsPath) as { refusedComments: (code: string, rules: string[]) => unknown[] };
 
 const PART = "src/ui/sample/Sample.tsx";
+const NEW_PAGE = "src/features/newModule/pages/NewPage.tsx";
 /** The lines the rule refuses, as `line: message`. */
 const lint = async (code: string, file = PART) => {
     const linter = new Linter({cwd: process.cwd()});
@@ -145,6 +148,81 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
         expect(await lint(`export const A = ({tone}: {tone: string}) => <div className={"bg-" + tone}/>;`)).toHaveLength(1);
     });
 
+    test("a library with a look of its own @LOOK-034", async () => {
+        const others = ["@mui/material", "@mui/material/Box", "@mui/icons-material", "@emotion/styled", "@emotion/react", "styled-components", "react-icons/fa", "@fontsource/roboto"];
+        for (const file of [NEW_PAGE, "src/features/newModule/look.ts", PART]) {
+            for (const name of others) {
+                for (const code of [`import {Box} from "${name}";`, `import "${name}";`, `export {Box} from "${name}";`, `export * from "${name}";`, `export const load = () => import("${name}");`]) {
+                    const said = await lint(code, file);
+                    expect(said, `${file}: ${code}`).toHaveLength(1);
+                    expect(said[0]).toContain(`"${name}"`);
+                }
+            }
+            for (const name of ["react", "react-router-dom", "react-i18next", "lucide-react", "../../../ui/button/Button.tsx"])
+                expect(await lint(`import {A} from "${name}";`, file), `${file}: ${name}`).toEqual([]);
+        }
+        // Today's pages keep theirs, and so does what stands round them, by the written list
+        for (const file of ["src/features/drugs/pages/DrugsPage.tsx", "src/app/TrialClinicLayout.tsx", "src/features/operations/components/TrialStrip.tsx"])
+            expect(await lint(`import {Box} from "@mui/material";`, file), file).toEqual([]);
+    });
+
+    test("a class that isn't written where it can be checked @LOOK-035", async () => {
+        const page = (before: string, attribute: string) => `${before}\nexport const A = ({state}: {state: "open" | "done"}) => <div ${attribute}/>;`;
+        const passed: string[] = [];
+        for (const [before, attribute] of [
+            [`const MAP = {open: "p-4", done: "bg-main"};`, "className={MAP[state]}"],
+            [`const MAP = {open: "p-4", done: "bg-main"} as const;`, "className={MAP.open}"],
+            [`const LOOK = "p-4";`, "className={LOOK}"],
+            [`const lookOf = (state: string) => state === "open" ? "p-4" : "p-2";`, "className={lookOf(state)}"],
+            [`import clsx from "./clsx.ts";`, `className={clsx("p-4", state === "open" && "bg-main")}`],
+            ["", `className={["p-4", state === "open" ? "bg-main" : "bg-sunk"].join(" ")}`],
+            [`const MAP = {open: "p-4", done: "bg-main"};`, `className={cx("p-2", MAP.open)}`],
+            [`const LIST = ["p-4", "bg-main"];`, "className={cx(...LIST)}"],
+            [`const LOOK = "p-4";`, "{...{className: LOOK}}"],
+            ["", `{...{className: "bg-red-500"}}`],
+            [`const more = {className: "bg-red-500"};`, "{...more}"],
+            [`const MAP = {open: cx("p-4"), done: "bg-main"};`, "className={MAP[state]}"],
+            [`const MAP = {open: cx("p-4"), done: cx("bg-mian")};`, "className={MAP[state]}"],
+            [`const LOOK = "p-4";`, "panelClassName={LOOK}"],
+        ]) if ((await lint(page(before, attribute), NEW_PAGE)).length === 0) passed.push(`${before} ${attribute}`);
+        expect(passed, "passed").toEqual([]);
+
+        const refused: string[] = [];
+        for (const [before, attribute] of [
+            [`const LOOK = cx("p-4");`, "className={LOOK}"],
+            [`const MAP = {open: cx("p-4"), done: cx("bg-main")};`, "className={MAP[state]}"],
+            [`const MAP: Record<string, string> = {open: cx("p-4"), done: cx("bg-main")};`, `className={cx("m-2", MAP.open, state === "done" && "bg-sunk")}`],
+            ["", `className={state === "open" ? "p-4" : undefined}`],
+            ["", `{...{className: "p-4"}}`],
+            ["", `panelClassName="p-4"`],
+        ]) refused.push(...(await lint(page(before, attribute), NEW_PAGE)).map(fault => `${before} ${attribute}: ${fault}`));
+        for (const code of [
+            "export const A = ({className}: {className: string}) => <div className={className}/>;",
+            `export const A = ({panelClassName}: {panelClassName: string}) => <div className={cx("p-4", panelClassName)}/>;`,
+            "export const A = (props: {iconClassName: string}) => <div className={props.iconClassName}/>;",
+        ]) refused.push(...(await lint(code, NEW_PAGE)).map(fault => `${code}: ${fault}`));
+        expect(refused, "refused").toEqual([]);
+    });
+
+    test("a value the names have no place for: a layer, a see-through, a line height, a part of the screen, a side @LOOK-037", async () => {
+        await expectRefused({classes: ["z-50", "opacity-50", "leading-[1.2]", "w-[37vw]", "translate-x-2", "origin-left"]});
+        await expectAllowed({classes: ["z-panel", "opacity-0", "leading-body", "w-1/2", "translate-x-2 rtl:-translate-x-2", "origin-top"]});
+        const icon = (size: string) => lint(`import {Search} from "lucide-react";\nexport const A = () => <Search ${size}/>;`, NEW_PAGE);
+        for (const size of ["size={24}", `size="24"`]) expect(await icon(size), size).toHaveLength(1);
+        expect(await icon(`className="size-icon"`)).toEqual([]);
+        // A style kept apart from its element
+        expect(await lint("const box = {width: 12};\nexport const A = () => <div style={box}/>;", NEW_PAGE)).toHaveLength(1);
+        expect(await lint(`const box = {width: "50%"};\nexport const A = () => <div style={box}/>;`, NEW_PAGE)).toEqual([]);
+    });
+
+    test("what only looks like a value passes @LOOK-038", async () => {
+        await expectAllowed({classes: ["rounded-t-surface", "shadow-none"], styles: ["lineClamp: 2"]});
+        for (const code of [
+            `import {Table} from "./Table.tsx";\nexport const A = () => <Table size={20}/>;`,
+            `export const title = "Order #1234";`, `export const address = "/api/files?size=12px";`, `export const label = "المقاس 12px";`,
+        ]) expect(await lint(code, NEW_PAGE), code).toEqual([]);
+    });
+
     test("a sentence for people is no value @LOOK-025", async () => {
         expect(await lint(`export const A = () => <p>Room 12px red, left: 3</p>;`)).toEqual([]);
     });
@@ -159,9 +237,56 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
 
     test("a new page is under the rule without being told, a folder of today only by the list @LOOK-028", async () => {
         const code = withClass("bg-red-500");
-        for (const file of ["src/features/newModule/pages/NewPage.tsx", "src/features/newModule/contract/Card.tsx", "src/components/NewThing.tsx", "src/pages/NewPage.tsx"])
+        for (const file of ["src/features/newModule/pages/NewPage.tsx", "src/features/newModule/contract/Card.tsx", "src/components/NewThing.tsx", "src/pages/NewPage.tsx", "src/app/NewLayout.tsx"])
             expect(await lint(code, file), file).toHaveLength(1);
         for (const file of ["src/features/drugs/pages/DrugsPage.tsx", "src/ui/sample/Sample.test.tsx", "src/test/sample.tsx"]) expect(await lint(code, file), file).toEqual([]);
+    });
+
+    test("it sees the .ts files of a new page, and the css outside the parts @LOOK-036", async () => {
+        for (const file of ["src/features/newModule/look.ts", "src/app/newThing.ts", "src/components/newThing.ts", "src/ui/sample/look.ts"]) {
+            expect(await lint(`export const LINE = cx("bg-red-500");`, file), file).toHaveLength(1);
+            expect(await lint(`export const LINE = cx("p-4");`, file), file).toEqual([]);
+        }
+        expect(await lint(`export const LINE = cx("bg-red-500");`, "src/features/drugs/look.ts")).toEqual([]);
+
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), "clinichub-css-"));
+        const write = (file: string, css: string) => {
+            fs.mkdirSync(path.dirname(path.join(root, file)), {recursive: true});
+            fs.writeFileSync(path.join(root, file), css);
+        };
+        const check = () => {
+            const {status, stderr} = spawnSync(process.execPath, [path.resolve("tools/ui-checks/values.mjs")], {cwd: root, encoding: "utf8"});
+            return {status, said: stderr.replace(/\\/g, "/").trim()};
+        };
+        try {
+            write("src/features/newModule/page.module.css", ".a {\n  color: var(--ink);\n}\n");
+            write("src/features/drugs/old.css", ".a { width: 12px; }\n");
+            expect(check()).toEqual({status: 0, said: ""});
+            write("src/features/newModule/page.module.css", ".a {\n  margin-left: 12px;\n}\n");
+            const {status, said} = check();
+            expect(status).toBe(1);
+            expect(said).toMatch(/^src\/features\/newModule\/page\.module\.css:2 /);
+            expect(said).not.toContain("old.css");
+        } finally {
+            fs.rmSync(root, {recursive: true, force: true});
+        }
+    });
+
+    test.each([
+        ["only in the lint's list", (css: string) => css.replace(`@source "./features/roles";`, ""), "src/features/roles"],
+        ["only in today's css", (css: string) => `${css}\n@source "./features/newModule";\n`, "src/features/newModule"],
+    ])("an older page that is %s stops the lint by its name @LOOK-033", async (_where, change, page) => {
+        const read = fs.readFileSync;
+        const sheet = path.resolve("src/index.css");
+        const changed = (file: fs.PathOrFileDescriptor, options?: unknown) => {
+            const text = read(file, options as "utf8");
+            if (path.resolve(String(file)) !== sheet) return text;
+            expect(change(text)).not.toBe(text);
+            return change(text);
+        };
+        vi.spyOn(fs, "readFileSync").mockImplementation(changed as typeof fs.readFileSync);
+        vi.resetModules();
+        await expect(loadRule()).rejects.toThrow(page);
     });
 
     test("the list of older folders never grows, and a folder that is gone leaves it @LOOK-029", async () => {

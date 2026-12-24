@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectOnTop, fromStart, onlyOnce, openExample, openScene, rectOf, setKeyboard, settle, SIZES, tell, type Rect, UI_TEXTS} from "../support/gallery.ts";
+import {expectOnTop, fromStart, logOf, onlyOnce, openExample, openScene, rectOf, setKeyboard, settle, SIZES, tell, type Rect, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const bar = (page: Page) => page.getByRole("banner");
@@ -74,6 +74,63 @@ test.describe("Parts: the frame @area:ux", () => {
                 shrunk ||= !field;
             }
             expect(shrunk, "at 1100 px the search is an icon").toBe(true);
+        });
+
+        test(`with five destinations the bar stays one row from 1440 to 1100 px: the search becomes an icon first, and opens from it, ${lang} @PART-198`, async ({page}) => {
+            const [search, icon, person] = lang === "ar" ? ["الاسم أو الموبايل أو رقم الملف", "ابحث", "علي حسن"] : ["Name, mobile or file number", "Search", "Ali Hassan"];
+            const links = bar(page).getByRole("navigation").getByRole("link");
+            const field = bar(page).getByRole("combobox", {name: search});
+            const button = bar(page).getByRole("button", {name: icon, exact: true});
+            const linesOf = (all: Element[]) => all.map(e => Math.max(...window.gallery.texts(e).map(node => window.gallery.linesOf(node))));
+            const expectOneRow = async (where: string) => {
+                await expect(links, `${where}: every destination`).toHaveCount(5);
+                await expect.poll(async () => new Set(await links.evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().top)))).size, {message: `${where}: the destinations in one row`}).toBe(1);
+                expect(await links.evaluateAll(linesOf), `${where}: each on one line`).toEqual([1, 1, 1, 1, 1]);
+                for (const link of await links.all()) await expectOnTop(link, `${where}: a destination`);
+                expect((await rectOf(bar(page))).height, `${where}: the bar is as high as ever`).toBe(60);
+            };
+            await page.setViewportSize({width: 1440, height: 650});
+            await openExample(page, "frame", "Five destinations", {lang});
+            for (const width of [1440, 1366, 1280, 1190, 1100]) {
+                await page.setViewportSize({width, height: 650});
+                await expect.poll(() => page.evaluate(() => window.gallery.layoutFaults()), {message: `${width} px: nothing is cut`}).toEqual([]);
+                await expectOneRow(`${width} px`);
+                if (await field.isVisible()) expect(Math.max(...await bar(page).getByRole("button").filter({visible: true, hasText: /\p{L}/u}).evaluateAll(linesOf)), `${width} px: nothing wraps before the search is an icon`).toBe(1);
+                else await expectOnTop(button, `${width} px: the search's icon`);
+            }
+            await expect(field, "at 1100 px it is an icon").toBeHidden();
+            await button.click();
+            await expect(field, "which opens the search").toBeFocused();
+            await expectOnTop(field, "the search");
+            await page.keyboard.type(person.slice(0, 3));
+            await page.getByRole("option").filter({hasText: person}).click();
+            await expect.poll(() => logOf(page), {message: "and finds a person"}).toEqual(["choose 1"]);
+
+            // The call takes the end of the bar, or lies under it
+            for (const width of [1440, 1366, 1280, 1100]) {
+                await page.setViewportSize({width, height: 650});
+                await openExample(page, "frame", "Five destinations, called", {lang});
+                await settle(page);
+                await expectOneRow(`${width} px, called`);
+                for (const name of lang === "ar" ? ["أدخل علي", "لا رد"] : ["Send Ali in", "No reply"])
+                    await expectOnTop(page.getByRole("button", {name, exact: true}), `${width} px: «${name}» of the call`);
+            }
+        });
+
+        test(`in the phone's bottom bar the icons stand on one line, whatever the words under them take, ${lang} @PART-207`, async ({page}) => {
+            const navigation = page.getByRole("navigation", {name: UI_TEXTS[lang].menu, exact: true}).filter({visible: true});
+            const more = page.getByRole("button", {name: UI_TEXTS[lang].more, exact: true}).filter({visible: true});
+            const spots = navigation.getByRole("link").filter({visible: true}).or(more);
+            const lines = new Set<number>();
+            for (const size of ["phone", "small"] as const) {
+                await page.setViewportSize(SIZES[size]);
+                await openExample(page, "frame", "Five destinations", {lang});
+                await expect(spots, `${size}: four destinations and «${UI_TEXTS[lang].more}»`).toHaveCount(5);
+                const tops = await spots.evaluateAll(all => all.map(e => e.querySelector("svg")!.getBoundingClientRect().top));
+                expect(Math.max(...tops) - Math.min(...tops), `${size}: the icons`).toBeLessThanOrEqual(1);
+                for (const count of await spots.evaluateAll(all => all.map(e => Math.max(...window.gallery.texts(e).map(node => window.gallery.linesOf(node)))))) lines.add(count);
+            }
+            expect([...lines].sort(), "some words took one line and some two").toEqual([1, 2]);
         });
 
         test(`with a clinic's name of 60 letters at 320 px the search and the bell are whole, ${lang} @PART-167`, async ({page}) => {
