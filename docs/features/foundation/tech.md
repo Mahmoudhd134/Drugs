@@ -87,7 +87,7 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 |---|---|
 | `app/ClinicLayout.tsx` | The layout of every clinic page: `TrialClinicLayout` in a trial clinic, else today's `AppLayout`. `OnlyInTrialClinic` guards the routes only a trial clinic has: elsewhere their address goes where every unknown one goes |
 | `app/TrialClinicLayout.tsx` | Gives `ClinicFrame` the clinic, the person and what the name opens (the other language, "Switch clinic" with several, "Log out"), and wraps one of today's pages in the look and margins it has under `AppShell` |
-| `app/partPages.tsx` | `PART_PAGES`, the modules' pages: `{part, path, element}`. For now the clinic's details at `/clinic-profile`. A module adds its line here; the route (`path` and below it), the menu item or the setup line follow |
+| `app/partPages.tsx` | `PART_PAGES`, the modules' pages: `{part, path, element, needs?}`. `needs`: the permission without which the setup page shows the line as a name alone. For now the clinic's details at `/clinic-profile`. A module adds its line here; the route (`path` and below it), the menu item or the setup line follow |
 | `app/SetupRoute.tsx` | The setup page with `PART_PAGES`, what the server says at the lines that have a page ([the route](#places)), and today's pages (`NAV_ITEMS`) the person's permissions open |
 | `features/foundation/frame/ClinicFrame.tsx` | The Frame with the five menu items. An item without a page is plain text. A page on a setup line marks "Clinic setup" as the open one |
 | `features/foundation/setup/SetupPage.tsx` | `/setup`: seven lines, "More options" (a button with `aria-expanded`) with eight, then "Current pages" |
