@@ -501,10 +501,10 @@ const LATE = {
     "the call, opened": {scene: "Second press, calls that open later", own: "أدخل", next: "أدخل", first: "send in علي حسن", then: "send in منى", held: 700},
 } as const;
 /** The second press goes down 200 ms after the first, the answer comes at 300 ms, and it is let go when nothing is deaf any more. */
-const letGoOnTheNext = (press: Way, held: Held, {scene, own, next, first, then, held: time}: (typeof LATE)[keyof typeof LATE]) => async ({page}: { page: Page }) => {
+const letGoOnTheNext = (press: Way, held: Held, {scene, own, next, first, then, held: time}: (typeof LATE)[keyof typeof LATE], placeOf = spotOf) => async ({page}: { page: Page }) => {
     await openStopped(page, scene, {wait: 300});
     await expect(page.getByText("علي حسن").first()).toBeVisible();
-    const place = await spotOf(page, own);
+    const place = await placeOf(page, own);
     await press(page, place);
     await page.clock.runFor(200);
     await held(page, place, async () => {
@@ -686,6 +686,11 @@ test.describe("Parts: a second press never reaches another person, by touch @are
     for (const what of ["the return strip, opened", "the call, opened"] as const)
         test(`by touch on a wide screen, a press let go on the next person's button does nothing: ${what} @PART-284`, async ({page}) => {
             await page.setViewportSize({width: 1280, height: 800});
-            await letGoOnTheNext(byTouch, fingerHeld, LATE[what])({page});
+            // Side by side in the strip, the next one's button comes to lie further to the start, since that name is shorter
+            const nearItsStart = async (at: Page, name: string): Promise<Spot> => {
+                const {right, top, bottom} = await rectOf(button(at, name));
+                return [right - 8, (top + bottom) / 2];
+            };
+            await letGoOnTheNext(byTouch, fingerHeld, LATE[what], nearItsStart)({page});
         });
 });
