@@ -193,13 +193,13 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## Rules no part carries
 
+There is no part for a list, for its line ([L11 to L14](clinic-ui/reference/pages.md), [X6](clinic-ui/reference/access.md)), or for the empty and the error block ([S4 to S8](clinic-ui/reference/states.md)). A page doesn't make its own: the part is added to `src/ui` first, with its types, its section here and its scenes in the gallery.
+
 The page keeps these itself:
 
 | Rule | |
 |---|---|
-| [L11 to L14](clinic-ui/reference/pages.md), [X6](clinic-ui/reference/access.md) | The lines of a list: `data-line` on each, one stop for Tab, arrows between them |
 | [L18](clinic-ui/reference/pages.md) | The first 50, then «اعرض 50 أخرى» |
-| [S4 to S8](clinic-ui/reference/states.md) | The blocks for empty and for an error |
 | [L8](clinic-ui/reference/pages.md) | The browser's Back closes the open panel or window first, and returns to the same scroll, search and line |
 | [L28](clinic-ui/reference/pages.md) | A line of settings: the name, the value in words, «غيّر» |
 | [P15](clinic-ui/reference/parts.md) | An alert about a patient, whole, on `danger-soft` |
