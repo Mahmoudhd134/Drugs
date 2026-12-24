@@ -21,7 +21,7 @@ public sealed class RequestRows(AppDbContext db, TimeProvider clock) : IRequestR
 
     public async Task<bool> AddAsync(TimedTask task, CancellationToken cancellationToken = default)
     {
-        var clinicId = db.ClinicId ?? throw new InvalidOperationException("Something can be asked for a time only in a clinic: no clinic in context.");
+        var clinicId = ClinicOfTimedTask();
         var now = clock.GetUtcNow().UtcDateTime;
         return await db.Database.ExecuteSqlAsync($"""
             INSERT INTO "TimedTasks" ("ClinicId", "Module", "Key", "Work", "Subject", "DueAt", "UsefulUntil", "State", "Failure", "CreatedAt", "UpdatedAt")
@@ -29,6 +29,22 @@ public sealed class RequestRows(AppDbContext db, TimeProvider clock) : IRequestR
             ON CONFLICT ("ClinicId", "Module", "Key") DO NOTHING
             """, cancellationToken) == 1;
     }
+
+    public async Task<bool> ReplaceAsync(TimedTask task, CancellationToken cancellationToken = default)
+    {
+        var clinicId = ClinicOfTimedTask();
+        var now = clock.GetUtcNow().UtcDateTime;
+        return await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "TimedTasks" AS old ("ClinicId", "Module", "Key", "Work", "Subject", "DueAt", "UsefulUntil", "State", "Failure", "CreatedAt", "UpdatedAt")
+            VALUES ({clinicId}, {task.Module}, {task.Key}, {task.Work}, {task.Subject}, {task.DueAt}, {task.UsefulUntil}, {task.State}, {task.Failure}, {now}, {now})
+            ON CONFLICT ("ClinicId", "Module", "Key") DO UPDATE SET "Work" = EXCLUDED."Work", "Subject" = EXCLUDED."Subject", "DueAt" = EXCLUDED."DueAt",
+                "UsefulUntil" = EXCLUDED."UsefulUntil", "State" = EXCLUDED."State", "Failure" = EXCLUDED."Failure", "UpdatedAt" = EXCLUDED."UpdatedAt"
+            WHERE old."State" NOT IN ('working', 'done')
+            """, cancellationToken) == 1;
+    }
+
+    private int ClinicOfTimedTask() =>
+        db.ClinicId ?? throw new InvalidOperationException("Something can be asked for a time only in a clinic: no clinic in context.");
 
     public async Task<TimedTask> TakeDueAsync(DateTime now, CancellationToken cancellationToken = default)
     {

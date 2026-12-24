@@ -3,7 +3,9 @@ using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Behaviors;
 using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Common.Results;
+using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Contract;
+using ClinicHub.UnitTests.TestSupport;
 using Microsoft.AspNetCore.Http;
 using Shouldly;
 
@@ -34,7 +36,7 @@ public class ActBehaviorTests
     private static async Task<(Result Result, bool Ran)> SendAsync<TRequest>(TRequest request, IActCheck check)
     {
         var ran = false;
-        var result = await new ActBehavior<TRequest, Result>(check).Handle(request, _ =>
+        var result = await new ActBehavior<TRequest, Result>(check, new RunningActs(new ClinicInMemory())).Handle(request, _ =>
         {
             ran = true;
             return Task.FromResult(Result.Success());

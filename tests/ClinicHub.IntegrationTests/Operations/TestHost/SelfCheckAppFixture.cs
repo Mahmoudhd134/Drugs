@@ -24,6 +24,22 @@ public sealed class SelfCheckAppFixture : AppFixture
         return copy;
     }
 
+    /// <summary>A real copy whose background rounds run, logging the database's commands as a server's settings do. Its clock moves by the test alone.</summary>
+    public ClinicHubFactory CreateRunningCopy(CapturedLogs logs)
+    {
+        var settings = Copies.Settings(isTrial: false);
+        settings["Deployment:RunsBackgroundWork"] = "true";
+        foreach (var category in new[] { "Default", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Database.Command" })
+            settings[$"Logging:LogLevel:{category}"] = "Information";
+        var copy = CreateVariant(settings, services =>
+        {
+            AddLine(services);
+            logs.Register(services);
+        });
+        copy.Start();
+        return copy;
+    }
+
     private void AddLine(IServiceCollection services) =>
         services.ConfigureDbContext<AppDbContext>((_, options) => options.AddInterceptors(Line));
 }

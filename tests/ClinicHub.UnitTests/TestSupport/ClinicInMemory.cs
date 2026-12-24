@@ -33,6 +33,8 @@ internal sealed class ClinicInMemory : IAccessCache, ICurrentUser, ICurrentClini
     public bool StaffStopped { get; init; }
     public bool StaffGone { get; init; }
     public bool IsOwner { get; init; }
+    /// <summary>Nobody is signed in: the application itself works in the clinic.</summary>
+    public bool IsTheSystem { get; init; }
     /// <summary>The keys of the caller's one role; null = no role.</summary>
     public string[] Holds { get; set; }
     public DateTimeOffset Now { get; init; } = new(2027, 1, 2, 19, 0, 0, TimeSpan.Zero);
@@ -58,18 +60,19 @@ internal sealed class ClinicInMemory : IAccessCache, ICurrentUser, ICurrentClini
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<ClinicContext>().ClinicId = InClinic ? TheClinic : null;
+        if (IsTheSystem) scope.ServiceProvider.GetRequiredService<ISystemCaller>().Enter();
         return await ask(scope.ServiceProvider.GetRequiredService<TService>());
     }
 
     // ---- The token ----
-    bool ICurrentUser.IsAuthenticated => true;
-    int? ICurrentUser.UserId => TheUser;
+    bool ICurrentUser.IsAuthenticated => !IsTheSystem;
+    int? ICurrentUser.UserId => IsTheSystem ? null : TheUser;
     Guid? ICurrentUser.SessionId => Guid.Empty;
-    int? ICurrentUser.ClinicId => InClinic ? TheClinic : null;
-    int? ICurrentUser.StaffId => ByTheTeam ? null : TheStaff;
-    bool ICurrentUser.IsClinic => InClinic;
-    bool ICurrentUser.IsPlatform => !InClinic;
-    bool ICurrentUser.IsSuperAdmin => !InClinic;
+    int? ICurrentUser.ClinicId => InClinic && !IsTheSystem ? TheClinic : null;
+    int? ICurrentUser.StaffId => ByTheTeam || IsTheSystem ? null : TheStaff;
+    bool ICurrentUser.IsClinic => InClinic && !IsTheSystem;
+    bool ICurrentUser.IsPlatform => !InClinic && !IsTheSystem;
+    bool ICurrentUser.IsSuperAdmin => !InClinic && !IsTheSystem;
 
     // ---- The clinic's row ----
     private string Status => Suspended ? ClinicStatus.Suspended : ClinicStatus.Active;

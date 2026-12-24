@@ -467,6 +467,12 @@ namespace ClinicHub.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("EndedBy")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -477,6 +483,10 @@ namespace ClinicHub.Infrastructure.Migrations
 
                     b.Property<int?>("StaffId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Subject")
                         .HasMaxLength(200)
@@ -495,6 +505,14 @@ namespace ClinicHub.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_FoundationEntries_Version")
                         .HasFilter("\"Kind\" = 'version'");
+
+                    b.HasIndex(new[] { "ClinicId", "Subject" }, "IX_FoundationEntries_Approval")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'approval' AND \"State\" = 'waiting'");
+
+                    b.HasIndex(new[] { "ClinicId", "Subject" }, "IX_FoundationEntries_Waiting")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'waiting'");
 
                     b.ToTable("FoundationEntries");
                 });

@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddScoped<IClinicContext>(serviceProvider => serviceProvider.GetRequiredService<ClinicContext>());
         // Sets it where the token doesn't: the admin clinic endpoints, provisioning
         services.AddScoped<IClinicScope, ClinicScope>();
+        // Entered only by timed and background work
+        services.AddScoped<ISystemCaller, SystemCaller>();
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddMediatR(options =>
@@ -52,11 +54,12 @@ public static class DependencyInjection
             // May be empty in Development: MediatR then only logs a warning
             options.LicenseKey = configuration[MediatRLicenseKey];
             options.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
-            // In this order: Logging → Act (may the caller?) → Validation → Transaction → handler
+            // In this order: Logging → Act (may the caller?) → Validation → Transaction → RunningAct (did it keep to its act?) → handler
             options.AddOpenBehavior(typeof(LoggingBehavior<,>));
             options.AddOpenBehavior(typeof(ActBehavior<,>));
             options.AddOpenBehavior(typeof(ValidationBehavior<,>));
             options.AddOpenBehavior(typeof(TransactionBehavior<,>));
+            options.AddOpenBehavior(typeof(RunningActBehavior<,>));
         });
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
@@ -73,6 +76,9 @@ public static class DependencyInjection
 
         // What the modules ask of each other
         services.AddScoped<IActCheck, ActCheck>();
+        services.AddScoped<RunningActs>();
+        services.AddScoped<IRunningAct>(serviceProvider => serviceProvider.GetRequiredService<RunningActs>());
+        services.AddScoped<IRunningActs>(serviceProvider => serviceProvider.GetRequiredService<RunningActs>());
         services.AddScoped<IOpenFeatures, EveryFeatureOpen>();
         services.AddScoped<IActiveStaff, ActiveStaff>();
         services.AddScoped<ILoginLimits, LoginLimits>();
@@ -113,6 +119,8 @@ public static class DependencyInjection
         services.AddScoped<IClinicSeeder, DefaultRolesSeeder>();
         services.AddScoped<IClinicSeeder, OwnerSeeder>();
         services.AddScoped<IClinicSeeder, TemplateCatalogSeeder>();
+
+        services.CheckAnnouncers();
         return services;
     }
 }

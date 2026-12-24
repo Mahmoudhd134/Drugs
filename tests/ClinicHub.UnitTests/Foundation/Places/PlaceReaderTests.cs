@@ -1,5 +1,6 @@
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.UnitTests.Architecture;
 using ClinicHub.UnitTests.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,12 @@ namespace ClinicHub.UnitTests.Foundation.Places;
 public class PlaceReaderTests
 {
     /// <summary>An example module at a place of the setup page: its line, and what it says there.</summary>
-    private class Example<TQuestion, TAnswer>(Part line, Func<TQuestion, IReadOnlyList<TAnswer>> says) : IAnnouncer<TQuestion, TAnswer>
+    private interface IExample
+    {
+        Part Line { get; }
+    }
+
+    private class Example<TQuestion, TAnswer>(Part line, Func<TQuestion, IReadOnlyList<TAnswer>> says) : IAnnouncer<TQuestion, TAnswer>, IExample
     {
         public int Asked { get; private set; }
         public Part Line => line;
@@ -38,7 +44,14 @@ public class PlaceReaderTests
     private static ExampleLine Printouts => ExampleLine.Saying(Part.Printouts, "examplePrintouts.count");
 
     private static ClinicInMemory With<TPlace>(params TPlace[] modules) where TPlace : class =>
-        new() { Modules = services => { foreach (var module in modules) services.AddScoped(_ => module); } };
+        new() { Modules = services => { foreach (var module in modules) AddReady(services, ((IExample)module).Line, module); } };
+
+    /// <summary>What <c>AddAnnouncer</c> registers, for a module a test made itself.</summary>
+    private static void AddReady<TPlace>(IServiceCollection services, object line, TPlace module) where TPlace : class
+    {
+        services.AddKeyedScoped<TPlace>(line, (_, _) => module);
+        services.AddSingleton(new AnnouncerLine(typeof(TPlace), line, module.GetType()));
+    }
 
     private static Task<IReadOnlyList<Announced<TAnswer>>> ReadAsync<TPlace, TQuestion, TAnswer>(ClinicInMemory clinic, TQuestion question,
         Part? only = null, CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer> =>
@@ -93,6 +106,72 @@ public class PlaceReaderTests
     public async Task When_all_throw_each_has_its_failed_entry() =>
         Shown(await ReadLinesAsync([ExampleLine.Broken(Part.Printouts), ExampleLine.Broken(Part.Services), ExampleLine.Broken(Part.Forms)]))
             .ShouldBe(["Services: failed", "Forms: failed", "Printouts: failed"]);
+
+    private sealed class CannotBeBuilt : ISetupLine
+    {
+        public CannotBeBuilt() => throw new InvalidOperationException("The example can't be built.");
+        public Task<IReadOnlyList<SetupLineState>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class LacksItsService(IFormattable missing) : ISetupLine
+    {
+        public Task<IReadOnlyList<SetupLineState>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken) => throw new NotSupportedException(missing.ToString());
+    }
+
+    [Theory]
+    [Trait("Case", "PLACE-033")]
+    [InlineData("a constructor that throws")]
+    [InlineData("a service nobody registered")]
+    [InlineData("null")]
+    [InlineData("a null task")]
+    public async Task One_that_cannot_be_built_or_gives_null_fails_at_its_own_line_and_the_others_stay(string fault)
+    {
+        var (services, printouts) = (Services, Printouts);
+        var clinic = new ClinicInMemory
+        {
+            Modules = all =>
+            {
+                AddReady<ISetupLine>(all, Part.Printouts, printouts);
+                AddReady<ISetupLine>(all, Part.Services, services);
+                _ = fault switch
+                {
+                    "a constructor that throws" => all.AddAnnouncer<ISetupLine, CannotBeBuilt>(Part.Forms),
+                    "a service nobody registered" => all.AddAnnouncer<ISetupLine, LacksItsService>(Part.Forms),
+                    "null" => Ready(all, new ExampleLine(Part.Forms, () => null)),
+                    _ => Ready(all, new GivesNoTask()),
+                };
+            },
+        };
+
+        Shown(await ReadAsync<ISetupLine, NoQuestion, SetupLineState>(clinic, NoQuestion.Value))
+            .ShouldBe(["Services: exampleServices.count", "Forms: failed", "Printouts: examplePrintouts.count"]);
+        Shown(await ReadAsync<ISetupLine, NoQuestion, SetupLineState>(clinic, NoQuestion.Value, only: Part.Forms)).ShouldBe(["Forms: failed"]);
+        (services.Asked, printouts.Asked).ShouldBe((1, 1), "asked again, it alone");
+
+        static IServiceCollection Ready(IServiceCollection all, ISetupLine module)
+        {
+            AddReady(all, Part.Forms, module);
+            return all;
+        }
+    }
+
+    private sealed class GivesNoTask : ISetupLine
+    {
+        public Task<IReadOnlyList<SetupLineState>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken) => null;
+    }
+
+    [Fact]
+    [Trait("Case", "PLACE-033")]
+    public async Task One_line_that_failed_answers_when_it_is_asked_again_and_works()
+    {
+        var works = false;
+        var forms = new ExampleLine(Part.Forms, () => works ? [State("exampleForms.count")] : throw new InvalidOperationException("The example can't answer yet."));
+        Shown(await ReadLinesAsync([Services, forms], only: Part.Forms)).ShouldBe(["Forms: failed"]);
+
+        works = true;
+
+        Shown(await ReadLinesAsync([Services, forms], only: Part.Forms)).ShouldBe(["Forms: exampleForms.count"]);
+    }
 
     [Fact]
     [Trait("Case", "PLACE-008")]

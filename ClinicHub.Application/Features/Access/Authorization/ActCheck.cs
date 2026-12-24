@@ -6,8 +6,8 @@ using ClinicHub.Application.Features.Foundation.Contract;
 namespace ClinicHub.Application.Features.Access.Authorization;
 
 /// <summary>Asks, in this order: the clinic, the account, the release, the feature, the permission.</summary>
-internal sealed class ActCheck(ICurrentUser currentUser, IAccessCache cache, IPermissionService permissions, IReleases releases,
-    IOpenFeatures features) : IActCheck
+internal sealed class ActCheck(ICurrentUser currentUser, ISystemCaller system, IAccessCache cache, IPermissionService permissions,
+    IReleases releases, IOpenFeatures features) : IActCheck
 {
     public async Task<ActAnswer> CheckAsync(Act act, CancellationToken cancellationToken = default)
     {
@@ -24,6 +24,10 @@ internal sealed class ActCheck(ICurrentUser currentUser, IAccessCache cache, IPe
             return No(ActRefusal.Release);
         if (!await PassesFeatureAsync(act, cancellationToken))
             return No(ActRefusal.Feature);
+
+        // It holds no permission: the act itself says whether the system may
+        if (system.IsSystem)
+            return access is null && (act.SystemToo || act.Who is ActWho.TheSystem) ? new ActAnswer(ActVerdict.Yes) : No(ActRefusal.Permission);
 
         var held = await permissions.GetAsync(cancellationToken);
         // What is left of access: a caller who is in no clinic

@@ -298,13 +298,15 @@ Today's rules and codes are kept exactly.
 
 ### 3.5 Pipeline behaviors
 
-Order: **Logging → Validation → Transaction → handler.**
+Order: **Logging → Act → Validation → Transaction → RunningAct → handler.**
 
 | Behavior | Applies to | Does |
 |---|---|---|
 | `LoggingBehavior` | everything | Request name, duration, and failure codes (no request bodies: they may hold personal data) |
+| `ActBehavior` | requests that declare an act (`IHasAct`) | Refuses a caller who may not do it, before validation ([foundation](../features/foundation/tech.md#acts)) |
 | `ValidationBehavior` | requests with validators | Returns `Result.Failure(all errors)` without calling the handler |
 | `TransactionBehavior` | `ICommandBase` only, never queries | Wraps the handler in one DB transaction through `ITransactionRunner` (EF execution strategy, so retries stay safe); joins an existing transaction instead of nesting; rolls back when the `Result` is a failure, unless the command is `ICommitOnFailure` |
+| `RunningActBehavior` | everything, inside the transaction | After a success: throws when a limited act never asked for its limit, or an act on patient data left no access line |
 
 **Commit on failure.** Some failures must keep what the handler wrote: a wrong login code must stay counted
 (brute-force limit), a right code stays consumed even when the login answers 403, and a session revoked because

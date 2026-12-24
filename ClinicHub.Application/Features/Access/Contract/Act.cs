@@ -18,10 +18,16 @@ public sealed record Act
     public ActKind? WhenClosed { get; init; }
     /// <summary>Set: the act may be limited to what is the person's own.</summary>
     public OwnOnly Own { get; init; }
+    /// <summary>One that succeeds without an access line (<c>IAccessLog</c>, Foundation) fails (<see cref="IRunningAct"/>).</summary>
     public bool OpensPatientData { get; init; }
+    /// <summary>Timed and background work may do it too, with nobody signed in (<c>ISystemCaller</c>). Not said: it may not.</summary>
+    public bool SystemToo { get; init; }
 }
 
-/// <summary>Limited to the person's own (their visits, their share), until they hold <paramref name="LiftedBy"/>.</summary>
+/// <summary>
+/// Limited to the person's own (their visits, their share), until they hold <paramref name="LiftedBy"/>. The handler asks
+/// <see cref="IRunningAct.LimitedTo"/>.
+/// </summary>
 public sealed record OwnOnly(string LiftedBy);
 
 public enum ActKind
@@ -45,6 +51,8 @@ public abstract record ActWho
     public sealed record EveryStaffMember : ActWho;
     /// <summary>The owner as the owner, also when the feature was never opened. Nobody gets it by a permission.</summary>
     public sealed record OwnerAsOwner : ActWho;
+    /// <summary>Nobody but the application itself, in its timed and background work.</summary>
+    public sealed record TheSystem : ActWho;
     /// <summary>Whoever opens the link they were sent. Never opens patient data.</summary>
     public sealed record LinkHolder : ActWho;
     /// <summary>The platform team, from this level up.</summary>

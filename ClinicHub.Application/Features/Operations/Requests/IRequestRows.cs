@@ -14,6 +14,12 @@ public interface IRequestRows
     /// <inheritdoc cref="AddAsync(SendRequest, CancellationToken)" />
     Task<bool> AddAsync(TimedTask task, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Adds the task, or gives the one with its module and key everything of this one, whatever became of it. False when that
+    /// one is being done or is done: nothing changes.
+    /// </summary>
+    Task<bool> ReplaceAsync(TimedTask task, CancellationToken cancellationToken = default);
+
     /// <summary>Takes the oldest waiting task of any clinic whose time has come and marks it as working; null when there is none. Two callers never get the same one.</summary>
     Task<TimedTask> TakeDueAsync(DateTime now, CancellationToken cancellationToken = default);
 }

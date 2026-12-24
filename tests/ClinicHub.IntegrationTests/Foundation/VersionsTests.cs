@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
 using ClinicHub.Application.Common.Abstractions;
@@ -8,7 +7,6 @@ using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Shouldly;
 
 namespace ClinicHub.IntegrationTests.Foundation;
@@ -18,7 +16,7 @@ namespace ClinicHub.IntegrationTests.Foundation;
 [Trait("Area", "access")]
 public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
 {
-    private static readonly VersionedThing Form = new("exampleForm", "1");
+    private static readonly Subject Form = new("examples", "form:1");
 
     private static string Content(string title) => $$"""{"title": "{{title}}", "fields": [1, 2]}""";
 
@@ -30,7 +28,7 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
 
     /// <param name="seen">The draft's time this person knew; null = there was none.</param>
     /// <param name="published">The newest number they knew; null = nothing was published.</param>
-    private Task<Result<Draft>> SaveAsync(Caller caller, string title, DateTime? seen, VersionedThing thing = null, int? published = null) =>
+    private Task<Result<Draft>> SaveAsync(Caller caller, string title, DateTime? seen, Subject thing = null, int? published = null) =>
         AskAsync(caller, x => x.SaveDraftAsync(thing ?? Form, Content(title), new SeenVersion(seen, published)));
 
     private async Task<Draft> DraftAsync(Caller caller) => (await AskAsync(caller, x => x.GetDraftAsync(Form))).ShouldSucceed();
@@ -41,9 +39,13 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     private async Task<int> PublishAsync(Caller caller, string title)
     {
         Clock.Advance(TimeSpan.FromMinutes(1));
-        (await SaveAsync(caller, title, (await DraftAsync(caller))?.ChangedAt, published: (await PublishedAsync(caller))?.Number)).ShouldSucceed();
-        return (await AskAsync(caller, x => x.PublishAsync(Form))).ShouldSucceed();
+        var saved = (await SaveAsync(caller, title, (await DraftAsync(caller))?.ChangedAt, published: (await PublishedAsync(caller))?.Number)).ShouldSucceed();
+        return (await PublishAsync(caller, saved)).ShouldSucceed();
     }
+
+    /// <param name="seen">The draft this person had open; null = they saw none.</param>
+    private Task<Result<int>> PublishAsync(Caller caller, Draft seen, Subject thing = null) =>
+        AskAsync(caller, x => x.PublishAsync(thing ?? Form, new SeenVersion(seen?.ChangedAt, null)));
 
     [Fact]
     [Trait("Case", "ANS-017")]
@@ -116,7 +118,7 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     {
         var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
         var seen = (await SaveAsync(owner, "one", null)).ShouldSucceed();
-        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldSucceed();
+        (await PublishAsync(owner, seen)).ShouldSucceed();
 
         (await SaveAsync(owner, "one, changed", seen.ChangedAt)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
         ShouldRead((await PublishedAsync(owner)).Content, "one");
@@ -130,7 +132,7 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         var people = new[] { ("Amal's", Caller.Of(trial.Owner)), ("Badr's", Caller.Of(await Data.Staff(trial).WithRole("Owner"))) };
 
         // Each in a transaction that writes something of its own after the answer
-        var results = await AtTheSameMomentAsync(people.Select(person => (Func<Task<Result<Draft>>>)(() => Host.AsAsync(person.Item2, async services =>
+        var results = await Host.AtTheSameMomentAsync(people.Select(person => (Func<Task<Result<Draft>>>)(() => Host.AsAsync(person.Item2, async services =>
         {
             var (db, clock) = (services.GetRequiredService<IAppDbContext>(), services.GetRequiredService<TimeProvider>());
             return await services.GetRequiredService<ITransactionRunner>().RunAsync(async cancel =>
@@ -157,34 +159,12 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         var seen = (await SaveAsync(people[0].Item2, "as it was", null)).ShouldSucceed();
         Clock.Advance(TimeSpan.FromMinutes(1));
 
-        var results = await AtTheSameMomentAsync(people.Select(person => (Func<Task<Result<Draft>>>)(() => SaveAsync(person.Item2, person.Item1, seen.ChangedAt))));
+        var results = await Host.AtTheSameMomentAsync(people.Select(person => (Func<Task<Result<Draft>>>)(() => SaveAsync(person.Item2, person.Item1, seen.ChangedAt))));
 
         var first = results.ToList().FindIndex(r => r.IsSuccess);
         first.ShouldNotBe(-1, "one of them is saved");
         results[1 - first].ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
         ShouldRead((await DraftAsync(people[0].Item2)).Content, people[first].Item1);
-    }
-
-    /// <summary>Each has read what it needs and stands before its first change; then the table is given free.</summary>
-    private async Task<Result<T>[]> AtTheSameMomentAsync<T>(IEnumerable<Func<Task<Result<T>>>> calls)
-    {
-        Task<Result<T>>[] running;
-        await using (var holder = new NpgsqlConnection(await App.QueryDbAsync(db => Task.FromResult(db.Database.GetConnectionString()))))
-        {
-            await holder.OpenAsync();
-            await using var transaction = await holder.BeginTransactionAsync();
-            await using (var hold = new NpgsqlCommand("""LOCK TABLE "FoundationEntries" IN EXCLUSIVE MODE""", holder, transaction)) await hold.ExecuteNonQueryAsync();
-            running = calls.Select(call => call()).ToArray();
-            var patience = Stopwatch.StartNew();
-            while (await App.OutsideTheApp.ScalarAsync<int>("SELECT count(DISTINCT pid)::int FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < running.Length)
-            {
-                patience.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "all wait at the table");
-                await Task.Delay(20);
-            }
-            await transaction.CommitAsync();
-        }
-
-        return await Task.WhenAll(running);
     }
 
     [Fact]
@@ -194,9 +174,9 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         const string content = """{"b":  1, "a": "«٣ مرات»", "b2": 1.50}""";
         var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
 
-        (await AskAsync(owner, x => x.SaveDraftAsync(Form, content, new SeenVersion(null, null)))).ShouldSucceed();
+        var saved = (await AskAsync(owner, x => x.SaveDraftAsync(Form, content, new SeenVersion(null, null)))).ShouldSucceed();
         (await DraftAsync(owner)).Content.ShouldBe(content);
-        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldSucceed();
+        (await PublishAsync(owner, saved)).ShouldSucceed();
         (await PublishedAsync(owner)).Content.ShouldBe(content);
     }
 
@@ -228,11 +208,11 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
         (await PublishAsync(owner, "one")).ShouldBe(1);
 
-        // Another id of the kind, and the same id of another kind
-        foreach (var thing in new[] { Form with { Id = "2" }, Form with { Kind = "examplePrintout" } })
+        // Another id of the module, and the same id of another module
+        foreach (var thing in new[] { Form with { Id = "form:2" }, Form with { Module = "printouts" } })
         {
-            (await SaveAsync(owner, "other", null, thing)).ShouldSucceed();
-            (await AskAsync(owner, x => x.PublishAsync(thing))).ShouldSucceed().ShouldBe(1);
+            var saved = (await SaveAsync(owner, "other", null, thing)).ShouldSucceed();
+            (await PublishAsync(owner, saved, thing)).ShouldSucceed().ShouldBe(1);
         }
     }
 
@@ -242,9 +222,11 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     {
         var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
 
-        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
-        (await PublishAsync(owner, "one")).ShouldBe(1);
-        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        (await PublishAsync(owner, seen: null)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        var saved = (await SaveAsync(owner, "one", null)).ShouldSucceed();
+        (await PublishAsync(owner, saved)).ShouldSucceed().ShouldBe(1);
+        foreach (var seen in new[] { saved, null })
+            (await PublishAsync(owner, seen)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
 
         (await PublishedAsync(owner)).Number.ShouldBe(1);
         (await PublishedAsync(owner, 2)).ShouldBeNull();
@@ -256,15 +238,59 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     {
         var trial = await Data.Clinic().Trial();
         Caller[] both = [Caller.Of(trial.Owner), Caller.Of(await Data.Staff(trial).WithRole("Owner"))];
-        (await SaveAsync(both[0], "one", null)).ShouldSucceed();
+        var seen = (await SaveAsync(both[0], "one", null)).ShouldSucceed();
 
-        var results = await AtTheSameMomentAsync(both.Select(caller => (Func<Task<Result<int>>>)(() => AskAsync(caller, x => x.PublishAsync(Form)))));
+        var results = await Host.AtTheSameMomentAsync(both.Select(caller => (Func<Task<Result<int>>>)(() => PublishAsync(caller, seen))));
 
         results.Single(r => r.IsSuccess).Data.ShouldBe(1);
         results.Single(r => !r.IsSuccess).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
         ShouldRead((await PublishedAsync(both[0])).Content, "one");
         (await PublishedAsync(both[0], 2)).ShouldBeNull("one draft is one version");
         (await DraftAsync(both[0])).ShouldBeNull();
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-032")]
+    public async Task Nobody_publishes_a_draft_they_did_not_see()
+    {
+        var trial = await Data.Clinic().Trial();
+        var (amal, badr) = (Caller.Of(trial.Owner), Caller.Of(await Data.Staff(trial).WithRole("Owner")));
+        var seenByAmal = (await SaveAsync(amal, "Amal's", null)).ShouldSucceed();
+        // At the same clock reading too: the draft's time tells the two apart
+        var halfDone = (await SaveAsync(badr, "Badr's, half done", seenByAmal.ChangedAt)).ShouldSucceed();
+
+        foreach (var seen in new[] { seenByAmal, null })
+            (await PublishAsync(amal, seen)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        (await PublishedAsync(amal)).ShouldBeNull();
+        (await DraftAsync(amal)).ShouldBe(halfDone);
+
+        (await PublishAsync(amal, await DraftAsync(amal))).ShouldSucceed().ShouldBe(1);
+        ShouldRead((await PublishedAsync(amal)).Content, "Badr's, half done");
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-033")]
+    public async Task Of_a_publish_and_a_save_at_the_same_moment_one_is_refused_and_what_goes_out_was_seen()
+    {
+        var trial = await Data.Clinic().Trial();
+        var (amal, badr) = (Caller.Of(trial.Owner), Caller.Of(await Data.Staff(trial).WithRole("Owner")));
+        var seen = (await SaveAsync(amal, "as both saw it", null)).ShouldSucceed();
+        Clock.Advance(TimeSpan.FromMinutes(1));
+
+        var results = await Host.AtTheSameMomentAsync<Result>([async () => await PublishAsync(amal, seen), async () => await SaveAsync(badr, "Badr's", seen.ChangedAt)]);
+
+        results.Single(r => !r.IsSuccess).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        var (published, draft) = (await PublishedAsync(amal), await DraftAsync(amal));
+        if (results[0].IsSuccess)
+        {
+            ShouldRead(published.Content, "as both saw it");
+            draft.ShouldBeNull();
+        }
+        else
+        {
+            published.ShouldBeNull();
+            ShouldRead(draft.Content, "Badr's");
+        }
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using ClinicHub.Api.Controllers;
 using ClinicHub.Api.Features.Identity;
@@ -9,6 +10,7 @@ using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.Domain.Foundation;
 using ClinicHub.Infrastructure.Database;
 using FluentValidation;
@@ -37,9 +39,9 @@ public static class ExampleModules
             (ICurrentUser)p.GetRequiredService<CallerOfTheScope>().Caller ?? p.GetRequiredService<CurrentUser>()));
 
         // Not in the order of the page
-        services.AddScoped<ISetupLine, ExamplePrintoutsLine>();
-        services.AddScoped<ISetupLine, ExampleFormsLine>();
-        services.AddScoped<ISetupLine, ExampleServicesLine>();
+        services.AddAnnouncer<ISetupLine, ExamplePrintoutsLine>(Part.Printouts);
+        services.AddAnnouncer<ISetupLine, ExampleFormsLine>(Part.Forms);
+        services.AddAnnouncer<ISetupLine, ExampleServicesLine>(Part.Services);
         services.AddScoped<IWorkingPoint, ExampleQueueOrder>();
 
         services.AddTransient<IRequestHandler<ExampleBook, Result>, ExampleBookHandler>();
@@ -47,6 +49,16 @@ public static class ExampleModules
         services.AddTransient<IRequestHandler<ExampleBookFromInside, Result>, ExampleBookFromInsideHandler>();
         services.AddTransient<IRequestHandler<ExampleChangePrice, Result>, ExampleChangePriceHandler>();
         services.AddTransient<IRequestHandler<ExampleOpenFile, Result<string>>, ExampleOpenFileHandler>();
+        services.AddTransient<IRequestHandler<ExampleRun, Result>, ExampleWorkHandler<ExampleRun>>();
+        services.AddTransient<IRequestHandler<ExampleLimited, Result>, ExampleWorkHandler<ExampleLimited>>();
+        services.AddTransient<IRequestHandler<ExampleOnPatientData, Result>, ExampleWorkHandler<ExampleOnPatientData>>();
+        services.AddTransient<IRequestHandler<ExampleForTheSystemToo, Result>, ExampleWorkHandler<ExampleForTheSystemToo>>();
+        services.AddTransient<IRequestHandler<ExampleOfTheSystem, Result>, ExampleWorkHandler<ExampleOfTheSystem>>();
+        services.AddTransient<IRequestHandler<ExampleLimitedQuery, Result<string>>, ExampleLimitedQueryHandler>();
+        services.AddTransient<IRequestHandler<ExampleForgetsItsLimit, Result>, ExampleForgetsItsLimitHandler>();
+        services.AddTransient<IRequestHandler<ExampleSystemOverHttp, Result>, ExampleSystemOverHttpHandler>();
+        services.AddSingleton<ExampleEndedApprovals>();
+        services.AddTransient<INotificationHandler<ApprovalEnded>, ExampleHearsApprovals>();
         services.AddMvcCore().ConfigureApplicationPartManager(manager => manager.ApplicationParts.Add(new ExamplePart()));
     }
 
@@ -62,6 +74,16 @@ public static class ExampleModules
 
     public static FoundationEntry Row(string subject, TimeProvider clock) =>
         new() { Kind = Kind, Subject = subject, At = clock.GetUtcNow().UtcDateTime, Data = "{}" };
+
+    public static async Task<Result> SaveRowAsync(IAppDbContext db, TimeProvider clock, string subject, CancellationToken cancellationToken = default)
+    {
+        db.FoundationEntries.Add(Row(subject, clock));
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    public static Task<Result> SaveRowAsync(IServiceProvider services, string subject) =>
+        SaveRowAsync(services.GetRequiredService<IAppDbContext>(), services.GetRequiredService<TimeProvider>(), subject);
 }
 
 public sealed class CallerOfTheScope
@@ -107,17 +129,93 @@ public sealed class ExampleBookingController(ISender sender) : BaseApiController
 {
     public const string Path = "/api/v1/test/example-bookings";
 
+    public const string ForgetsPath = Path + "/forgets";
+    public const string SystemPath = Path + "/system";
+
+    [HttpPost("forgets")]
+    public async Task<ActionResult> Forget(CancellationToken cancellationToken) => (await sender.Send(new ExampleForgetsItsLimit(), cancellationToken)).ToNoContent();
+
+    [HttpPost("system")]
+    public async Task<ActionResult> AsTheSystem(CancellationToken cancellationToken) => (await sender.Send(new ExampleSystemOverHttp(), cancellationToken)).ToNoContent();
+
     [HttpPost]
     public async Task<ActionResult> Book(ExampleBook command, CancellationToken cancellationToken) => (await sender.Send(command, cancellationToken)).ToNoContent();
+}
+
+/// <summary>Commands that run what a test gives them, through the application's own pipeline; each with the act its name says.</summary>
+public interface IExampleWork : IRequest<Result>
+{
+    Func<IServiceProvider, Task<Result>> Work { get; }
+}
+
+public sealed class ExampleWorkHandler<TCommand>(IServiceProvider services) : IRequestHandler<TCommand, Result> where TCommand : IExampleWork
+{
+    public Task<Result> Handle(TCommand request, CancellationToken cancellationToken) => request.Work(services);
+}
+
+/// <summary>Declares no act.</summary>
+public sealed record ExampleRun(Func<IServiceProvider, Task<Result>> Work) : ICommand, IExampleWork;
+
+/// <summary>Whoever reads visits, their own only until they read every doctor's.</summary>
+public sealed record ExampleLimited(Func<IServiceProvider, Task<Result>> Work) : ICommand, IExampleWork, IHasAct
+{
+    public static Act Act { get; } = new()
+    {
+        Who = new ActWho.Holds(Permissions.Visits.Read), Own = new OwnOnly(Permissions.Visits.AllDoctors), Feature = Feature.Base, Part = Part.Patients,
+    };
+}
+
+public sealed record ExampleLimitedQuery(Func<IServiceProvider, string> Read) : IQuery<string>, IHasAct
+{
+    public static Act Act => ExampleLimited.Act;
+}
+
+public sealed class ExampleLimitedQueryHandler(IServiceProvider services) : IQueryHandler<ExampleLimitedQuery, string>
+{
+    public Task<Result<string>> Handle(ExampleLimitedQuery request, CancellationToken cancellationToken) => Task.FromResult<Result<string>>(request.Read(services));
+}
+
+public sealed record ExampleOnPatientData(Func<IServiceProvider, Task<Result>> Work) : ICommand, IExampleWork, IHasAct
+{
+    public static Act Act => ExampleOpenFile.Act;
+}
+
+public sealed record ExampleForTheSystemToo(Func<IServiceProvider, Task<Result>> Work) : ICommand, IExampleWork, IHasAct
+{
+    public static Act Act => ExampleBook.Act with { SystemToo = true };
+}
+
+public sealed record ExampleOfTheSystem(Func<IServiceProvider, Task<Result>> Work) : ICommand, IExampleWork, IHasAct
+{
+    public static Act Act => ExampleBook.Act with { Who = new ActWho.TheSystem() };
+}
+
+/// <summary>Limited, writes a row and never asks for its limit.</summary>
+public sealed record ExampleForgetsItsLimit : ICommand, IHasAct
+{
+    public static Act Act => ExampleLimited.Act;
+}
+
+public sealed class ExampleForgetsItsLimitHandler(IAppDbContext db, TimeProvider clock) : ICommandHandler<ExampleForgetsItsLimit>
+{
+    public Task<Result> Handle(ExampleForgetsItsLimit request, CancellationToken cancellationToken) => ExampleModules.SaveRowAsync(db, clock, "forgot its limit", cancellationToken);
+}
+
+public sealed record ExampleSystemOverHttp : ICommand, IHasAct
+{
+    public static Act Act => ExampleOfTheSystem.Act;
+}
+
+public sealed class ExampleSystemOverHttpHandler(IAppDbContext db, TimeProvider clock) : ICommandHandler<ExampleSystemOverHttp>
+{
+    public Task<Result> Handle(ExampleSystemOverHttp request, CancellationToken cancellationToken) => ExampleModules.SaveRowAsync(db, clock, "as the system", cancellationToken);
 }
 
 // ---- Places ----
 
 /// <summary>Says the names of the clinic's staff, read through the filtered context.</summary>
-public abstract class ExampleStaffLine(Part line, IAppDbContext db) : ISetupLine
+public abstract class ExampleStaffLine(IAppDbContext db) : ISetupLine
 {
-    public Part Line => line;
-
     public async Task<IReadOnlyList<SetupLineState>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken)
     {
         var names = await db.Staff.OrderBy(s => s.Id).Select(s => s.FullName).ToListAsync(cancellationToken);
@@ -125,19 +223,19 @@ public abstract class ExampleStaffLine(Part line, IAppDbContext db) : ISetupLine
     }
 }
 
-public sealed class ExampleServicesLine(IAppDbContext db) : ExampleStaffLine(Part.Services, db);
+public sealed class ExampleServicesLine(IAppDbContext db) : ExampleStaffLine(db);
 
-public sealed class ExamplePrintoutsLine(IAppDbContext db) : ExampleStaffLine(Part.Printouts, db);
+public sealed class ExamplePrintoutsLine(IAppDbContext db) : ExampleStaffLine(db);
 
-/// <summary>Always fails, on the database itself, on the request's own context.</summary>
-public sealed class ExampleFormsLine(AppDbContext db) : ISetupLine
+/// <summary>Always fails, on the database itself, on the request's own context, after it added something of its own.</summary>
+public sealed class ExampleFormsLine(AppDbContext db, TimeProvider clock) : ISetupLine
 {
     public const string MissingTable = "ExampleTableThatIsMissing";
-
-    public Part Line => Part.Forms;
+    public const string Added = "added by the line that fails";
 
     public async Task<IReadOnlyList<SetupLineState>> AnnounceAsync(NoQuestion question, CancellationToken cancellationToken)
     {
+        db.FoundationEntries.Add(ExampleModules.Row(Added, clock));
         await db.Database.ExecuteSqlRawAsync($"DELETE FROM \"{MissingTable}\"", cancellationToken);
         return [];
     }
@@ -148,7 +246,8 @@ public sealed class ExampleFormsLine(AppDbContext db) : ISetupLine
 public sealed class ExampleQueueOrder : IWorkingPoint
 {
     public const string Key = "exampleBooking.queueOrder";
-    public WorkingPoint Point { get; } = new(Key, ["byTime", "byArrival"], "byArrival");
+    public WorkingPoint Point { get; } = new(Key, [Way("byTime"), Way("byArrival")], "byArrival");
+    private static WayOfWorking Way(string key) => new(key, new Sentence($"example.{key}.name"), new Sentence($"example.{key}.result"));
 }
 
 public enum ExampleEnd
@@ -179,10 +278,29 @@ public sealed class ExampleChangePriceHandler(IAppDbContext db, TimeProvider clo
         return told.FirstOrDefault(r => !r.IsSuccess) ?? (request.End == ExampleEnd.Fail ? CommonErrors.Conflict : Result.Success());
     }
 
-    public static WaitingItem Waiting(string subject) =>
-        new(subject, new Sentence("example.waiting"), Permissions.Clinic.ServicePrices, [], null, IsUrgent: false, "setup/services");
+    public static Subject Of(string id) => new("examples", id);
 
-    public static ApprovalRequest Approval(string subject) => new(subject, new Sentence("example.approval"), "300", "350", Permissions.Clinic.ServicePrices);
+    public static WaitingItem Waiting(string id) =>
+        new(Of(id), new Sentence("example.waiting"), Permissions.Clinic.ServicePrices, [], null, IsUrgent: false, "setup/services");
+
+    public static ApprovalRequest Approval(string id, string to = "350") =>
+        new(Of(id), new Sentence("example.approval"), "300", to, "A new lens", new Sentence("example.untilThen"), Permissions.Clinic.ServicePrices);
+}
+
+/// <summary>What the example module heard of approvals that ended, each with the state it read then.</summary>
+public sealed class ExampleEndedApprovals
+{
+    private readonly ConcurrentQueue<(ApprovalEnded Ended, ApprovalState State)> heard = new();
+
+    public void Add(ApprovalEnded ended, ApprovalState state) => heard.Enqueue((ended, state));
+
+    public List<(ApprovalEnded Ended, ApprovalState State)> Of(params long[] ids) => heard.Where(h => ids.Contains(h.Ended.Id)).ToList();
+}
+
+public sealed class ExampleHearsApprovals(ExampleEndedApprovals heard, IApprovals approvals) : INotificationHandler<ApprovalEnded>
+{
+    public async Task Handle(ApprovalEnded notification, CancellationToken cancellationToken) =>
+        heard.Add(notification, (await approvals.GetAsync(notification.Id, cancellationToken)).Data.State);
 }
 
 /// <summary>Opens a patient's data: writes its access line first, as every such act must.</summary>
