@@ -118,7 +118,7 @@ the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in t
   key is it or needs it. Unticking a word others need a part of leaves that part. Ticking and unticking "Write and print prescriptions" leaves the role as it was.
 - **When a role is opened,** the chosen keys are those of each word held whole, and each held key that no other held key needs (`chosenOfRole`). So a whole word stays when the one that needs it is unticked.
 - Saving without a press leaves the role as it was, a half-ticked word too. The sentence under a word is its box's description (`aria-describedby`).
-- The list counts like the editor: only a word held whole. A role that holds keys and no whole word says "No permission in full, only a part: …" (`roles.onlyParts`) with the groups of its half-ticked words.
+- The list counts like the editor: only a word held whole. A role that holds keys and no whole word says "Only part of a permission: …" (`roles.onlyParts`) with the groups of its half-ticked words.
 - A key without a word is shown last, under "Other permissions".
 
 ## Places

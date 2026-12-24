@@ -19,7 +19,7 @@ const roles: typeof en = {
         permissionSummary_few: "{{count}} صلاحيات: {{resources}}",
         permissionSummary_many: "{{count}} صلاحية: {{resources}}",
         permissionSummary_other: "{{count}} صلاحية: {{resources}}",
-        onlyParts: "لا صلاحية كاملة، جزء فقط: {{resources}}",
+        onlyParts: "جزء من صلاحية فقط: {{resources}}",
         edit: "تعديل الدور",
         editNamed: "تعديل «⁨{{name}}⁩»",
         delete: "حذف الدور",
