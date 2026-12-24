@@ -297,6 +297,27 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-285 | Given a button that stays where it is while its patient changes, when a press on it began before the answer or within half a second after it and is let go later, however late, by mouse, touch or Space, in a guard and outside, then after done and `unknown` it doesn't count and pressed anew it acts for the next one; after `notDone` and `opened` it counts | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), A4 |
 | PART-193 | Given the booking panel on a phone closed by its act, when its place is touched again within 3 seconds, then no destination opens | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
 
+## List, empty block, error block
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-286 | Given a list of lines, then a screen reader hears a list with its name and its number of lines; the whole list is one stop for Tab, up and down move between lines, Home and End go to the first and last, Tab goes on into the line's own buttons and then out | P0 | ui | [ui-parts](../../design/ui-parts.md), X6 |
+| PART-287 | Given a line that opens something, then the name in it is the real button or link; a press on the name, anywhere else on the line, or Enter opens it once; a link opens in a new tab with Ctrl | P0 | ui | [ui-parts](../../design/ui-parts.md), L14 |
+| PART-288 | Given a line with a button of its own, when the button is pressed, by mouse, touch or key, then only its act runs and the line doesn't open | P0 | ui | [ui-parts](../../design/ui-parts.md) |
+| PART-289 | Given a list the page put no guard round, when an act takes its line away and the place is pressed again, by mouse, touch or key, then the line that came there does nothing, for the times of the guard; after an act that only opened, another line acts at once | P0 | e2e | [ui-parts](../../design/ui-parts.md) |
+| PART-290 | Given the focus on a line's button, when the act takes the line away, then the focus is on the next line; on the one before when it was the last; on the empty block or the heading when it was the only one | P0 | ui | [ui-parts](../../design/ui-parts.md), L17a |
+| PART-291 | Given the focus on a line, when others come, go or change places above it, then the focus is still on the same person's line, and Enter opens that one | P0 | ui | [ui-parts](../../design/ui-parts.md), L17 |
+| PART-292 | Given the line whose panel is open, then it is marked by a bar and its ground and a reader hears that it is the current one; one line at a time; closed, no line is | P1 | ui | [ui-parts](../../design/ui-parts.md), L14 |
+| PART-293 | Given 320, 390, 768 and 1366 px, in Arabic and English, then on the phone a line has two rows with the number at the start and the act at the end, on the tablet and computer one row whose columns stand under each other; a name of five words wraps whole and nothing goes sideways | P1 | e2e | [ui-parts](../../design/ui-parts.md), L11, L13, S13 |
+| PART-294 | Given 1366×650 and 390×700, then at least 10 lines are seen on the computer and 5 on the phone | P1 | e2e | [ui-parts](../../design/ui-parts.md), L11 |
+| PART-295 | Given a list with lines, none yet, still loading, failed, or loading again, then the lines; the empty block; the placeholders; the error block and never the empty one; the old lines, still usable | P0 | ui | [ui-parts](../../design/ui-parts.md), S2, S7 |
+| PART-296 | Given the empty block of a first time, then one sentence and the button that starts it; for who may not start it, the sentence that says whom to ask and no button | P0 | ui | [ui-parts](../../design/ui-parts.md), S4 |
+| PART-297 | Given a search that found nothing, then the block says what was searched, in its own direction inside the sentence, and offers the next step; given all is done, then one calm line without a button | P1 | ui | [ui-parts](../../design/ui-parts.md), S5, S6 |
+| PART-298 | Given the error block, then its sentence is read out and «حاول مرة أخرى» asks once, however often it is pressed; it fails again: the focus stays on the button; it comes back: the focus goes to the heading above, or stays where the person moved it | P0 | ui | [ui-parts](../../design/ui-parts.md), S7 |
+| PART-299 | Given a whole page that failed, then the frame stays, with what happened, one button, and no code or technical word | P1 | ui | [ui-parts](../../design/ui-parts.md), S8 |
+| PART-300 | Given a switch that stays on the page while its record changes, when it is pressed twice quickly, or the first answer comes after the change, then only the first record is turned; the second shows its own state, no working mark, and turns at its own first press | P0 | ui | [ui-parts](../../design/ui-parts.md) |
+| PART-301 | Given a list of more than 50, then the first 50 with «اعرض 50 أخرى» and the total; a press adds the next ones without moving those that are there, the focus goes to the first new line, and at the last one the button is gone | P1 | ui | [ui-parts](../../design/ui-parts.md), L18 |
+
 ## Left to the page
 
 The parts can't hold these, so no case stands for them here; the first page that meets one brings its case.
