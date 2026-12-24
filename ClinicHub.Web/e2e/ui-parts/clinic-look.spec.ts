@@ -53,7 +53,7 @@ const logoOf = async (page: Page) => {
 test.describe("Parts: the clinic's mark @area:ux", () => {
     onlyOnce();
 
-    test("the letter is black or white, the clearer one, on exactly the clinic's colour, and its square has an edge that is seen, day and night @LOOK-077 @smoke", async ({page}) => {
+    test("the letter is black or white, the clearer one, on exactly the clinic's colour, and its square has an edge that is seen, day and night @LOOK-077", async ({page}) => {
         for (const colour of ["ffffff", "000000", "ffd600", "c8102e"]) {
             await openExample(page, "look", "Letter", {colour});
             const {letter, name} = markOf(page);
@@ -76,7 +76,7 @@ test.describe("Parts: the clinic's mark @area:ux", () => {
         }
     });
 
-    test("a black logo stands on white day and night, a white one on the dark plate, both whole @LOOK-072 @smoke", async ({page}) => {
+    test("a black logo stands on white day and night, a white one on the dark plate, both whole @LOOK-072", async ({page}) => {
         for (const [example, ground] of [["Black logo", fixed.both["logo-plate"]], ["White logo", fixed.both["logo-plate-dark"]]]) {
             for (const colorScheme of ["light", "dark"] as const) {
                 await page.emulateMedia({colorScheme});
@@ -89,7 +89,7 @@ test.describe("Parts: the clinic's mark @area:ux", () => {
     });
 
     for (const [size, heights] of [["computer", 3], ["tablet", 3], ["phone", 2]] as const)
-        test(`on the ${size} a logo is at most ${heights} heights wide, whole and in proportion; one twice as wide as high has the full height @LOOK-073 @smoke`, async ({page}) => {
+        test(`on the ${size} a logo is at most ${heights} heights wide, whole and in proportion; one twice as wide as high has the full height @LOOK-073`, async ({page}) => {
             await page.setViewportSize(SIZES[size]);
             const height = parseFloat(fixed.both.letter);
             for (const [example, ratio] of [["Black logo", 1], ["Logo twice as wide", 2], ["Logo five times as wide", 5]] as const) {
@@ -105,7 +105,7 @@ test.describe("Parts: the clinic's mark @area:ux", () => {
             }
         });
 
-    test("with its logo on its way, there, failed or no picture, the name and what follows it stay; without its picture the letter stands beside the name @LOOK-074 @smoke", async ({page}) => {
+    test("with its logo on its way, there, failed or no picture, the name and what follows it stay; without its picture the letter stands beside the name @LOOK-074", async ({page}) => {
         for (const [size, room] of [["computer", 96], ["phone", 64]] as const) {
             await page.setViewportSize(SIZES[size]);
             for (const lang of ["ar", "en"] as const) {
@@ -137,7 +137,7 @@ test.describe("Parts: the clinic's mark @area:ux", () => {
         }
     });
 
-    test("a clinic's name of 40 letters is whole beside its letter and beside its logo, on the computer and the phone @LOOK-078 @smoke", async ({page}) => {
+    test("a clinic's name of 40 letters is whole beside its letter and beside its logo, on the computer and the phone @LOOK-078", async ({page}) => {
         const name = "مركز النور التخصصي لطب الأطفال والعائلات";
         const logo = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><path d="M0 0h160v80H0z"/></svg>`);
         for (const size of ["computer", "phone"] as const) {
@@ -196,7 +196,7 @@ test.describe("Parts: the preview of a look @area:ux", () => {
         };
     });
 
-    test("whatever the clinic's colour, an alert, a call, paid and owed look the same and every button has its place; another theme only changes widths @LOOK-054 @LOOK-084 @smoke", async ({page}) => {
+    test("whatever the clinic's colour, an alert, a call, paid and owed look the same and every button has its place; another theme only changes widths @LOOK-054 @LOOK-084", async ({page}) => {
         await openExample(page, "look", "Preview");
         const ours = await measure(page);
         expect(ours.lines).toHaveLength(4);
@@ -214,7 +214,7 @@ test.describe("Parts: the preview of a look @area:ux", () => {
         expect(orderAndHeights(nabd)).toEqual(orderAndHeights(ours));
     });
 
-    test("it turns to night and to the phone, whatever the device is; the page round it stays, and the logo has its real size @LOOK-081 @LOOK-082 @smoke", async ({page}) => {
+    test("it turns to night and to the phone, whatever the device is; the page round it stays, and the logo has its real size @LOOK-081 @LOOK-082", async ({page}) => {
         await page.setViewportSize(SIZES.computer);
         await openExample(page, "look", "Preview with a logo", {colour: "1565C0"});
         const region = preview(page);

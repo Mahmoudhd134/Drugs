@@ -67,7 +67,7 @@ export const changesWith = async (page: Page, sheet: { href: string } | { css: s
             still = -1;
         }
         if ("leftover" in sheet) {
-            const left = [...document.styleSheets].filter(one => [...one.cssRules].some(rule => rule.cssText.includes("data-clinic-ui")));
+            const left = [...document.styleSheets].filter(one => (!one.href || new URL(one.href).origin === location.origin) && [...one.cssRules].some(rule => rule.cssText.includes("data-clinic-ui")));
             for (const one of left) one.disabled = true;
             const changes = reader.differences(before);
             for (const one of left) one.disabled = false;

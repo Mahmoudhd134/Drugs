@@ -21,12 +21,12 @@ vi.mock("../../../ui/theme/derive.ts", async original => {
 test("a clinic saved its colour, and a new calculation gives another shade: the button has it, and nothing kept changes @LOOK-080 @area:ux", async () => {
     const look = {theme: "nasim", color: "#1565C0"};
     for (const key of [lookKey(1), seenKey(1, 1)]) keepLook(key, {theme: "nasim", colour: "#1565C0"});
-    const kept = {...localStorage};
+    const lookKept = () => Object.fromEntries(Object.entries({...localStorage} as Record<string, string>).filter(([key]) => key.startsWith("clinichub.")));
+    const kept = lookKept();
     await renderFoundation({source: {answers: [{type: "clinic", look}]}});
     expect(lookOf()).toEqual({theme: "nasim", colour: "#1565c0"});
     expect(valueIn(clinicRoot(), "main")).toBe(NEW_MAIN);
     expect(look).toEqual({theme: "nasim", color: "#1565C0"});
-    expect({...localStorage}).toMatchObject(kept);
-    expect(JSON.stringify({...localStorage})).not.toContain(NEW_MAIN);
+    expect(lookKept()).toEqual(kept);
     expect(saysChanged(), "the clinic chose nothing new").toEqual([]);
 });

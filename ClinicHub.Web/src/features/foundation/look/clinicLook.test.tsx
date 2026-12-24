@@ -5,6 +5,7 @@ import {api, breakStorage, problem, server} from "../../../test";
 import {CHANGED, clinicRoot, lookOf, saysChanged} from "../../../test/pages/clinicLook.ts";
 import {read, reads, renderFoundation, SETUP_TEXTS} from "../../../test/pages/foundation.tsx";
 import {listen, stopClock} from "../../../test/testUi.tsx";
+import i18n from "../../../i18n";
 import type {LanguageCode} from "../../../i18n/languages.ts";
 import type {ChosenLook} from "../contract/chosenLook.ts";
 import type {PartPage} from "../contract/partPage.ts";
@@ -213,6 +214,9 @@ describe("«the look has changed» @area:ux", () => {
     });
 
     test("where the browser keeps nothing it is never shown, and the look applies all the same @LOOK-062", async () => {
+        // Broken once the language is set, which another library keeps
+        await i18n.changeLanguage("ar");
+        vi.spyOn(i18n, "changeLanguage").mockResolvedValue(i18n.t);
         breakStorage();
         const {go, tell} = await open({look: {theme: "nabd"}});
         expect(lookOf()).toEqual(NABD);

@@ -158,7 +158,7 @@ test.describe("Parts: the frame @area:ux", () => {
         }
     });
 
-    test("a logo on its way, one that has come and one that failed: the clinic's name has the same place, and nothing moves @PART-166 @smoke", async ({page}) => {
+    test("a logo on its way, one that has come and one that failed: the clinic's name has the same place, and nothing moves @PART-166", async ({page}) => {
         const answers: Record<string, { contentType: string; body: string }> = {
             picture: {contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><path d="M0 0h80v80H0z"/></svg>`},
             // An answer that is no picture

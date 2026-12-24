@@ -46,7 +46,7 @@ const fromFirstLook = async (page: Page) => {
 test.describe("A clinic's look: the first paint @area:ux", () => {
     test.skip(({lang}) => lang === "en", "no words in it: a computer and a phone are enough");
 
-    test("a device that knows the clinic draws its look first, and no other before the page; also when the server can't be reached @LOOK-056 @LOOK-060 @smoke",
+    test("a device that knows the clinic draws its look first, and no other before the page; also when the server can't be reached @LOOK-056 @LOOK-060",
         async ({page, t, data, allowNetworkErrors}) => {
             const clinic = await trialClinic(data);
             chooseLook(clinic, {theme: "nabd"});
@@ -81,7 +81,7 @@ test.describe("A clinic's look: the first paint @area:ux", () => {
             expect(await fromFirstLook(page)).toEqual([BARS.nabd, "none"]);
         });
 
-    test("a new device: greys; ours when the look doesn't come, until the next screen; the clinic's look at once when it comes in time @LOOK-057 @LOOK-058 @LOOK-059 @smoke",
+    test("a new device: greys; ours when the look doesn't come, until the next screen; the clinic's look at once when it comes in time @LOOK-057 @LOOK-058 @LOOK-059",
         async ({page, t, data, lang}) => {
             const clinic = await trialClinic(data);
             chooseLook(clinic, {theme: "nabd"});
@@ -123,7 +123,7 @@ test.describe("A clinic's look: the first paint @area:ux", () => {
 });
 
 test.describe("A clinic's look: a change @area:ux", () => {
-    test("the open screen keeps the former look; the next one has the new, with one sentence that takes no press and no focus; the one after has none @LOOK-067 @LOOK-069 @smoke",
+    test("the open screen keeps the former look; the next one has the new, with one sentence that takes no press and no focus; the one after has none @LOOK-067 @LOOK-069",
         async ({page, t, lang, data, healthy}) => {
             const clinic = await trialClinic(data);
             chooseLook(clinic, {theme: "nabd"});
@@ -162,7 +162,7 @@ test.describe("A clinic's look: a change @area:ux", () => {
 test.describe("A clinic's look: from one clinic to another @area:ux", () => {
     onlyOnce();
 
-    test("sign-in and the choice of a clinic never have it; name, letter and colour change together; an ordinary clinic is as before, day and night @LOOK-063 @LOOK-064 @LOOK-065 @LOOK-066 @smoke",
+    test("sign-in and the choice of a clinic never have it; name, letter and colour change together; an ordinary clinic is as before, day and night @LOOK-063 @LOOK-064 @LOOK-065 @LOOK-066",
         async ({page, t, data}) => {
             const u = unique();
             const nour = await trialClinic(data, {name: `عيادة النور ${u}`});
@@ -218,7 +218,7 @@ test.describe("A clinic's look: from one clinic to another @area:ux", () => {
             expect(after, "html and body as in a tab that never had a look").toEqual(await outside());
         });
 
-    test("two tabs in two clinics: each keeps its own look @LOOK-070 @smoke", async ({page, t, data, newTab}) => {
+    test("two tabs in two clinics: each keeps its own look @LOOK-070", async ({page, t, data, newTab}) => {
         const u = unique();
         const nour = await trialClinic(data, {name: `عيادة النور ${u}`});
         const salam = await trialClinic(data, {name: `مجمع السلام ${u}`, ownerPhone: nour.owner.phone});
@@ -244,7 +244,7 @@ test.describe("A clinic's look: from one clinic to another @area:ux", () => {
 });
 
 test.describe("A clinic's look: what it never changes @area:ux", () => {
-    test("the setup page in five looks: the same colours of meaning, and every button in its place; another theme only changes widths @LOOK-054 @LOOK-084 @smoke",
+    test("the setup page in five looks: the same colours of meaning, and every button in its place; another theme only changes widths @LOOK-054 @LOOK-084",
         async ({page, lang, data}) => {
             test.slow();
             const f = FOUNDATION_TEXTS[lang];
@@ -292,7 +292,7 @@ test.describe("A clinic's look: what it never changes @area:ux", () => {
             expect(orderAndHeights(nabd)).toEqual(orderAndHeights(ours));
         });
 
-    test("it follows the device's day and night at once, and the application has no such setting @LOOK-079 @smoke", async ({page, t, lang, data}) => {
+    test("it follows the device's day and night at once, and the application has no such setting @LOOK-079", async ({page, t, lang, data}) => {
         const clinic = await trialClinic(data);
         chooseLook(clinic, {theme: "nabd", color: RED});
         await page.emulateMedia({colorScheme: "dark"});
@@ -311,7 +311,7 @@ test.describe("A clinic's look: what it never changes @area:ux", () => {
 test.describe("A clinic's look: printing @area:prescription", () => {
     onlyOnce();
 
-    test("a printed prescription is the same with a look as without one @LOOK-085 @smoke", async ({page, lang, data}) => {
+    test("a printed prescription is the same with a look as without one @LOOK-085", async ({page, lang, data}) => {
         const rt = RX_TEXTS[lang];
         const clinic = await trialClinic(data);
         await putTemplate(data, clinic, layoutL({items: [textItem(), dateItem(), staticItem()]}));

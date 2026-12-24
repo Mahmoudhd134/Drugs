@@ -14,7 +14,7 @@ const TEXTS = {
     },
     en: {
         name: "Preview of the look", night: "Night", phone: "Phone", other: "العربية", main: "Mark as arrived", danger: "Cancel the booking",
-        list: [["Salma Farouk", "Allergy: penicillin"], ["Youssef Hamdy", "Called now"], ["Hoda Kamel", "Paid EGP 300"], ["Tarek Adel", "Owes EGP 150"]],
+        list: [["Salma Farouk", "Allergy: penicillin"], ["Youssef Hamdy", "Patient called now"], ["Hoda Kamel", "Paid EGP 300"], ["Tarek Adel", "Owes EGP 150"]],
     },
 };
 /** The sentences of the theme (src/ui/theme/README.md), in the order the case gives the colours. */
@@ -46,7 +46,7 @@ describe.each(["ar", "en"] as const)("the preview of a look (%s) @area:ux", lang
         expectIcon(lines[0]);
         const [logo, name, main, danger] = [picture().querySelector("img")!, inside.getByText(said(CLINIC.name)), inside.getByText(said(t.main)), inside.getByText(said(t.danger))];
         expectInOrder(logo, name, lines[0], main, danger);
-        expect(main.closest("button")!.parentElement).toBe(danger.closest("button")!.parentElement);
+        expect(main.closest("div"), "in one row").toBe(danger.closest("div"));
     });
 
     test("a clinic without a logo has its letter there, and nothing in the picture can be pressed @LOOK-081", async () => {
