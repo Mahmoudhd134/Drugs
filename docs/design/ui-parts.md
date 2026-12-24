@@ -170,7 +170,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 `logo/MarkAndName.tsx`: the logo or the letter, and the clinic's name, which is always there. The Frame's bar (`frame/ClinicMark.tsx`) and the preview of a look draw the same one. The logo and the letter are hidden from a screen reader: the name says it.
 
 - **Letter:** black or white, the clearer one, on the clinic's exact colour (`brand`), in a square with the edge `on-bar-soft`.
-- **Logo:** whole and in its own proportion, `letter` high, at most `logo-width` wide: 3 heights on the computer and the tablet, 2 on the phone. A wider one shrinks whole.
+- **Logo:** whole and in its own proportion, as high as the letter's inside, at most 3 heights wide on the computer and the tablet, 2 on the phone. A wider one shrinks whole. `logo-width` is that and the plate's own room at the sides.
 - **The plate** is as wide as the logo needs and stands beside the name. It is white day and night. A logo with a see-through ground of which less than a fifth can be seen on white gets the dark plate. The browser decides it when the picture has loaded (`logo/plate.ts`).
 - **The place has one size** for every logo, `logo-width`, so nothing beside it moves: empty while `url` is null or the picture loads. What the plate doesn't fill is empty bar at the outer side. When the logo `failed` or is no picture, the letter stands beside the name. A clinic without a logo keeps no place.
 
