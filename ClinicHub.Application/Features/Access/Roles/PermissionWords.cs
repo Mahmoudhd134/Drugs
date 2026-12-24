@@ -2,7 +2,7 @@ using ClinicHub.Application.Common.Access;
 
 namespace ClinicHub.Application.Features.Access.Roles;
 
-/// <summary>The groups of <see cref="PermissionWords"/>, in the order a role shows them.</summary>
+/// <summary>The groups of <see cref="PermissionWords"/>, in the order a role shows them: six of the base, then one for each sold feature that has permissions.</summary>
 public enum PermissionGroup
 {
     Patients,
@@ -11,18 +11,21 @@ public enum PermissionGroup
     PrescriptionsAndPrintouts,
     BookingAndQueue,
     Clinic,
+
+    // Sold features, by the name of their Feature
+    StaffAndPermissions,
 }
 
 /// <summary>One permission in the clinic's words.</summary>
 /// <param name="Name">The word's fixed name. In the SPA's texts it reads as its one key (<c>permissions.&lt;key&gt;</c>), but for the three older
 /// words: <c>permissionWords.&lt;name&gt;</c>.</param>
 /// <param name="Keys">The keys the code checks: one, but for the three older words that stand for several or for an older key.</param>
-/// <param name="SuggestedFor">The ready roles that start with it (names of <see cref="DefaultRoles"/>).</param>
+/// <param name="SuggestedFor">The ready roles it is suggested for (names of <see cref="DefaultRoles"/>). They start with it only when it is of the base: a sold
+/// feature's is suggested when the feature is opened, and given to nobody before (<see cref="DefaultRoles.TrialTemplates"/>).</param>
 public sealed record PermissionWord(string Name, PermissionGroup Group, IReadOnlyList<string> Keys, IReadOnlyList<string> SuggestedFor);
 
 /// <summary>
-/// The base permissions as a clinic reads them, and the written map from those words to keys. The only place that says
-/// which keys a word stands for and which ready role starts with it.
+/// The permissions as a clinic reads them, and the written map from those words to keys. Every registered key stands under one word.
 /// </summary>
 public static class PermissionWords
 {
@@ -73,5 +76,9 @@ public static class PermissionWords
         new("downloadsData", PermissionGroup.Clinic, [Permissions.Clinic.DownloadData], [O]),
         new("seesDayNumbers", PermissionGroup.Clinic, [Permissions.Clinic.DayNumbers], [O, M]),
         new("sendsRequests", PermissionGroup.Clinic, [Permissions.Clinic.SendRequests], [O, M]),
+
+        new("addsStaff", PermissionGroup.StaffAndPermissions, [Permissions.Staff.Add], [O, M]),
+        new("changesStaffJob", PermissionGroup.StaffAndPermissions, [Permissions.Staff.ChangeJob], [O, M]),
+        new("editsJobs", PermissionGroup.StaffAndPermissions, [Permissions.Staff.EditJobs], [O, M]),
     ];
 }
