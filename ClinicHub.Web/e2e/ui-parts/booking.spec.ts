@@ -1,6 +1,6 @@
 import type {Locator, Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectInside, expectOnTop, logOf, onlyOnce, openScene, rectOf, settle, UI_TEXTS} from "../support/gallery.ts";
+import {expectInside, expectOnTop, logOf, nextPress, onlyOnce, openScene, rectOf, settle, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const DONE = ["booked علي حسن, again, 2026-12-24, 350", "done"];
@@ -83,6 +83,8 @@ test.describe("Parts: the booking panel @area:ux", () => {
             await expect(found).toBeVisible();
             await step("search", search, page.getByRole("listbox"));
             await found.click();
+            // The choices lay under what was found
+            await nextPress(page);
             await kind("إعادة").click();
             await step("choices", kind("إعادة"));
             await day("anotherDay").click();
@@ -117,6 +119,8 @@ test.describe("Parts: the booking panel by touch @area:ux", () => {
         await page.keyboard.type("علي");
         await found.tap();
         await expect(search).toHaveValue("علي حسن");
+        // The choices lay under what was found
+        await nextPress(page);
         await kind("إعادة").tap();
         await expect(kind("إعادة")).toBeChecked();
         await day("tomorrow").tap();

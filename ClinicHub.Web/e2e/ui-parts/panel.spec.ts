@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectInside, expectNear, expectOnTop, focusWalk, fromStart, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
+import {expectInside, expectNear, expectOnTop, focusWalk, fromStart, logOf, nextPress, onlyOnce, openExample, openScene, rectOf, settle, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const panelOf = (page: Page) => page.getByRole("complementary", {name: "علي حسن"});
@@ -84,6 +84,7 @@ test.describe("Parts: the panel @area:ux", () => {
         await expect(panelOf(page), "a press on the page closes the panel").toBeHidden();
         await settle(page);
         await expect(page.getByRole("menu"), "and does nothing else").toBeHidden();
+        await nextPress(page);
         await behind.click();
         await expect(page.getByRole("menu"), "then the page works again").toBeVisible();
         await page.keyboard.press("Escape");

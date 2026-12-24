@@ -66,6 +66,12 @@ export const settle = async (page: Page) => {
     });
 };
 
+/** The half second is over in which the place of a press takes no other one: a person's next press, not the second of a double one. */
+export const nextPress = async (page: Page) => {
+    const from = await page.evaluate(() => performance.now());
+    await page.waitForFunction(start => performance.now() - start > 550, from);
+};
+
 export type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 export const rectOf = (locator: Locator): Promise<Rect> => locator.evaluate(e => {
     const {left, right, top, bottom, width, height} = e.getBoundingClientRect();

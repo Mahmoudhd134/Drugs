@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {colorOf, expectInside, expectOnTop, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
+import {colorOf, expectInside, expectOnTop, logOf, nextPress, onlyOnce, openExample, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 type Press = (x: number, y: number) => Promise<void>;
@@ -33,6 +33,7 @@ const expectListOnlyCloses = async (page: Page, press: Press) => {
         await expect(dialog, "the window stays").toBeVisible();
         expect(await logOf(page), "and nothing is pressed").toEqual([]);
     }
+    await nextPress(page);
     await press(...await middleOf(act));
     await expect.poll(() => logOf(page), {message: "the next press acts"}).toEqual(["act", "done"]);
 };
@@ -148,6 +149,8 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
                 await openScene(page, "Calendar anywhere", {lang});
                 for (const place of ["0 0", "0 1", "0 2", "1 0", "1 2", "2 0", "2 1", "2 2"]) {
                     await page.getByRole("combobox", {name: "place"}).selectOption(place);
+                    // It may stand where the one before was pressed
+                    await nextPress(page);
                     await page.getByText(lang === "ar" ? "يوم آخر" : "Another day", {exact: true}).click();
                     const month = page.getByRole("grid");
                     await expect(month, `${place}: the month is open`).toBeVisible();
@@ -308,6 +311,7 @@ test.describe("Parts: menus and lists by touch @area:ux", () => {
         await page.touchscreen.tap(...await middleOf(button));
         await expect(page.getByRole("menu")).toHaveCount(0);
         expect(await logOf(page)).toEqual([]);
+        await nextPress(page);
         await button.tap();
         await expect.poll(() => logOf(page), {message: "the next touch acts"}).toEqual(["new"]);
     });
