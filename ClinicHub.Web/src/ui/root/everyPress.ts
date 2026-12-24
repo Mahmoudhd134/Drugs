@@ -1,4 +1,4 @@
-import {type Box, createGuard, KEYS_TIME, PLACE_TIME} from "../button/guard.ts";
+import {type Box, createGuard, KEYS_TIME, PLACE_TIME, PRESS_ENDS} from "../button/guard.ts";
 
 /**
  * The rule of the double press and of the held key, for everything that is pressed: it listens at the root, so no part can go
@@ -40,9 +40,43 @@ const isGuardedField = (own: Element) => {
 /** The label it was pressed through. The browser then makes a click on its control too, without a count. */
 let label: { element: Element; at: number } | null = null;
 
+const pressableOf = (target: Element) => target.closest("label") ?? target.closest(TAKES_PRESSES);
+
+/** What a finger went down on. */
+let down: Element | null = null;
+const onDown = ({target, pointerType}: PointerEvent) => {
+    // A mouse is left out: the browser sees to it, and it may slide from a menu's button to an item and be let go there
+    down = pointerType !== "mouse" && isOurs(target) ? pressableOf(target) ?? target : null;
+};
+/** Its click comes right after, when there is one. A click with no press before it, as of a screen reader, isn't compared with an older one. */
+const onUp = () => {
+    const own = down;
+    setTimeout(() => {
+        if (down === own) down = null;
+    }, PRESS_ENDS);
+};
+
+/**
+ * Lifted late, a finger clicks what stands under it by then, though it went down on something that has gone or moved away since.
+ */
+const isOnSomethingElse = (target: EventTarget | null) => {
+    if (!down || !(target instanceof Element)) return false;
+    const pressed = pressableOf(target);
+    return !down.isConnected || (pressed !== null && pressed !== down && !pressed.contains(down));
+};
+
 const onClick = (event: MouseEvent) => {
+    if (event.detail > 0) {
+        const isElse = isOnSomethingElse(event.target);
+        down = null;
+        if (isElse) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+    }
     if (!isOurs(event.target)) return;
-    const button = event.target.closest("label") ?? event.target.closest(TAKES_PRESSES);
+    const button = pressableOf(event.target);
     const own = button ?? event.target;
     const isLong = isGuardedField(own);
     // A click made by a key has no count
@@ -65,16 +99,23 @@ const onKeyDown = (event: KeyboardEvent) => {
     event.stopPropagation();
 };
 
+const ENDS = ["pointerup", "pointercancel"] as const;
 let roots = 0;
 
 /** On the document, under the window: a press that a guard stops there never comes here, and counts for nothing. */
 export const watchEveryPress = () => {
     if (roots++ === 0) {
+        // On the window: also of a press that a guard stops there
+        window.addEventListener("pointerdown", onDown, true);
+        for (const type of ENDS) window.addEventListener(type, onUp, true);
         document.addEventListener("click", onClick, true);
         document.addEventListener("keydown", onKeyDown, true);
     }
     return () => {
         if (--roots > 0) return;
+        window.removeEventListener("pointerdown", onDown, true);
+        for (const type of ENDS) window.removeEventListener(type, onUp, true);
+        down = null;
         document.removeEventListener("click", onClick, true);
         document.removeEventListener("keydown", onKeyDown, true);
     };

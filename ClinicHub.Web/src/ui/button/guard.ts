@@ -5,7 +5,7 @@ export const KEYS_TIME = 1000;
 /** The second press of a double press has come by then. */
 export const DOUBLE_PRESS = 500;
 /** From letting go to the click. */
-const PRESS_ENDS = 50;
+export const PRESS_ENDS = 50;
 
 export type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 /** `own`: what was pressed there. A press on that itself is meant. */
