@@ -5,7 +5,7 @@ import {cx} from "../cx.ts";
 import {NotRecorded} from "../root/NotRecorded.tsx";
 import {useCannotRecord} from "../root/offline.ts";
 import {Words} from "../text/Words.tsx";
-import {MENU_ITEM} from "./look.ts";
+import {ITEM, ITEM_TINT} from "./look.ts";
 import type {Choose} from "./OpenMenu.tsx";
 import type {MenuItem} from "./types.ts";
 
@@ -27,7 +27,7 @@ export const ActItem = ({item: {id: key, label, icon: Icon, opensWindow, danger,
             aria-busy={isRunning || undefined}
             aria-labelledby={`${id}-label`}
             aria-describedby={told > 0 ? `${id}-reason` : undefined}
-            className={cx(MENU_ITEM, isOff ? "text-ink-soft" : danger && "text-danger-ink data-highlighted:bg-danger-soft active:bg-danger-soft")}
+            className={cx(ITEM, isOff ? "text-ink-soft data-highlighted:bg-sunk" : danger ? "text-danger-ink data-highlighted:bg-danger-soft" : ITEM_TINT)}
         >
             {isRunning ? <WorkingMark sizeClassName="size-icon"/> : Icon && <Icon className={cx("size-icon", !danger && !isOff && "text-main-ink")} aria-hidden/>}
             <span className="min-w-0 wrap-break-word">

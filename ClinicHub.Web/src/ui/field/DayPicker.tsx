@@ -9,7 +9,8 @@ import {ChevronLeft, ChevronRight} from "lucide-react";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {cx} from "../cx.ts";
 import {whenReleased} from "../root/whenReleased.ts";
-import {dayInWords, dayOf, isWithin, weekEdge} from "./days.ts";
+import {Button as OwnButton} from "../button/Button.tsx";
+import {dayInFull, dayInWords, dayOf, isWithin, weekEdge} from "./days.ts";
 import {latinDigits} from "./digits.ts";
 import {FieldError} from "./FieldFrame.tsx";
 import type {FieldIds} from "./fieldIds.ts";
@@ -18,8 +19,9 @@ import type {DateFieldProps, Day} from "./types.ts";
 
 const arrow = cx("focus-ring grid size-control place-items-center rounded-control text-main-ink transition-colors duration-press hover:bg-main-soft disabled:invisible");
 
-/** What the three stops hold: a day, less than one, or one that doesn't exist (31 November). */
-type Typed = "whole" | "partial" | "unreal";
+/** What the three stops hold: a day, less than one, one with a year of two digits, or one that doesn't exist (31 November). */
+type Typed = "whole" | "partial" | "shortYear" | "unreal";
+const FIRST_YEAR = 1000;
 
 /**
  * Tells when it changes: the library says nothing of a date that isn't one, and keeps the last whole one. When the field is
@@ -30,6 +32,7 @@ const TypedDate = ({onTyped}: { onTyped: (typed: Typed) => void }) => {
     const stops = state?.segments.filter(segment => segment.isEditable) ?? [];
     const digits = (type: string, length: number) => String(stops.find(stop => stop.type === type)?.value ?? "").padStart(length, "0");
     const typed: Typed = stops.some(stop => stop.isPlaceholder) ? "partial"
+        : Number(digits("year", 1)) < FIRST_YEAR ? "shortYear"
         : stops.length > 0 && dayOf(`${digits("year", 4)}-${digits("month", 2)}-${digits("day", 2)}`) === null ? "unreal" : "whole";
     const last = useRef(typed);
     useLayoutEffect(() => {
@@ -76,21 +79,22 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
     const [date, setDate] = useState<CalendarDate | null>(() => value === null ? null : parseDate(value));
     const typedDate = useLatinDigits();
     const [typing, setTyping] = useState(false);
+    // A day that is already there is read far more often than it is changed, and the month is high
+    const [isMonthOpen, setIsMonthOpen] = useState(value === null);
     const [typed, setTyped] = useState<Typed>("whole");
     const start = today ?? min ?? max ?? "2000-01-01";
     const [shown, setShown] = useState<CalendarDate>(() => parseDate(value ?? (min && min > start ? min : max && max < start ? max : start)));
     const show = (next: CalendarDate | null) => {
         setDate(next);
-        if (next && next.year > 999) setShown(next);
+        if (next && next.year >= FIRST_YEAR) setShown(next);
     };
     const give = useGiven(value, onChange, day => show(day === null ? null : parseDate(day)));
 
-    // Below the year 1000 the year is still being typed
-    const whole = typed === "whole" && date && date.year > 999 ? dayOf(date.toString()) : null;
+    const whole = typed === "whole" && date && date.year >= FIRST_YEAR ? dayOf(date.toString()) : null;
     const isOut = whole !== null && !isWithin(whole, min, max);
     /** The day to give the page: none while it is half typed or out of the limits. */
     const allowed = (next: CalendarDate | null): Day | null => {
-        const day = next && next.year > 999 ? dayOf(next.toString()) : null;
+        const day = next && next.year >= FIRST_YEAR ? dayOf(next.toString()) : null;
         return day && isWithin(day, min, max) ? day : null;
     };
 
@@ -101,15 +105,21 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
         event.stopPropagation();
         const from = dayOf(shown.toString());
         if (!from) return;
-        const day = weekEdge(from, event.key === "Home" ? "first" : "last", language === "ar" ? 6 : 0);
+        const day = weekEdge(from, event.key === "Home" ? "first" : "last");
         setShown(parseDate(min && day < min ? min : max && day > max ? max : day));
     };
 
     const words = (day: Day) => dayInWords(day, today, language);
     const limits = min && max ? t("ui.dayBetween", {first: words(min), last: words(max)})
         : min ? t("ui.dayFrom", {first: words(min)}) : max ? t("ui.dayUntil", {last: words(max)}) : null;
+    /** The library's own name says «today» by the device's clock. */
+    const nameInMonth = (text: string) => {
+        const day = dayOf(text);
+        return day ? [day === today && t("ui.today"), dayInFull(day, language)].filter(Boolean).join(language === "ar" ? "، " : ", ") : undefined;
+    };
     const name = named ? {"aria-labelledby": ids.label} : {"aria-label": t("ui.chooseDay")};
-    const wrong = (isOut || typed === "unreal") && !typing;
+    const wrong = (isOut || typed === "unreal" || typed === "shortYear") && !typing;
+    const why = typed === "unreal" ? t("ui.noSuchDay") : typed === "shortYear" ? t("ui.wholeYear") : limits;
     const limitsId = `${ids.control}-limits`;
     const [Previous, Next] = dir === "rtl" ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
 
@@ -133,14 +143,15 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
                         )}
                     </DateInput>
                     <TypedDate onTyped={next => {
-                        if (next === "unreal") setTyping(true);
+                        if (next === "unreal" || next === "shortYear") setTyping(true);
                         setTyped(next);
                         give(next === "whole" ? allowed(date) : null);
                     }}/>
                 </DateField>
-                {wrong && <FieldError id={limitsId}>{typed === "unreal" ? t("ui.noSuchDay") : limits}</FieldError>}
-                <Calendar {...name} value={typed !== "whole" || allowed(date) === null ? null : date} focusedValue={shown} onFocusChange={next => setShown(parseDate(next.toString()))}
-                          minValue={min ? parseDate(min) : undefined} maxValue={max ? parseDate(max) : undefined} firstDayOfWeek={language === "ar" ? "sat" : "sun"}
+                {wrong && <FieldError id={limitsId}>{why}</FieldError>}
+                {!isMonthOpen && <div><OwnButton kind="quiet" onPress={() => setIsMonthOpen(true)}>{t("ui.showMonth")}</OwnButton></div>}
+                {isMonthOpen && <Calendar {...name} value={typed !== "whole" || allowed(date) === null ? null : date} focusedValue={shown} onFocusChange={next => setShown(parseDate(next.toString()))}
+                          minValue={min ? parseDate(min) : undefined} maxValue={max ? parseDate(max) : undefined} firstDayOfWeek="sat"
                           onChange={next => {
                               const chosen = parseDate(next.toString());
                               show(chosen);
@@ -158,14 +169,14 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
                             </CalendarGridHeader>
                             <CalendarGridBody>
                                 {day => (
-                                    <CalendarCell date={day}
+                                    <CalendarCell date={day} render={props => <div {...props} aria-label={nameInMonth(day.toString())}/>}
                                                   className={cx("focus-ring outlined grid min-h-tile cursor-pointer place-items-center rounded-mark border-surface tabular data-hovered:bg-main-soft data-outside-month:invisible data-disabled:cursor-default data-disabled:text-ink-soft data-disabled:line-through data-selected:border-main data-selected:bg-main-soft-strong data-selected:font-number",
                                                       day.toString() === today && "font-number text-main-ink underline")}/>
                                 )}
                             </CalendarGridBody>
                         </CalendarGrid>
                     </div>
-                </Calendar>
+                </Calendar>}
             </div>
         </I18nProvider>
     );

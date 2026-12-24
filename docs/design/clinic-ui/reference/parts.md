@@ -18,7 +18,7 @@ The button that completes an act is `main` on every page, whoever the act is for
 
 **P2. Size.** `control` high, `control-line` on a line, `control-big` for the main button of a window or phone page. Never smaller than `target` in either direction. At least `space-2` between two buttons, `space-3` if their results differ a lot. A small-looking control gets its size from padding.
 
-**P3. The label is a verb and its object,** the same words as in the window it opens and the line that reports it: «أوقف الدخول الآن» gives «توقف دخول منى 8:00 م». It wraps to two lines before it is cut.
+**P3. The label is a verb and its object,** the same words as in the window it opens and the line that reports it: «أوقف الدخول الآن» gives «توقف دخول منى 8:00 م». It wraps to two lines before it is cut. On a line it may be the verb alone («وصل»), since the line names its object.
 
 **P4. States.** Hover: `main-hover`, or `main-soft` for normal and quiet. Pressed: `main-press` and a very small shrink. Working: the label stays, a small turning mark joins it, the width doesn't change. Disabled: only for "nothing has changed yet" and "waiting for the numbers", filled `sunk` with `ink-soft` text and no edge, with the reason written beside it. In markup `aria-disabled`, never `disabled`, so that it can be reached and its reason read. In all other cases see A13.
 

@@ -7,13 +7,14 @@ import {MENU_ITEM} from "../menu/look.ts";
 import {MenuItems} from "../menu/MenuItems.tsx";
 import {OpenMenu} from "../menu/OpenMenu.tsx";
 import {Words} from "../text/Words.tsx";
-import {IN_BAR} from "./look.ts";
+import {PRESSED_IN_BAR} from "./look.ts";
 import {followInside, isPlainPress} from "./pressed.ts";
 import type {FrameProps} from "./types.ts";
 
 const MOST = 4;
-const SPOT = cx("flex min-h-bottom-bar w-full flex-col items-center justify-center gap-1 px-1 py-1 text-center text-support");
-const PLACE = cx(IN_BAR, SPOT);
+/** Icons on one line, whether the words under them take one row or two. */
+const SPOT = cx("flex min-h-bottom-bar w-full flex-col items-center justify-start gap-1 px-1 py-2 text-center text-support");
+const PLACE = cx(PRESSED_IN_BAR, SPOT);
 const OPEN = cx("bg-bar-lift font-strong text-on-bar-lift");
 
 type BottomBarProps = Pick<FrameProps, "destinations" | "current" | "onNavigate" | "person" | "account" | "onLock" | "onReport"> & {

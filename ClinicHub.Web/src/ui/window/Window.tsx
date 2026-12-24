@@ -1,11 +1,12 @@
 import {type KeyboardEvent, type Ref, useLayoutEffect, useRef, useState} from "react";
 import {Dialog} from "@base-ui/react/dialog";
-import {X} from "lucide-react";
+import {CircleAlert, X} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {Button} from "../button/Button.tsx";
 import {GuardContext} from "../button/guard.ts";
 import {IconButton} from "../button/IconButton.tsx";
 import {useClosingGuard} from "../button/useClosingGuard.ts";
+import {cx} from "../cx.ts";
 import {returnFocus} from "../root/focus.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {runPress} from "../root/runPress.ts";
@@ -91,7 +92,7 @@ type InsideProps = WindowProps & {
     onAct: Press;
 };
 
-const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, begin, onLeave, onAct}: InsideProps) => {
+const Inside = ({title, children, act, error, leave, forGood, titleRef, leaveRef, begin, onLeave, onAct}: InsideProps) => {
     const {t} = useTranslation();
     const [body, setBody] = useState<HTMLDivElement | null>(null);
     const isScrolling = useScrolls(body);
@@ -121,10 +122,14 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, begin
                 <Dialog.Description render={<div/>}><Words>{children}</Words></Dialog.Description>
             </div>
             <div className="flex shrink-0 flex-col gap-4 px-6 pt-4 pb-6">
+                {/* Here from the first: the page's own result lies under the shade */}
+                <div role="alert" className={cx(!error && "contents")}>
+                    {error && <p className="flex items-start gap-2 text-danger-ink"><CircleAlert className="size-icon" aria-hidden/><span className="min-w-0 wrap-break-word"><Words>{error}</Words></span></p>}
+                </div>
                 {forGood && <p className="font-label">{t("ui.cannotUndo")}</p>}
                 <div className="flex flex-wrap items-center gap-3">
                     <GuardContext value={begin}>
-                        <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} records={act.records} onPress={onAct}>
+                        <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" name={act.name} disabledReason={act.disabledReason} records={act.records} onPress={onAct}>
                             {act.label}
                         </Button>
                     </GuardContext>
