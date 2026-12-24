@@ -1,23 +1,25 @@
-import {useId} from "react";
+import {useId, useMemo} from "react";
 import {Box, Checkbox, FormControl, FormControlLabel, FormGroup, Stack, Typography} from "@mui/material";
 import {useTranslation} from "react-i18next";
+import {withRequirements} from "../permissionChoice.ts";
 import {type ClinicWord, type Definition, groupWords, stateOfWord, toggleWord, wordNeededBy} from "../wordChoice.ts";
 import {useWordLabels} from "../useWordLabels.ts";
 
 type Props = {
     words: readonly ClinicWord[];
     definitions: readonly Definition[];
-    /** The held keys (always with their requirements) */
+    /** The chosen keys, without those held only because these need them */
     value: ReadonlySet<string>;
     onChange: (keys: string[]) => void;
     disabled?: boolean;
 };
 
-/** The permissions of a trial clinic's role in the clinic's words, by group. Locked and hinted as in `PermissionPicker`. */
+/** The permissions of a trial clinic's role in the clinic's words, by group. A locked word is hinted as in `PermissionPicker`. */
 export const WordPicker = ({words, definitions, value, onChange, disabled}: Props) => {
     const {t} = useTranslation();
     const labels = useWordLabels();
     const idPrefix = useId();
+    const held = useMemo(() => new Set(withRequirements(definitions, value)), [definitions, value]);
 
     return (
         <Stack sx={{gap: 2.5}}>
@@ -32,11 +34,13 @@ export const WordPicker = ({words, definitions, value, onChange, disabled}: Prop
                     >
                         <FormGroup sx={{display: "grid", gridTemplateColumns: {xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))"}, columnGap: 2}}>
                             {own.map(word => {
-                                const state = stateOfWord(definitions, value, word);
-                                const neededBy = wordNeededBy(definitions, value, word, words);
-                                const locked = neededBy.length > 0;
-                                const hint = locked ? t("roles.editor.requiredBy", {names: neededBy.map(labels.word).join(t("common.listSeparator"))})
-                                    : state === "part" ? t("roles.editor.partOfIt") : null;
+                                const state = stateOfWord(definitions, held, word);
+                                const neededBy = wordNeededBy(definitions, held, word, words);
+                                const locked = state === "ticked" && neededBy.length > 0;
+                                const names = neededBy.map(labels.word).join(t("common.listSeparator"));
+                                const hint = locked ? t("roles.editor.requiredBy", {names})
+                                    : state === "part" ? t("roles.editor.partOfIt")
+                                        : neededBy.length > 0 ? t("roles.editor.partNeededBy", {names}) : null;
                                 const hintId = `${idPrefix}-${word.name}`;
                                 return (
                                     <FormControlLabel

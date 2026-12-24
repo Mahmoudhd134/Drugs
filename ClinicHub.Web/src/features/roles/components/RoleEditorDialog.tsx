@@ -22,7 +22,7 @@ import {useDialogSave} from "../../../hooks/useDialogSave.ts";
 import {useOpeningKey} from "../../../hooks/useOpeningKey.ts";
 import {type PermissionDefinition, usePermissionCatalog} from "../../access/api.ts";
 import {withRequirements} from "../permissionChoice.ts";
-import {definitionsOfClinic, stateOfWord, wordsOfClinic} from "../wordChoice.ts";
+import {chosenOfRole, definitionsOfClinic, stateOfWord, wordsOfClinic} from "../wordChoice.ts";
 import {useSaveRole} from "../useRoles.ts";
 import type {Role, RolesAdapter} from "../types.ts";
 import {PermissionPicker} from "./PermissionPicker.tsx";
@@ -97,12 +97,17 @@ const RoleForm = ({role, catalog: ordinaryCatalog, clinicPermissions, save, onCl
     const catalog = useMemo(() => words ? definitionsOfClinic(ordinaryCatalog, clinicPermissions) : ordinaryCatalog, [words, ordinaryCatalog, clinicPermissions]);
     const nameInput = useRef<HTMLInputElement>(null);
     const [name, setName] = useState(role?.name ?? "");
-    const [permissions, setPermissions] = useState(() => new Set(withRequirements(catalog, role?.permissions ?? [])));
+    // In a trial clinic only the chosen ones: what they need comes and goes with them
+    const [permissions, setPermissions] = useState(() => {
+        const held = new Set(withRequirements(catalog, role?.permissions ?? []));
+        return words ? new Set(chosenOfRole(catalog, held, words)) : held;
+    });
     // Keys the role has that the loaded catalog doesn't know (the API was updated since the app loaded it): kept as they are
     const unknownKeys = (role?.permissions ?? []).filter(key => !catalog.some(p => p.key === key));
     const [nameError, setNameError] = useState<string | null>(null);
     const total = words?.length ?? catalog.length;
-    const selected = words ? words.filter(word => stateOfWord(catalog, permissions, word) === "ticked").length : permissions.size;
+    const held = useMemo(() => new Set(withRequirements(catalog, permissions)), [catalog, permissions]);
+    const selected = words ? words.filter(word => stateOfWord(catalog, held, word) === "ticked").length : permissions.size;
     // An API error on the name: the input gets the focus once it is enabled again (disabled while saving)
     const focusName = useRef(false);
     useEffect(() => {
@@ -122,7 +127,7 @@ const RoleForm = ({role, catalog: ordinaryCatalog, clinicPermissions, save, onCl
             const saved = await save.mutateAsync({
                 id: role?.id ?? null,
                 name: name.trim(),
-                permissions: [...withRequirements(catalog, permissions), ...unknownKeys],
+                permissions: [...held, ...unknownKeys],
             });
             toast.success(t(role === null ? "roles.created" : "roles.updated", {name: saved.name}));
             onClose();

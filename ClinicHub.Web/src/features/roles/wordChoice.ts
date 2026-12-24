@@ -33,29 +33,46 @@ export const definitionsOfClinic = (catalog: readonly Definition[], ownerKeys: r
 export const groupWords = (words: readonly ClinicWord[]) =>
     [...PERMISSION_GROUPS, null].map(group => ({group, words: words.filter(word => word.group === group)})).filter(({words: own}) => own.length > 0);
 
-/** `held` without the word, but with what the rest of it needs. */
+/** What stays held without the word: the rest, with what it needs. */
 const without = (definitions: readonly Definition[], held: ReadonlySet<string>, word: ClinicWord) =>
-    withRequirements(definitions, [...held].filter(key => !word.keys.includes(key)));
+    new Set(withRequirements(definitions, [...held].filter(key => !word.keys.includes(key))));
 
 export type WordState = "ticked" | "part" | "empty";
 
-/** `part`: the role was given some of the word's keys, more than its other permissions need by themselves. */
+/** How a word looks comes from the held keys alone. `part`: some of its keys are held that no other permission needs. */
 export const stateOfWord = (definitions: readonly Definition[], held: ReadonlySet<string>, word: ClinicWord): WordState => {
     if (word.keys.every(key => held.has(key))) return "ticked";
-    const needed = new Set(without(definitions, held, word));
-    return word.keys.some(key => held.has(key) && !needed.has(key)) ? "part" : "empty";
+    const left = without(definitions, held, word);
+    return word.keys.some(key => held.has(key) && !left.has(key)) ? "part" : "empty";
 };
 
-/** The words that need this one: while there are any it stays ticked. */
+/**
+ * The words that need every key held of this one; none when a key of it is held for itself, or none is held. A ticked word that
+ * others need so is locked: unticking it could take nothing away.
+ */
 export const wordNeededBy = (definitions: readonly Definition[], held: ReadonlySet<string>, word: ClinicWord, words: readonly ClinicWord[]) => {
-    const left = new Set(without(definitions, held, word));
-    if (!word.keys.every(key => held.has(key) && left.has(key))) return [];
+    const left = without(definitions, held, word);
+    if (word.keys.some(key => held.has(key) && !left.has(key))) return [];
     return words.filter(other => other !== word && definitions.some(({key, requires}) =>
         other.keys.includes(key) && held.has(key) && requires.some(needed => word.keys.includes(needed))));
 };
 
-/** Ticks the whole word with what it needs, or takes it away; what another one needs stays. */
-export const toggleWord = (definitions: readonly Definition[], held: ReadonlySet<string>, word: ClinicWord): string[] =>
-    stateOfWord(definitions, held, word) === "ticked"
-        ? without(definitions, held, word)
-        : withRequirements(definitions, [...held, ...word.keys]);
+/*
+ * What was chosen, beside what only came along: the role holds the chosen keys and all they need. It decides what goes when a
+ * word is unticked, never how a word looks.
+ */
+
+/** The chosen keys of a role as it is opened: those of each word held whole, and those no other held key needs. */
+export const chosenOfRole = (definitions: readonly Definition[], held: ReadonlySet<string>, words: readonly ClinicWord[]): string[] => {
+    const whole = new Set(words.filter(({keys}) => keys.every(key => held.has(key))).flatMap(({keys}) => keys));
+    const needed = new Set(definitions.filter(({key}) => held.has(key)).flatMap(({requires}) => requires));
+    return [...held].filter(key => whole.has(key) || !needed.has(key));
+};
+
+/** The chosen keys after a press: with all of the word's, or without them when it was ticked. */
+export const toggleWord = (definitions: readonly Definition[], chosen: ReadonlySet<string>, word: ClinicWord): string[] => {
+    const held = new Set(withRequirements(definitions, chosen));
+    return stateOfWord(definitions, held, word) === "ticked"
+        ? [...chosen].filter(key => !word.keys.includes(key))
+        : [...new Set([...chosen, ...word.keys])];
+};

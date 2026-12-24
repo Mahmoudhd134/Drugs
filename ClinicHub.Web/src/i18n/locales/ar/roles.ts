@@ -44,6 +44,7 @@ const roles: typeof en = {
             requiredBy: "مطلوبة لـ: {{names}}",
             // A trial clinic's editor: under a half-ticked box, and the heading of what has no group
             partOfIt: "للدور جزء من هذه الصلاحية. اخترها لتعطيه كلها.",
+            partNeededBy: "جزء من هذه الصلاحية مطلوب لـ: \u2068{{names}}\u2069. اخترها لتعطيه كلها.",
             otherPermissions: "صلاحيات أخرى",
         },
     },

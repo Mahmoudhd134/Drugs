@@ -88,7 +88,7 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 | `features/foundation/setup/SetupPage.tsx` | `/setup`: seven lines, "More options" (a button with `aria-expanded`) with eight, then "Current pages" |
 
 - **Names and order only.** A line or an item without a page is plain text: not pressable, no stop for Tab, read as text. `readLines` lets the modules' sentences stand on their lines;
-  the app passes none, since no route reads the place yet.
+  the app passes none, since no route reads the place yet. A line that fails says so at its own place. When the place can't be read at all, the names stay and "We couldn't show this part" with "Try again" stands once above them, which asks for all of it.
 - **Current pages:** links to prescription, protocols and drugs, those the person's permissions open; none: no block, heading included. When `/me` failed, the block says so with "Try again".
   The three keep their addresses, their own look (also at night) and their work.
 - **First screen** (`/`): the prescription page for whoever may open it; everyone else `/setup`, never the "no permission" page.
@@ -104,9 +104,21 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in the list names the groups. An ordinary clinic's editor is as it was.
 
 - `features/access/contract/permissionWords.ts` is a written copy of `PermissionWords` and of `[Requires]`. Texts: `permissions.<key>`, `permissionWords.<name>` for the three older words, `permissionGroups.<group>`.
-- The rules are in `features/roles/wordChoice.ts`. A word is ticked when the role holds all of its keys, and a press gives or takes all of them. A word another one needs is locked and says by whom, as in the other editor.
-- A role that holds only some keys of a word has it half ticked, with "The role has a part of this"; saving without a press leaves it so. Keys held only because another word needs them
-  (`drugs.list` for writing prescriptions) don't show it as half ticked.
+- The rules are in `features/roles/wordChoice.ts`. **How a word looks comes from the keys the role holds, and from nothing else**, so the same role looks the same just opened or after a word was unticked:
+
+  | The word | When | Under it | A press |
+  |---|---|---|---|
+  | Ticked | Every key of it is held | | Takes it away |
+  | Ticked and locked | The same, and other words need all of it | "Needed by: …" | Nothing: it could take nothing away. `aria-disabled` |
+  | Half ticked | Some keys are held, at least one of them needed by no other word | "The role has a part of this…" | Gives all of it |
+  | Empty | The only keys held are those other words need (`drugs.list` for writing prescriptions) | "A part of this is needed by: …" | Gives all of it |
+  | Empty | No key is held | | Gives all of it |
+
+- **What goes with a word** comes from what was chosen. The editor keeps the chosen keys; the role holds these and all they need. A press adds the word's keys to the chosen ones or takes them out, so what a word brought only because it needs it goes again with it, unless another chosen
+  key is it or needs it. Unticking a word others need a part of leaves that part. Ticking and unticking "Write and print prescriptions" leaves the role as it was.
+- **When a role is opened,** the chosen keys are those of each word held whole, and each held key that no other held key needs (`chosenOfRole`). So a whole word stays when the one that needs it is unticked.
+- Saving without a press leaves the role as it was, a half-ticked word too. The sentence under a word is its box's description (`aria-describedby`).
+- In the list a word that is empty isn't counted.
 - A key without a word is shown last, under "Other permissions".
 
 ## Places
@@ -178,8 +190,14 @@ What they do is a `Press` of the parts: it answers nothing, `"notDone"` or `"unk
 | `<LeftOpen items>` | The return strip, on the screens the module puts it on and no other; "the others" opens the whole list in the page |
 | `<StartFrom onStartEmpty records?>` | "Start empty" only |
 | `<ReadyMessage text>` | The text and "Copy the text", letter for letter |
-| `<AnnouncedLines read show>`, `useAnnounced(read)` | A place on a screen: its lines in the fixed order. One that failed has "We couldn't show this part" and "Try again", which asks that line only; the button's accessible name ends with the line's. Nobody announces: nothing, heading included |
+| `<AnnouncedLines read show>`, `useAnnounced(read)` | A place on a screen: its lines in the fixed order. One that failed has "We couldn't show this part" and "Try again", which asks that line only; the button's accessible name ends with the line's. Nobody announces: nothing, heading included. [The focus](#the-focus-after-try-again) |
 | `useBackToSetup()` | The back button of a page on a setup line |
+
+#### The focus after "Try again"
+On the setup page and in `<AnnouncedLines>` (`foundation/components/NotShown.tsx`):
+- The part came back: the focus goes from the button to its line. When there is no line that can hold it (the line is gone, or the whole place was asked), to the heading above: that of the place, else the page's. Never to nothing.
+- It fails again: the focus stays on the button.
+- Whoever moved the focus elsewhere meanwhile keeps it there.
 
 **The example modules** (`e2e/harness/foundation`, `npm run build:harness`): "Services and prices" with "8 services", its page, and a screen with every answer above, in the same frame and setup page. They are outside
 the application's build; the browser tests' API serves them at `/__harness/foundation/index.html`. What the address takes is at the top of `main.tsx`.

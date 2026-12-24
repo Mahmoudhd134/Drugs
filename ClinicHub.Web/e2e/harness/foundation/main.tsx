@@ -11,7 +11,7 @@ import "./page.css";
 
 /*
  * The clinic's frame and setup page with the pages of the example modules, which the app's own build never has. The address:
- * `lang` (`ar` unless said), `announce`, `fail`, `again=fail`, `wait`, `missing` (exampleModule.tsx), `save`, `left`
+ * `lang` (`ar` unless said), `announce`, `fail` (names, or `all`), `again=fail`, `wait`, `missing` (exampleModule.tsx), `save`, `left`
  * (ExampleScreen.tsx); the page after `#`: `/setup` unless said, `/services`, `/example`, `/changes`.
  */
 
