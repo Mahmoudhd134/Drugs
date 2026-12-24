@@ -7,14 +7,25 @@ import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {Icon, Press} from "../types.ts";
 import {IN_BAR} from "./look.ts";
 
-export const BarButton = ({children, onPress}: { children: string; onPress: Press }) => {
+type BarButtonProps = {
+    children: string;
+    /** In place of the words when the bar has no room for them; the words stay its name, and its tooltip. */
+    icon: Icon;
+    isIcon: boolean;
+    onPress: Press;
+};
+export const BarButton = ({children, icon: Icon, isIcon, onPress}: BarButtonProps) => {
     const own = useRef<HTMLButtonElement>(null);
     useTakenPlace(own);
     const {isWorking, handlers} = usePress(onPress);
     return (
-        <button ref={own} type="button" aria-busy={isWorking || undefined} {...handlers} className={cx(IN_BAR, "inline-flex min-h-control min-w-target px-3 py-1")}>
-            <span className="min-w-0"><Words>{children}</Words></span>
-        </button>
+        <Tooltip text={children} disabled={!isIcon}>
+            <button ref={own} type="button" aria-busy={isWorking || undefined} {...handlers} className={cx(IN_BAR, "relative inline-flex min-h-control min-w-target px-3 py-1")}>
+                {isIcon && <Icon className="size-icon" aria-hidden/>}
+                {/* `data-words`: as wide as the words are, also while they aren't seen (barRow.ts) */}
+                <span className={cx(isIcon && "unseen")}><span data-words className="inline-block whitespace-nowrap"><Words>{children}</Words></span></span>
+            </button>
+        </Tooltip>
     );
 };
 

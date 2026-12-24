@@ -1,5 +1,6 @@
 import {type FocusEvent, type MouseEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {flushSync} from "react-dom";
+import {Flag, Lock} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {DoctorCall} from "../call/DoctorCall.tsx";
 import type {DoctorCallProps} from "../call/types.ts";
@@ -10,6 +11,7 @@ import {useKeyboard} from "../root/useKeyboard.ts";
 import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Words} from "../text/Words.tsx";
 import {BarButton} from "./BarButton.tsx";
+import {hasRoomForWords, roomForCall} from "./barRow.ts";
 import {Bell} from "./Bell.tsx";
 import {BottomBar} from "./BottomBar.tsx";
 import {ClinicMark} from "./ClinicMark.tsx";
@@ -22,16 +24,20 @@ import {useCallFocus} from "./useCallFocus.ts";
 import {useKeptClear} from "./useKeptClear.ts";
 import {useRoom} from "./useRoom.ts";
 
-/** The heights of what stays on the screen, and whether the search field has no room. */
+/** The heights of what stays on the screen, and what the bar has room for. */
 type Sizes = {
     bar: number;
     /** The bar's with no call: what the call replaces may be the tallest in it, and the bar stays as high. */
     rest: number;
-    call: number; strip: number; bottom: number; returnStrip: number; isTight: boolean;
+    call: number; strip: number; bottom: number; returnStrip: number;
+    /** The search field has no room: an icon. */
+    isTight: boolean;
+    /** Nor have the words of the buttons at the bar's end. */
+    areIcons: boolean;
     /** No room for the call beside the destinations: it lies under the bar. */
     isUnder: boolean;
 };
-const UNKNOWN: Sizes = {bar: 0, rest: 0, call: 0, strip: 0, bottom: 0, returnStrip: 0, isTight: false, isUnder: false};
+const UNKNOWN: Sizes = {bar: 0, rest: 0, call: 0, strip: 0, bottom: 0, returnStrip: 0, isTight: false, areIcons: false, isUnder: false};
 
 const NO_CALL: DoctorCallProps = {call: null, act: {label: "", onPress: () => undefined}, onNoReply: () => undefined};
 
@@ -40,18 +46,10 @@ const LEAST_SEARCH = .6;
 /** The call stands in the bar with this part of the search's width; its two buttons need it. */
 const LEAST_CALL = .8;
 
-/** What the row of the bar has left for the call on the computer; nothing to say below it. */
-const roomForCall = (row: Element, call: Element | null) => {
-    const {columnGap, paddingInlineStart, paddingInlineEnd} = getComputedStyle(row);
-    const others = [...row.children].filter(child => child !== call && child instanceof HTMLElement && child.offsetWidth > 0 && getComputedStyle(child).position !== "absolute");
-    return row.clientWidth - parseFloat(paddingInlineStart) - parseFloat(paddingInlineEnd) -
-        others.reduce((sum, child) => sum + child.getBoundingClientRect().width + parseFloat(columnGap), 0);
-};
-
 const heightOf = (element: HTMLElement | null) => Math.ceil(element?.getBoundingClientRect().height ?? 0);
 
 export const Frame = ({
-    clinic, destinations, current, onNavigate, search, bell, person, account, onLock, onReport, call, offline, ownLook, children,
+    clinic, destinations, current, onNavigate, search, bell, person, account, onLock, onReport, call: givenCall, offline, ownLook, children,
 }: FrameProps) => {
     const {t} = useTranslation();
     const contentId = useId();
@@ -59,6 +57,7 @@ export const Frame = ({
     const frame = useRef<HTMLDivElement>(null);
     const bar = useRef<HTMLElement>(null);
     const barRow = useRef<HTMLDivElement>(null);
+    const barEnd = useRef<HTMLDivElement>(null);
     const callBox = useRef<HTMLDivElement>(null);
     const searchBox = useRef<HTMLDivElement>(null);
     const room = useRef<HTMLDivElement>(null);
@@ -80,11 +79,14 @@ export const Frame = ({
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isTyping, setIsTyping] = useState(false);
 
+    const [hasLock, hasReport] = [Boolean(onLock), Boolean(onReport)];
     const [isOffline, hasSearch, hasStrip, hasMainButton] = [Boolean(offline), Boolean(search), standing.strip > 0, standing.mainButton > 0];
-    const isCalled = Boolean(call?.call);
+    const call = givenCall === "loading" ? undefined : givenCall;
+    const callId = call?.call?.id;
+    const isCalled = callId !== undefined;
     const isSearchTight = (isCalled || sizes.isTight) && !isTyping;
 
-    const widthOfSearch = (part: number) => part * parseFloat(getComputedStyle(frame.current!).getPropertyValue("--width-search"));
+    const sizeOf = (name: "--width-search" | "--control") => parseFloat(getComputedStyle(frame.current!).getPropertyValue(name));
 
     const measure = useRef(() => undefined as void);
     useLayoutEffect(() => {
@@ -95,6 +97,9 @@ export const Frame = ({
             /** Over the page's end, except on the computer. */
             const stuck = (element: HTMLElement | null) => element && getComputedStyle(element).position === "sticky" ? heightOf(element) : 0;
             const slot = searchBox.current;
+            const hasWords = hasRoomForWords({row: barRow.current!, end: barEnd.current!, hasSearch, searchIcon: sizeOf("--control")});
+            // A call takes away what else stands there, and what stays doesn't change by it
+            const areIcons = !hasWords || (isCalled && sizes.areIcons);
             const next: Sizes = {
                 bar: Math.ceil(barBox.height),
                 rest: isCalled ? sizes.rest : Math.ceil(barBox.height),
@@ -103,11 +108,13 @@ export const Frame = ({
                 bottom: stuck(hasMainButton ? mainBox : bottom.current),
                 returnStrip: stuck(stripBox),
                 // While called the place is as small as the icon and says nothing
-                isTight: !slot ? false : isCalled && !isTyping ? sizes.isTight
-                    : slot.offsetWidth < widthOfSearch(LEAST_SEARCH),
-                isUnder: isCalled && roomForCall(barRow.current!, callBox.current?.parentElement ?? null) < widthOfSearch(LEAST_CALL),
+                isTight: !slot ? false : areIcons || (isCalled && !isTyping ? sizes.isTight
+                    : slot.offsetWidth < LEAST_SEARCH * sizeOf("--width-search")),
+                areIcons,
+                isUnder: isCalled && roomForCall(barRow.current!, callBox.current?.parentElement ?? null) < LEAST_CALL * sizeOf("--width-search"),
             };
-            // The call goes to its other place first, and is measured there: its room is as high as it is in the end
+            // First everything goes to its place, and is measured there: the call's room is as high as it is in the end
+            if (areIcons !== sizes.areIcons) return setSizes({...sizes, areIcons});
             if (next.isUnder !== sizes.isUnder) return setSizes({...sizes, isUnder: next.isUnder});
             if ((Object.keys(next) as (keyof Sizes)[]).some(key => next[key] !== sizes[key])) setSizes(next);
         };
@@ -116,15 +123,20 @@ export const Frame = ({
     useEffect(() => {
         // Before the browser paints, so what depends on a size is never seen in its old place
         const observer = new ResizeObserver(() => flushSync(() => measure.current()));
-        for (const element of [bar.current, callBox.current, searchBox.current, offlineBox.current, bottom.current, stripBox, mainBox]) if (element) observer.observe(element);
+        const words = bar.current?.querySelectorAll("nav, [data-words]") ?? [];
+        for (const element of [bar.current, barEnd.current, callBox.current, searchBox.current, offlineBox.current, bottom.current, stripBox, mainBox, ...words])
+            if (element) observer.observe(element);
         return () => observer.disconnect();
-    }, [isOffline, hasSearch, hasMainButton, stripBox, mainBox]);
+    }, [isOffline, hasSearch, hasMainButton, hasLock, hasReport, isCalled, stripBox, mainBox]);
 
-    // A call that was there when the page opened came over nothing: its room only follows its height, which changes when the
-    // font arrives. Held, that would hide the top of the page. Once it is gone, every call holds the page
-    const [openedWith, setOpenedWith] = useState(call?.call?.id);
-    if (openedWith !== undefined && call?.call?.id !== openedWith) setOpenedWith(undefined);
-    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: `calc(100dvh - ${SCREEN_TOP})`, isHeld: openedWith === undefined});
+    // A call that was there when the page opened, or came with the first answer, came over nothing: its room only follows its
+    // height, which changes when the font arrives. Held, that would hide the top of the page. Once it is gone, or the first
+    // answer was that there is none, every call holds the page
+    const [openedWith, setOpenedWith] = useState(givenCall === "loading" ? givenCall : callId === undefined ? null : {id: callId});
+    if (openedWith === "loading") {
+        if (givenCall !== "loading") setOpenedWith(callId === undefined ? null : {id: callId});
+    } else if (openedWith && openedWith.id !== callId) setOpenedWith(null);
+    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: `calc(100dvh - ${SCREEN_TOP})`, isHeld: openedWith === null});
     const callFocus = useCallFocus(isCalled, callBox);
 
     useBehind(page, Boolean(panelPlace?.isOver));
@@ -185,23 +197,23 @@ export const Frame = ({
                                 isCalled && isSearchOpen && "max-computer:absolute max-computer:inset-x-0 max-computer:top-full",
                             )}
                         >
-                            <div ref={callBox} {...callFocus} className={cx("outline-none", isCalled && "flex min-h-full w-full")}>
-                                {/* Also with no call, so that the next one is read out */}
+                            <div ref={callBox} {...callFocus} className={cx("outline-none", isCalled ? "flex min-h-full w-full" : "absolute")}>
+                                {/* Also with no call, so that the next one is read out; empty, it takes no gap in the row */}
                                 <DoctorCall {...call ?? NO_CALL}/>
                             </div>
                         </div>
                         {isCalled && sizes.call > 0 && <div aria-hidden style={{blockSize: sizes.call}} className="absolute inset-x-0 top-full -z-1 bg-bar computer:hidden"/>}
-                        <div className={cx("items-center gap-x-2", isCalled ? "hidden shrink-0 computer:flex" : "flex computer:shrink-999999", (!isCalled || sizes.isUnder) && "computer:ms-auto")}>
+                        <div ref={barEnd} className={cx("items-center gap-x-2", isCalled ? "hidden shrink-0 computer:flex" : "flex computer:shrink-999999", (!isCalled || sizes.isUnder) && "computer:ms-auto")}>
                             {!isCalled && (
                                 <>
-                                    {onReport && <span className="hidden computer:block"><BarButton onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>}
+                                    {onReport && <span className="hidden computer:block"><BarButton icon={Flag} isIcon={sizes.areIcons} onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>}
                                     {bell && <Bell {...bell}/>}
                                     {account?.length
                                         ? <span className="hidden computer:block"><PersonMenu person={person} items={account}/></span>
                                         : <span className="hidden px-2 computer:block"><Words>{person}</Words></span>}
                                 </>
                             )}
-                            {onLock && <span className="hidden computer:block"><BarButton onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>}
+                            {onLock && <span className="hidden computer:block"><BarButton icon={Lock} isIcon={sizes.areIcons} onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>}
                         </div>
                     </div>
                 </header>

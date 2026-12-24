@@ -3,10 +3,10 @@ import {usePortalPlace} from "../root/portalPlace.ts";
 import {Words} from "../text/Words.tsx";
 import type {TooltipProps} from "./types.ts";
 
-export const Tooltip = ({text, children}: TooltipProps) => {
+export const Tooltip = ({text, disabled, children}: TooltipProps) => {
     const place = usePortalPlace();
     return (
-        <Base.Root disableHoverablePopup>
+        <Base.Root disabled={disabled} disableHoverablePopup>
             <Base.Trigger render={children}/>
             <Base.Portal container={place}>
                 <Base.Positioner sideOffset={8} className="pointer-events-none z-message">
