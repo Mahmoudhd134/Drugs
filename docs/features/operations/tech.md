@@ -63,7 +63,7 @@ didn't open: throws and runs nothing. One that throws is logged by type; the oth
 
 ## Work with nobody pressing
 `IBackgroundWork` (`RunAsync`), registered with its interval in `AddApplication`: `services.AddBackgroundWork<SendingRound>(every: TimeSpan.FromMinutes(1))`; one registered as any other service, or twice, throws when the application starts. One hosted service per work (`BackgroundWorkService`, `Api/Shared`: Infrastructure has no hosting
-reference), which does nothing when `RunsBackgroundWork` is off. Each builds its own work only, for each round: one that can't be built costs one log line a round, and the application and the others go on. The first round runs when the application starts, then one every `Every`, never two of a work together. `StartAsync` runs once before the first round. A new DI scope each round,
+reference), which does nothing when `RunsBackgroundWork` is off. Each builds its own work only, for each round: one that can't be built costs one log line a round, and the application and the others go on. The first round runs when the application starts, then one every interval, never two of a work together. A new DI scope each round,
 the system as its caller (`ISystemCaller`), no clinic until the work enters one. The rounds' SQL isn't logged at `Information`, whatever the settings file says (`BackgroundLogs`, a condition added to every filter rule); at `Debug` it still is, and so are warnings and errors. A round that throws is logged by type and the next still runs. Users, every minute: `SelfCheckRound`, `TimedWorkRound` and `SendingRound`. A test takes the registered `BackgroundWorkEntry`s, resolves each `Work` and calls it.
 
 ## Self-check
