@@ -48,6 +48,7 @@
     "src/ui/list/useNewLines.ts",
     "src/ui/block/focusAfter.ts",
     "src/features/foundation/profile/details.ts",
+    "src/features/foundation/profile/useAskBeforeLeaving.ts",
     "src/features/foundation/profile/useClinicProfile.ts",
     "src/features/foundation/contract/formatDay.ts",
     "src/features/staffing/contract/useOneAnswer.ts",

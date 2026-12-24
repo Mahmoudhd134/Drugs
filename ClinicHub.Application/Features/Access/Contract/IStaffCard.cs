@@ -10,7 +10,11 @@ public interface IStaffCard : IAnnouncer<StaffCardOf, StaffCardItem>, IByModule,
 
 public sealed record StaffCardOf(int StaffId);
 
-/// <param name="Name">The button's or the line's words.</param>
+/// <param name="Name">The button's or the line's words. Without them it throws, so its module alone counts as failed there.</param>
 /// <param name="Opens">The page it opens, below the clinic's address.</param>
 /// <param name="State">What it says now, when there is something to say.</param>
-public sealed record StaffCardItem(Sentence Name, string Opens, Sentence State = null);
+public sealed record StaffCardItem(Sentence Name, string Opens, Sentence State = null)
+{
+    public Sentence Name { get; } = !string.IsNullOrWhiteSpace(Name?.Key) ? Name
+        : throw new ArgumentException($"A staff card's item that opens '{Opens}' has no name.", nameof(Name));
+}

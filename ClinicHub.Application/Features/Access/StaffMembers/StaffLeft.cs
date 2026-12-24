@@ -1,4 +1,5 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Text;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +20,8 @@ internal sealed class StaffLeft(IAppDbContext db, ISeesPatients seesPatients) : 
         if ((await seesPatients.ListAsync(cancellationToken)).Data.Count == 0)
             left.Add(new SetupLeft(NobodySeesPatients, Page, BlocksHandover: true));
 
-        var neverEntered = StaffNames.InOrder(await db.Staff.AsNoTracking().Where(s => s.IsActive && s.FirstEnteredAt == null)
-            .Select(s => new StaffName(s.Id, s.FullName, true)).ToListAsync(cancellationToken));
+        var neverEntered = (await db.Staff.AsNoTracking().Where(s => s.IsActive && s.FirstEnteredAt == null)
+            .Select(s => new { s.Id, s.FullName }).ToListAsync(cancellationToken)).InNameOrder(s => s.FullName, s => s.Id);
         if (neverEntered.Count > 0)
             // One text for readers of both languages, so a sign that is the same in both stands between the names
             left.Add(new SetupLeft(new Sentence("staffing.line.neverEntered", new Dictionary<string, object> { ["names"] = string.Join(" · ", neverEntered.Select(s => s.FullName)) }),

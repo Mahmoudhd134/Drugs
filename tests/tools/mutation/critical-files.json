@@ -360,7 +360,17 @@
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
     ],
-    "ClinicHub.Application/Features/Access/StaffMembers/StaffNames.cs": [
+    "ClinicHub.Application/Features/Foundation/Setup/Queries/GetSetupLines/GetSetupLinesQueryHandler.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/StaffMembers/StaffLine.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Common/Text/NameOrder.cs": [
       "tests/ClinicHub.IntegrationTests/Access/**",
       "tests/ClinicHub.UnitTests/Access/**",
       "tests/ClinicHub.IntegrationTests/Foundation/**",
@@ -421,6 +431,7 @@
     "src/ui/list/useNewLines.ts": 1,
     "src/ui/block/focusAfter.ts": 1,
     "src/features/foundation/profile/details.ts": 1,
+    "src/features/foundation/profile/useAskBeforeLeaving.ts": 1,
     "src/features/foundation/profile/useClinicProfile.ts": 1,
     "src/features/foundation/contract/formatDay.ts": 1,
     "src/features/staffing/contract/useOneAnswer.ts": 1,

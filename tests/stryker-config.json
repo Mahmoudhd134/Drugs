@@ -68,7 +68,9 @@
       "**/ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureSetup.cs",
       "**/ClinicHub.Application/Features/Access/StaffMembers/StaffEntries.cs",
       "**/ClinicHub.Application/Features/Access/StaffMembers/StaffLeft.cs",
-      "**/ClinicHub.Application/Features/Access/StaffMembers/StaffNames.cs",
+      "**/ClinicHub.Application/Features/Foundation/Setup/Queries/GetSetupLines/GetSetupLinesQueryHandler.cs",
+      "**/ClinicHub.Application/Features/Access/StaffMembers/StaffLine.cs",
+      "**/ClinicHub.Application/Common/Text/NameOrder.cs",
       "**/ClinicHub.Application/Features/Access/Temporary/TemporaryPinConfirmation.cs",
       "**/ClinicHub.Application/Features/Access/Temporary/TemporaryStaffJoining.cs"
     ],

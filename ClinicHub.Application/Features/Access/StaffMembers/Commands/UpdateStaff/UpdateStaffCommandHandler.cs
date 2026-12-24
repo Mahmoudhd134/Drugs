@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicHub.Application.Features.Access.StaffMembers.Commands.UpdateStaff;
 
-internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit)
+internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit, IBeganToReadVisits beganToRead)
     : ICommandHandler<UpdateStaffCommand, StaffMemberDto>
 {
     public async Task<Result<StaffMemberDto>> Handle(UpdateStaffCommand command, CancellationToken cancellationToken)
@@ -37,9 +37,12 @@ internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache a
         db.StaffRoles.RemoveRange(removed);
         staff.Roles.AddRange(added.Select(role => new StaffRole { Role = role }));
         // The staff row itself may be unchanged: its UpdatedAt moves anyway when its roles do
-        if (removed.Count > 0 || added.Count > 0)
+        var isChanged = removed.Count > 0 || added.Count > 0;
+        if (isChanged)
             db.Touch(staff);
         await db.SaveChangesAsync(cancellationToken);
+        if (isChanged)
+            await beganToRead.CheckAsync([staff.Id], cancellationToken);
 
         // Design D3: their next request reloads the active flag and the role list
         var staffId = staff.Id;

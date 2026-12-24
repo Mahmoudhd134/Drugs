@@ -2,12 +2,13 @@ using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.StaffMembers;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicHub.Application.Features.Access.Roles.Commands.UpdateRole;
 
 internal sealed class UpdateRoleCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit,
-    IClinicPermissionList permissions)
+    IClinicPermissionList permissions, IBeganToReadVisits beganToRead)
     : ICommandHandler<UpdateRoleCommand, RoleDto>
 {
     public async Task<Result<RoleDto>> Handle(UpdateRoleCommand command, CancellationToken cancellationToken)
@@ -25,14 +26,18 @@ internal sealed class UpdateRoleCommandHandler(IAppDbContext db, IAccessCache ac
 
         // A rename is tracked on the row itself; when only the permission rows changed, the role's UpdatedAt moves too
         role.Name = name;
-        if (RoleRules.SetPermissions(role, command.Permissions))
+        var isChanged = RoleRules.SetPermissions(role, command.Permissions);
+        if (isChanged)
             db.Touch(role);
         await db.SaveChangesAsync(cancellationToken);
+
+        var holders = await db.StaffRoles.Where(sr => sr.RoleId == role.Id).Select(sr => sr.StaffId).ToListAsync(cancellationToken);
+        if (isChanged && holders.Count > 0)
+            await beganToRead.CheckAsync(holders, cancellationToken);
 
         // Design D3: its holders' permissions come from this role's cached entry
         var roleId = role.Id;
         await postCommit.AddAsync(token => accessCache.InvalidateRoleAsync(roleId, token));
-        return role.ToDto(await db.StaffRoles.CountAsync(sr => sr.RoleId == roleId, cancellationToken),
-            await permissions.GetAsync(cancellationToken));
+        return role.ToDto(holders.Count, await permissions.GetAsync(cancellationToken));
     }
 }
