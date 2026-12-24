@@ -15,7 +15,7 @@ internal sealed class UpdateRoleCommandHandler(IAppDbContext db, IAccessCache ac
         // The clinic's own list: a registered permission it doesn't have is refused like one nobody knows
         var ofClinic = await permissions.GetAsync(cancellationToken);
         if (!command.Permissions.All(ofClinic.Contains))
-            return RoleErrors.UnknownPermission;
+            return RoleErrors.UnknownPermission with { Field = nameof(command.Permissions) };
 
         var role = await db.Roles.Include(r => r.Permissions)
             .FirstOrDefaultAsync(r => r.Id == command.Id, cancellationToken);

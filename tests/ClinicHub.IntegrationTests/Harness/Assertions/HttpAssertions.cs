@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ClinicHub.Api.Errors;
 using ClinicHub.Application.Common.Results;
 using Shouldly;
 
@@ -113,4 +114,11 @@ public static class HttpAssertions
 
     public static void ShouldSucceed(this Result result) =>
         result.IsSuccess.ShouldBeTrue($"use case failed: {string.Join(", ", result.Errors.Select(e => e.Code))}");
+
+    /// <summary>Asserts a use case's refusal: this error alone, and the status the API answers it with.</summary>
+    public static void ShouldBeRefused(this Result result, HttpStatusCode status, string code)
+    {
+        result.Errors.Select(e => e.Code).ShouldBe([code]);
+        ApiProblemFactory.StatusOf(result.Error).ShouldBe((int)status);
+    }
 }
