@@ -94,7 +94,7 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
                                clinic id anywhere: the current clinic's template
   Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
   Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
-                               Places/, Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+                               Places/, Looks/ (what a clinic chose for its look, its logo), Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
   Features/Operations/         Contract/ (the six requests), Requests/, SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
@@ -127,6 +127,7 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
                                net, 500 handler
   Features/Drugs, Protocols/   thin controllers (+ their request records)
   Features/Prescriptions/      PrescriptionTemplateController (the clinic's own read, /prescription-template)
+  Features/Foundation/         ClinicLookController (the clinic's logo, /clinic-look)
   Features/Identity/           AuthController (+ the refresh cookie), MeController, CurrentUser (ICurrentUser
                                from the claims), IdentitySetup (JWT bearer, AuthPolicies, clinic middleware)
   Features/Platform/           AdminClinicsController (api/v1/admin/clinics, PlatformAdmin policy),
@@ -317,7 +318,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   (a platform token whose user is still a super admin; anything else 403 `forbidden`). Read the caller from
   `ICurrentUser` (claims), never from the body.
 - **Permissions:** every clinic action carries `[HasPermission(Permissions.X.Y)]` (implies the clinic
-  policy). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
+  policy). One open to the clinic's whole staff carries `[InClinic]` (the policy alone). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
   class; a new resource class needs `[PermissionModule("…")]` and its line in `Permissions.Resources`, the catalog's order) (+ the SPA
   mirror and labels). Changes to staff, roles, clinics or
   users must call the `IAccessCache.Invalidate*` method from the
@@ -480,6 +481,7 @@ Drugs                       Protocols
 | GET | `/auth/contexts` | Contexts the user can pick |
 | POST | `/auth/logout` | Revokes the session, clears the cookie → 204 |
 | GET | `/me` | User, context, staff, permissions (expanded keys in a clinic context) |
+| GET | `/clinic-look/logo/{id}` | The current clinic's logo file, for all its staff; 404 for any other id and in a clinic that isn't a trial one ([foundation](../features/foundation/tech.md#the-look)) |
 | GET | `/deployment` | `{ isTrialCopy }`, no login ([operations](../features/operations/tech.md)) |
 | GET | `/self-check` | Does it work? 200 or 503, no login ([operations](../features/operations/tech.md)) |
 | GET | `/permissions` | The permissions of an ordinary clinic `[{ key, module, resource, action, requires }]` (any access token) |
@@ -671,6 +673,8 @@ Swagger UI is available in Development at `/swagger`.
 - **Prescription output is Arabic in every UI language.** Its wording lives in
   `locales/rxTextAr.ts`, plugged into both locales as `rxText`, and is rendered with
   `i18n.getFixedT("ar")` using Arabic plural suffixes (`_zero/_one/_two/_few/_many/_other`).
+- `index.html` gets one small script at build time and in development (`tools/firstPaint.ts`): the first paint of a trial clinic's look, before the application is loaded. Everywhere else it draws
+  nothing ([foundation](../features/foundation/tech.md#the-look)).
 - The chosen language persists in `localStorage["language"]`; `<html lang/dir>` follows it.
 - `useLanguage()` returns `{ language, dir, setLanguage }`.
 - RTL: use logical properties in `sx` (`marginInlineStart`, `paddingInlineEnd`, `borderInlineStart`…)
@@ -781,6 +785,11 @@ Those rules exist only with the root, so Ctrl+P elsewhere prints the app as it d
 | `prescription.lines` | Legacy (before login): moved to the first clinic opened, then removed |
 | `prescription.selection` | Legacy (pre-dosing) list of drugs; migrated the same way, then removed |
 | `clinichub:chunkReloadAt` (`sessionStorage`) | When the app last reloaded itself after a failed chunk (`app/chunkReload.ts`: at most once per 30 s, and only when the server answers `/` with a success: unreachable, or an answer that isn't ok (e.g. 5xx), means no reload, and the page shows "Couldn't load — Reload"; without `sessionStorage` it never reloads by itself) |
+| `clinichub.clinicLook.<clinicId>` | A trial clinic's last look here, for the first paint: `{v, theme, color}`. Never its name, letter or logo |
+| `clinichub.clinicLook.<clinicId>.seenBy.<userId>` | The look this person last saw there, the same shape: whether to say that it changed |
+| `clinichub.clinicLook.last` | The id of the trial clinic this device is in; removed in any other context and at logout |
+
+A look that can't be read, or a browser that keeps nothing, is a new device ([the look](../features/foundation/tech.md#the-look)).
 
 Not in storage: the access token (memory only). The refresh token is an `HttpOnly` cookie
 (`clinichub_refresh`, path `/api/v1/auth`) that scripts cannot read.

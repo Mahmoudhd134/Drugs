@@ -1,3 +1,5 @@
+import type {ChosenLook} from "../foundation/contract/chosenLook.ts";
+
 /** A context the user can act in (HLD 8.1). */
 export type ClinicContext = {
     type: "clinic";
@@ -7,6 +9,8 @@ export type ClinicContext = {
     /** Only a trial clinic has it: it gets the new frame (`app/ClinicLayout.tsx`). */
     isTrial?: boolean;
     roles: string[];
+    /** Only in the context the user is in, and only when a trial clinic chose one. */
+    look?: ChosenLook;
 };
 export type PlatformContext = { type: "platform" };
 export type Context = ClinicContext | PlatformContext;

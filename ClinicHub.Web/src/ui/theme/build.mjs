@@ -4,14 +4,12 @@
  * any json here or the calculation. With --check it writes nothing and fails when a file differs from what it would write.
  */
 import {readdirSync, readFileSync, writeFileSync} from "node:fs";
+import {block, lookCss, media, NIGHT} from "./css.ts";
 import {derive} from "./derive.ts";
 
 const at = path => new URL(path, import.meta.url);
 const read = path => readFileSync(at(path), "utf8").replace(/\r\n/g, "\n");
 const json = path => JSON.parse(read(path));
-const block = (selector, values) => `${selector} {\n${Object.entries(values).map(([name, value]) => `  --${name}: ${value};\n`).join("")}}\n`;
-const media = (query, css) => `@media (${query}) {\n${css}}\n`;
-const NIGHT = "prefers-color-scheme: dark";
 
 // Everything is in force only under this attribute: never on the whole document, where today's pages live
 const ROOT = "[data-clinic-ui]";
@@ -36,8 +34,7 @@ const fixedCss = "/* Written by build.mjs from fixed.json. Do not edit. What eac
     media(`max-width: ${fixed.tabletBelow - 1}px`, block(ROOT, fixed.tablet)) +
     media(`max-width: ${fixed.phoneBelow - 1}px`, block(ROOT, fixed.phone));
 
-const lookCss = look => `/* Written by build.mjs from ${look}.json. Do not edit. */\n` +
-    block(rootOf(look), {...derived[look].both, ...derived[look].light}) + media(NIGHT, block(rootOf(look), derived[look].dark));
+const lookFile = look => `/* Written by build.mjs from ${look}.json. Do not edit. */\n` + lookCss(rootOf(look), derived[look]);
 
 /** Tailwind's own names, each pointing at one of ours. Nothing else is defined, so nothing else can be used. */
 const namesCss = () => {
@@ -46,7 +43,7 @@ const namesCss = () => {
     const pick = prefix => all.filter(name => name.startsWith(prefix)).map(name => [name.slice(prefix.length), name]);
     const colours = [...Object.keys(look.light), ...Object.keys(fixed.light).filter(name => !name.startsWith("shade")),
         "call", "on-call", "call-edge", "logo-plate", "logo-plate-dark"];
-    const sizes = ["target", "control", "control-big", "control-line", "icon", "tile", "letter", "row-list", "row-setting", "bar-height",
+    const sizes = ["target", "control", "control-big", "control-line", "icon", "tile", "letter", "logo-width", "row-list", "row-setting", "bar-height",
         "page-top", "row-strip", "bottom-bar", "edge-width", "focus-width", "focus-gap"];
     const map = (space, entries) => entries.map(([short, name]) => `  --${space}-${short}: var(--${name});\n`).join("");
     return "/* Written by build.mjs. Do not edit. The names a class may use: bg-surface, p-4, h-control, rounded-inner, text-body… */\n" +
@@ -62,7 +59,7 @@ const namesCss = () => {
         "}\n";
 };
 
-const files = {"fixed.css": fixedCss, "names.css": namesCss(), ...Object.fromEntries(looks.map(look => [`looks/${look}.css`, lookCss(look)]))};
+const files = {"fixed.css": fixedCss, "names.css": namesCss(), ...Object.fromEntries(looks.map(look => [`looks/${look}.css`, lookFile(look)]))};
 
 const current = path => {
     try {

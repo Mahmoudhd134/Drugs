@@ -144,7 +144,7 @@ In the SPA (`features/foundation/contract`):
 
 | Name | Temporary answer |
 |---|---|
-| `useClinicLook()` (*to write*) | Nasim's colours and the first letter of the clinic's name |
+| `useClinicLook()` | No temporary answer: the look on the screen, as the letter, the logo, and the colours of the main button and of danger by day and at night ([the look](#the-look)). Only inside a trial clinic's frame |
 | `formatAmount(300)` | «300 ج», "EGP 300"; piastres only when there are any: "EGP 1,250.50" |
 | `<ConfirmChange open onClose title from to act>` | A window with both values, starting now; giving up changes nothing. It closes when the change was made. When it wasn't, it stays and says why; without an answer it says that we don't know |
 | `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `saved` only after it was; `failed` keeps the text for `tryAgain`. `<SavedMark>` says it |
@@ -156,6 +156,37 @@ In the SPA (`features/foundation/contract`):
 
 **The example modules** (`e2e/harness/foundation`, `npm run build:harness`): "Services and prices" with "8 services", its page, and a screen with every answer above, in the same frame and setup page. They are outside
 the application's build; the browser tests' API serves them at `/__harness/foundation/index.html`. What the address takes is at the top of `main.tsx`.
+
+## The look
+A trial clinic's own look: a theme, a colour and a logo (`Features/Foundation/Looks`). The server keeps **the choice only**, a row of `ClinicLooks`, never a shade worked out from it, and no endpoint writes it.
+
+- **With the context:** login, refresh, the context switch and `/me` carry `look: { theme, color, logoId }` in the context the person is in ([auth](../auth/tech.md)). Identity asks
+  `IClinicLooks` (`Contract`), by the clinic's id, since at login the request has no clinic yet. No row, an ordinary clinic (also one that has a row), the template clinic and the
+  platform: no `look` at all. The question is asked for a trial clinic only.
+- **The logo:** `GET /api/v1/clinic-look/logo/{id}` is the file, for every staff member whatever their permissions (`[InClinic]`, and the act of `OpenClinicLogoQuery`:
+  `EveryStaffMember`, `Part.ClinicLook`). Only the id the clinic's own row names opens. Another clinic's, a former logo, no logo and a clinic that isn't a trial one get the same 404
+  `notFound`: the controller turns the act's `notReleased` into it. The headers are those of every file: `attachment`, `nosniff`, `private, no-store`.
+- **Whose file:** an attachment of the module `clinicLogo` whose ref ID is the clinic's id (`ClinicLogo.OwnerOf`). Whoever stores a logo uses the same owner.
+
+**In the SPA** (`features/foundation/look`). The look is in force inside a trial clinic's `UiRoot` and nowhere else: sign-in, the choice of a clinic and the platform have ours, every other clinic today's `theme.ts`.
+
+- **Shades** are worked out in the browser from the theme and the colour (`src/ui/theme/look.ts`). A clinic with its own colour gets a `<style>` inside its root, by day and at night, so it goes with the root. A theme this version doesn't know is ours with the clinic's colour; the theme's own colour counts as no colour chosen.
+- **`useAppliedLook`** gives the look of this screen, the name, the letter and the logo, and **`ClinicLookRoot`** is the UiRoot that has them. `answers` are the session's context and `/me`'s: the one that changed last is right. The hook is mounted anew for each clinic (`RequireAuth`), so name, logo and colours change in one drawing.
+- **A look that comes while someone works** changes nothing on the open screen. It applies with the next address (a redirect is the same screen), its logo with it.
+- **The sentence** `clinicLook.changed` (`LookChanged`) then lies over the page once, is read out politely, takes no press and no focus, and goes after 10 seconds or with the next screen. It is for whoever saw another theme or colour of this clinic on this device; a new logo alone says nothing. Where the browser keeps nothing it is never shown.
+- **The first paint** (`firstPaint.entry.ts`): a script that `tools/firstPaint.ts` puts into `index.html`. It draws the frame's bars and ground behind the page before the application is loaded:
+
+  | The device | It draws |
+  |---|---|
+  | Was last in a trial clinic whose look it kept | That look |
+  | Was last in a trial clinic, and what it kept can't be read; or the address is one that only a trial clinic has (`/setup`) | Greys, and ours when the clinic isn't known after 2 seconds |
+  | Anything else, and always at sign-in, the choice of a clinic and the platform | Nothing |
+
+  It stays until the clinic's frame is drawn. `main.tsx` takes it away when the session turns out to be anywhere else, can't be read, or a part of the application can't be loaded. What it drew in colour stays on the first screen, also when the answer brings another look: that one is for the next screen.
+- **The logo** is read with the person's token and shown from an object URL (`useClinicLogo`), as the paper image is. How it is drawn: [ui-parts](../../design/ui-parts.md#the-clinics-mark).
+- **The letter** (`letter.ts`): the first letter after «عيادة», «مركز», «مجمع», «د.», «ال» and "Clinic", "Center", "Complex", "Dr.", "The", "Al", "El"; nothing left: the first letter of the name. A digit or an emoji stands for itself.
+- **`LookPreview`**: a look from outside on a day list of invented people, with the sentence about the colour. It turns between day and night, computer and phone, and the two languages; the page round it doesn't change, and nothing in it can be pressed.
+- What the browser keeps: [browser storage](../../tech/overview.md#browser-storage).
 
 ## Data model
 Migration `AddCoreFoundation`: adds only, existing rows keep their data.

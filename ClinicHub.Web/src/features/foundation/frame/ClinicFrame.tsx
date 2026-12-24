@@ -4,21 +4,21 @@ import {useTranslation} from "react-i18next";
 import {useHref, useLocation, useNavigate, useNavigationType} from "react-router-dom";
 import {Frame} from "../../../ui/frame/Frame.tsx";
 import type {MenuItem} from "../../../ui/menu/types.ts";
-import {UiRoot} from "../../../ui/root/UiRoot.tsx";
 import type {Icon} from "../../../ui/types.ts";
 import type {PartPage} from "../contract/partPage.ts";
 import {MENU_PARTS, type MenuPart} from "../contract/parts.ts";
+import {ClinicLookRoot} from "../look/ClinicLookRoot.tsx";
+import {type LookSource, useAppliedLook} from "../look/useAppliedLook.ts";
 import {SETUP_PATH, type SetupPlace, SetupPlaces} from "../setup/setupPlace.ts";
 
 const ICONS: Record<MenuPart, Icon> = {dayList: List, patients: Users, cash: Wallet, clinicToday: ChartNoAxesColumn, setup: Settings2};
 
 const isMenuPart = (part: string): part is MenuPart => MENU_PARTS.some(item => item === part);
 const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
-/** What stands in place of a logo. */
-const letterOf = (name: string) => ([...name].find(letter => /[\p{L}\p{N}]/u.test(letter)) ?? "").toUpperCase();
 
 type Props = {
-    clinicName: string;
+    /** The clinic and its look: its name, letter and logo come from there. */
+    look: LookSource;
     person: string;
     /** What the person's name opens: the language, another clinic, leaving. */
     account: readonly MenuItem[];
@@ -29,8 +29,9 @@ type Props = {
 };
 
 /** The frame of a clinic with the fixed menu: five items in order, a link for the ones that have a page. */
-export const ClinicFrame = ({clinicName, person, account, pages, ownLook, children}: Props) => {
+export const ClinicFrame = ({look, person, account, pages, ownLook, children}: Props) => {
     const {t} = useTranslation();
+    const applied = useAppliedLook(look);
     const {pathname} = useLocation();
     const type = useNavigationType();
     const navigate = useNavigate();
@@ -51,9 +52,9 @@ export const ClinicFrame = ({clinicName, person, account, pages, ownLook, childr
 
     return (
         <SetupPlaces value={places}>
-            <UiRoot>
+            <ClinicLookRoot look={applied}>
                 <Frame
-                    clinic={{name: clinicName, letter: letterOf(clinicName)}}
+                    clinic={applied.mark}
                     destinations={MENU_PARTS.map(part => {
                         const path = pathOf(part);
                         return {id: part, label: t(`parts.${part}`), icon: ICONS[part], href: path === undefined ? undefined : root + path};
@@ -66,7 +67,7 @@ export const ClinicFrame = ({clinicName, person, account, pages, ownLook, childr
                 >
                     {children}
                 </Frame>
-            </UiRoot>
+            </ClinicLookRoot>
         </SetupPlaces>
     );
 };

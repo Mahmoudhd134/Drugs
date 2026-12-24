@@ -21,7 +21,7 @@ export const TrialClinicLayout = () => {
     const navigate = useNavigate();
     const {language, setLanguage} = useLanguage();
     const {me, contexts, logout} = useAuth();
-    const {clinicName} = useClinic();
+    const clinic = useClinic();
     const isNew = OWN_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`));
 
     const account: MenuItem[] = [
@@ -36,7 +36,7 @@ export const TrialClinicLayout = () => {
 
     return (
         <ClinicFrame
-            clinicName={clinicName}
+            look={{clinicId: clinic.clinicId, clinicName: clinic.clinicName, personId: me?.user.id, answers: [clinic, me?.context]}}
             person={me?.staff?.fullName ?? me?.user.phone ?? t("auth.account")}
             account={account}
             pages={PART_PAGES}

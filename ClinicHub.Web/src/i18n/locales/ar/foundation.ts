@@ -80,6 +80,22 @@ const foundation: typeof en = {
     },
     clinicLook: {
         changed: "تغيّر شكل «\u2068{{clinic}}\u2069». كل الأزرار في مكانها.",
+        preview: {
+            name: "معاينة الشكل",
+            time: "الوقت",
+            day: "نهارًا",
+            night: "ليلًا",
+            screen: "الشاشة",
+            computer: "كمبيوتر",
+            phone: "موبايل",
+            language: "اللغة",
+            alert: {name: "سلمى فاروق", state: "حساسية: بنسلين"},
+            called: {name: "يوسف حمدي"},
+            paid: {name: "هدى كامل", state: "دفعت 300 ج"},
+            owed: {name: "طارق عادل", state: "عليه 150 ج"},
+            mainButton: "سجّل الوصول",
+            dangerButton: "ألغِ الحجز",
+        },
     },
 };
 

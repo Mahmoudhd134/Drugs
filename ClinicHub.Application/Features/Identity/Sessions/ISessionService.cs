@@ -17,6 +17,12 @@ internal interface ISessionService
     /// </summary>
     Task<List<ContextDto>> GetContextsAsync(User user, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The context the user is in, as an answer carries it: a trial clinic's with the look it chose. Every other context, null
+    /// included, comes back as it is, without a query.
+    /// </summary>
+    Task<ContextDto> WithLookAsync(ContextDto context, CancellationToken cancellationToken);
+
     bool IsLive(Session session);
 
     /// <summary>

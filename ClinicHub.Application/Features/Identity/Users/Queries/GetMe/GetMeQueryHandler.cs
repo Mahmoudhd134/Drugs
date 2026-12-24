@@ -37,6 +37,7 @@ internal sealed class GetMeQueryHandler(
         var permissionKeys = context is { Type: ContextTypes.Clinic }
             ? (await permissions.GetAsync(cancellationToken)).ToList()
             : [];
-        return new MeDto(new MeUserDto(user.Id, user.Phone, user.IsSuperAdmin), context, staff, permissionKeys);
+        return new MeDto(new MeUserDto(user.Id, user.Phone, user.IsSuperAdmin),
+            await sessions.WithLookAsync(context, cancellationToken), staff, permissionKeys);
     }
 }

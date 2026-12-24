@@ -92,7 +92,7 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
             clinic={{
                 name: options.long ? say("مركز النور لطب الأطفال والجلدية", "El Nour Center for Children and Skin") : say("عيادة النور", "El Nour Clinic"),
                 letter: say("ن", "N"),
-                logo: options.logo ? {url: options.logo, isLight: false} : undefined,
+                logo: options.logo ? {url: options.logo} : undefined,
             }}
             destinations={destinations}
             current={current}

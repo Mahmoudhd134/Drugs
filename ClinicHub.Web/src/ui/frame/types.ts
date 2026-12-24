@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 import type {Act, Icon} from "../types.ts";
 import type {DoctorCallProps} from "../call/types.ts";
 import type {SearchFieldProps} from "../field/types.ts";
+import type {MarkProps} from "../logo/types.ts";
 import type {MenuItem} from "../menu/types.ts";
 import type {ResultMessageProps} from "../result/types.ts";
 
@@ -9,7 +10,7 @@ import type {ResultMessageProps} from "../result/types.ts";
 export type Destination = { id: string; label: string; icon: Icon; href?: string };
 
 export type FrameProps = {
-    clinic: { name: string; letter: string; logo?: { url: string; isLight: boolean } };
+    clinic: MarkProps;
     /** The person's destinations, in order. The phone's bottom bar shows the first 4, the rest are in «المزيد». */
     destinations: readonly Destination[];
     /** The id of the open one. */

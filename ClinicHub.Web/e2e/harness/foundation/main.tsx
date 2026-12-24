@@ -15,12 +15,15 @@ import "./page.css";
  * (ExampleScreen.tsx); the page after `#`: `/setup` unless said, `/services`, `/example`, `/changes`.
  */
 
+/** The clinic chose no look: ours. */
+const CONTEXT = {type: "clinic"};
+
 const Clinic = () => {
     const {language, setLanguage} = useLanguage();
     const isArabic = language === "ar";
     return (
         <ClinicFrame
-            clinicName={isArabic ? "عيادة المثال" : "Example clinic"}
+            look={{clinicId: 1, clinicName: isArabic ? "عيادة المثال" : "Example clinic", personId: 1, answers: [CONTEXT]}}
             person={isArabic ? "منى سعيد" : "Mona Said"}
             account={[{id: "language", label: isArabic ? "English" : "العربية", icon: Languages, onPress: () => void setLanguage(isArabic ? "en" : "ar")}]}
             pages={PAGES}
