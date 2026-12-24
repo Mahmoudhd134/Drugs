@@ -190,7 +190,7 @@ What they do is a `Press` of the parts: it answers nothing, `"notDone"` or `"unk
 | `useClinicLook()` | No temporary answer: the look on the screen, as the letter, the logo, and the colours of the main button and of danger by day and at night ([the look](#the-look)). Only inside a trial clinic's frame |
 | `formatAmount(300)` | «300 ج», "EGP 300"; piastres only when there are any: "EGP 1,250.50" |
 | `<ConfirmChange open onClose title from to act problem?>` | A window with both values, starting now; giving up changes nothing. It closes when `act` answers that it is done. On `"notDone"` it stays with `problem`, or "Not saved. Try again."; on `"unknown"` it says that we don't know |
-| `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `save` answers like every act: `saved` only after it was done; `failed` and `unknown` keep the text for `tryAgain`. `<SavedMark>` says it |
+| `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `save` answers like every act: `saved` only after it was done; `failed` and `unknown` keep the text for `tryAgain`. While the Frame is offline nothing is tried: `offline`, and the text is saved when the internet is back, if the screen is still there; left before that, it is lost. `<SavedMark>` says it |
 | `<LeftOpen items>` | The return strip, on the screens the module puts it on and no other; "the others" opens the whole list in the page |
 | `<StartFrom onStartEmpty records?>` | "Start empty" only |
 | `<ReadyMessage text>` | The text and "Copy the text", letter for letter |

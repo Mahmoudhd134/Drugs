@@ -7,6 +7,10 @@ export const Strips = ({items, most = 3, rest, onOpenRest}: StripsProps) => {
     if (items.length === 0) return null;
     const restOnPhone = items.length - 1;
     const restOnComputer = items.length - most;
+    const openRest = () => {
+        onOpenRest();
+        return "opened" as const;
+    };
     return (
         <ul className="flex min-h-row-strip flex-col justify-center gap-x-6 rounded-control bg-surface px-4 py-1 shadow-raised computer:flex-row computer:items-center computer:justify-start">
             {items.slice(0, Math.max(most, 1)).map(({id, text, act}, index) => (
@@ -17,12 +21,12 @@ export const Strips = ({items, most = 3, rest, onOpenRest}: StripsProps) => {
             ))}
             {restOnPhone > 0 && (
                 <li className="shrink-0 computer:hidden">
-                    <Button kind="quiet" size="line" onPress={onOpenRest}>{rest(restOnPhone)}</Button>
+                    <Button kind="quiet" size="line" onPress={openRest}>{rest(restOnPhone)}</Button>
                 </li>
             )}
             {restOnComputer > 0 && (
                 <li className="hidden shrink-0 computer:block">
-                    <Button kind="quiet" size="line" onPress={onOpenRest}>{rest(restOnComputer)}</Button>
+                    <Button kind="quiet" size="line" onPress={openRest}>{rest(restOnComputer)}</Button>
                 </li>
             )}
         </ul>

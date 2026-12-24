@@ -16,6 +16,12 @@ export type FieldProps = {
     onLeave?: () => void;
 };
 
+/** For a field that saves by itself, with no button: `records` on it does what it does on a button. */
+type Records = {
+    /** It records something: with no internet it looks disabled, keeps its value, and a press says why. */
+    records?: boolean;
+};
+
 export type TextFieldProps = FieldProps & {
     value: string;
     onChange: (value: string) => void;
@@ -26,6 +32,8 @@ export type TextFieldProps = FieldProps & {
     /** For an answer of a few letters. */
     short?: boolean;
     maxLength?: number;
+    /** It saves by itself. With no internet what is typed stays in the field, and it says that it isn't recorded. */
+    records?: boolean;
 };
 
 export type NumberFieldProps = FieldProps & {
@@ -50,7 +58,7 @@ export type Option<T extends string | number> = {
     note?: string;
 };
 
-export type ChoiceFieldProps<T extends string | number> = FieldProps & {
+export type ChoiceFieldProps<T extends string | number> = FieldProps & Records & {
     options: readonly Option<T>[];
     /** `null`: nothing chosen yet. */
     value: T | null;
@@ -87,14 +95,12 @@ export type SwitchFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
     onChange: (on: boolean) => Outcome | Promise<Outcome>;
     /** The state in words beside the switch («مفتوح», «مقفول»). */
     words?: { on: string; off: string };
-    /** It records something: with no internet it looks disabled, and a press says why. */
-    records?: boolean;
-};
+} & Records;
 
 export type CheckboxFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
     checked: boolean;
     onChange: (checked: boolean) => void;
-};
+} & Records;
 
 declare const isDay: unique symbol;
 /** A real day as `2026-12-24`: no time and no zone. A text becomes one by `dayOf` (days.ts). */

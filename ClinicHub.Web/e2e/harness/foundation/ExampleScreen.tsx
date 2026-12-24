@@ -15,12 +15,12 @@ import {TextField} from "../../../src/ui/field/TextField.tsx";
 import {MainButton} from "../../../src/ui/frame/MainButton.tsx";
 import {PageTop} from "../../../src/ui/frame/PageTop.tsx";
 import {Words} from "../../../src/ui/text/Words.tsx";
-import type {Outcome} from "../../../src/ui/types.ts";
+import type {Done} from "../../../src/ui/types.ts";
 
 const params = new URLSearchParams(window.location.search);
 /** `save=fail`: every save fails; `once`: only the first; `unknown`: no save gets an answer. */
 let failures = params.get("save") === "once" ? 1 : params.has("save") ? Infinity : 0;
-const save = () => new Promise<Outcome>(done => window.setTimeout(() => done(failures-- > 0 ? params.get("save") === "unknown" ? "unknown" : "notDone" : undefined), 300));
+const save = () => new Promise<Done>(done => window.setTimeout(() => done(failures-- > 0 ? params.get("save") === "unknown" ? "unknown" : "notDone" : undefined), 300));
 
 /** An example screen: what is announced, then each shared answer once. `left`: how many things stay open; `work`: it is one piece of work, with its main button. */
 export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<SetupLineState> }) => {
@@ -52,7 +52,7 @@ export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<Se
                 />
                 <Block title={say("سعر الكشف", "Visit price")}>
                     <p data-testid="price"><Words>{formatAmount(price)}</Words></p>
-                    <Button onPress={() => setIsAsking(true)}>{say("غيّر السعر", "Change the price")}</Button>
+                    <Button onPress={() => { setIsAsking(true); return "opened"; }}>{say("غيّر السعر", "Change the price")}</Button>
                     <ConfirmChange
                         open={isAsking}
                         onClose={() => setIsAsking(false)}

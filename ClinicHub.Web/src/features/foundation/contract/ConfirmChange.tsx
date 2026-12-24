@@ -1,7 +1,7 @@
 import {type ReactNode, useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Words} from "../../../ui/text/Words.tsx";
-import type {Act, Outcome} from "../../../ui/types.ts";
+import type {Act, Done} from "../../../ui/types.ts";
 import {Window} from "../../../ui/window/Window.tsx";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
     from: string;
     to: string;
     /** The change by its name, and what makes it. When it answers that it wasn't made, or that nobody knows, the window stays and says so. */
-    act: Pick<Act, "label" | "onPress">;
+    act: Pick<Act, "label"> & { onPress: () => Done | Promise<Done> };
     /** Why it wasn't made, when the page knows more than that. */
     problem?: string;
     /** Who is affected and what stays, when there is more to say. */
@@ -24,14 +24,14 @@ type Props = {
 /** Before a setting changes: what it is and what it becomes. The change starts now. */
 export const ConfirmChange = ({open, onClose, title, from, to, act, problem, children}: Props) => {
     const {t} = useTranslation();
-    const [outcome, setOutcome] = useState<Outcome>();
+    const [outcome, setOutcome] = useState<Done>();
     useEffect(() => {
         if (open) setOutcome(undefined);
     }, [open]);
 
     const change = async () => {
         setOutcome(undefined);
-        let answer: Outcome = "notDone";
+        let answer: Done = "notDone";
         try {
             answer = await act.onPress();
         } finally {
