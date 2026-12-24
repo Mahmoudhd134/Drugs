@@ -6,6 +6,7 @@ import {FrameScene} from "../scenes/FrameScene.tsx";
 import {GuardedList} from "../scenes/GuardedList.tsx";
 import {GuardedMenus, MenuOverButtons, MenusOverLines} from "../scenes/MenuScenes.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
+import {OverButtons} from "../scenes/OverButtonsScene.tsx";
 import {PanelGoesScene} from "../scenes/PanelGoesScene.tsx";
 import {SecondPressScene} from "../scenes/SecondPressScene.tsx";
 import {SevenWaiting} from "../scenes/StripScene.tsx";
@@ -57,6 +58,8 @@ export const examples: Example[] = [
     {title: "Second press, a strip", show: tools => <SecondPressScene strip="done" {...tools}/>},
     {title: "Second press, a strip that opens", show: tools => <SecondPressScene strip="opened" {...tools}/>},
     {title: "Second press, calls", show: tools => <SecondPressScene calls {...tools}/>},
+    {title: "List over buttons", show: tools => <OverButtons field="select" {...tools}/>},
+    {title: "Results over buttons", show: tools => <OverButtons field="search" {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},
     {title: "Mixed text in a window", show: () => <MixedWindow/>},
     {title: "Mixed text in a frame", show: () => <MixedFrame/>},

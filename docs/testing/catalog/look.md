@@ -48,6 +48,7 @@ Source: [the parts' contract § For all parts](../../design/ui-parts.md#for-all-
 | LOOK-099 | Given an icon's colour, line or size by hand, also from a constant, then it fails; a class or a name passes | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-100 | Given a name made see-through (`text-ink/70`), a short form with two different sides (`margin: 0 x 0 0`), a move to one side (`translateX(…)`) or a `<style>` element in a new page, then it fails; both sides alike and a move up or down pass | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), X11 |
 | LOOK-101 | Given a new page that uses a component of today's pages (`components/common` or an older folder), however it is imported, then it fails and names it; their types, lists and plain functions pass | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-102 | Given a part or a page of the foundation that acts when a pointer, a mouse or a finger goes down or up, then the lint refuses it; on a click it passes | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 
 ## Today's pages
 

@@ -215,7 +215,63 @@ const afterNotNow = (press: Way) => async ({page}: { page: Page }) => {
     await page.clock.resume();
 };
 
+/** What opens each list over the buttons, and what is pressed in it. */
+const LISTS = {
+    "an option of a list": {scene: "List over buttons", chosen: "chosen سارة محمود", open: async (page: Page, press: Way) => {
+        const {left, right, top, bottom} = await rectOf(page.getByRole("combobox"));
+        await press(page, [(left + right) / 2, (top + bottom) / 2]);
+        return page.getByRole("option", {name: "سارة محمود", exact: true});
+    }},
+    "a search's result": {scene: "Results over buttons", chosen: "chosen سارة محمود", open: async (page: Page) => {
+        await page.getByLabel("المريض").focus();
+        await page.keyboard.type("ر");
+        return page.getByRole("option", {name: "سارة محمود", exact: true});
+    }},
+} as const;
+const throughTheList = (press: Way, {scene, chosen, open}: (typeof LISTS)[keyof typeof LISTS]) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene);
+    const target = await open(page, press);
+    await page.clock.runFor(1_000);
+    await expect(target).toBeVisible();
+    await settle(page);
+    const {left, right, top, bottom} = await rectOf(target);
+    const place = [(left + right) / 2, (top + bottom) / 2] as const;
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(target, "the list is closed").toBeHidden();
+    const under = await nameAt(page, place);
+    expect(under, "a button lay under it").toMatch(/^موعد /);
+    await expectDeaf(page, press, place, [300, 450], [chosen], 300);
+    await page.clock.runFor(100);
+    await expectActs(page, press, place, [chosen, `under ${under.replace("موعد ", "")}`], "at half a second it acts");
+    await page.clock.resume();
+};
+/** On the tablet the page beside a panel lies under its shade: a press there closes it. */
+const besideThePanel = (press: Way) => async ({page}: { page: Page }) => {
+    await page.setViewportSize(SIZES.tablet);
+    await openStopped(page, "Second press");
+    const names = ["علي حسن", "منى", "سارة محمود", "كريم عادل", "هدى سمير"];
+    const places = await Promise.all(names.flatMap(name => [spotOf(page, `وصل ${name}`), spotOf(page, `تفاصيل ${name}`)]));
+    await button(page, "تفاصيل علي حسن").focus();
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(1_000);
+    await settle(page);
+    const inPanel = await rectOf(page.getByRole("complementary", {name: "علي حسن"}));
+    const beside = places.find(([x]) => x < inPanel.left || x > inPanel.right);
+    expect(beside, "a line's button lies beside the panel").toBeDefined();
+    const first = ["details علي حسن", "close"];
+    await press(page, beside!);
+    await page.clock.runFor(120);
+    await expectDeaf(page, press, beside!, [120, 450], first, 120);
+    await page.clock.runFor(100);
+    await press(page, beside!);
+    await expect.poll(async () => (await logOf(page)).length, {message: "at half a second the line acts"}).toBe(3);
+    await page.clock.resume();
+};
+
 const presses = (press: Way, by: string) => {
+    for (const [what, list] of Object.entries(LISTS)) test(`${by}, a second press on ${what} doesn't reach what lay under it @PART-278`, throughTheList(press, list));
+    test(`${by}, a second press beside an open panel closes it and reaches no line @PART-278`, besideThePanel(press));
     test(`${by}, a switch pressed three times turns three times @PART-277`, switchThreeTimes(press));
     test(`${by}, after «ليس الآن» a line elsewhere acts at once @PART-277`, afterNotNow(press));
     test(`${by}, an act that wasn't done and whose result moves the lines: the place doesn't reach the person who is there now @PART-271`, afterNotDone(press));

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {afterEach, describe, expect, test, vi} from "vitest";
-import {Linter} from "eslint";
+import {ESLint, Linter} from "eslint";
 import tseslint from "typescript-eslint";
 
 // The rule on values written by hand (docs/design/ui-parts.md § For all parts; what is allowed: clinic-ui K1), over small
@@ -428,6 +428,19 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
         vi.resetModules();
         await expect(loadRule()).rejects.toThrow("src/features/roles");
     });
+
+    test("a part or a new page of the foundation that acts on a pointer, a mouse or a finger that goes down or up @LOOK-102", async () => {
+        const eslint = new ESLint();
+        const refused = async (handler: string, filePath: string) => {
+            const [{messages}] = await eslint.lintText(`export const A = ({act}: { act: () => void }) => <button type="button" ${handler}={act}/>;`, {filePath});
+            return messages.some(({ruleId}) => ruleId === "no-restricted-syntax");
+        };
+        for (const file of ["src/ui/button/Button.tsx", "src/features/foundation/setup/SetupPage.tsx"]) {
+            for (const handler of ["onPointerDown", "onPointerUp", "onMouseDown", "onMouseUp", "onTouchStart", "onTouchEnd", "onMouseDownCapture"])
+                expect(await refused(handler, file), `${handler} in ${file}`).toBe(true);
+            expect(await refused("onClick", file), `onClick in ${file}`).toBe(false);
+        }
+    }, 60_000);
 
     test("nothing is written by hand in the parts themselves @LOOK-030", async () => {
         const files = fs.readdirSync("src/ui", {recursive: true, encoding: "utf8"}).map(file => `src/ui/${file.split(path.sep).join("/")}`);

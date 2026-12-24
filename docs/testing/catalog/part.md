@@ -287,6 +287,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-275 | Given Enter or Space held down on a switch, then it turns once; held on a button that opens a panel whose first field is a switch, the switch stays; released and pressed again it turns | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), A4 |
 | PART-276 | Given a button that opened a window, when a press by mouse or touch begins on its place within half a second and is let go after it, then nothing is pressed and the window stays | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
 | PART-277 | Given nothing that a second press could spoil, then nothing is deaf: a switch pressed three times turns three times, and after «ليس الآن» a line elsewhere acts at once, by mouse or touch | P1 | e2e | [ui-parts](../../design/ui-parts.md#button), A4 |
+| PART-278 | Given an option of a list, a search's result or the page beside an open panel, when it is pressed and its place again within half a second, by mouse or touch, then nothing that lay under it is reached; at half a second it is | P0 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), A4 |
 | PART-193 | Given the booking panel on a phone closed by its act, when its place is touched again within 3 seconds, then no destination opens | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
 
 ## Left to the page
