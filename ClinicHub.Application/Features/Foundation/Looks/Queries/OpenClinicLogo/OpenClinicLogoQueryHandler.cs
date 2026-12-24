@@ -16,6 +16,6 @@ internal sealed class OpenClinicLogoQueryHandler(IAppDbContext db, IAttachmentSe
             .Select(l => (int?)l.ClinicId).FirstOrDefaultAsync(cancellationToken);
         return clinicId is { } id
             ? await attachments.OpenAsync(ClinicLogo.OwnerOf(id), query.Id, cancellationToken)
-            : ClinicLogo.NotFound;
+            : FoundationErrors.LogoNotFound;
     }
 }
