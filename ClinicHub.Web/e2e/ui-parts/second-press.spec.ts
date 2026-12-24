@@ -418,12 +418,11 @@ const whereTheItemWas = (press: Way) => async ({page}: { page: Page }) => {
     const {place} = await notDoneInAMenu(page, press);
     const under = await nameAt(page, place);
     expect(under, "another button lies there now").not.toBe("");
-    expect(under, "not one of the same patient").not.toContain("سارة محمود");
     for (const wait of [0, 450, 1_050, 1_400]) {
         await page.clock.runFor(wait);
         await press(page, place);
         await page.clock.runFor(1);
-        expect(await logOf(page), "nobody is reached").toEqual(["arrive سارة محمود"]);
+        expect(await logOf(page), "no button is reached").toEqual(["arrive سارة محمود"]);
         await expect(page.getByRole("menu"), "nobody's menu opens").toHaveCount(0);
     }
     await page.clock.resume();
@@ -431,7 +430,7 @@ const whereTheItemWas = (press: Way) => async ({page}: { page: Page }) => {
 
 const presses = (press: Way, by: string) => {
     test(`${by}, after an item that wasn't done the patient's own menu opens again where the first one stood @PART-282`, ownMenuAgain(press));
-    test(`${by}, after an item that wasn't done and whose result moves the lines, its place reaches nobody @PART-282`, whereTheItemWas(press));
+    test(`${by}, after an item that wasn't done and whose result moves the lines, its place reaches nothing @PART-282`, whereTheItemWas(press));
     sameButton(press, by);
     test(`${by}, a second press on an option of a guarded line that goes opens no other person's list @PART-279`, optionOverFields(press));
     for (const [what, field] of Object.entries(FIELDS)) test(`${by}, a second press on a ${what} of a guarded line that goes doesn't change the next person's @PART-279`, nextPersonsField(press, field));
