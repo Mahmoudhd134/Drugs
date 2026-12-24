@@ -40,9 +40,9 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
         ["IWaitingForYou.Settle"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8")), x => x.SettleAsync("service:8")),
         ["IApprovals.Ask"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8"))),
         ["IApprovals.Get"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8")), async x => await x.GetAsync("service:8")),
-        ["IVersions.SaveDraft"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", null)),
+        ["IVersions.SaveDraft"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null))),
         ["IVersions.GetDraft"] = Ask<IVersions>(async x => await x.GetDraftAsync(Thing)),
-        ["IVersions.Publish"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", null), async x => await x.PublishAsync(Thing)),
+        ["IVersions.Publish"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null)), async x => await x.PublishAsync(Thing)),
         ["IVersions.GetPublished"] = Ask<IVersions>(async x => await x.GetPublishedAsync(Thing)),
     };
 

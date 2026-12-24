@@ -1,6 +1,9 @@
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.UnitTests.TestSupport;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Access.Authorization;
@@ -87,14 +90,51 @@ public class ActCheckTests
         const Place ordinary = Place.OrdinaryClinic;
         var act = ActOf(new ActWho.Holds(Permissions.Bookings.Edit));
 
-        // Every reason at once, then one less each time. No feature can be closed yet, so its place between the last two isn't seen
+        // Every reason at once, then one less each time
         (await AskAsync(new ClinicInMemory { Suspended = true, StaffStopped = true, Place = ordinary }, act)).ShouldBe(No(ActRefusal.Clinic));
         (await AskAsync(new ClinicInMemory { StaffStopped = true, Place = ordinary }, act)).ShouldBe(No(ActRefusal.Account));
         (await AskAsync(new ClinicInMemory { StaffGone = true, Place = ordinary }, act)).ShouldBe(No(ActRefusal.Account));
-        (await AskAsync(new ClinicInMemory { Place = ordinary }, act)).ShouldBe(No(ActRefusal.Release));
-        (await AskAsync(new ClinicInMemory(), act)).ShouldBe(No(ActRefusal.Permission));
+        var sold = act with { Feature = Feature.SessionPackages, WhenClosed = ActKind.New };
+        (await AskAsync(new ClinicInMemory { Place = ordinary, Modules = Closed }, sold)).ShouldBe(No(ActRefusal.Release));
+        (await AskAsync(new ClinicInMemory { Modules = Closed }, sold)).ShouldBe(No(ActRefusal.Feature));
+        (await AskAsync(new ClinicInMemory(), sold)).ShouldBe(No(ActRefusal.Permission));
         // A deleted clinic is never called suspended (access tech § API)
         (await AskAsync(new ClinicInMemory { Deleted = true, Suspended = true }, act)).ShouldBe(No(ActRefusal.Account));
+    }
+
+    private static void Closed(IServiceCollection services) => services.Replace(ServiceDescriptor.Singleton<IOpenFeatures>(new NothingSoldOpen()));
+
+    private sealed class NothingSoldOpen : IOpenFeatures
+    {
+        public Task<bool> IsOpenAsync(Feature feature, CancellationToken cancellationToken = default) => Task.FromResult(!feature.IsSold());
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-053")]
+    public async Task A_closed_feature_stops_what_is_new_and_nothing_else()
+    {
+        var staff = new ClinicInMemory { Holds = [Reads], Modules = Closed };
+        foreach (var feature in Enum.GetValues<Feature>().Where(f => f.IsSold()))
+        {
+            var act = ActOf(new ActWho.Holds(Reads)) with { Feature = feature };
+            (await AskAsync(staff, act with { WhenClosed = ActKind.New })).ShouldBe(No(ActRefusal.Feature), $"{feature}");
+            (await AskAsync(staff, act with { WhenClosed = ActKind.ReadOld })).ShouldBe(Yes, $"{feature}");
+            (await AskAsync(staff, act with { WhenClosed = ActKind.FinishBegun })).ShouldBe(Yes, $"{feature}");
+            (await AskAsync(new ClinicInMemory { IsOwner = true, Modules = Closed }, act with { Who = new ActWho.OwnerAsOwner(), WhenClosed = ActKind.New }))
+                .ShouldBe(Yes, $"{feature}, the owner as the owner");
+        }
+
+        (await AskAsync(staff, ActOf(new ActWho.Holds(Reads)))).ShouldBe(Yes, "the base");
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-054")]
+    public async Task In_no_clinic_or_without_a_part_an_act_is_not_released()
+    {
+        var act = ActOf(new ActWho.EveryStaffMember());
+
+        (await AskAsync(new ClinicInMemory { Place = Place.Platform }, act)).ShouldBe(No(ActRefusal.Release));
+        (await AskAsync(new ClinicInMemory(), act with { Part = null })).ShouldBe(No(ActRefusal.Release));
     }
 
     [Fact]

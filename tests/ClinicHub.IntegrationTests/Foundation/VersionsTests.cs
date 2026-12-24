@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
+using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shouldly;
 
@@ -26,8 +28,10 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
 
     private Task<Result<T>> AskAsync<T>(Caller caller, Func<IVersions, Task<Result<T>>> ask) => Host.AsAsync(caller, ask);
 
-    private Task<Result<Draft>> SaveAsync(Caller caller, string title, DateTime? seen, VersionedThing thing = null) =>
-        AskAsync(caller, x => x.SaveDraftAsync(thing ?? Form, Content(title), seen));
+    /// <param name="seen">The draft's time this person knew; null = there was none.</param>
+    /// <param name="published">The newest number they knew; null = nothing was published.</param>
+    private Task<Result<Draft>> SaveAsync(Caller caller, string title, DateTime? seen, VersionedThing thing = null, int? published = null) =>
+        AskAsync(caller, x => x.SaveDraftAsync(thing ?? Form, Content(title), new SeenVersion(seen, published)));
 
     private async Task<Draft> DraftAsync(Caller caller) => (await AskAsync(caller, x => x.GetDraftAsync(Form))).ShouldSucceed();
 
@@ -37,7 +41,7 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     private async Task<int> PublishAsync(Caller caller, string title)
     {
         Clock.Advance(TimeSpan.FromMinutes(1));
-        (await SaveAsync(caller, title, (await DraftAsync(caller))?.ChangedAt)).ShouldSucceed();
+        (await SaveAsync(caller, title, (await DraftAsync(caller))?.ChangedAt, published: (await PublishedAsync(caller))?.Number)).ShouldSucceed();
         return (await AskAsync(caller, x => x.PublishAsync(Form))).ShouldSucceed();
     }
 
@@ -78,6 +82,108 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "ANS-017")]
+    public async Task Each_save_has_a_later_time_than_the_one_before_even_when_the_clock_stands_still()
+    {
+        var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
+
+        var first = (await SaveAsync(owner, "one", null)).ShouldSucceed();
+        var second = (await SaveAsync(owner, "two", first.ChangedAt)).ShouldSucceed();
+
+        second.ChangedAt.ShouldBeGreaterThan(first.ChangedAt);
+        (await SaveAsync(owner, "two, by who saw only the first", first.ChangedAt)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-028")]
+    public async Task A_first_save_is_refused_when_something_was_published_since_it_was_read()
+    {
+        var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
+        (await SaveAsync(owner, "one", null, published: 1)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        (await PublishAsync(owner, "one")).ShouldBe(1);
+        (await SaveAsync(owner, "by who saw nothing published", null)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        (await PublishAsync(owner, "two")).ShouldBe(2);
+
+        foreach (int? older in new int?[] { null, 1 })
+            (await SaveAsync(owner, "by who saw an older one", null, published: older)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        (await DraftAsync(owner)).ShouldBeNull();
+        (await SaveAsync(owner, "by who saw the newest", null, published: 2)).ShouldSucceed();
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-028")]
+    public async Task A_save_on_a_draft_that_was_published_since_is_refused()
+    {
+        var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
+        var seen = (await SaveAsync(owner, "one", null)).ShouldSucceed();
+        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldSucceed();
+
+        (await SaveAsync(owner, "one, changed", seen.ChangedAt)).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        ShouldRead((await PublishedAsync(owner)).Content, "one");
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-029")]
+    public async Task Of_two_first_drafts_at_the_same_moment_one_stays_and_the_others_own_work_goes_on()
+    {
+        var trial = await Data.Clinic().Trial();
+        var people = new[] { ("Amal's", Caller.Of(trial.Owner)), ("Badr's", Caller.Of(await Data.Staff(trial).WithRole("Owner"))) };
+
+        // Each in a transaction that writes something of its own after the answer
+        var results = await AtTheSameMomentAsync(people.Select(person => (Func<Task<Result<Draft>>>)(() => Host.AsAsync(person.Item2, async services =>
+        {
+            var (db, clock) = (services.GetRequiredService<IAppDbContext>(), services.GetRequiredService<TimeProvider>());
+            return await services.GetRequiredService<ITransactionRunner>().RunAsync(async cancel =>
+            {
+                var saved = await services.GetRequiredService<IVersions>().SaveDraftAsync(Form, Content(person.Item1), new SeenVersion(null, null), cancel);
+                db.FoundationEntries.Add(ExampleModules.Row(person.Item1, clock));
+                await db.SaveChangesAsync(cancel);
+                return saved;
+            }, _ => true);
+        }))));
+
+        var first = results.ToList().FindIndex(r => r.IsSuccess);
+        results[1 - first].ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
+        ShouldRead((await DraftAsync(people[0].Item2)).Content, people[first].Item1);
+        (await Host.EntriesAsync(trial.Id)).Where(e => e.Kind == ExampleModules.Kind).Select(e => e.Subject).ShouldBe(["Amal's", "Badr's"], ignoreOrder: true);
+    }
+
+    /// <summary>Each has read what it needs and stands before its first change; then the table is given free.</summary>
+    private async Task<Result<T>[]> AtTheSameMomentAsync<T>(IEnumerable<Func<Task<Result<T>>>> calls)
+    {
+        Task<Result<T>>[] running;
+        await using (var holder = new NpgsqlConnection(await App.QueryDbAsync(db => Task.FromResult(db.Database.GetConnectionString()))))
+        {
+            await holder.OpenAsync();
+            await using var transaction = await holder.BeginTransactionAsync();
+            await using (var hold = new NpgsqlCommand("""LOCK TABLE "FoundationEntries" IN EXCLUSIVE MODE""", holder, transaction)) await hold.ExecuteNonQueryAsync();
+            running = calls.Select(call => call()).ToArray();
+            var patience = Stopwatch.StartNew();
+            while (await App.OutsideTheApp.ScalarAsync<int>("SELECT count(DISTINCT pid)::int FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < running.Length)
+            {
+                patience.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "all wait at the table");
+                await Task.Delay(20);
+            }
+            await transaction.CommitAsync();
+        }
+
+        return await Task.WhenAll(running);
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-018")]
+    public async Task The_content_reads_back_letter_for_letter()
+    {
+        const string content = """{"b":  1, "a": "«٣ مرات»", "b2": 1.50}""";
+        var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
+
+        (await AskAsync(owner, x => x.SaveDraftAsync(Form, content, new SeenVersion(null, null)))).ShouldSucceed();
+        (await DraftAsync(owner)).Content.ShouldBe(content);
+        (await AskAsync(owner, x => x.PublishAsync(Form))).ShouldSucceed();
+        (await PublishedAsync(owner)).Content.ShouldBe(content);
+    }
+
+    [Fact]
     [Trait("Case", "ANS-018")]
     public async Task Publishing_gives_rising_numbers_an_earlier_one_reads_the_same_and_a_draft_is_never_the_published_one()
     {
@@ -87,7 +193,7 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         var first = await PublishedAsync(owner, 1);
         (await PublishAsync(owner, "two")).ShouldBe(2);
         Clock.Advance(TimeSpan.FromMinutes(1));
-        (await SaveAsync(owner, "three, a draft", (await DraftAsync(owner))?.ChangedAt)).ShouldSucceed();
+        (await SaveAsync(owner, "three, a draft", null, published: 2)).ShouldSucceed();
 
         ShouldRead(first.Content, "one");
         (await PublishedAsync(owner, 1)).ShouldBe(first);
@@ -135,24 +241,8 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
         Caller[] both = [Caller.Of(trial.Owner), Caller.Of(await Data.Staff(trial).WithRole("Owner"))];
         (await SaveAsync(both[0], "one", null)).ShouldSucceed();
 
-        // Both have read what they need and stand before their first change; then the table is given free
-        Task<Result<int>>[] publishing;
-        await using (var holder = new NpgsqlConnection(await App.QueryDbAsync(db => Task.FromResult(db.Database.GetConnectionString()))))
-        {
-            await holder.OpenAsync();
-            await using var transaction = await holder.BeginTransactionAsync();
-            await using (var hold = new NpgsqlCommand("""LOCK TABLE "FoundationEntries" IN EXCLUSIVE MODE""", holder, transaction)) await hold.ExecuteNonQueryAsync();
-            publishing = both.Select(caller => AskAsync(caller, x => x.PublishAsync(Form))).ToArray();
-            var patience = Stopwatch.StartNew();
-            while (await App.OutsideTheApp.ScalarAsync<int>("SELECT count(DISTINCT pid)::int FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < 2)
-            {
-                patience.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "both wait at the table");
-                await Task.Delay(20);
-            }
-            await transaction.CommitAsync();
-        }
+        var results = await AtTheSameMomentAsync(both.Select(caller => (Func<Task<Result<int>>>)(() => AskAsync(caller, x => x.PublishAsync(Form)))));
 
-        var results = await Task.WhenAll(publishing);
         results.Single(r => r.IsSuccess).Data.ShouldBe(1);
         results.Single(r => !r.IsSuccess).ShouldBeRefused(HttpStatusCode.Conflict, "changedByOther");
         ShouldRead((await PublishedAsync(both[0])).Content, "one");
@@ -177,7 +267,7 @@ public class VersionsTests(FoundationAppFixture app) : FoundationTest(app)
     {
         var (first, second) = (Caller.Of((await Data.Clinic().Trial()).Owner), Caller.Of((await Data.Clinic().Trial()).Owner));
         (await PublishAsync(first, "one")).ShouldBe(1);
-        (await SaveAsync(first, "a draft", (await DraftAsync(first))?.ChangedAt)).ShouldSucceed();
+        (await SaveAsync(first, "a draft", null, published: 1)).ShouldSucceed();
 
         (await DraftAsync(second)).ShouldBeNull();
         (await PublishedAsync(second)).ShouldBeNull();
