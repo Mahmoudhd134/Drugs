@@ -7,6 +7,7 @@ import {cx} from "../../../ui/cx.ts";
 import {PageTop} from "../../../ui/frame/PageTop.tsx";
 import {followInside} from "../../../ui/frame/pressed.ts";
 import {Words} from "../../../ui/text/Words.tsx";
+import type {Press} from "../../../ui/types.ts";
 import {NotShown} from "../components/NotShown.tsx";
 import type {PartPage} from "../contract/partPage.ts";
 import {MORE_SETUP_LINES, SETUP_LINES, type SetupLine} from "../contract/parts.ts";
@@ -20,7 +21,7 @@ const ROW = cx("relative flex min-h-row-setting flex-wrap items-center gap-x-4 g
 type SetupPageProps = {
     pages: readonly PartPage[];
     /** The clinic's pages of today that this person may open; `retry`: it isn't known which. */
-    currentPages: { links: readonly { path: string; label: string }[]; retry?: () => Promise<void> };
+    currentPages: { links: readonly { path: string; label: string }[]; retry?: Press };
     /** What the modules say on their lines. Nothing reads it in the app yet: names only. */
     readLines?: ReadPlace<SetupLineState>;
 };
@@ -39,7 +40,7 @@ const SetupPageThatAsks = ({readLines, ...props}: SetupPageProps & { readLines: 
 
 type SetupProps = Omit<SetupPageProps, "readLines"> & {
     said?: readonly Announced<SetupLineState>[];
-    onAskAgain?: (line: SetupLine) => Promise<void>;
+    onAskAgain?: (line: SetupLine) => ReturnType<Press>;
 };
 
 const Setup = ({pages, currentPages, said = [], onAskAgain}: SetupProps) => {
@@ -84,9 +85,9 @@ const Setup = ({pages, currentPages, said = [], onAskAgain}: SetupProps) => {
     });
 
     return (
-        <div ref={page} className="mx-auto w-full max-w-form">
+        <>
             <PageTop title={t("parts.setup")}/>
-            <div className="flex flex-col gap-8">
+            <div ref={page} className="mx-auto flex w-full max-w-form flex-col gap-8">
                 <div className="flex flex-col gap-3">
                     <ul className={SURFACE}>{show(SETUP_LINES)}</ul>
                     <button
@@ -112,7 +113,7 @@ const Setup = ({pages, currentPages, said = [], onAskAgain}: SetupProps) => {
                     </section>
                 )}
             </div>
-        </div>
+        </>
     );
 };
 

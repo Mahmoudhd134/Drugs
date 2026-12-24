@@ -57,13 +57,13 @@ export const createReader = (): ReadPlace<SetupLineState> => {
 const ServicesPage = () => {
     const {t} = useTranslation();
     return (
-        <div className="mx-auto w-full max-w-form">
+        <>
             <PageTop back={useBackToSetup()}/>
-            <div className="flex flex-col gap-3 rounded-surface bg-surface p-4 shadow-raised">
+            <div className="mx-auto flex w-full max-w-form flex-col gap-3 rounded-surface bg-surface p-4 shadow-raised">
                 <h1 className="text-title font-strong">{t("parts.services")}</h1>
                 <p>{t("example.services", {count: 8})}</p>
             </div>
-        </div>
+        </>
     );
 };
 

@@ -1,14 +1,16 @@
 import {useCallback, useEffect, useRef, useState} from "react";
+import {runPress} from "../../../ui/root/runPress.ts";
+import type {Outcome} from "../../../ui/types.ts";
 
-/** `saving` also while the person types: what is on the screen isn't kept yet. */
-export type SaveState = "rest" | "saving" | "saved" | "failed";
+/** `saving` also while the person types: what is on the screen isn't kept yet. `unknown`: the answer never came. */
+export type SaveState = "rest" | "saving" | "saved" | "failed" | "unknown";
 
 export type SaveItself<T> = {
     state: SaveState;
     /** For each change of what is typed. */
     change: (value: T) => void;
-    /** After `failed`: the same text again. */
-    tryAgain: () => Promise<void>;
+    /** After `failed` and `unknown`: the same text again. */
+    tryAgain: () => Promise<Outcome>;
 };
 
 /** Typing has stopped after this long without a change. */
@@ -16,9 +18,10 @@ const STOPPED_AFTER = 800;
 
 /**
  * Long writing saves itself when typing stops, and at once when the screen is left. One save at a time, always the newest
- * text; `saved` only when what is on the screen was saved. A save that fails keeps its text for `tryAgain` and the next change.
+ * text; `saved` only when what is on the screen was saved. `save` answers like every act; what wasn't surely saved stays for
+ * `tryAgain` and the next change.
  */
-export const useSaveItself = <T>(save: (value: T) => Promise<unknown>): SaveItself<T> => {
+export const useSaveItself = <T>(save: (value: T) => Outcome | Promise<Outcome>): SaveItself<T> => {
     const [state, setState] = useState<SaveState>("rest");
     const latestSave = useRef(save);
     useEffect(() => {
@@ -28,7 +31,7 @@ export const useSaveItself = <T>(save: (value: T) => Promise<unknown>): SaveItse
     const timer = useRef<number | undefined>(undefined);
     const isSaving = useRef(false);
 
-    const saveNow = useCallback(async () => {
+    const saveNow = useCallback(async (): Promise<Outcome> => {
         window.clearTimeout(timer.current);
         timer.current = undefined;
         if (isSaving.current) return;
@@ -37,18 +40,13 @@ export const useSaveItself = <T>(save: (value: T) => Promise<unknown>): SaveItse
             waiting.current = null;
             isSaving.current = true;
             setState("saving");
-            let isWell = true;
-            try {
-                await latestSave.current(taken.value);
-            } catch {
-                isWell = false;
-            }
+            const outcome = await runPress(() => latestSave.current(taken.value));
             isSaving.current = false;
             // Something newer was typed meanwhile: it is saved next, and only then is there something to say
             if (waiting.current) continue;
-            if (!isWell) waiting.current = taken;
-            setState(isWell ? "saved" : "failed");
-            return;
+            if (outcome) waiting.current = taken;
+            setState(outcome === "notDone" ? "failed" : outcome ?? "saved");
+            return outcome;
         }
     }, []);
 

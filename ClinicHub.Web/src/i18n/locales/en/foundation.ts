@@ -48,17 +48,21 @@ const foundation = {
         tryAgain: "Try again",
         tryAgainOf: "Try again: \u2068{{name}}\u2069",
     },
+    /** The strip under the bar with no internet */
+    offline: "No internet. What you press now isn't recorded.",
     amount: "EGP {{amount}}",
     confirmChange: {
         now: "Now",
         after: "After the change",
         startsNow: "It starts now.",
+        notDone: "Not saved. Try again.",
         unknown: "We don't know if it was saved. Check before you repeat.",
     },
     saveItself: {
         saving: "Saving…",
         saved: "Saved",
         failed: "Not saved yet",
+        unknown: "We don't know if it was saved",
         tryAgain: "Try again",
     },
     leftOpen: {

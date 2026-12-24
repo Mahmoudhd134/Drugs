@@ -17,6 +17,7 @@ export const ReadyMessage = ({text}: { text: string }) => {
         // The older way of copying takes the focus for a moment
         if (document.activeElement === document.body) button.current?.focus({preventScroll: true});
         setCopied({of: text, isWell});
+        if (!isWell) return "notDone";
     };
 
     return (

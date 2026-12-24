@@ -14,11 +14,12 @@ import {Button} from "../../../src/ui/button/Button.tsx";
 import {TextField} from "../../../src/ui/field/TextField.tsx";
 import {PageTop} from "../../../src/ui/frame/PageTop.tsx";
 import {Words} from "../../../src/ui/text/Words.tsx";
+import type {Outcome} from "../../../src/ui/types.ts";
 
 const params = new URLSearchParams(window.location.search);
-/** `save=fail`: every save fails until the address says otherwise; `once`: only the first. */
-let failures = params.get("save") === "fail" ? Infinity : params.get("save") === "once" ? 1 : 0;
-const save = () => new Promise<void>((done, fail) => window.setTimeout(() => failures-- > 0 ? fail(new Error("the example's failing save")) : done(), 300));
+/** `save=fail`: every save fails; `once`: only the first; `unknown`: no save gets an answer. */
+let failures = params.get("save") === "once" ? 1 : params.has("save") ? Infinity : 0;
+const save = () => new Promise<Outcome>(done => window.setTimeout(() => done(failures-- > 0 ? params.get("save") === "unknown" ? "unknown" : "notDone" : undefined), 300));
 
 /** An example screen: what is announced, then each shared answer once. */
 export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<SetupLineState> }) => {
@@ -38,9 +39,9 @@ export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<Se
     });
 
     return (
-        <div className="mx-auto w-full max-w-form">
+        <>
             <PageTop title={say("شاشة المثال", "Example screen")}/>
-            <div className="flex flex-col gap-8">
+            <div className="mx-auto flex w-full max-w-form flex-col gap-8">
                 <LeftOpen items={left}/>
                 {opened && <p data-testid="opened"><Words>{opened}</Words></p>}
                 <AnnouncedLines
@@ -58,8 +59,9 @@ export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<Se
                         from={formatAmount(price)}
                         to={formatAmount(350)}
                         act={{label: say("غيّر السعر الآن", "Change the price now"), onPress: async () => {
-                            await save();
-                            setPrice(350);
+                            const outcome = await save();
+                            if (!outcome) setPrice(350);
+                            return outcome;
                         }}}
                     />
                 </Block>
@@ -75,7 +77,7 @@ export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<Se
                     <ReadyMessage text={say("موعدك غدًا 6:30 م.\nعيادة النور، 0100 000 0184", "Your appointment is tomorrow at 6:30 PM.\nEl Nour Clinic, 0100 000 0184")}/>
                 </Block>
             </div>
-        </div>
+        </>
     );
 };
 

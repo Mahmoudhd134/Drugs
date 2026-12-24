@@ -84,6 +84,7 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 - **First screen** (`/`): the prescription page for whoever may open it; everyone else `/setup`, never the "no permission" page.
 - **Back to the same place:** the setup page remembers, for each history entry, how far it was scrolled, whether "More options" was open and the line pressed, which gets the focus back.
   A page on a line takes `useBackToSetup()` for its `PageTop`: it goes back in the history when it was opened from there, else opens `/setup`. From the menu the page starts at its top.
+- **One frame:** it stands in the layout route and stays when the page changes. Without internet it gets `offline`, the sentence of its strip.
 - **Changing clinic:** the routes are mounted anew for each context, so nothing of one frame stays in the other.
 - **Every other clinic, the template and the platform:** today's menu, look and css. There `/setup` and the modules' addresses are unknown ones, which go to `/` as before.
 - **The styles:** `src/index.css` leaves out the files of the new pages and `src/ui/ui.css` reads them, so a class of a new page never reaches today's css.
@@ -142,14 +143,16 @@ caller's transaction when one is open. A row that can't be saved throws, so whoe
 
 In the SPA (`features/foundation/contract`):
 
+What they do is a `Press` of the parts: it answers nothing, `"notDone"` or `"unknown"` ([ui-parts](../../design/ui-parts.md#for-all-parts)). What saves is marked `records`.
+
 | Name | Temporary answer |
 |---|---|
 | `useClinicLook()` | No temporary answer: the look on the screen, as the letter, the logo, and the colours of the main button and of danger by day and at night ([the look](#the-look)). Only inside a trial clinic's frame |
 | `formatAmount(300)` | «300 ج», "EGP 300"; piastres only when there are any: "EGP 1,250.50" |
-| `<ConfirmChange open onClose title from to act>` | A window with both values, starting now; giving up changes nothing. It closes when the change was made. When it wasn't, it stays and says why; without an answer it says that we don't know |
-| `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `saved` only after it was; `failed` keeps the text for `tryAgain`. `<SavedMark>` says it |
-| `<LeftOpen items>` | One strip with what was left open, on the module's own screens only |
-| `<StartFrom onStartEmpty>` | "Start empty" only |
+| `<ConfirmChange open onClose title from to act problem?>` | A window with both values, starting now; giving up changes nothing. It closes when `act` answers that it is done. On `"notDone"` it stays with `problem`, or "Not saved. Try again."; on `"unknown"` it says that we don't know |
+| `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `save` answers like every act: `saved` only after it was done; `failed` and `unknown` keep the text for `tryAgain`. `<SavedMark>` says it |
+| `<LeftOpen items>` | The return strip, on the screens the module puts it on and no other; "the others" opens the whole list in the page |
+| `<StartFrom onStartEmpty records?>` | "Start empty" only |
 | `<ReadyMessage text>` | The text and "Copy the text", letter for letter |
 | `<AnnouncedLines read show>`, `useAnnounced(read)` | A place on a screen: its lines in the fixed order. One that failed has "We couldn't show this part" and "Try again", which asks that line only; the button's accessible name ends with the line's. Nobody announces: nothing, heading included |
 | `useBackToSetup()` | The back button of a page on a setup line |

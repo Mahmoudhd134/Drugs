@@ -8,7 +8,7 @@ type RoomOptions = {
     scroller?: RefObject<HTMLElement | null>;
     /** What fills `whole` even with little in it: it grows with the room, else there would be nothing to scroll. */
     filled?: RefObject<HTMLElement | null>;
-    whole?: "100dvh" | "100%";
+    whole?: string;
     /** Everything else stays where it is on the screen also at the very top. Without it the top is pushed down. */
     isHeld: boolean;
 };

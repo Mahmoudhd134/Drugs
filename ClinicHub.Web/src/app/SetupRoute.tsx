@@ -11,5 +11,5 @@ export const SetupRoute = () => {
     const {can, failed} = usePermissions();
     const {retryMe} = useAuth();
     const links = NAV_ITEMS.filter(({permission}) => can(permission)).map(({to, labelKey}) => ({path: to, label: t(labelKey)}));
-    return <SetupPage pages={PART_PAGES} currentPages={{links, retry: failed ? async () => retryMe() : undefined}}/>;
+    return <SetupPage pages={PART_PAGES} currentPages={{links, retry: failed ? retryMe : undefined}}/>;
 };

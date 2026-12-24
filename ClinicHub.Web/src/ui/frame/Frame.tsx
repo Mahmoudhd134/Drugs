@@ -5,6 +5,7 @@ import {DoctorCall} from "../call/DoctorCall.tsx";
 import type {DoctorCallProps} from "../call/types.ts";
 import {cx} from "../cx.ts";
 import {OfflineContext} from "../root/offline.ts";
+import {SCREEN_TOP, underScreenTop} from "../root/screenTop.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Words} from "../text/Words.tsx";
@@ -101,14 +102,14 @@ export const Frame = ({
         return () => observer.disconnect();
     }, [isOffline, hasSearch, hasMainButton, stripBox, mainBox]);
 
-    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: "100dvh", isHeld: true});
+    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: `calc(100dvh - ${SCREEN_TOP})`, isHeld: true});
     const callFocus = useCallFocus(isCalled, callBox);
 
     useBehind(page, Boolean(panelPlace?.isOver));
 
     const isBottomGone = keyboard.isOpen && !hasMainButton;
     const below = isBottomGone ? 0 : sizes.bottom;
-    useKeptClear(content, sizes.bar + Math.max(sizes.strip, sizes.call) + result, keyboard.covered + below + sizes.returnStrip);
+    useKeptClear(content, underScreenTop(sizes.bar + Math.max(sizes.strip, sizes.call) + result), keyboard.covered + below + sizes.returnStrip);
 
     const place = useMemo(() => ({
         bar: sizes.bar || null, call: sizes.call, strip: sizes.strip, result, setResult, panel: panelPlace, setPanel, isSearchTight, setIsSearchOpen,
@@ -126,16 +127,17 @@ export const Frame = ({
     return (
         <FrameContext value={place}>
             <OfflineContext value={isOffline}>
-            <div ref={frame} className="group/frame flex min-h-dvh flex-col bg-ground">
+            <div ref={frame} className="group/frame flex min-h-[calc(100dvh-var(--trial-strip-height,0px))] flex-col bg-ground">
                 <a
                     href={`#${contentId}`}
                     onClick={skip}
-                    className="focus-ring pointer-events-none fixed start-4 top-2 z-message inline-flex min-h-control items-center rounded-control bg-surface px-4 font-label text-main-ink opacity-0 shadow-panel [--ring:var(--bar-focus)] focus:pointer-events-auto focus:opacity-100"
+                    style={{insetBlockStart: `calc(var(--space-2) + ${SCREEN_TOP})`}}
+                    className="focus-ring pointer-events-none fixed start-4 z-message inline-flex min-h-control items-center rounded-control bg-surface px-4 font-label text-main-ink opacity-0 shadow-panel [--ring:var(--bar-focus)] focus:pointer-events-auto focus:opacity-100"
                 >
                     {t("ui.skipToContent")}
                 </a>
 
-                <header ref={bar} className="sticky top-0 z-dialog shrink-0 bg-bar text-on-bar [--ring:var(--bar-focus)]">
+                <header ref={bar} style={{insetBlockStart: SCREEN_TOP}} className="sticky z-dialog shrink-0 bg-bar text-on-bar [--ring:var(--bar-focus)]">
                     <div style={{minBlockSize: isCalled && sizes.rest ? sizes.rest : undefined}} className={cx("flex min-h-bar-height items-center gap-x-2 pe-4 computer:gap-x-6 computer:px-6", !isCalled && "ps-4")}>
                         <ClinicMark {...clinic} isHidden={isCalled && !isSearchOpen}/>
                         <Destinations destinations={destinations} current={current} onNavigate={onNavigate}/>
@@ -190,7 +192,7 @@ export const Frame = ({
                     className="flex min-w-0 flex-1 flex-col outline-none max-tablet:group-has-[[data-panel=open]]/frame:invisible computer:group-has-[[data-panel=open]]/frame:pe-[var(--width-panel)]"
                 >
                     {offline && (
-                        <div ref={offlineBox} style={{insetBlockStart: sizes.bar}} className="sticky z-sticky">
+                        <div ref={offlineBox} style={{insetBlockStart: underScreenTop(sizes.bar)}} className="sticky z-sticky">
                             <OfflineStrip>{offline}</OfflineStrip>
                         </div>
                     )}

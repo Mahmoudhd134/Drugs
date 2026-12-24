@@ -1,6 +1,7 @@
 import {useLayoutEffect, useRef, useState} from "react";
 import {cx} from "../cx.ts";
 import {ResultMessage} from "../result/ResultMessage.tsx";
+import {underScreenTop} from "../root/screenTop.ts";
 import {Words} from "../text/Words.tsx";
 import {BackButton} from "./BackButton.tsx";
 import {useFramePlace} from "./place.ts";
@@ -92,7 +93,7 @@ export const PageTop = ({title, back, facts, actions, result}: PageTopProps) => 
                     data-stays
                     className={cx("visible z-dialog h-0", fills ? "fixed inset-x-4" : "sticky")}
                     style={{
-                        insetBlockStart: (bar ?? 0) + (fills ? call : Math.max(strip, call)),
+                        insetBlockStart: underScreenTop((bar ?? 0) + (fills ? call : Math.max(strip, call))),
                         marginBlockStart: fills ? 0 : -(spot?.up ?? 0),
                         marginBlockEnd: fills ? 0 : spot?.up ?? 0,
                     }}

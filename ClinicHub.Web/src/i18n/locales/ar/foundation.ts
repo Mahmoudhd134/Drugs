@@ -48,17 +48,21 @@ const foundation: typeof en = {
         tryAgain: "حاول مرة أخرى",
         tryAgainOf: "حاول مرة أخرى: \u2068{{name}}\u2069",
     },
+    /** The strip under the bar with no internet */
+    offline: "لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل.",
     amount: "{{amount}} ج",
     confirmChange: {
         now: "الآن",
         after: "بعد التغيير",
         startsNow: "يبدأ الآن.",
+        notDone: "لم يُحفظ. حاول مرة أخرى.",
         unknown: "لا نعرف هل حُفظ. تأكد قبل أن تكرر.",
     },
     saveItself: {
         saving: "يُحفظ الآن…",
         saved: "محفوظ",
         failed: "لم يُحفظ بعد",
+        unknown: "لا نعرف هل حُفظ",
         tryAgain: "حاول مرة أخرى",
     },
     leftOpen: {

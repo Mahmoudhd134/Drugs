@@ -1,4 +1,4 @@
-import {type ReactNode, useLayoutEffect, useMemo} from "react";
+import {type ReactNode, useLayoutEffect, useMemo, useSyncExternalStore} from "react";
 import {ChartNoAxesColumn, List, Settings2, Users, Wallet} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {useHref, useLocation, useNavigate, useNavigationType} from "react-router-dom";
@@ -12,6 +12,13 @@ import {type LookSource, useAppliedLook} from "../look/useAppliedLook.ts";
 import {SETUP_PATH, type SetupPlace, SetupPlaces} from "../setup/setupPlace.ts";
 
 const ICONS: Record<MenuPart, Icon> = {dayList: List, patients: Users, cash: Wallet, clinicToday: ChartNoAxesColumn, setup: Settings2};
+
+const onConnection = (tell: () => void) => {
+    for (const event of ["online", "offline"]) window.addEventListener(event, tell);
+    return () => {
+        for (const event of ["online", "offline"]) window.removeEventListener(event, tell);
+    };
+};
 
 const isMenuPart = (part: string): part is MenuPart => MENU_PARTS.some(item => item === part);
 const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
@@ -32,6 +39,7 @@ type Props = {
 export const ClinicFrame = ({look, person, account, pages, ownLook, children}: Props) => {
     const {t} = useTranslation();
     const applied = useAppliedLook(look);
+    const isOffline = useSyncExternalStore(onConnection, () => !navigator.onLine);
     const {pathname} = useLocation();
     const type = useNavigationType();
     const navigate = useNavigate();
@@ -63,6 +71,7 @@ export const ClinicFrame = ({look, person, account, pages, ownLook, children}: P
                     onNavigate={href => navigate(href.slice(root.length))}
                     person={person}
                     account={account}
+                    offline={isOffline ? t("offline") : undefined}
                     ownLook={ownLook}
                 >
                     {children}
