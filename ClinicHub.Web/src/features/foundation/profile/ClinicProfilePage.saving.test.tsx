@@ -239,6 +239,21 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(answers.puts).toHaveLength(3);
         });
 
+        test("«check now» tells that it wasn't saved: «try again» beside that asks about what is typed by then, and from what is saved then, had the lost one still arrived @CLIN-022 @CLIN-044", async () => {
+            const page = await loseTheAnswer("lostUnsaved");
+            const {user, answers, t} = page;
+            await press(user, screen.getByRole("button", {name: t.check}));
+            await waitFor(() => expect(isSaid(t.notSaved)).toBe(true));
+            await write(user, t.phone, CORRECTED);
+            answers.arrivesLate();
+            await press(user, screen.getByRole("button", {name: t.tryAgain}));
+            const dialog = await findWindow(page);
+            expect(digitsOf(dialog)).toEqual([OTHER_PHONE, CORRECTED]);
+            expect(answers.puts, "nothing is sent before they agree").toHaveLength(1);
+            await press(user, within(dialog).getByRole("button", {name: t.change}));
+            await waitFor(() => expect(answers.profile()).toMatchObject({phone: CORRECTED, numbers: {phone: 2}}));
+        });
+
         test("it was saved and nothing else is changed: no window, the page says that it is saved, and nothing is sent again @CLIN-022 @CLIN-044", async () => {
             const page = await loseTheAnswer("lostSaved");
             const {answers, t} = page;
@@ -258,6 +273,47 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             await pressSave(page);
             const dialog = await findWindow(page);
             expect(digitsOf(dialog)).toEqual([OTHER_PHONE, t.nothing]);
+        });
+
+        test("it wasn't saved and the text is put back as it was: the page says that it wasn't, and there is nothing left to save @CLIN-044", async () => {
+            const page = await loseTheAnswer("lostUnsaved");
+            const {user, answers, t} = page;
+            await write(user, t.phone, "");
+            await pressSave(page);
+            await waitFor(() => expect(isSaid(t.notSaved)).toBe(true));
+            expect(isSaid(t.unknown)).toBe(false);
+            await press(user, screen.getByRole("button", {name: t.save}));
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+            expect([answers.puts.length, answers.checks.length], "it is settled").toEqual([1, 1]);
+        });
+
+        test("something wrong is typed while the page asks: no window opens, and the field says it @CLIN-020 @CLIN-044", async () => {
+            const page = await loseTheAnswer("lostSaved");
+            const {user, answers, t} = page;
+            await write(user, t.address, OTHER_ADDRESS);
+            const release = answers.holdChecks();
+            await pressSave(page);
+            await write(user, t.address, "ش".repeat(121));
+            release();
+            await waitFor(() => expect(fieldOf(t.address)).toBeInvalid());
+            await waitFor(() => expect(fieldOf(t.address)).toHaveFocus());
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+            expect(answers.puts).toHaveLength(1);
+        });
+
+        test("«check now» gets no answer either: we still don't know, and it can be asked again @CLIN-022", async () => {
+            const page = await loseTheAnswer("lostSaved");
+            const {user, answers, t} = page;
+            answers.how.check = "fails";
+            await press(user, screen.getByRole("button", {name: t.check}));
+            await waitFor(() => expect(answers.checks).toHaveLength(1));
+            await waitFor(() => expect(screen.getByRole("button", {name: t.check})).not.toHaveAttribute("aria-busy", "true"));
+            expect(isSaid(t.unknown)).toBe(true);
+            expectNeverSaved(t);
+            expect(isSaid(t.notSaved)).toBe(false);
+            answers.how.check = "gives";
+            await press(user, screen.getByRole("button", {name: t.check}));
+            await waitFor(() => expect(isSaid(t.saved)).toBe(true));
         });
 
         test.each([["the same values", OTHER_PHONE], ["other values", CORRECTED]])("the question gets no answer either, %s: no window, nothing is sent, and the page still says that we don't know; once it is answered the window opens @CLIN-044", async (_what, phone) => {

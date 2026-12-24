@@ -77,6 +77,17 @@ describe("List @area:ux", () => {
         }
     });
 
+    test("a list that was empty: the first line that comes is its stop @PART-286", async () => {
+        const page = (people: string[]) => <><Button onPress={nothing}>قبل</Button><List label={LABEL}>{people.map(name => <Line key={name} id={name} name={name} open={{onPress: () => "opened"}}/>)}</List></>;
+        const {user, again} = await show(page([]));
+        again(page(PEOPLE));
+        await user.tab();
+        await user.tab();
+        expect(focusedLine()).toBe("علي حسن");
+        await user.tab();
+        expect(focusedLine(), "one stop").toBeUndefined();
+    });
+
     test("Tab goes on from a line into its own buttons and then out of the list; back it comes to the same line @PART-286", async () => {
         const {user} = await showPeople(name => ({
             open: {onPress: () => "opened"}, act: {label: ENTER, name: `${ENTER} ${name}`, onPress: nothing}, menu: [{id: "print", label: "اطبع التذكرة", onPress: nothing}],
@@ -197,6 +208,21 @@ describe("A line that opens something @area:ux", () => {
         expect(link()).toHaveAttribute("href", "/patients/2");
         fireEvent.click(link(), {ctrlKey: true});
         expect(seen).toEqual([["/patients/2", true]]);
+    });
+
+    test("what it opens takes a while: the name works until then and a press on it does nothing, while another line can be opened @PART-287", async () => {
+        const answer = anAnswer();
+        const onOpen = vi.fn((name: string) => name === "منى سعيد" ? answer.promise : "opened" as const);
+        const {user} = await showPeople(name => ({open: {onPress: () => onOpen(name)}}));
+        await press(user, button("منى سعيد"));
+        expect(button("منى سعيد")).toHaveAttribute("aria-busy", "true");
+        await press(user, button("منى سعيد"));
+        await press(user, button("سارة محمود"));
+        expect(onOpen.mock.calls).toEqual([["منى سعيد"], ["سارة محمود"]]);
+        await answer.come("opened");
+        expect(button("منى سعيد")).not.toHaveAttribute("aria-busy", "true");
+        await press(user, button("منى سعيد"));
+        expect(onOpen).toHaveBeenCalledTimes(3);
     });
 
     test("a page that goes there itself is told of a plain press, once within half a second; with Ctrl it stays the browser's @PART-287", async () => {
@@ -538,6 +564,8 @@ describe("A long list @area:ux", () => {
     });
 
     test("pressed twice quickly by the mouse, 50 more come once @PART-301", async () => {
+        // However long this machine takes to draw the lines between the two
+        stopClock();
         const {user} = await show(<Long total={170}/>);
         await user.dblClick(more()!);
         await waitFor(() => expect(lines()).toHaveLength(100));
@@ -554,6 +582,33 @@ describe("A long list @area:ux", () => {
         await answer.come();
         await waitFor(() => expect(lines()).toHaveLength(100));
         expect(button("بعد")).toHaveFocus();
+    });
+
+    test("the next lines don't come: those that are there and the focus stay; what the page adds later by itself doesn't move it, and the next press does @PART-301", async () => {
+        const [failed, came] = [anAnswer(), anAnswer()];
+        const answers = [failed, came];
+        const onMore = vi.fn(() => answers[onMore.mock.calls.length - 1].promise);
+        const page = (shown: number) => <List label={LABEL} more={{shown, total: 170, onMore}}>
+            {Array.from({length: shown}, (_, index) => <Line key={index} id={index} name={`مريض رقم ${index + 1}`} open={{onPress: () => "opened"}}/>)}
+        </List>;
+        const {user, again} = await show(page(50));
+        act(() => more()!.focus());
+        await user.keyboard("{Enter}");
+        // The page may draw itself anew while it waits
+        again(page(50));
+        await failed.come("notDone");
+        await waitFor(() => expect(more()).not.toHaveAttribute("aria-busy", "true"));
+        expect(lines()).toHaveLength(50);
+        expect(more()).toHaveFocus();
+        again(page(51));
+        expect(more(), "nobody asked for this one").toHaveFocus();
+
+        nextPress();
+        await user.keyboard("{Enter}");
+        expect(onMore).toHaveBeenCalledTimes(2);
+        again(page(101));
+        await came.come();
+        expect(nameIn(document.activeElement!.closest("li")!)).toBe("مريض رقم 52");
     });
 
     test("50 or fewer: all of them, and no button @PART-301", async () => {
