@@ -2,6 +2,7 @@
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
+import {notices} from './tools/notices/notices.ts'
 
 /**
  * The pure-logic files (design M1.6 D3 "Frontend rules", plus the other pure modules with rules): each must reach the
@@ -43,6 +44,7 @@ export default defineConfig({
     plugins: [
         react(),
         tailwindcss(),
+        notices(),
     ],
     server: {
         // Same origin as the SPA in development, so the refresh cookie (SameSite=Strict) is sent
