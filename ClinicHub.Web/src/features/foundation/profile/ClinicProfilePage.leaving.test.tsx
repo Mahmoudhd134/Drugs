@@ -87,6 +87,7 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
                 logouts.push("logout");
                 return new HttpResponse(null, {status: 204});
             }),
+            http.get(api("/auth/otp/mode"), () => HttpResponse.json({mode: "Sms"})),
             ...answers.handlers,
         );
         const app = await startApp({route: "/clinic-profile", lang});

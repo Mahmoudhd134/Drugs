@@ -55,6 +55,20 @@ test.describe("The clinic's details @area:access", () => {
             await healthy();
         });
 
+    test("a save without an answer for 10 seconds: we don't know, neither failed nor saved, and the text stays @CLIN-022", async ({page, lang, data}) => {
+        const f = FOUNDATION_TEXTS[lang];
+        const clinic = await trialClinic(data);
+        await signIn(page, clinic.owner.phone, "asIs", "/clinic-profile");
+        await page.route("**/api/v1/clinic-profile", route => route.request().method() === "PUT" ? undefined : route.continue());
+        await field(page, f.profile.phone).fill(DETAILS.phone);
+        await save(page, f).click();
+        await theWindow(page, f).getByRole("button", {name: f.profile.change, exact: true}).click();
+        await expect(page.getByText(f.profile.unknown).first()).toBeVisible({timeout: 15_000});
+        await expect(page.getByText(f.profile.notSaved)).toHaveCount(0);
+        await expect(page.getByText(f.profile.saved)).toHaveCount(0);
+        await expect(field(page, f.profile.phone)).toHaveValue(DETAILS.phone);
+    });
+
     test("the page and its window at every width: every word is whole and the checks find nothing @CLIN-028", async ({page, lang, data, healthy}) => {
         const f = FOUNDATION_TEXTS[lang];
         const clinic = await trialClinic(data);

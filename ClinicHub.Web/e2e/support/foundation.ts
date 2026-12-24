@@ -37,6 +37,9 @@ export const readFrame = async (page: Page, f: FoundationTexts, menuName: string
 };
 
 export const setupLines = (page: Page) => page.getByRole("main").getByRole("listitem");
+/** Their names, without what the modules say beside them: the name comes first, a link or plain text. */
+export const setupNames = async (page: Page) =>
+    (await setupLines(page).evaluateAll(lines => lines.map(line => line.querySelector("a, span")?.textContent ?? ""))).map(read);
 
 export const openMoreOptions = async (page: Page, f: FoundationTexts) => {
     const more = page.getByRole("button", {name: f.moreOptions, exact: true});

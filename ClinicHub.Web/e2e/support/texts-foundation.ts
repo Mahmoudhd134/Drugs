@@ -40,6 +40,9 @@ const ar = {
         effect: "تظهر في كل رسالة تُفتح بعد الآن. ما أُرسل لا يتغير.",
         change: "غيّر بيانات العيادة",
         saved: "حُفظت بيانات العيادة.",
+        /** How the sentences begin. */
+        unknown: "لا نعرف هل حُفظ",
+        notSaved: "لم يُحفظ",
     },
 };
 
@@ -77,6 +80,8 @@ const en: FoundationTexts = {
         effect: "Appears in every message opened from now on. Sent messages don't change.",
         change: "Change the clinic's details",
         saved: "The clinic's details are saved.",
+        unknown: "We don't know if it was saved",
+        notSaved: "Not saved",
     },
 };
 

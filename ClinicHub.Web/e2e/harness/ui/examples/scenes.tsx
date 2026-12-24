@@ -78,6 +78,7 @@ export const examples: Example[] = [
     {title: "Results over buttons", show: tools => <OverButtons field="search" {...tools}/>},
     {title: "Patients", show: tools => <ListScene {...tools}/>},
     {title: "Patients, the act only opens", show: tools => <ListScene opens {...tools}/>},
+    {title: "Patients, the names are links", show: tools => <ListScene leads {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},
     {title: "Mixed text in a window", show: () => <MixedWindow/>},
     {title: "Mixed text in a frame", show: () => <MixedFrame/>},

@@ -63,6 +63,27 @@ const afterOneThatOpened = (press: Way) => async ({page}: { page: Page }) => {
     await page.clock.resume();
 };
 
+/** Wherever the line is pressed, but on a button of its own, it opens once. */
+const besideTheName = (press: Way, scene: string, opened: string) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene);
+    const line = page.locator('[data-line="2"]');
+    const {left, right, top, bottom} = await rectOf(line);
+    const spots: [what: string, spot: Spot][] = [["the line's last point before its end", [left + 3, (top + bottom) / 2]], ["its first point", [right - 3, (top + bottom) / 2]]];
+    for (const id of ["age", "state"]) {
+        const part = await rectOf(line.getByTestId(id));
+        spots.push([`its ${id}`, [(part.left + part.right) / 2, (part.top + part.bottom) / 2]]);
+    }
+    const expected: string[] = [];
+    for (const [what, spot] of spots) {
+        await press(page, spot);
+        expected.push(opened);
+        await expect.poll(() => logOf(page), {message: `by ${what}`}).toEqual(expected);
+        // Past a double press
+        await page.clock.runFor(1_000);
+    }
+    await page.clock.resume();
+};
+
 type Row = Record<"number" | "name" | "age" | "state" | "act", Rect>;
 const PEOPLE = {
     ar: {short: ["علي حسن", "كريم عادل", "نعمة فتحي"], long: "محمود إبراهيم مصطفى الشافعي الأنصاري", reason: "حالة مستعجلة", ahead: "كريم عادل", act: "أدخل"},
@@ -96,6 +117,9 @@ test.describe("Parts: a list and its lines @area:ux", () => {
 
     test("by mouse, the place of a line that went is deaf for 3 seconds, though the page put no guard round the list @PART-289", pressAgain(byMouse));
     test("by mouse, after an act that only opened another line acts at once @PART-289", afterOneThatOpened(byMouse));
+
+    test("by mouse, a press anywhere on a line beside its name opens it, once @PART-287", besideTheName(byMouse, "Patients", "open 2"));
+    test("by mouse, a press anywhere on a line beside its link follows it, once @PART-287", besideTheName(byMouse, "Patients, the names are links", "go ?patient=2"));
 
     for (const [name, key] of [["Enter", "Enter"], ["Space", " "]] as const) {
         test(`${name} on the line that came there does nothing for a second, then it acts @PART-289`, async ({page}) => {
@@ -222,4 +246,5 @@ test.describe("Parts: a list and its lines, by touch @area:ux", () => {
 
     test("the place of a line that went is deaf for 3 seconds, though the page put no guard round the list @PART-289", pressAgain(byTouch));
     test("after an act that only opened another line acts at once @PART-289", afterOneThatOpened(byTouch));
+    test("a press anywhere on a line beside its name opens it, once @PART-287", besideTheName(byTouch, "Patients", "open 2"));
 });

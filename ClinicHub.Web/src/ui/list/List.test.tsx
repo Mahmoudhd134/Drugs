@@ -14,7 +14,8 @@ import {List} from "./List.tsx";
 import type {LineProps} from "./types.ts";
 
 // The list and its line: docs/design/ui-parts.md, docs/design/clinic-ui/reference/pages.md L11 to L18, access.md X6 and X7.
-// What css does (columns, rows, the bar of the open line) and the guard: e2e/ui-parts/list.spec.ts.
+// What css does (a press beside the name, columns, rows, the bar of the open line) and the guard:
+// e2e/ui-parts/list.spec.ts. By touch: List.touch.test.tsx.
 
 const LABEL = "مرضى اليوم";
 const PEOPLE = ["علي حسن", "منى سعيد", "سارة محمود", "كريم عادل"];
@@ -113,9 +114,6 @@ describe("A line that opens something @area:ux", () => {
 
     test.each([
         ["its name", async (user: UserEvent) => press(user, button("منى سعيد"))],
-        ["a fact on it", async (user: UserEvent) => press(user, within(lineOf("منى سعيد")).getByText(said("متابعة")))],
-        ["its state", async (user: UserEvent) => press(user, within(lineOf("منى سعيد")).getByText(said("وصل")))],
-        ["the line itself", async (user: UserEvent) => press(user, lineOf("منى سعيد"))],
         ["Enter", async (user: UserEvent) => {
             await user.tab();
             await user.tab();
@@ -147,7 +145,6 @@ describe("A line that opens something @area:ux", () => {
 
     test.each([
         ["its name", async (user: UserEvent) => press(user, link())],
-        ["a fact on it", async (user: UserEvent) => press(user, within(lineOf("منى سعيد")).getByText(said("متابعة")))],
         ["Enter", async (user: UserEvent) => {
             await user.tab();
             await user.tab();
@@ -189,7 +186,6 @@ describe("A line's own buttons @area:ux", () => {
 
     test.each([
         ["the mouse", async (user: UserEvent) => user.click(mona())],
-        ["touch", async (user: UserEvent) => user.pointer({keys: "[TouchA]", target: mona()})],
         ["Enter", async (user: UserEvent) => {
             act(() => mona().focus());
             await user.keyboard("{Enter}");

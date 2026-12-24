@@ -34,8 +34,9 @@ public class SoldFeatureTests
 
         var words = PermissionWords.All.Where(w => w.Keys.Any(StaffKeys.Contains)).ToList();
         words.Select(w => string.Join(", ", w.Keys)).ShouldBe(StaffKeys, "one word for each key");
-        // A word's own list is who starts with it: the manager is offered these, never given them
-        words.ShouldAllBe(w => !w.SuggestedFor.Contains("Manager"));
+        words.ShouldAllBe(w => w.SuggestedFor.Order().SequenceEqual(new[] { "Manager", "Owner" }));
+        // Suggested, never given: the manager starts without them
+        DefaultRoles.TrialTemplates.Single(r => r.Name == "Manager").Permissions.ShouldNotContain(key => StaffKeys.Contains(key));
 
         var suggested = (await DeclaredAsync()).Single(d => d.Feature == Feature.StaffAndPermissions).SuggestedFor.Where(s => s.Value.Count > 0).ToDictionary();
         suggested.Keys.ShouldBe([ReadyJob.Owner, ReadyJob.Manager], ignoreOrder: true);

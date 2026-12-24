@@ -1,7 +1,7 @@
 import type {Page} from "@playwright/test";
 import {expect, loginViaUi, settled, signIn, test} from "../support/fixtures.ts";
 import {drugRow} from "../support/catalog.ts";
-import {namesOf, openMoreOptions, readFrame, setupLines, shownMenu} from "../support/foundation.ts";
+import {namesOf, openMoreOptions, readFrame, setupNames, shownMenu} from "../support/foundation.ts";
 import {unique} from "../support/phones.ts";
 import {FOUNDATION_TEXTS} from "../support/texts-foundation.ts";
 import {LANGUAGE_NAMES, UX_TEXTS} from "../support/texts-ux.ts";
@@ -45,9 +45,9 @@ test.describe("A trial clinic's screens @area:access", () => {
                     await settled(page);
                     const pages = role === "Owner" ? [t.navPrescription, t.navProtocols, t.navDrugs] : [];
                     await expect(page.getByRole("heading", {name: f.currentPages})).toHaveCount(pages.length ? 1 : 0);
-                    expect(await namesOf(setupLines(page))).toEqual([...f.lines, ...pages]);
+                    expect(await setupNames(page)).toEqual([...f.lines, ...pages]);
                     await openMoreOptions(page, f);
-                    expect(await namesOf(setupLines(page))).toEqual([...f.lines, ...f.moreLines, ...pages]);
+                    expect(await setupNames(page)).toEqual([...f.lines, ...f.moreLines, ...pages]);
                     await healthy();
                 });
             }

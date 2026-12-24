@@ -3,7 +3,7 @@ import {describe, expect, test, vi} from "vitest";
 import {screen, waitFor, within} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {aClinicContext, aMe, renderWithProviders} from "../../../test";
-import {nextPress, plain} from "../../../test/testUi.tsx";
+import {leaveWithMouse, nextPress, plain} from "../../../test/testUi.tsx";
 import {UiRoot} from "../../../ui/root/UiRoot.tsx";
 import {ConfirmWithPin} from "./ConfirmWithPin.tsx";
 import {type RequestAnswer, type RequestKind, RequestWindow} from "./RequestWindow.tsx";
@@ -51,6 +51,8 @@ describe.each(["ar", "en"] as const)("confirming an act (%s) @area:access", lang
         };
         const {user} = await renderWithProviders(<Discount/>, {lang});
         const open = async () => {
+            // The mouse goes from the window's button to the page's: without a layout they lie on one place
+            leaveWithMouse();
             await user.click(screen.getByRole("button", {name: "discount"}));
             return screen.findByRole("dialog");
         };

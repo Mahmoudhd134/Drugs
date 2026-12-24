@@ -5,7 +5,7 @@ import {read, reads} from "../../../test/pages/foundation.tsx";
 import type {ClinicProfile} from "./api.ts";
 
 // Saving the clinic's details, and what the page says when it wasn't done: docs/features/foundation/tech.md, what an act answers:
-// docs/design/ui-parts.md "For all parts".
+// docs/design/ui-parts.md "For all parts". A save that takes too long: e2e/foundation/clinic-profile.spec.ts.
 
 const ID = expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
 const [OTHER_PHONE, OTHER_ADDRESS] = ["01000000009", "20 شارع البحر"];
@@ -175,19 +175,5 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
         expectTextStays(page);
         expect(answers.profile()).toMatchObject({phone: "0233333333", address: WRITTEN.address});
         expect(answers.puts).toEqual([{operation: ID, phone: {value: OTHER_PHONE, seen: 1}, address: {value: OTHER_ADDRESS, seen: 1}}]);
-    });
-});
-
-describe("a save that takes too long @area:access", () => {
-    test("no answer in 10 seconds: we don't know, not failed and not saved @CLIN-022", async () => {
-        const {user, answers, t, askToSave} = await renderProfile({profile: WRITTEN});
-        await screen.findByRole("textbox", {name: t.phone});
-        answers.how.save = "never";
-        await write(user, t.phone, OTHER_PHONE);
-        await press(user, within(await askToSave()).getByRole("button", {name: t.change}));
-        await waitFor(() => expect(isSaid(t.unknown)).toBe(true), {timeout: 20_000});
-        expect(isSaid(t.notSaved)).toBe(false);
-        expectNeverSaved(t);
-        expect(fieldOf(t.phone)).toHaveValue(OTHER_PHONE);
     });
 });

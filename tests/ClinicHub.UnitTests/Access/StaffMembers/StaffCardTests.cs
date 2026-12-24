@@ -39,7 +39,7 @@ public class StaffCardTests
         var clinic = new ClinicInMemory { Modules = services => { foreach (var add in modules) add(services); } };
         var card = await clinic.AskAsync<IPlaceReader, IReadOnlyList<AnnouncedByModule<StaffCardItem>>>(reader =>
             reader.ReadByModuleAsync<IStaffCard, StaffCardOf, StaffCardItem>(new StaffCardOf(3)));
-        return card.Select(entry => $"{entry.Module}: {(entry.Failed ? "failed" : string.Join(", ", entry.Answers.Select(item => item.Name.Key)))}");
+        return card.Select(entry => $"{entry.Module}: {(entry.Failed ? "failed" : string.Join(", ", entry.Answers.Select(item => item.Name?.Key ?? "no name")))}");
     }
 
     [Fact]

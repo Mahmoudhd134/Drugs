@@ -21,9 +21,9 @@ const patientsOf = (say: Say) => [
 
 /**
  * The reception's list in a whole page, with its strip and its line of facts. The page puts no guard round it. An act takes its
- * line away with its answer, or only opens something. `open`, told from outside: whose panel is open.
+ * line away with its answer, or only opens something. `leads`: the names are links. `open`, told from outside: whose panel is open.
  */
-const Patients = ({say, log, answer, opens}: ExampleTools & { say: Say; opens: boolean }) => {
+const Patients = ({say, log, answer, opens, leads}: ExampleTools & { say: Say; opens: boolean; leads: boolean }) => {
     const [stage] = useStage<{ open: number | null }>({open: null});
     const [gone, setGone] = useState<number[]>([]);
     const enter = async (number: number): Promise<Outcome> => {
@@ -45,7 +45,7 @@ const Patients = ({say, log, answer, opens}: ExampleTools & { say: Say; opens: b
                         state={<span data-testid="state"><StateMark>{number % 2 ? say("وصل 6:10 م", "Arrived 6:10 PM") : say("لم يصل", "Not here")}</StateMark></span>}
                         reason={number === 4 ? say("حالة مستعجلة", "Urgent") : undefined}
                         act={{label: say("أدخل", "Send in"), name: say(`أدخل ${name}`, `Send in ${name}`), onPress: () => enter(number)}}
-                        open={{onPress: () => {
+                        open={leads ? {href: `?patient=${number}`, onNavigate: href => log(`go ${href}`)} : {onPress: () => {
                             log(`open ${number}`);
                             return "opened";
                         }}}
@@ -57,5 +57,5 @@ const Patients = ({say, log, answer, opens}: ExampleTools & { say: Say; opens: b
     );
 };
 
-export const ListScene = ({opens = false, ...tools}: ExampleTools & { opens?: boolean }) =>
-    <InLanguage>{say => <Patients say={say} opens={opens} {...tools}/>}</InLanguage>;
+export const ListScene = ({opens = false, leads = false, ...tools}: ExampleTools & { opens?: boolean; leads?: boolean }) =>
+    <InLanguage>{say => <Patients say={say} opens={opens} leads={leads} {...tools}/>}</InLanguage>;

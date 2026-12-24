@@ -69,8 +69,8 @@ const FAULTS: Record<ProfileField, { code: string; isWrong: (value: string) => b
 };
 
 type Put = ProfileChanges & { operation: string };
-/** How a save ends: `lost…`: the connection breaks before or after the server saved; `never`: no answer comes. */
-type SaveEnd = "saves" | "fails" | "lostUnsaved" | "lostSaved" | "never" | "notAllowed";
+/** How a save ends: `lost…`: the connection breaks before or after the server saved. */
+type SaveEnd = "saves" | "fails" | "lostUnsaved" | "lostSaved" | "notAllowed";
 
 /**
  * A server that keeps the details and the number of each, and every save it was sent. `read` and `save` say how the next answers end,
@@ -116,7 +116,6 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
                 case "lostSaved":
                     save(put);
                     return networkError();
-                case "never": return new Promise<never>(() => undefined);
                 case "saves": return save(put);
             }
         }),

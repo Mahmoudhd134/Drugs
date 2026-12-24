@@ -25,6 +25,7 @@ import {
     startApp,
 } from "../test";
 import {installIntersectionObserver} from "../test/intersection.ts";
+import {setupLinesHandler} from "../test/pages/clinicProfile.ts";
 import {read, SETUP_TEXTS} from "../test/pages/foundation.tsx";
 import type {LanguageCode} from "../i18n/languages.ts";
 import type {Context, Me} from "../features/auth/types.ts";
@@ -55,6 +56,8 @@ beforeEach(() => {
         drugCategoriesHandler(),
         clinicPrintTemplateHandler(),
         ...adminClinicsHandlers([]),
+        // What the modules say on the setup page's lines: nothing here
+        setupLinesHandler([]),
     );
 });
 
