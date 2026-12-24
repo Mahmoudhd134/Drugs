@@ -12,6 +12,7 @@ import {useSaveItself} from "../../../src/features/foundation/contract/useSaveIt
 import {useLanguage} from "../../../src/hooks/useLanguage.ts";
 import {Button} from "../../../src/ui/button/Button.tsx";
 import {TextField} from "../../../src/ui/field/TextField.tsx";
+import {MainButton} from "../../../src/ui/frame/MainButton.tsx";
 import {PageTop} from "../../../src/ui/frame/PageTop.tsx";
 import {Words} from "../../../src/ui/text/Words.tsx";
 import type {Outcome} from "../../../src/ui/types.ts";
@@ -21,7 +22,7 @@ const params = new URLSearchParams(window.location.search);
 let failures = params.get("save") === "once" ? 1 : params.has("save") ? Infinity : 0;
 const save = () => new Promise<Outcome>(done => window.setTimeout(() => done(failures-- > 0 ? params.get("save") === "unknown" ? "unknown" : "notDone" : undefined), 300));
 
-/** An example screen: what is announced, then each shared answer once. */
+/** An example screen: what is announced, then each shared answer once. `left`: how many things stay open; `work`: it is one piece of work, with its main button. */
 export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<SetupLineState> }) => {
     const {t} = useTranslation();
     const {language} = useLanguage();
@@ -77,6 +78,7 @@ export const ExampleScreen = ({createReader}: { createReader: () => ReadPlace<Se
                     <ReadyMessage text={say("موعدك غدًا 6:30 م.\nعيادة النور، 0100 000 0184", "Your appointment is tomorrow at 6:30 PM.\nEl Nour Clinic, 0100 000 0184")}/>
                 </Block>
             </div>
+            {params.has("work") && <MainButton onPress={save}>{say("أنهِ المثال", "Finish the example")}</MainButton>}
         </>
     );
 };
