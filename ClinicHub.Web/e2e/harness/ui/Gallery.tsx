@@ -30,6 +30,9 @@ const answer = () => new Promise<Outcome>((done, fail) => {
     }, wait);
 });
 
+/** What asking again finds out: it was done, unless the address says `check=not`. */
+const check = () => new Promise<boolean>(done => window.setTimeout(() => done(params.get("check") !== "not"), wait));
+
 const addressOf = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
     for (const [name, value] of Object.entries(changes)) next.set(name, value);
@@ -48,7 +51,7 @@ const Index = () => (
 
 const Examples = ({examples, alone}: { examples: readonly Example[]; alone: boolean }) => {
     const [log, setLog] = useState<string[]>([]);
-    const tools = {answer, log: (line: string) => setLog(lines => [...lines, line])};
+    const tools = {answer, check, log: (line: string) => setLog(lines => [...lines, line])};
     return (
         <>
             {alone ? examples.map(({title, show}) => <div key={title}>{show(tools)}</div>) : (

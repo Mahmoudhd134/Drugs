@@ -122,7 +122,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - The live region is there from the first load, empty. A new `id` is read out: the sentence only. `failed` is an alert.
 - A check, a cross or a question mark, then the number, the sentence, the way back, at most two next steps, the close button. On the phone the buttons have a row of their own under the sentence, the close button at its end; Tab goes in the same order.
-- `unknown` says neither done nor failed; its act is «تأكد الآن». A failed one's is «حاول مرة أخرى»: nothing was done, so there is nothing to take back. When the answer of an act in a panel never came, close the panel and give the page this result: «تأكد الآن» stands there alone, not in the panel too. It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
+- `unknown` says neither done nor failed; its act is «تأكد الآن». A failed one's is «حاول مرة أخرى»: nothing was done, so there is nothing to take back. When the answer of an act in a panel never came, close the panel and give the page this result: «تأكد الآن» stands there alone, not in the panel too. The page keeps what was typed until it is known: when the check says it was done, the result becomes the done one; when it says it wasn't, the panel opens again with what was typed. The message stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
 - The sentence is the page's, already in words: after a change of language it stays in the one it was written in, until the next result.
 - **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself. When the pressed button goes with its result, the focus stays on the message, on none of its buttons.
 
@@ -216,6 +216,7 @@ The page keeps these itself:
 | `look` | `nasim` unless said, or `nabd` |
 | `colour` | a clinic's own colour, six digits without the sign: `1565C0` |
 | `answer` | what a promise does: `ok` unless said, `fail` (answers `"notDone"`), `unknown`, `error` (fails as nobody expected), `never` |
+| `check` | what «تأكد الآن» finds out on the whole page: it was done, or `not` |
 | `wait` | how long an answer takes, in milliseconds: 600 unless said |
 
 Every example is a `section` named by its `h2`: the name of its state in English, the same in both languages (`Working`, `Disabled`, `Long text`). What was pressed is added, one line each, to the element with `data-testid="log"`. `booking` is the booking panel in a Frame: search, choices, date, price and the main button. `page` is the example below.
@@ -232,14 +233,21 @@ export const StaffPage = () => {
     const {staff, stopAccess, checkAccess} = useStaff();
     const [open, setOpen] = useState<string | null>(null);
     const [result, setResult] = useState<Result | null>(null);
+    const [reasons, setReasons] = useState<Record<string, string>>({}); // what was typed, until it is known that it was saved
     const person = staff.find(({id}) => id === open);
 
+    const say = (id: string, kind: Result["kind"], act?: Result["act"]) => {
+        setResult({id: crypto.randomUUID(), kind, text: t(`staff.stop.${kind}`), act});
+        if (kind === "done") setReasons(was => ({...was, [id]: ""}));
+    };
+    const checkNow = async (id: string) => {
+        const answer = await checkAccess(id); // "done", "failed", or "unknown" once more
+        say(id, answer, answer === "unknown" ? {onPress: () => checkNow(id)} : undefined);
+        if (answer === "failed") setOpen(id); // again, with what was typed
+    };
     const stop = async (id: string) => {
-        const answer = await stopAccess(id); // "done", "failed" or "unknown"; an error it doesn't know passes through
-        setResult({
-            id: crypto.randomUUID(), kind: answer, text: t(`staff.stop.${answer}`),
-            act: answer === "unknown" ? {onPress: () => checkAccess(id)} : undefined, // «تأكد الآن»
-        });
+        const answer = await stopAccess(id, reasons[id]); // "done", "failed" or "unknown"; an error it doesn't know passes through
+        say(id, answer, answer === "unknown" ? {onPress: () => checkNow(id)} : undefined); // named «تأكد الآن»
         if (answer === "failed") return "notDone"; // the button stays, to try again
         setOpen(null); // after "unknown" too: only the check is left to press
         if (answer === "unknown") return "unknown";
@@ -251,7 +259,7 @@ export const StaffPage = () => {
             <StaffList staff={staff} onOpen={setOpen}/>
             <Panel open={person !== undefined} onClose={() => setOpen(null)} subject={person?.id ?? ""} title={person?.name ?? ""}
                    buttons={person && <Button kind="danger" records onPress={() => stop(person.id)}>{t("staff.stopAccess", person)}</Button>}>
-                {person && <StaffDetails person={person}/>}
+                {person && <StaffDetails person={person} reason={reasons[person.id] ?? ""} onReason={reason => setReasons(was => ({...was, [person.id]: reason}))}/>}
             </Panel>
             <ReturnStrip items={leftOpen} rest={count => t("staff.moreLeft", {count})} onOpenRest={openLeft}/>
             <MainButton onPress={openNew}>{t("staff.add")}</MainButton>
