@@ -16,6 +16,8 @@ public interface ITransactionRunner
     /// What the context tracks follows. An outermost one that fails, refused or thrown, empties it: load again what is still needed. An
     /// inner one first saves what the outer one had waiting; when it fails, what it added or loaded is forgotten, and the rows the outer one
     /// had loaded or added are the same objects with the values they had before it, so the outer one goes on with them.
+    /// Where that can't be done (the inner one emptied the context itself, or changed a key), every later save of the outer one throws.
+    /// A new row that waits from another clinic than the current one is refused: save before the clinic changes.
     /// </para>
     /// </summary>
     Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, Func<T, bool> commit,

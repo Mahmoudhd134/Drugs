@@ -1,5 +1,8 @@
+using System.Runtime.CompilerServices;
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Domain.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -10,15 +13,33 @@ namespace ClinicHub.Infrastructure.Database;
 /// Scoped (one per request). Also the <see cref="IPostCommitActions"/> and <see cref="IAfterCommit"/> queues: only the
 /// runner knows when the outermost transaction it opened has ended, and how.
 /// </summary>
-public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEnumerable<IRolledBack> rolledBack, ILogger<TransactionRunner> logger)
-    : ITransactionRunner, IPostCommitActions, IAfterCommit
+public sealed class TransactionRunner : ITransactionRunner, IPostCommitActions, IAfterCommit
 {
+    private readonly AppDbContext db;
+    private readonly ClinicContext clinic;
+    private readonly IEnumerable<IRolledBack> rolledBack;
+    private readonly ILogger<TransactionRunner> logger;
+
     private readonly List<Func<CancellationToken, Task>> postCommit = [];
     /// <summary>Only what the commit would really save: cut back at a rollback, a retry and a savepoint.</summary>
     private readonly List<Func<CancellationToken, Task>> afterCommit = [];
 
     /// <summary>True while the outermost transaction opened by this runner is open (scoped: one request, not thread safe).</summary>
     private bool inOwnTransaction;
+
+    /// <summary>What a failed inner command left couldn't be put back: every save fails until the context is emptied.</summary>
+    private bool isLeftWrong;
+
+    /// <summary>The clinic a new row was added in. The row itself says it only once it is saved.</summary>
+    private readonly ConditionalWeakTable<object, StrongBox<int>> addedIn = [];
+
+    public TransactionRunner(AppDbContext db, ClinicContext clinic, IEnumerable<IRolledBack> rolledBack, ILogger<TransactionRunner> logger)
+    {
+        (this.db, this.clinic, this.rolledBack, this.logger) = (db, clinic, rolledBack, logger);
+        db.SavingChanges += (_, _) => ThrowIfLeftWrong();
+        db.ChangeTracker.Tracked += (_, tracked) => RememberClinicOf(tracked.Entry);
+        db.ChangeTracker.StateChanged += (_, changed) => RememberClinicOf(changed.Entry);
+    }
 
     public async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, Func<T, bool> commit,
         CancellationToken cancellationToken = default)
@@ -41,6 +62,9 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
         {
             // Committed, rolled back or thrown, after the execution strategy is done (retries included)
             inOwnTransaction = false;
+            // It ended well without another save: the next command in this scope starts clean
+            if (isLeftWrong)
+                Empty();
             // Taken out first: an action may open a transaction of its own
             var always = postCommit.ToList();
             var committed = afterCommit.ToList();
@@ -55,9 +79,42 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
         // Nothing of it was saved, so nothing of it may wait for the next save in this scope, maybe in another clinic
         void ForgetAll()
         {
-            db.ChangeTracker.Clear();
+            Empty();
             afterCommit.Clear();
             putBack();
+        }
+    }
+
+    private void Empty()
+    {
+        db.ChangeTracker.Clear();
+        isLeftWrong = false;
+    }
+
+    private void ThrowIfLeftWrong()
+    {
+        if (isLeftWrong)
+            throw new InvalidOperationException(
+                "An inner command or read failed and what it had changed in the loaded rows couldn't be taken back, so nothing more can be saved here.");
+    }
+
+    private void RememberClinicOf(EntityEntry entry)
+    {
+        if (entry.State == EntityState.Added && clinic.ClinicId is { } clinicId && entry.Entity is IClinicOwned or IClinicOrShared or IClinicOrNone)
+            addedIn.TryAdd(entry.Entity, new StrongBox<int>(clinicId));
+    }
+
+    /// <summary>A new row gets the clinic that is current when it is saved, and here the runner saves, not the one who added it.</summary>
+    private void ThrowIfAnotherClinicWaits()
+    {
+        foreach (var entry in db.ChangeTracker.Entries().Where(e => e.State == EntityState.Added))
+        {
+            if (!addedIn.TryGetValue(entry.Entity, out var of) || of.Value == clinic.ClinicId)
+                continue;
+            var own = entry.Property(nameof(IClinicOwned.ClinicId));
+            if (own.IsTemporary || own.CurrentValue is null or 0)
+                throw new InvalidOperationException(
+                    $"A new {entry.Metadata.ClrType.Name} of clinic {of.Value} isn't saved yet and the current clinic is {clinic.ClinicId?.ToString() ?? "(none)"}: save before the clinic changes.");
         }
     }
 
@@ -78,7 +135,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
         }
         catch
         {
-            before.PutBack();
+            isLeftWrong |= !before.TryPutBack(mayBeEmptied: true);
             throw;
         }
     }
@@ -183,6 +240,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
     private async Task<T> JoinAsync<T>(IDbContextTransaction transaction,
         Func<CancellationToken, Task<T>> work, Func<T, bool> commit, CancellationToken cancellationToken)
     {
+        ThrowIfAnotherClinicWaits();
         await db.SaveChangesAsync(cancellationToken);
         var savepoint = $"command_{Guid.NewGuid():N}";
         await transaction.CreateSavepointAsync(savepoint, cancellationToken);
@@ -223,7 +281,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
         {
             afterCommit.RemoveRange(queuedBefore, afterCommit.Count - queuedBefore);
             putBack();
-            before.PutBack();
+            isLeftWrong |= !before.TryPutBack(mayBeEmptied: false);
         }
     }
 
@@ -237,7 +295,9 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
         }
         catch (Exception exception)
         {
-            before.PutBack();
+            // Nobody goes on with the rows of an action: if they can't be put back, the next one starts clean
+            if (!before.TryPutBack(mayBeEmptied: true))
+                Empty();
             logger.LogError("Something queued for after a commit failed: {ExceptionType}", exception.GetType().FullName);
         }
     }
@@ -251,7 +311,9 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEn
         }
         catch (Exception exception)
         {
-            before.PutBack();
+            // Nobody goes on with the rows of an action: if they can't be put back, the next one starts clean
+            if (!before.TryPutBack(mayBeEmptied: true))
+                Empty();
             logger.LogError(exception, "A post-commit action failed");
         }
     }
