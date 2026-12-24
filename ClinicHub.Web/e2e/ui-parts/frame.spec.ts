@@ -215,7 +215,7 @@ test.describe("Parts: the frame @area:ux", () => {
         }
     });
 
-    test("without a logo, or with one that fails, the clinic's letter stands in its place and nothing moves @PART-166", async ({page}) => {
+    test("without a logo the clinic's letter stands beside its name; with one that fails too, and nothing moves when it does @PART-166", async ({page}) => {
         let fail = () => {};
         const asked = new Promise<void>(resolve => { fail = resolve; });
         await page.route("**/logo.png", async route => {
@@ -227,18 +227,26 @@ test.describe("Parts: the frame @area:ux", () => {
         await openScene(page, "Page");
         const letter = bar(page).getByText("ن", {exact: true});
         const name = bar(page).getByText("عيادة النور", {exact: true});
-        await expect(letter, "no logo: the letter").toBeVisible();
-        const [place, words] = [await rectOf(letter), await rectOf(name)];
+        const expectLetterBesideName = async (what: string) => {
+            await expect(letter, `${what}: the letter`).toBeVisible();
+            const [mark, words] = [await rectOf(letter), await rectOf(name)];
+            expect(mark.left, `${what}: before the name`).toBeGreaterThanOrEqual(words.right);
+            expect(mark.left - words.right, `${what}: right beside it`).toBeLessThanOrEqual(24);
+        };
+        await expectLetterBesideName("no logo");
+        const outer = (await rectOf(letter)).right;
 
         const [request, response] = [page.waitForRequest("**/logo.png"), page.waitForResponse("**/logo.png")];
         await tell(page, {logo: "/__harness/ui/logo.png"});
         await request;
-        expect(await rectOf(name), "while it is on its way the name stays").toEqual(words);
+        // Its place is kept from the start, as wide for every logo
+        await expect(letter, "while it is on its way its place is empty").toBeHidden();
+        const words = await rectOf(name);
+        expect(outer - words.right, "and wide enough for any").toBeGreaterThanOrEqual(96);
         await page.evaluate(() => window.gallery.watchStill("main *, header *, [role=banner] *"));
         fail();
         await (await response).finished();
-        await expect(letter, "it failed: the letter").toBeVisible();
-        expect(await rectOf(letter), "in the same place").toEqual(place);
+        await expectLetterBesideName("it failed");
         expect(await rectOf(name), "and the name didn't move").toEqual(words);
         expect(await page.evaluate(() => window.gallery.movedSince()), "nor did the page").toEqual([]);
     });
