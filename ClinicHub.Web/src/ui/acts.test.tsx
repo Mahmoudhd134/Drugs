@@ -129,10 +129,10 @@ describe("An act that only opened something @area:ux", () => {
         </PressGuard>
     );
     const WHENS = ["at once", "later"] as const;
-    // Every element is at the same place here: a guarded place would be every place
+    // Every element is at the same place here: a guarded place would be every place. By touch: in the browser tests, as no
+    // finger leaves a place that another test's act guards
     const WAYS: [way: string, enterBy: (user: UserEvent) => Promise<void>][] = [
         ["the mouse", user => user.click(enter())],
-        ["a finger", user => user.pointer({keys: "[TouchA]", target: enter()})],
         ["Enter", async user => {
             act(() => enter().focus());
             await user.keyboard("{Enter}");

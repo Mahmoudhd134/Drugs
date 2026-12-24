@@ -27,14 +27,14 @@ const answered = async (page: Page, sign: string) => {
 };
 
 type Way = (page: Page, spot: readonly [number, number]) => Promise<void>;
-/** «تفاصيل» only shows something: a second later the line's own act works, and after that one the place is deaf as always. */
-const detailsThenEnter = (press: Way) => async ({page}: { page: Page }) => {
+/** «تفاصيل» only shows something: `wait` ms later the line's own act works, and after that one the place is deaf as always. */
+const detailsThenEnter = (press: Way, wait: number) => async ({page}: { page: Page }) => {
     await page.clock.install({time: START});
     await page.clock.pauseAt(new Date(START.getTime() + 1_000));
     await openExample(page, "button", "Press guard, with details", {wait: ANSWER});
     await press(page, await middleOf(page, "تفاصيل منى سعيد"));
     await expect(page.getByText("كشف، 6:30 م")).toBeVisible();
-    await page.clock.runFor(1_000);
+    await page.clock.runFor(wait);
     const place = await middleOf(page, "أدخل منى سعيد، رقم 2");
     await press(page, place);
     await expect.poll(() => logOf(page), {message: "the line's act works"}).toEqual(["details 2", "send in 2"]);
@@ -49,7 +49,7 @@ const detailsThenEnter = (press: Way) => async ({page}: { page: Page }) => {
 test.describe("Parts: buttons @area:ux", () => {
     onlyOnce();
 
-    test("by mouse, a line's button that only shows something leaves its other button free @PART-246", detailsThenEnter(press));
+    for (const wait of [50, 1_000]) test(`by mouse, a line's button that only shows something leaves its other button free, ${wait} ms later @PART-246`, detailsThenEnter(press, wait));
 
     for (const colorScheme of ["light", "dark"] as const) {
         test(`each kind has its fill, text and edge at rest, under the pointer and pressed, ${colorScheme} @PART-021`, async ({page}) => {
@@ -258,7 +258,8 @@ test.describe("Parts: buttons @area:ux", () => {
 test.describe("Parts: buttons by touch @area:ux", () => {
     onlyOnce("ar-phone");
 
-    test("by touch, a line's button that only shows something leaves its other button free @PART-246", detailsThenEnter((page, spot) => page.touchscreen.tap(...spot)));
+    for (const wait of [50, 1_000])
+        test(`by touch, a line's button that only shows something leaves its other button free, ${wait} ms later @PART-246`, detailsThenEnter((page, spot) => page.touchscreen.tap(...spot), wait));
 
     test("by touch the line's next step never acts before 3 seconds @PART-033", async ({page}) => {
         await openStopped(page, "Guarded list");
