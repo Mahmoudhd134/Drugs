@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<RunningActs>();
         services.AddScoped<IRunningAct>(serviceProvider => serviceProvider.GetRequiredService<RunningActs>());
         services.AddScoped<IRunningActs>(serviceProvider => serviceProvider.GetRequiredService<RunningActs>());
+        services.AddScoped<IRolledBack>(serviceProvider => serviceProvider.GetRequiredService<RunningActs>());
         services.AddScoped<IOpenFeatures, EveryFeatureOpen>();
         services.AddScoped<IActiveStaff, ActiveStaff>();
         services.AddScoped<ILoginLimits, LoginLimits>();

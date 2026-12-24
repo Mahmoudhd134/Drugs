@@ -36,6 +36,8 @@ export const TrialStrip = () => {
         <>
             <GlobalStyles styles={{"@media screen": {
                 ":root": {"--trial-strip-height": `${height}px`},
+                // What gets the focus never stops under it. The new frame keeps its own page clear, of the strip too
+                ":root:not(:has([data-kept-clear]))": {scrollPaddingTop: "var(--trial-strip-height)"},
                 ".MuiAppBar-root.MuiAppBar-positionFixed, .MuiModal-root.MuiDialog-root, .MuiModal-root.MuiPopover-root": {top: "var(--trial-strip-height)"},
                 // A menu is placed from the top of the screen; only the room it may fill gets smaller
                 ".MuiPopover-root .MuiPopover-paper": {marginTop: "calc(-1 * var(--trial-strip-height))"},

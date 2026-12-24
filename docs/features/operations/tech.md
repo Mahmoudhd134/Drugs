@@ -32,6 +32,7 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
   being carried.
 - **Inside a transaction**, so in every command, the row is saved with it, the answer is `Waiting`, and the carrier is called after the commit (`IAfterCommit`); rolled back, nothing is sent and no row is left. The number and the text wait in memory only. In a trial copy without a carrier the code comes back beside `Waiting`, since
   the screen hears no other answer: the caller hands it out only with its own success. With no transaction open the answer says how it went.
+- **What became of it:** `ISending.GetAsync(key)`, in the clinic that asked: the state and the failure, never a number, a text or a code; null when nobody asked. It sends nothing.
 - **`Unknown`:** a carrier has 30 seconds (`ICarrier.Longest`); one that takes longer, or gives up by itself for time, may still have delivered. When the application stops after the commit and before the answer is written, the row stays `Waiting` until the next round (`SendingRound`, every minute) finds it older than those 30 seconds or past
   `UsefulUntil`, and makes it `Unknown`. It isn't sent again by itself: a module that wants that asks with another key. A real answer that comes after the round takes the place of `Unknown`; the round never changes any other state.
 - Only the request that made the row gets
@@ -40,7 +41,7 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
 - **Attempts.** `LoginLimits` and the login share one set of rules (`LoginRules`), and the number is first brought to its stored form, as the login does; one that is no phone number is "no" without a time. `WrongCode` is "no" when the phone's latest code took all its wrong tries; the time is then when a new code may be asked for.
 - **Outcomes** are saved apart from the caller's transaction, so a failure told while it rolls back isn't lost. A success is told only after the commit (`IAfterCommit`): told inside, it stays also when the transaction rolls back.
 - **Moving and cancelling.** The key names the thing, not the time. `AskAsync` with a key that exists changes nothing; a booking that moves calls `ReplaceAsync` with the same key, one that is cancelled `CancelAsync`. `ReplaceAsync` makes the request when there is none, and one that
-  waits, was cancelled, missed or failed waits for its new time. One that is being done or is done stays, and its state comes back: to do the thing once more, ask with another key. `CancelAsync` turns only a waiting one into `NoLongerNeeded`; null when nobody asked. Both are single updates with the
+  waits, is done, was cancelled, missed or failed waits for its new time: a booking that moves after its reminder went out gets a second one. A done one asked for the time it already had stays done, so saving a booking that didn't move sends nothing. One that is being done stays, and the answer is `Working`: the new time isn't kept, and the module asks again later. `CancelAsync` turns only a waiting one into `NoLongerNeeded`; null when nobody asked. Both are single updates with the
   state in the condition, so at the same moment as a round the task is either moved or done, never both.
 - **Registering timed work:** `services.AddTimedWork<ReminderWork>("booking.remind")` in `AddApplication`. The name stays in the rows. Two works with one name throw when the application starts.
 - **Timed work** (`TimedWorkRound`) asks for a clinic in context. At `DueAt` it runs once, also when two rounds overlap (the row is claimed in one statement), inside the clinic. At `UsefulUntil` or later: `Missed`. `NoLongerNeeded`: the work says so,
@@ -59,7 +60,7 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
 ## After a commit
 `IAfterCommit` (`TransactionRunner`), beside `IPostCommitActions`, which stays as it is and also runs after a rollback. It runs once, after the **outermost** transaction
 really committed, and already sees the saved data. `IsInTransaction` tells whether an action would wait. An action runs in the clinic it was queued in, or in none, also when that block is over by then. Forgotten on a rollback, at every retry, and when the inner command that queued it goes back to its savepoint. No transaction: at once. A transaction the runner
-didn't open: throws and runs nothing. One that throws is logged by type; the others run and the caller keeps its success. The caller waits for all of them, one after another. An action may never run, when the application stops after the commit: what must not be lost is saved in the transaction. The post-commit actions run first.
+didn't open: throws and runs nothing. One that throws is logged by type and what it left unsaved is forgotten, so the next one doesn't save it; the others run and the caller keeps its success. The caller waits for all of them, one after another. An action may never run, when the application stops after the commit: what must not be lost is saved in the transaction. The post-commit actions run first.
 
 ## Work with nobody pressing
 `IBackgroundWork` (`RunAsync`), registered with its interval in `AddApplication`: `services.AddBackgroundWork<SendingRound>(every: TimeSpan.FromMinutes(1))`; one registered as any other service, or twice, throws when the application starts. One hosted service per work (`BackgroundWorkService`, `Api/Shared`: Infrastructure has no hosting
@@ -77,7 +78,7 @@ In a trial copy, on every page of both frames, sign-in, clinic choice, the platf
 320 px, scrolled or not, also with a window, a menu or the phone's bottom bar open. A part of the page of its own for a screen reader, read once. It follows the deployment, not the clinic. Until the answer comes, or when it fails: no strip, and sign-in works.
 
 `features/operations/components/TrialStrip.tsx`, mounted once in `App.tsx` above every route; it asks `/deployment` once. An `<aside>` in the page's flow, stuck to the top. While it shows, and only then, it sets `--trial-strip-height` on the page and
-moves down by it what MUI fixes to the top of the screen: the app bar, the drawer, windows and menus. Anything else fixed or stuck to the top, or as high as the screen, uses `var(--trial-strip-height, 0px)` itself (the two layouts, the protocol
+moves down by it what MUI fixes to the top of the screen: the app bar, the drawer, windows and menus. It also keeps what gets the focus on today's pages from stopping under it (`scroll-padding-top` of the page; the new frame does it for its own pages). Anything else fixed or stuck to the top, or as high as the screen, uses `var(--trial-strip-height, 0px)` itself (the two layouts, the protocol
 editor's side panel). The variable doesn't exist on paper.
 
 ## API

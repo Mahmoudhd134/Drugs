@@ -39,7 +39,7 @@ public sealed class RequestRows(AppDbContext db, TimeProvider clock) : IRequestR
             VALUES ({clinicId}, {task.Module}, {task.Key}, {task.Work}, {task.Subject}, {task.DueAt}, {task.UsefulUntil}, {task.State}, {task.Failure}, {now}, {now})
             ON CONFLICT ("ClinicId", "Module", "Key") DO UPDATE SET "Work" = EXCLUDED."Work", "Subject" = EXCLUDED."Subject", "DueAt" = EXCLUDED."DueAt",
                 "UsefulUntil" = EXCLUDED."UsefulUntil", "State" = EXCLUDED."State", "Failure" = EXCLUDED."Failure", "UpdatedAt" = EXCLUDED."UpdatedAt"
-            WHERE old."State" NOT IN ('working', 'done')
+            WHERE old."State" <> 'working' AND (old."State" <> 'done' OR old."DueAt" <> EXCLUDED."DueAt")
             """, cancellationToken) == 1;
     }
 

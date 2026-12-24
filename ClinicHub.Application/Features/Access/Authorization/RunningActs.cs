@@ -4,7 +4,7 @@ using ClinicHub.Application.Features.Access.Contract;
 namespace ClinicHub.Application.Features.Access.Authorization;
 
 /// <summary>Scoped: one request, not thread safe.</summary>
-internal sealed class RunningActs(ICurrentUser currentUser) : IRunningAct, IRunningActs
+internal sealed class RunningActs(ICurrentUser currentUser) : IRunningAct, IRunningActs, IRolledBack
 {
     private sealed class Entry(string request, Act act, int? limitedTo, Action end) : IDisposable
     {
@@ -60,5 +60,12 @@ internal sealed class RunningActs(ICurrentUser currentUser) : IRunningAct, IRunn
     {
         if (running.TryPeek(out var entry))
             entry.AccessLineSaved = true;
+    }
+
+    /// <summary>A line that is rolled back doesn't count.</summary>
+    public Action Remember()
+    {
+        var before = running.Select(entry => (Entry: entry, entry.AccessLineSaved)).ToList();
+        return () => before.ForEach(b => b.Entry.AccessLineSaved = b.AccessLineSaved);
     }
 }

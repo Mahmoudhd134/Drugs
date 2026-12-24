@@ -13,8 +13,9 @@ public interface ITimedRequests
 
     /// <summary>
     /// The request with this key is now this one, whether there was one or not: it waits for its new time, also when the one
-    /// before was cancelled, missed or failed. One that is being done or is done stays as it was, and its state comes back: to have the
-    /// thing done once more, ask with another key.
+    /// before was done, cancelled, missed or failed, so a thing that moves keeps its key. One that is done and gets the time it already had stays
+    /// done: nothing moved. One that is being done at this moment stays as it was, and the answer says <see cref="TimedState.Working"/>: the new time isn't
+    /// kept, so ask again when that one has ended.
     /// </summary>
     Task<TimedAnswer> ReplaceAsync(TimedRequest request, CancellationToken cancellationToken = default);
 

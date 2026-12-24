@@ -21,6 +21,7 @@ import {FrameContext, type PanelPlace, type PlaceName} from "./place.ts";
 import type {FrameProps} from "./types.ts";
 import {useBehind} from "./useBehind.ts";
 import {useCallFocus} from "./useCallFocus.ts";
+import {useFrameEnd} from "./useFrameEnd.ts";
 import {useKeptClear} from "./useKeptClear.ts";
 import {useRoom} from "./useRoom.ts";
 
@@ -152,7 +153,9 @@ export const Frame = ({
 
     const isBottomGone = keyboard.isOpen && !hasMainButton;
     const below = isBottomGone ? 0 : sizes.bottom;
-    useKeptClear(content, underScreenTop(sizes.bar + Math.max(sizes.strip, sizes.call) + result), keyboard.covered + below + sizes.returnStrip);
+    const end = keyboard.covered + below + sizes.returnStrip;
+    useKeptClear(content, underScreenTop(sizes.bar + Math.max(sizes.strip, sizes.call) + result), end);
+    useFrameEnd(end);
 
     const place = useMemo(() => ({
         bar: sizes.bar || null, call: sizes.call, strip: sizes.strip, result, setResult, panel: panelPlace, setPanel, isSearchTight, setIsSearchOpen,

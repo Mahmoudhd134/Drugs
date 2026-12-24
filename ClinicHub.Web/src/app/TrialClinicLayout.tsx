@@ -26,7 +26,7 @@ export const TrialClinicLayout = () => {
 
     const account: MenuItem[] = [
         ...LANGUAGES.filter(({code}) => code !== language).map(({code, label}) =>
-            ({id: code, label, icon: Languages, onPress: () => void setLanguage(code)})),
+            ({id: code, label, lang: code, icon: Languages, onPress: () => void setLanguage(code)})),
         ...contexts.length > 1 ? [{id: "switch", label: t("auth.switchContext"), icon: ArrowLeftRight, onPress: () => navigate("/select-clinic")}] : [],
         // A logout changes the session first, which nothing blocks: unsaved changes ask here, as in UserMenu
         {id: "logout", label: t("auth.logout"), icon: LogOut, onPress: async () => {

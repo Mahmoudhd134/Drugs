@@ -69,6 +69,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - An item that `records`, while offline, keeps the menu open and says why under its words.
 - A line's menu is for the computer. On the phone the line shows its one act, and the rarer ones are in its panel (A2).
 - `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
+- `lang` is the language of an item's words when it isn't the page's: «English» in an Arabic menu has `en`.
 - With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
 - It is whole on the screen, whichever side its button is on.
 
@@ -154,13 +155,14 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **The person:** with `account` the name is a button that opens a menu of these items; the phone has them in «المزيد» under the name. «مشكلة أو طلب» and «اقفل أو بدّل» are there only with `onReport` and `onLock`.
 - **`ownLook`:** the open page brings its own width, sides and look, and gets the whole room under the bar (today's pages).
 - **Under the strip of a trial copy:** what is stuck to the top or as tall as the screen (the bar, what lies under it, Panel, Window) starts below `--trial-strip-height` (`root/screenTop.ts`); without that strip nothing changes.
+- **`--frame-end-height`:** while a Frame is there, how much of the screen's end its own things take: the bottom bar or the main button at its real height, the return strip, the on-screen keyboard. 0 on the computer. What lies over the page from outside the Frame (a message) stands above `var(--frame-end-height, 0px)`.
 - Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
 - **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person; with no room beside the destinations it lies under the bar at its end, and Tab reaches it after what stands in the bar. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. A call that is there when the page opens covers nothing: the page starts below it, also when the call grows as its font arrives. Whoever connects the calls gives `call="loading"` until the first answer is there, so that a call which comes with that answer counts as there when the page opened, too. What it replaces is hidden from the keyboard.
 - **MainButton:** the main button of a page for one piece of work, a Button of kind `main` or `money`. On the phone and the tablet it stays at the bottom as wide as the screen; on the computer it stands at the end of the page, at the start side, as wide as its words. `leave` is the button after it that changes nothing (L26).
 - **Offline:** `offline` is the sentence of the strip under the bar, which stays while scrolling. The return strip may stand at the same time, each in its own place.
 - **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its outer upper corner (on the left in Arabic), none at zero, «99+» above 99.
 - **BackButton:** a link with the arrow of its direction, named by its word.
-- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
+- **PageTop:** the title is the page's `h1`; with `back` in its place there is none, and the page draws its own heading. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
 - **BarSearch:** a SearchField in the bar, its label hidden from sight and shown in the empty field: what can be searched for (P6).
 
 ## The clinic's mark
@@ -198,7 +200,7 @@ The page keeps these itself:
 | [L28](clinic-ui/reference/pages.md) | A line of settings: the name, the value in words, «غيّر» |
 | [P15](clinic-ui/reference/parts.md) | An alert about a patient, whole, on `danger-soft` |
 | [S16](clinic-ui/reference/states.md) | A promise ends after 10 seconds (above) |
-| `h1` | PageTop draws it from `title`, also with `back`: the page has no other |
+| `h1` | PageTop draws it from `title`, and the page has no other. With `back` PageTop draws none: the page draws its own heading |
 
 ## The gallery
 

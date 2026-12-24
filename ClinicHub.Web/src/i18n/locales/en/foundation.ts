@@ -66,12 +66,12 @@ const foundation = {
         tryAgain: "Try again",
     },
     leftOpen: {
-        rest_zero: "Nothing else waits",
-        rest_one: "1 other waits",
-        rest_two: "2 others wait",
-        rest_few: "{{count, count}} others wait",
-        rest_many: "{{count, count}} others wait",
-        rest_other: "{{count, count}} others wait",
+        rest_zero: "Nothing else waiting",
+        rest_one: "1 other waiting",
+        rest_two: "2 others waiting",
+        rest_few: "{{count, count}} others waiting",
+        rest_many: "{{count, count}} others waiting",
+        rest_other: "{{count, count}} others waiting",
         all: "Everything left open",
     },
     startFrom: {

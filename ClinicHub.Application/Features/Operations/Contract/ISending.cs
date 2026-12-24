@@ -5,8 +5,8 @@ namespace ClinicHub.Application.Features.Operations.Contract;
 /// delivered" until a carrier exists. Today's login doesn't use it.
 /// <para>
 /// Every command runs in a transaction. Asked there, the request is saved with it and the answer is <see cref="SendState.Waiting"/>:
-/// it is sent after the commit, and never when the transaction rolls back. With no transaction open it is sent at once and
-/// the answer says how it went.
+/// it is sent after the commit, and never when the transaction rolls back; <see cref="GetAsync"/> then tells what became of it. With no
+/// transaction open it is sent at once and the answer says how it went.
 /// </para>
 /// </summary>
 public interface ISending
@@ -19,6 +19,12 @@ public interface ISending
 
     /// <summary>For the current clinic, or for none. The text never goes into a log.</summary>
     Task<SendAnswer> SendAsync(MessageToSend message, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What became of the request with this key, asked in the clinic it was made in; it sends nothing. The state and the failure only, never the
+    /// number, the text or the code. Null when nobody asked with this key.
+    /// </summary>
+    Task<SendAnswer> GetAsync(RequestKey key, CancellationToken cancellationToken = default);
 }
 
 /// <param name="Phone">E.164.</param>
@@ -30,7 +36,7 @@ public sealed record CodeToSend(RequestKey Key, string Phone, string Code, DateT
 public sealed record MessageToSend(RequestKey Key, string Phone, string Text, DateTime UsefulUntil);
 
 /// <param name="Failure">Set with <see cref="SendState.NotDelivered"/>.</param>
-/// <param name="CodeForScreen">The code, in a trial copy only.</param>
+/// <param name="CodeForScreen">The code, in a trial copy only, and only to the request that made it.</param>
 public sealed record SendAnswer(SendState State, FailureKind? Failure = null, string CodeForScreen = null);
 
 public enum SendState
