@@ -151,18 +151,63 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(await saved()).toEqual([...DRUG_KEYS, "patients.list"].sort());
     });
 
-    test("unticked while another word needs one of its keys, a word keeps that key alone, half ticked, and names the other @ACT-067", async () => {
+    test("unticked while another word needs one of its keys, a word keeps that key alone, stands empty and names the other; a press gives it whole @ACT-067", async () => {
         const saved = recordSaves();
         const {user} = await openTrial([aRole({name: "Writer", permissions: [...DRUG_KEYS, "prescriptions.create"]})], lang);
         const {box, save} = await openEditor(user, lang, "Writer");
         const [writes, drugs] = [say(lang, "prescriptions.create"), say(lang, "drugs.list")];
         expect(box(drugs)).toBeChecked();
+        const shouldBeEmpty = () => {
+            expect(box(drugs)).not.toBeChecked();
+            expect(box(drugs)).not.toBePartiallyChecked();
+            expect(box(drugs)).toHaveAccessibleDescription(expect.stringContaining(writes));
+        };
         await user.click(box(drugs));
-        expect(box(drugs)).toBePartiallyChecked();
-        expect(box(drugs)).toHaveAccessibleDescription(expect.stringContaining(writes));
+        shouldBeEmpty();
         expect(box(writes)).toBeChecked();
+        await user.click(box(drugs));
+        expect(box(drugs), "a press gives it whole").toBeChecked();
+        await user.click(box(drugs));
+        shouldBeEmpty();
         await save();
         expect(await saved()).toEqual(["drugs.list", "prescriptions.create"]);
+    });
+
+    test("in a role saved earlier the same keys look the same, and a press gives the whole word @ACT-067", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Writer", permissions: ["drugs.list", "prescriptions.create"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Writer");
+        const [writes, drugs] = [say(lang, "prescriptions.create"), say(lang, "drugs.list")];
+        expect(box(drugs)).not.toBeChecked();
+        expect(box(drugs)).not.toBePartiallyChecked();
+        expect(box(drugs)).toHaveAccessibleDescription(expect.stringContaining(writes));
+        await user.click(box(drugs));
+        expect(box(drugs)).toBeChecked();
+        await save();
+        expect(await saved()).toEqual([...DRUG_KEYS, "prescriptions.create"].sort());
+    });
+
+    test("a word is half ticked for a key nobody else needs, beside one that is needed @ACT-067", async () => {
+        const {user} = await openTrial([aRole({name: "Writer", permissions: ["drugs.list", "drugs.details", "prescriptions.create"]})], lang);
+        const {box} = await openEditor(user, lang, "Writer");
+        const drugs = say(lang, "drugs.list");
+        expect(box(drugs)).toBePartiallyChecked();
+        await user.click(box(drugs));
+        expect(box(drugs)).toBeChecked();
+    });
+
+    test("in a role saved earlier a word held whole was chosen: locked while another needs it all, and it stays when that one goes @ACT-067", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Desk", permissions: ["bookings.dayList", "bookings.edit"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Desk");
+        const [books, list] = [say(lang, "bookings.edit"), say(lang, "bookings.dayList")];
+        await user.click(box(list));
+        expect(box(list), "locked").toBeChecked();
+        expect(box(list)).toHaveAccessibleDescription(expect.stringContaining(books));
+        await user.click(box(books));
+        expect(box(list), "chosen").toBeChecked();
+        await save();
+        expect(await saved()).toEqual(["bookings.dayList"]);
     });
 
     test("a word that stands for five keys gives all of them @ACT-024", async () => {

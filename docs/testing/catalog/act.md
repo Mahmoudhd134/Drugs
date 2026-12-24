@@ -69,7 +69,7 @@ suggestions stand in `tests/fixtures/permissions.json`. The modules and commands
 | ACT-064 | Given the system, then the clinic, the release and the feature are asked as for anyone; an act of a permission, of every staff member, of the owner or of the platform team is not its own | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-065 | Given timed work has ended, then nothing after it is the system | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-066 | Given a word that brought another one, or a key of it, only because it needs it, when it is unticked, then that goes again, unless another ticked word has or needs it or it was ticked by hand; nothing stays half ticked that nobody touched | P1 | ui | [foundation tech § The role editor of a trial clinic](../../features/foundation/tech.md) |
-| ACT-067 | Given a ticked word and another that needs one of its keys, when the first is unticked, then it keeps that key alone, stands half ticked and names the other word | P1 | ui | [foundation tech § The role editor of a trial clinic](../../features/foundation/tech.md) |
+| ACT-067 | Given a word that holds only keys another ticked word needs, just unticked or in a role saved earlier, then it stands empty and names that word, and a press gives it whole; it is half ticked only for a key nobody else needs; a word held whole is locked when all it has is needed, and in a role saved earlier it stays when the other one goes | P1 | ui | [foundation tech § The role editor of a trial clinic](../../features/foundation/tech.md) |
 
 ## The check
 
