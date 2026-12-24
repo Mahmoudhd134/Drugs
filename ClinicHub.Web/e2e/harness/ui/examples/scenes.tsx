@@ -4,6 +4,7 @@ import {EveryKind, Icons, LongWords} from "../scenes/ButtonScenes.tsx";
 import {CalendarAnywhere, Choice, Corners, Loads, LooksOnLeaving, TallMenu} from "../scenes/FieldScenes.tsx";
 import {FrameScene} from "../scenes/FrameScene.tsx";
 import {GuardedList} from "../scenes/GuardedList.tsx";
+import {GuardedMenus, MenuOverButtons} from "../scenes/MenuScenes.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
 import {PanelGoesScene} from "../scenes/PanelGoesScene.tsx";
 import {SevenWaiting} from "../scenes/StripScene.tsx";
@@ -18,6 +19,9 @@ export const examples: Example[] = [
     {title: "Guarded list", show: tools => <GuardedList after="next" {...tools}/>},
     {title: "Guarded list that moves", show: tools => <GuardedList after="moves" {...tools}/>},
     {title: "Guarded list that opens", show: tools => <GuardedList after="opens" {...tools}/>},
+    {title: "Guarded menus", show: tools => <GuardedMenus {...tools}/>},
+    {title: "Guarded menus at once", show: tools => <GuardedMenus atOnce {...tools}/>},
+    {title: "Menu over buttons", show: tools => <MenuOverButtons {...tools}/>},
     {title: "Choice", show: () => <Choice/>},
     {title: "Menus in every corner", show: tools => <Corners kind="menu" {...tools}/>},
     {title: "Lists in every corner", show: tools => <Corners kind="list" {...tools}/>},

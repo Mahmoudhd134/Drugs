@@ -220,18 +220,23 @@ test.describe("Parts: the panel @area:ux", () => {
     }
 
     for (const size of ["computer", "tablet", "phone"] as const)
-        test(`a pressed button of its content goes away: the focus stays in the panel, on what took its place, else on its heading, ${size} @PART-232`, async ({page}) => {
+        test(`a pressed button in it goes away: the focus stays in the panel, on what took its place, else on its title, ${size} @PART-232`, async ({page}) => {
             await page.setViewportSize(SIZES[size]);
             await openScene(page, "Panel whose buttons go");
             await settle(page);
-            const [arrive, enter] = ["سجّل الوصول", "أدخله الآن"].map(name => panelOf(page).getByRole("button", {name, exact: true}));
-            await arrive.focus();
-            await page.keyboard.press("Enter");
-            await expect(arrive).toHaveCount(0);
-            await expect(enter, "what took its place").toBeFocused();
-            await page.keyboard.press("Enter");
-            await expect(enter).toHaveCount(0);
-            await expect(panelOf(page).getByRole("heading", {name: "علي حسن"}), "the panel's heading").toBeFocused();
+            const button = (name: string) => panelOf(page).getByRole("button", {name, exact: true});
+            const title = panelOf(page).getByRole("heading", {name: "علي حسن"});
+            for (const [first, second] of [["سجّل الوصول", "أدخله الآن"], ["حضّر الملف", "سلّم الملف"], ["اتصل به", null]] as const) {
+                await button(first).focus();
+                await page.keyboard.press("Enter");
+                await expect(button(first)).toHaveCount(0);
+                if (second) {
+                    await expect(button(second), `what took the place of «${first}»`).toBeFocused();
+                    await page.keyboard.press("Enter");
+                    await expect(button(second)).toHaveCount(0);
+                }
+                await expect(title, `the panel's title after «${second ?? first}»`).toBeFocused();
+            }
         });
 
     test("the page beside a panel is in the order of Tab with it @PART-004", async ({page}) => {

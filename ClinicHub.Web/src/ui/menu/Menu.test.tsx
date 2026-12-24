@@ -188,8 +188,11 @@ describe("A menu's act and the press after it @area:ux", () => {
     };
 
     type Answer = () => void | Promise<void>;
-    const WHEN: [when: string, answer: Answer][] = [["at once", () => undefined], ["after an answer", async () => undefined]];
-    const Waiting = ({answer, onEnter}: { answer: Answer; onEnter: (name: string) => void }) => {
+    const SLOW = 4_000;
+    const WHEN: [when: string, answer: Answer, takes: number][] = [
+        ["at once", () => undefined, 0], ["after an answer", async () => undefined, 0], ["after an answer of 4 seconds", () => new Promise(done => setTimeout(done, SLOW)), SLOW],
+    ];
+    const Waiting = ({answer, onEnter = nothing}: { answer: Answer; onEnter?: (name: string) => void }) => {
         const [names, setNames] = useState(["علي حسن", "منى سعيد", "عادل كامل"]);
         const cancel = (name: string) => {
             const goes = () => setNames(now => now.filter(one => one !== name));
@@ -197,38 +200,78 @@ describe("A menu's act and the press after it @area:ux", () => {
             return answered ? answered.then(goes) : goes();
         };
         return (
-            <PressGuard>
-                <ul>
-                    {names.map(name => (
-                        <li key={name} data-line="">
-                            <Button size="line" name={`أدخل ${name}`} onPress={() => onEnter(name)}>أدخل</Button>
-                            <Menu of={name} items={[{id: "cancel", label: "ألغِ الحجز", onPress: () => cancel(name)}]}/>
-                        </li>
-                    ))}
-                </ul>
-            </PressGuard>
+            <ul>
+                {names.map(name => (
+                    <li key={name} data-line="">
+                        <Button size="line" name={`أدخل ${name}`} onPress={() => onEnter(name)}>أدخل</Button>
+                        <Menu of={name} items={[{id: "cancel", label: "ألغِ الحجز", onPress: () => cancel(name)}]}/>
+                    </li>
+                ))}
+            </ul>
         );
     };
+    /** Enter kept down: the browser repeats the key, and each repeat nobody stops presses the focused button. */
+    const repeatEnter = () => act(async () => {
+        const focused = document.activeElement as HTMLElement;
+        if (fireEvent.keyDown(focused, {key: "Enter", code: "Enter", repeat: true})) focused.click();
+    });
     const PLACES: [place: string, drawn: (list: ReactNode) => ReactNode][] = [
-        ["a list", list => list],
-        ["a list in a panel", list => <Panel open subject="1" onClose={nothing} title="مواعيد اليوم">{list}</Panel>],
+        ["a list", list => <PressGuard>{list}</PressGuard>],
+        ["a list in a panel", list => <Panel open subject="1" onClose={nothing} title="مواعيد اليوم"><PressGuard>{list}</PressGuard></Panel>],
     ];
 
-    test.each(PLACES.flatMap(([place, drawn]) => WHEN.map(([when, answer]) => ({place, drawn, when, answer}))))(
-        "$place, the line goes $when: Enter 0.9 seconds later doesn't press the next line's button; at 1 second it does @PART-230", async ({drawn, answer}) => {
+    test.each(PLACES.flatMap(([place, drawn]) => WHEN.flatMap(([when, answer, takes]) => ([["Enter", "{Enter}"], ["Space", " "]] as const).map(([name, key]) => ({place, drawn, when, answer, takes, name, key})))))(
+        "$place, the line goes $when: $name 0.9 seconds later doesn't press the next line's button; at 1 second it does @PART-230", async ({drawn, answer, takes, key}) => {
             const clock = stopClock();
             const onEnter = vi.fn();
             const {user} = await show(drawn(<Waiting answer={answer} onEnter={onEnter}/>));
             await choose(user, "علي حسن", "ألغِ الحجز");
+            await clock.pass(takes);
             await clock.pass(900);
             expect(screen.queryByRole("button", {name: "أدخل علي حسن"})).not.toBeInTheDocument();
             expect(button("أدخل منى سعيد")).toHaveFocus();
-            await user.keyboard("{Enter}");
+            await user.keyboard(key);
             expect(onEnter).not.toHaveBeenCalled();
             await clock.pass(100);
-            await user.keyboard("{Enter}");
+            await user.keyboard(key);
             expect(onEnter.mock.calls).toEqual([["منى سعيد"]]);
         });
+
+    test.each([["since the item", 0], ["since half a second after the act", 500]])("Enter held %s, for 5 seconds: the next line's button isn't pressed until it is released and pressed again @PART-230", async (_since, later) => {
+        const clock = stopClock();
+        const onEnter = vi.fn();
+        const {user} = await show(<PressGuard><Waiting answer={() => undefined} onEnter={onEnter}/></PressGuard>);
+        await enter(user, menuOf("علي حسن"));
+        await waitFor(() => expect(item("ألغِ الحجز")).toHaveFocus());
+        if (later) {
+            await user.keyboard("{Enter}");
+            await clock.pass(later);
+        }
+        await user.keyboard("{Enter>}");
+        await clock.pass(0);
+        expect(button("أدخل منى سعيد")).toHaveFocus();
+        for (let i = 0; i < 10; i++) {
+            await clock.pass(500);
+            await repeatEnter();
+        }
+        await user.keyboard("{/Enter}");
+        expect(onEnter).not.toHaveBeenCalled();
+        await user.keyboard("{Enter}");
+        expect(onEnter.mock.calls).toEqual([["منى سعيد"]]);
+    });
+
+    test("the menu opened again while its act runs, and the answer takes the line away: the focus goes to what took its place @PART-241", async () => {
+        const answer = anAnswer();
+        const {user} = await show(<Waiting answer={() => answer.promise.then(nothing)}/>);
+        await choose(user, "علي حسن", "ألغِ الحجز");
+        await expectClosed();
+        await user.keyboard("{Enter}");
+        const menu = await screen.findByRole("menu");
+        await waitFor(() => expect(menu).toContainElement(document.activeElement as HTMLElement));
+        await answer.come();
+        await waitFor(() => expect(button("أدخل منى سعيد")).toHaveFocus());
+        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
 
     test("in a guard, an item that isn't done: Enter right after it opens the menu again @PART-230", async () => {
         stopClock();
@@ -239,7 +282,7 @@ describe("A menu's act and the press after it @area:ux", () => {
         await waitFor(() => expect(menuOf("علي حسن")).toHaveAttribute("aria-expanded", "true"));
     });
 
-    test.each(WHEN)("an item that closes its panel %s: Enter 0.9 seconds later doesn't open it again; at 1 second it does @PART-231", async (_when, answer) => {
+    test.each(WHEN)("an item that closes its panel %s: Enter 0.9 seconds later doesn't open it again; at 1 second it does @PART-231", async (_when, answer, takes) => {
         const clock = stopClock();
         const onOpen = vi.fn();
         const List = () => {
@@ -261,6 +304,7 @@ describe("A menu's act and the press after it @area:ux", () => {
         await enter(user, button("علي حسن"));
         await screen.findByRole("complementary", {name: "علي حسن"});
         await choose(user, "علي حسن", "ألغِ الحجز");
+        await clock.pass(takes);
         await clock.pass(900);
         expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
         expect(button("علي حسن")).toHaveFocus();
@@ -294,22 +338,21 @@ describe("A menu's act and the press after it @area:ux", () => {
         expect(onArrive.mock.calls).toEqual([["منى سعيد"]]);
     });
 
-    test("Enter held on an item for 5 seconds: its act runs once @PART-237", async () => {
+    test.each([["an item", true], ["the menu's button", false]])("Enter held on %s for 5 seconds is one press @PART-237", async (_what, onItem) => {
         const clock = stopClock();
         const onPress = vi.fn();
         const {user} = await show(<Menu of="علي حسن" items={[{id: "print", label: "اطبع", onPress}, {id: "note", label: "أضف ملاحظة", onPress: nothing}]}/>);
-        await enter(user, menuOf("علي حسن"));
-        await waitFor(() => expect(item("اطبع")).toHaveFocus());
+        if (onItem) {
+            await enter(user, menuOf("علي حسن"));
+            await waitFor(() => expect(item("اطبع")).toHaveFocus());
+        } else act(() => menuOf("علي حسن").focus());
         await user.keyboard("{Enter>}");
         for (let i = 0; i < 10; i++) {
             await clock.pass(500);
-            // The browser repeats the key, and each repeat nobody stops presses the focused button
-            await act(async () => {
-                const focused = document.activeElement as HTMLElement;
-                if (fireEvent.keyDown(focused, {key: "Enter", code: "Enter", repeat: true})) focused.click();
-            });
+            await repeatEnter();
         }
         await user.keyboard("{/Enter}");
-        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(onPress).toHaveBeenCalledTimes(onItem ? 1 : 0);
+        expect(screen.queryAllByRole("menu"), "the menu is open").toHaveLength(onItem ? 0 : 1);
     });
 });

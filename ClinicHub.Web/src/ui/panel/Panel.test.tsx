@@ -133,45 +133,88 @@ describe("Panel of another person @area:ux", () => {
         expect(field).toHaveValue("نصف");
     });
 
-    test.each(["its content", "its buttons", "the way back"])("gone on to by a button in %s: closing returns the focus to the line that opened the panel @PART-233", async place => {
-        const Following = () => {
+    describe("gone on to from the panel itself", () => {
+        const WAYS = ["a button in its content", "a button in its buttons", "the way back", "a menu in it", "a window over it"] as const;
+        const Following = ({way}: { way: (typeof WAYS)[number] }) => {
             const [open, setOpen] = useState<string | null>(null);
-            const next = {label: "التالي", onPress: () => setOpen("منى سعيد")};
+            const [asks, setAsks] = useState(false);
+            const next = {label: "التالي", onPress: () => {
+                setAsks(false);
+                setOpen("منى سعيد");
+            }};
             const button = <Button onPress={next.onPress}>{next.label}</Button>;
             return (
                 <main>
                     <h1>مرضى اليوم</h1>
                     <ul>{PEOPLE.map(name => <li key={name}><Button onPress={() => setOpen(name)}>{name}</Button></li>)}</ul>
                     <Panel open={open !== null} subject={open ?? ""} title={open ?? ""} onClose={() => setOpen(null)}
-                           buttons={place === "its buttons" && button} returnTo={place === "the way back" ? next : undefined}>
+                           buttons={way === "a button in its buttons" && button} returnTo={way === "the way back" ? next : undefined}>
                         <p>موعده 5:30 م</p>
-                        {place === "its content" && button}
+                        {way === "a button in its content" && button}
+                        {way === "a menu in it" && <Menu items={[{id: "next", ...next}]}/>}
+                        {way === "a window over it" && <Button onPress={() => setAsks(true)}>أنهِ الكشف</Button>}
+                        <Window open={asks} onClose={() => setAsks(false)} title="إنهاء كشف عادل؟" act={next}>يبقى ملفه.</Window>
                     </Panel>
                 </main>
             );
         };
-        const {user} = await show(<Following/>);
-        await user.click(screen.getByRole("button", {name: "عادل كامل"}));
-        await thePanel("عادل كامل");
-        act(() => screen.getByRole("button", {name: "التالي"}).focus());
-        await user.keyboard("{Enter}");
-        const title = within(await thePanel("منى سعيد")).getByRole("heading", {name: "منى سعيد"});
-        await waitFor(() => expect(title).toHaveFocus());
-        await user.keyboard("{Escape}");
-        await waitFor(() => expect(screen.queryByRole("complementary")).not.toBeInTheDocument());
-        await waitFor(() => expect(screen.getByRole("button", {name: "عادل كامل"})).toHaveFocus());
+        const enter = async (user: UserEvent, on: HTMLElement) => {
+            act(() => on.focus());
+            await user.keyboard("{Enter}");
+        };
+        const goOn = async (way: (typeof WAYS)[number]) => {
+            const {user} = await show(<Following way={way}/>);
+            await user.click(screen.getByRole("button", {name: "عادل كامل"}));
+            await thePanel("عادل كامل");
+            if (way === "a menu in it") {
+                await enter(user, screen.getByRole("button", {name: "خيارات أكثر"}));
+                await waitFor(() => expect(screen.getByRole("menuitem", {name: "التالي"})).toHaveFocus());
+                await user.keyboard("{Enter}");
+            } else {
+                if (way === "a window over it") {
+                    await enter(user, screen.getByRole("button", {name: "أنهِ الكشف"}));
+                    await screen.findByRole("dialog");
+                }
+                await enter(user, screen.getByRole("button", {name: "التالي"}));
+            }
+            const title = within(await thePanel("منى سعيد")).getByRole("heading", {name: "منى سعيد"});
+            await waitFor(() => expect(title).toHaveFocus());
+            return user;
+        };
+        const close = async (user: UserEvent) => {
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            await user.keyboard("{Escape}");
+            await waitFor(() => expect(screen.queryByRole("complementary")).not.toBeInTheDocument());
+        };
+
+        test.each(WAYS)("by %s: closing returns the focus to the line that opened the panel @PART-233", async way => {
+            const user = await goOn(way);
+            await close(user);
+            await waitFor(() => expect(screen.getByRole("button", {name: "عادل كامل"})).toHaveFocus());
+        });
+
+        test("then another line pressed while it is open: closing returns the focus to that line @PART-233", async () => {
+            const user = await goOn("a button in its content");
+            await user.click(screen.getByRole("button", {name: "علي حسن"}));
+            await thePanel("علي حسن");
+            await close(user);
+            await waitFor(() => expect(screen.getByRole("button", {name: "علي حسن"})).toHaveFocus());
+        });
     });
 });
 
 describe("A pressed button of a panel that goes away @area:ux", () => {
-    const showGoing = async (after: ReactNode) => {
+    const PLACES = ["its content", "a section of its content without a heading", "its buttons"] as const;
+    const showGoing = async (place: (typeof PLACES)[number], after: ReactNode) => {
         const Going = () => {
             const [isGone, setGone] = useState(false);
+            const going = isGone ? after : <Button key="arrive" onPress={() => setGone(true)}>سجّل الوصول</Button>;
             return (
                 <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={[{id: "1", label: "المرضى", icon: Users, href: "/1"}]} onNavigate={nothing} person="سارة">
                     <PageTop title="مرضى اليوم"/>
-                    <Panel open subject="1" onClose={nothing} title="علي حسن">
-                        {isGone ? after : <Button key="arrive" onPress={() => setGone(true)}>سجّل الوصول</Button>}
+                    <Panel open subject="1" onClose={nothing} title="علي حسن" buttons={place === "its buttons" && going}>
+                        {place === "its content" && going}
+                        {place === "a section of its content without a heading" && <section aria-label="الوصول">{going}</section>}
                     </Panel>
                 </Frame>
             );
@@ -184,14 +227,15 @@ describe("A pressed button of a panel that goes away @area:ux", () => {
         await waitFor(() => expect(pressed).not.toBeInTheDocument());
     };
 
-    test("another button in its place: the focus is on it @PART-232", async () => {
-        await showGoing(<Button key="enter" onPress={nothing}>أدخله الآن</Button>);
+    test.each(PLACES)("in %s, another button in its place: the focus is on it @PART-232", async place => {
+        await showGoing(place, <Button key="enter" onPress={nothing}>أدخله الآن</Button>);
         await waitFor(() => expect(screen.getByRole("button", {name: "أدخله الآن"})).toHaveFocus());
     });
 
-    test.each([["only words in its place", <p>وصل 5:40 م</p>], ["nothing in its place", null]])("%s: the focus is on the panel's heading @PART-232", async (_what, after) => {
-        await showGoing(after);
-        const title = within(await thePanel()).getByRole("heading", {name: "علي حسن"});
-        await waitFor(() => expect(title).toHaveFocus());
-    });
+    test.each(PLACES.flatMap(place => [{place, what: "only words", after: <p>وصل 5:40 م</p>}, {place, what: "nothing", after: null}]))(
+        "in $place, $what in its place: the focus is on the panel's title @PART-232", async ({place, after}) => {
+            await showGoing(place, after);
+            const title = within(await thePanel()).getByRole("heading", {name: "علي حسن"});
+            await waitFor(() => expect(title).toHaveFocus());
+        });
 });

@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {type ReactNode, useState} from "react";
 import {Users} from "lucide-react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
 import {Frame} from "../../../../src/ui/frame/Frame.tsx";
@@ -6,17 +6,20 @@ import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
 import {Panel} from "../../../../src/ui/panel/Panel.tsx";
 import type {ExampleTools} from "../Example.ts";
 
-/** A panel whose buttons stand directly in its content: «سجّل الوصول» gives its place to «أدخله الآن», and that to words. */
+/** A panel whose pressed buttons go: each gives its place to the next of `labels`, the last one to `after`. */
 export const PanelGoesScene = ({log}: ExampleTools) => {
-    const [step, setStep] = useState(0);
+    const [steps, setSteps] = useState<Record<string, number>>({});
+    const going = (place: string, labels: string[], after: ReactNode = null) => {
+        const step = steps[place] ?? 0;
+        return step < labels.length ? <Button key={labels[step]} onPress={() => setSteps({...steps, [place]: step + 1})}>{labels[step]}</Button> : after;
+    };
     return (
         <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={[{id: "patients", label: "المرضى", icon: Users, href: "?patients"}]} current="patients"
                onNavigate={log} person="سلمى">
             <PageTop title="مرضى اليوم"/>
-            <Panel open subject="ali" title="علي حسن" onClose={() => log("closed")}>
-                {step === 0 && <Button key="arrive" onPress={() => setStep(1)}>سجّل الوصول</Button>}
-                {step === 1 && <Button key="enter" onPress={() => setStep(2)}>أدخله الآن</Button>}
-                {step === 2 && <p>دخل 5:40 م</p>}
+            <Panel open subject="ali" title="علي حسن" onClose={() => log("closed")} buttons={going("buttons", ["حضّر الملف", "سلّم الملف"])}>
+                {going("content", ["سجّل الوصول", "أدخله الآن"], <p>دخل 5:40 م</p>)}
+                <section aria-label="الموبايل">{going("section", ["اتصل به"])}</section>
             </Panel>
         </Frame>
     );
