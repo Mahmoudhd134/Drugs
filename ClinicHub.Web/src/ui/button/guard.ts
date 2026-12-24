@@ -15,14 +15,17 @@ const isTypedIn = (target: EventTarget | null) =>
  * The place is the line's rectangle on the screen when it was pressed. It doesn't follow the page: a finger that presses
  * twice stays where it is, while the lines under it move, are scrolled, or are covered by a panel. For the same reason it
  * listens on the window and not on the list, and goes on to its end when the list is gone.
- * `everywhere`: the keys are deaf in the whole page, not in the list alone.
+ * `everywhere`: the keys are deaf in the whole page, not in the list alone. `placeTime`: how long a place is deaf.
+ * `spares`: what is pressed in such an element is meant, also over a deaf place.
  */
-export const createGuard = ({everywhere = false} = {}) => {
+export const createGuard = ({everywhere = false, placeTime = PLACE_TIME, spares}: { everywhere?: boolean; placeTime?: number; spares?: string } = {}) => {
     const places = new Set<Place>();
     let list: Element | null = null;
     let running = 0;
     let keysUntil = 0;
     let pointer = "";
+    /** Where a key went down that is still held. */
+    const downOn = new Map<string, EventTarget | null>();
     let mouse: { x: number; y: number } | null = null;
 
     const swallow = (event: Event) => {
@@ -30,19 +33,33 @@ export const createGuard = ({everywhere = false} = {}) => {
         // The press before the click moves the focus: out of a field someone types in, never; into one, as usual
         if (event.type === "click" || event.type === "auxclick" || (event.type === "mousedown" && !isTypedIn(event.target))) event.preventDefault();
     };
-    const areKeysDeaf = (event: Event) => performance.now() < keysUntil && (everywhere || (event.target instanceof Node && !!list?.contains(event.target)));
+    const isGuarded = (event: Event) => everywhere || (event.target instanceof Node && !!list?.contains(event.target));
+    const areKeysDeaf = (event: Event) => performance.now() < keysUntil && isGuarded(event);
 
     const onPress = (event: MouseEvent) => {
         if (event.type === "pointerdown") pointer = (event as PointerEvent).pointerType;
         // A click made by a key has no count
         const isDeaf = event.type === "click" && event.detail === 0
             ? areKeysDeaf(event)
-            : [...places].some(place => !(pointer === "mouse" && place.mouseLeft) && isIn(place.rect, event.clientX, event.clientY));
+            : !(spares && event.target instanceof Element && event.target.closest(spares)) && [...places].some(place => !(pointer === "mouse" && place.mouseLeft) && isIn(place.rect, event.clientX, event.clientY));
         if (isDeaf) swallow(event);
     };
     const onKey = (event: KeyboardEvent) => {
         if (event.key !== "Enter" && event.key !== " ") return;
-        if (areKeysDeaf(event) && !(event.key === " " && isTypedIn(event.target))) swallow(event);
+        const isFresh = event.type === "keydown" && !event.repeat;
+        if (isFresh) downOn.set(event.key, event.target);
+        // Held since before the focus came here: it belongs to what was pressed, however long it is held
+        const isElsewhere = !isFresh && downOn.get(event.key) !== event.target;
+        if (event.type === "keyup") downOn.delete(event.key);
+        if (isElsewhere && isGuarded(event) && !isTypedIn(event.target)) {
+            event.preventDefault();
+            return swallow(event);
+        }
+        if (areKeysDeaf(event) && !(event.key === " " && isTypedIn(event.target))) {
+            // Held on, it stays deaf
+            if (isFresh) downOn.set(event.key, null);
+            swallow(event);
+        }
     };
     const onMouse = (event: PointerEvent) => {
         if (event.pointerType !== "mouse") return;
@@ -65,6 +82,7 @@ export const createGuard = ({everywhere = false} = {}) => {
         if (--running === 0) {
             listen("removeEventListener");
             mouse = null;
+            downOn.clear();
         }
     };
 
@@ -84,7 +102,7 @@ export const createGuard = ({everywhere = false} = {}) => {
                 setTimeout(() => {
                     places.delete(place);
                     stop();
-                }, PLACE_TIME);
+                }, placeTime);
             };
         },
     };

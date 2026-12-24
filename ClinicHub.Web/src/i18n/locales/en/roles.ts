@@ -21,7 +21,7 @@ const roles = {
         permissionSummary_many: "{{count}} permissions: {{resources}}",
         permissionSummary_other: "{{count}} permissions: {{resources}}",
         // A trial clinic's role that holds none of the clinic's permissions whole
-        onlyParts: "No permission in full, only a part: {{resources}}",
+        onlyParts: "Only part of a permission: {{resources}}",
         edit: "Edit role",
         editNamed: "Edit “⁨{{name}}⁩”",
         delete: "Delete role",

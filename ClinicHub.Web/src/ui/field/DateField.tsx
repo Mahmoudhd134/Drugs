@@ -8,6 +8,7 @@ import {DayPickerPlace} from "./DayPickerPlace.tsx";
 import {FieldFrame, ReadOnlyField} from "./FieldFrame.tsx";
 import {useFieldIds} from "./fieldIds.ts";
 import {useGiven} from "./useGiven.ts";
+import type {Outcome} from "../types.ts";
 import type {DateFieldProps, Day} from "./types.ts";
 
 type Picker = typeof import("./DayPicker.tsx").DayPicker;
@@ -38,7 +39,10 @@ export const DateField = ({value: givenValue, onChange, near: givenNear, min: gi
     const [other, setOther] = useState(() => isFar(value));
     const give = useGiven(value, onChange, day => setOther(isFar(day)));
 
-    const load = () => fetchPicker().then(picker => setPicker(() => picker), () => setPicker("failed"));
+    const load = () => fetchPicker().then((picker): Outcome => setPicker(() => picker), (): Outcome => {
+        setPicker("failed");
+        return "notDone";
+    });
     useEffect(() => {
         if (!readOnly && !fetched) void load();
     }, [readOnly]);

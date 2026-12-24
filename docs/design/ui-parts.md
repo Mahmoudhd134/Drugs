@@ -9,7 +9,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **No part knows a module, calls the API or reads the clock.** Texts and data come from the page. A part's own few words are in `i18n/locales/<language>/ui.ts`.
 - **One import for each part,** by file: `import {Button} from "../../ui/button/Button.tsx"`.
 - **What an act answers.** Every act of every part (`onPress`, `onLock`, `onNoReply`) is a `Press` from `types.ts`. It answers, at once or by a promise: nothing, when it is done; `"notDone"`, when it isn't and the page told the person: the button is ready at once and no PressGuard ignores the retry; `"unknown"`, when the answer never came (A15) and the page said so: a PressGuard keeps the place as after a done act. So a page catches the errors it knows, tells the person, and returns `"notDone"`. An error it doesn't catch counts as not done and goes to `reportError`, like any uncaught error of the page: the person sees nothing of it, so it is a fault to repair.
-- **`records`** marks what records something: a Button, a MainButton, a menu item, and every `Act` (of a Window, a strip, a result, a call). While the Frame is `offline` it looks disabled, takes the press, doesn't call `onPress`, and says why beside it, read out at each press (L4e). A button that opens or reads something doesn't have the mark, and works on.
+- **`records`** marks what records something: a Button, a MainButton, a menu item, a SwitchField, and every `Act` (of a Window, a strip, a result, a call). While the Frame is `offline` it looks disabled, takes the press, doesn't call `onPress` (`onChange` of a switch, which keeps its state), and says why beside it, read out at each press (L4e). A button that opens or reads something doesn't have the mark, and works on.
 - **An act never waits for ever** (S16). The parts wait as long as the promise does, and a window whose act works can't be left. So the page ends every promise after 10 seconds at most, with `"unknown"` and its sentence.
 - **Names.** The accessible name is the visible label, unless said below. Where the same button stands more than once on a page, its `name` says which: «أكمل حجز علي حسن». It contains the label. A Button and every `Act` take it.
 - **Mixed text** (X13). Every text a part takes is drawn by `text/Words.tsx`, so the page gives plain strings: a Latin name, a phone number, a time, a number with a sign and «500 mg» keep their own order inside an Arabic sentence (a phone number also stays on one line), and an Arabic name inside an English one. A text with letters of both kinds has the direction of the page, whatever word it begins with; one with no Arabic letter reads from left to right. All stand at the start side. What a page draws itself (the content of a panel, a line of a list) it wraps in `Words`; in a `flex` row with an element of its own round it.
@@ -31,7 +31,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **`records`** while offline: `aria-disabled="true"`; the reason stands beside it after the first press and is tied by `aria-describedby`, until the internet is back.
 - **IconButton**: an icon alone, `name` is its accessible name and its tooltip.
 - **Focus.** When a pressed button goes from the page while it has the focus (its line leaves, its strip closes), the focus goes to what took its place, else to the heading of its section, else to the page's. So does an IconButton's, a BackButton's and the bar's.
-- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends, unless it answered `"notDone"`, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. A Window and a Panel guard their acts themselves (below). An act carries its own item in its `onPress`, so it can't act on the next one.
+- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends, unless it answered `"notDone"`, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second, and one that was held since before the act ended does nothing there until it is released. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. A Window and a Panel guard their acts themselves (below). An act carries its own item in its `onPress`, so it can't act on the next one.
 
 ## Fields
 
@@ -65,6 +65,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 `menu/Menu.tsx`. A button (`aria-haspopup="menu"`) and a `menu` of `menuitem`s.
 
 - Enter, Space, ArrowDown or a press opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu. When its act takes the menu's button away, at once or after an answer, the focus goes to what took its place, else to the section's heading.
+- **Guarded like a button of its line:** in a PressGuard, a Panel or a Window an item's act guards the line of the menu's button (its own place outside a line) and the keys, as a Button there does. Anywhere, for 1 second after a press on an item, or until the mouse leaves its place, what lies under it isn't pressed. One opening does one act.
+- A held key is one press: held on, Enter or Space neither opens the menu again nor presses an item.
 - An item whose act still runs has the turning mark and `aria-busy`, and does nothing; so has the menu's button.
 - An item that `records`, while offline, keeps the menu open and says why under its words.
 - A line's menu is for the computer. On the phone the line shows its one act, and the rarer ones are in its panel (A2).
@@ -96,7 +98,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 `panel/Panel.tsx`. A `complementary` region named by its title. A page puts it anywhere in itself: the Frame draws it in its place, so nothing done to the page behind touches it, and it leaves with the page. One at a time; on the computer the page beside it goes on working, so it isn't modal and Tab leaves it.
 
 - With `hasFields` the focus goes to the first field, else to the title without a ring. Closed: back to what opened it.
-- `subject` is the id of who or what it is about. Another one while it is open: the panel starts at its top, the focus goes in as when it opened, and closing returns to what opened this one. What is inside is new: a half typed date or a button still working for one person never passes to the next. What must stay is kept by the page.
+- `subject` is the id of who or what it is about. Another one while it is open: the panel starts at its top, the focus goes in as when it opened, and closing returns to what opened this one; when a button in the panel itself went on to it, to what opened the panel. What is inside is new: a half typed date or a button still working for one person never passes to the next. What must stay is kept by the page.
 - Esc closes it, unless something over it (a list, a menu, a window) is open: that closes first.
 - Computer: `width-panel`, at the end side, under the bar; the page narrows (Frame). Tablet: over the page's end side, and the page waits: nothing on it takes a press, the focus or a screen reader, except its result; a press on it calls `onClose`, like the close button. Phone: everything under the top bar, with a back button named «رجوع» in place of the close button.
 - On the phone the sentence of being offline stands at its top, as the page's own is behind it.
@@ -120,7 +122,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - The live region is there from the first load, empty. A new `id` is read out: the sentence only. `failed` is an alert.
 - A check, a cross or a question mark, then the number, the sentence, the way back, at most two next steps, the close button. On the phone the buttons have a row of their own under the sentence, the close button at its end; Tab goes in the same order.
-- `unknown` says neither done nor failed; its act is «تأكد الآن». A failed one's is «حاول مرة أخرى»: nothing was done, so there is nothing to take back. When the answer of an act in a panel never came, close the panel and give the page this result: «تأكد الآن» stands there alone, not in the panel too. It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
+- `unknown` says neither done nor failed; its act is «تأكد الآن». A failed one's is «حاول مرة أخرى»: nothing was done, so there is nothing to take back. When the answer of an act in a panel never came, close the panel and give the page this result: «تأكد الآن» stands there alone, not in the panel too. The page keeps what was typed until it is known: when the check says it was done, the result becomes the done one; when it says it wasn't, the panel opens again with what was typed. The message stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
 - The sentence is the page's, already in words: after a change of language it stays in the one it was written in, until the next result.
 - **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself. When the pressed button goes with its result, the focus stays on the message, on none of its buttons.
 
@@ -214,6 +216,7 @@ The page keeps these itself:
 | `look` | `nasim` unless said, or `nabd` |
 | `colour` | a clinic's own colour, six digits without the sign: `1565C0` |
 | `answer` | what a promise does: `ok` unless said, `fail` (answers `"notDone"`), `unknown`, `error` (fails as nobody expected), `never` |
+| `check` | what «تأكد الآن» finds out on the whole page: it was done, or `not` |
 | `wait` | how long an answer takes, in milliseconds: 600 unless said |
 
 Every example is a `section` named by its `h2`: the name of its state in English, the same in both languages (`Working`, `Disabled`, `Long text`). What was pressed is added, one line each, to the element with `data-testid="log"`. `booking` is the booking panel in a Frame: search, choices, date, price and the main button. `page` is the example below.
@@ -227,17 +230,27 @@ A list, its panel, the strip and the main button. In the gallery: `e2e/harness/u
 ```tsx
 export const StaffPage = () => {
     const {t} = useTranslation();
-    const {staff, stopAccess} = useStaff();
+    const {staff, stopAccess, checkAccess} = useStaff();
     const [open, setOpen] = useState<string | null>(null);
     const [result, setResult] = useState<Result | null>(null);
+    const [reasons, setReasons] = useState<Record<string, string>>({}); // what was typed, until it is known that it was saved
     const person = staff.find(({id}) => id === open);
 
+    const say = (id: string, kind: Result["kind"], act?: Result["act"]) => {
+        setResult({id: crypto.randomUUID(), kind, text: t(`staff.stop.${kind}`), act});
+        if (kind === "done") setReasons(was => ({...was, [id]: ""}));
+    };
+    const checkNow = async (id: string) => {
+        const answer = await checkAccess(id); // "done", "failed", or "unknown" once more
+        say(id, answer, answer === "unknown" ? {onPress: () => checkNow(id)} : undefined);
+        if (answer === "failed") setOpen(id); // again, with what was typed
+    };
     const stop = async (id: string) => {
-        const answer = await stopAccess(id); // "done", "failed" or "unknown"; an error it doesn't know passes through
-        setResult({id: crypto.randomUUID(), kind: answer, text: t(`staff.stop.${answer}`)});
-        if (answer === "failed") return "notDone";
+        const answer = await stopAccess(id, reasons[id]); // "done", "failed" or "unknown"; an error it doesn't know passes through
+        say(id, answer, answer === "unknown" ? {onPress: () => checkNow(id)} : undefined); // named «تأكد الآن»
+        if (answer === "failed") return "notDone"; // the button stays, to try again
+        setOpen(null); // after "unknown" too: only the check is left to press
         if (answer === "unknown") return "unknown";
-        setOpen(null);
     };
 
     return (
@@ -246,7 +259,7 @@ export const StaffPage = () => {
             <StaffList staff={staff} onOpen={setOpen}/>
             <Panel open={person !== undefined} onClose={() => setOpen(null)} subject={person?.id ?? ""} title={person?.name ?? ""}
                    buttons={person && <Button kind="danger" records onPress={() => stop(person.id)}>{t("staff.stopAccess", person)}</Button>}>
-                {person && <StaffDetails person={person}/>}
+                {person && <StaffDetails person={person} reason={reasons[person.id] ?? ""} onReason={reason => setReasons(was => ({...was, [person.id]: reason}))}/>}
             </Panel>
             <ReturnStrip items={leftOpen} rest={count => t("staff.moreLeft", {count})} onOpenRest={openLeft}/>
             <MainButton onPress={openNew}>{t("staff.add")}</MainButton>

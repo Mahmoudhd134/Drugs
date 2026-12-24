@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {List, Users} from "lucide-react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
+import {TextField} from "../../../../src/ui/field/TextField.tsx";
 import {Frame} from "../../../../src/ui/frame/Frame.tsx";
 import {MainButton} from "../../../../src/ui/frame/MainButton.tsx";
 import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
@@ -20,20 +21,37 @@ const staffOf = (say: Say) => [
 ];
 
 /** Only what is its own: no Frame. */
-const Staff = ({say, log, answer}: PageProps) => {
+const Staff = ({say, log, answer, check}: PageProps) => {
     const [open, setOpen] = useState<number | null>(null);
     const [result, setResult] = useState<Result | null>(null);
+    /** What was typed for each person, until it is known that it was saved. */
+    const [reasons, setReasons] = useState<Record<number, string>>({});
     const staff = staffOf(say);
     const person = staff.find(({id}) => id === open);
 
-    const stop = async (name: string) => {
+    const isDone = ({id, name}: { id: number; name: string }) => {
+        setResult({id: Date.now(), kind: "done", text: say(`توقف دخول ${name}`, `${name}'s access was stopped`)});
+        setReasons(was => ({...was, [id]: ""}));
+    };
+    const checkNow = async (person: { id: number; name: string }) => {
+        log(`check ${person.name}`);
+        if (await check()) return isDone(person);
+        setResult({id: Date.now(), kind: "failed", text: say(`لم يتوقف دخول ${person.name}`, `${person.name}'s access wasn't stopped`)});
+        setOpen(person.id);
+    };
+    const stop = async (person: { id: number; name: string }) => {
+        const {name} = person;
         log(`stop ${name}`);
         const outcome = await answer();
-        const text = outcome === "notDone" ? say("لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again.")
-            : outcome === "unknown" ? say("لا نعرف هل توقف الدخول. تأكد قبل أن تكرر.", "We don't know if access was stopped. Check before you repeat it.")
-                : say(`توقف دخول ${name}`, `${name}'s access was stopped`);
-        setResult({id: Date.now(), kind: outcome === "notDone" ? "failed" : outcome ?? "done", text});
-        if (!outcome) setOpen(null);
+        if (!outcome) isDone(person);
+        else if (outcome === "notDone") setResult({id: Date.now(), kind: "failed", text: say("لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again.")});
+        else {
+            const text = say("لا نعرف هل توقف الدخول. تأكد قبل أن تكرر.", "We don't know if access was stopped. Check before you repeat it.");
+            // Named «تأكد الآن» by the message itself
+            setResult({id: Date.now(), kind: "unknown", text, act: {onPress: () => checkNow(person)}});
+        }
+        // Not done: the button stays, to try again. Unknown: only the check is left to press, in the result
+        if (outcome !== "notDone") setOpen(null);
         return outcome;
     };
 
@@ -55,9 +73,14 @@ const Staff = ({say, log, answer}: PageProps) => {
                 onClose={() => setOpen(null)}
                 subject={person?.id ?? 0}
                 title={person?.name ?? ""}
-                buttons={person && <Button kind="danger" records onPress={() => stop(person.name)}>{say(`أوقف دخول ${person.name}`, `Stop ${person.name}'s access`)}</Button>}
+                buttons={person && <Button kind="danger" records onPress={() => stop(person)}>{say(`أوقف دخول ${person.name}`, `Stop ${person.name}'s access`)}</Button>}
             >
-                <p>{person?.job}</p>
+                {person && (
+                    <div className="flex flex-col gap-6">
+                        <p>{person.job}</p>
+                        <TextField label={say("السبب", "Reason")} optional value={reasons[person.id] ?? ""} onChange={reason => setReasons(was => ({...was, [person.id]: reason}))}/>
+                    </div>
+                )}
             </Panel>
             <ReturnStrip
                 items={[{id: "draft", text: say("إضافة لم تكتمل: سارة", "Not added yet: Sara"), act: {label: say("أكمل", "Continue"), onPress: () => log("continue")}}]}
