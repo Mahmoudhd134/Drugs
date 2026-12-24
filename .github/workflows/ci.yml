@@ -234,7 +234,11 @@ jobs:
           # Every commit but no file contents: git fetches the two old lists it reads
           fetch-depth: 0
           filter: blob:none
+      - name: No file holds the markers of a merge
+        run: |
+          if git grep -nIE '^(<{7}|>{7}|\|{7})( |$)'; then echo "::error::Lines of an unfinished merge stand in the files above"; exit 1; fi
       - name: The lists of old uses only shrink
+        if: ${{ !cancelled() }}
         run: pwsh -NoProfile -File tests/tools/crossings/crossings.ps1 -Root "$GITHUB_WORKSPACE" -Base "origin/${GITHUB_BASE_REF:-main}"
       - name: The check itself (self-test)
         if: ${{ !cancelled() }}

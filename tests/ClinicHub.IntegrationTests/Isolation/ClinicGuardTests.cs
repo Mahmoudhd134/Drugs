@@ -1,6 +1,7 @@
 using System.Net;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Features.Platform.Contract;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.Domain.Operations;
 using ClinicHub.Infrastructure.Database;
@@ -24,6 +25,25 @@ namespace ClinicHub.IntegrationTests.Isolation;
 [Trait("Area", "isolation")]
 public class ClinicGuardTests(AppFixture app) : IntegrationTest(app)
 {
+    [Fact]
+    [Trait("Case", "ISO-050")]
+    public async Task The_current_clinic_told_to_the_modules_follows_the_scope_from_clinic_to_clinic()
+    {
+        var (ordinary, trial) = (await Data.Clinic(), await Data.Clinic().Trial());
+        await using var scope = App.Factory.Services.CreateAsyncScope();
+        var (clinics, current) = (scope.ServiceProvider.GetRequiredService<IClinicScope>(), scope.ServiceProvider.GetRequiredService<ICurrentClinic>());
+
+        foreach (var clinic in new[] { ordinary, trial, ordinary })
+        {
+            using (clinics.Use(clinic.Id))
+            {
+                var told = await current.GetAsync();
+                (told.Id, told.IsTrial).ShouldBe((clinic.Id, clinic.Id == trial.Id));
+            }
+            (await current.GetAsync()).ShouldBeNull("outside any clinic");
+        }
+    }
+
     [Fact]
     [Trait("Case", "ISO-030")]
     public async Task Without_a_clinic_in_context_only_the_shared_drugs_and_no_clinic_owned_row_are_returned()

@@ -39,6 +39,24 @@ public class WaitingItemsTests(FoundationAppFixture app) : FoundationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "ANS-051")]
+    public async Task Put_again_by_someone_else_a_waiting_item_is_theirs_with_their_time()
+    {
+        var trial = await Data.Clinic().Trial();
+        var badr = await Data.Staff(trial).WithRole("Owner");
+        (await AddAsync(Caller.Of(trial.Owner), Item())).ShouldSucceed();
+        var before = (await OpenAsync(trial.Id)).ShouldHaveSingleItem();
+        before.StaffId.ShouldBe(trial.Owner.Id);
+        App.Factory.Clock.Advance(TimeSpan.FromMinutes(3));
+
+        (await AddAsync(Caller.Of(badr), Item())).ShouldSucceed();
+
+        var after = (await OpenAsync(trial.Id)).ShouldHaveSingleItem();
+        after.StaffId.ShouldBe(badr.Id);
+        (after.At - before.At).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromMinutes(3));
+    }
+
+    [Fact]
     [Trait("Case", "ANS-036")]
     public async Task Two_modules_with_the_same_id_have_an_item_each()
     {

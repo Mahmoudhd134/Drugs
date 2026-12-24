@@ -74,6 +74,7 @@ permission (Owner) unless stated.
 | ISO-039 | Given a protocol save that changes only its lines, then the protocol's `UpdatedAt` moves | P2 | api | [clinic-scoping tech § Backend](../../features/clinic-scoping/tech.md#backend) |
 | ISO-048 | Given a row that belongs to a clinic or to none, when it is added, then it gets the clinic it is added in, or none, and is seen only from there | P0 | api | [operations tech § Data model](../../features/operations/tech.md#data-model) |
 | ISO-049 | Given such a row of another clinic, or of none, then code can't change, delete or move it from elsewhere, nor add one for another clinic: it throws and nothing is written | P0 | api | [operations tech § Data model](../../features/operations/tech.md#data-model) |
+| ISO-050 | Given one scope that goes from one clinic to another and back, then the current clinic told to the modules, its name and whether it is a trial clinic, is each time the one it is in, and none outside any | P0 | api | [foundation tech § Places](../../features/foundation/tech.md#places) |
 
 ## In the browser
 

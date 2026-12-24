@@ -58,6 +58,42 @@ public class AnnouncerSetupTests
     public void The_first_and_the_last_line_of_the_page_are_taken() =>
         New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Staff).AddAnnouncer<ISetupLine, OtherForms>(Part.MoreFeatures).ShouldNotBeEmpty();
 
+    private sealed class ExampleLeftOpen : IOpenWork
+    {
+        public Task<IReadOnlyList<OpenWork>> AnnounceAsync(OpenWorkOf question, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<OpenWork>>([]);
+    }
+
+    private sealed class ExampleLook : IWorthALook
+    {
+        public Task<IReadOnlyList<WorthALook>> AnnounceAsync(WorthALookOn question, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WorthALook>>([]);
+    }
+
+    private sealed class ExampleDownload : Says<DownloadPart>, IDownloadPart;
+    private sealed class ExampleFields : Says<PaperField>, IPaperFields;
+    private sealed class ExampleCopied : Says<CopiedSetup>, ICopiedSetup;
+
+    private static void ShouldGoByModule<TPlace, TAnnouncer>() where TPlace : class where TAnnouncer : class, TPlace
+    {
+        New.AddAnnouncer<TPlace, TAnnouncer>("examples").AddAnnouncer<TPlace, TAnnouncer>("others").ShouldNotBeEmpty(typeof(TPlace).Name);
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<TPlace, TAnnouncer>(Part.Services), typeof(TPlace).Name)
+            .Message.ShouldContain(typeof(TAnnouncer).Name);
+    }
+
+    [Fact]
+    [Trait("Case", "PLACE-038")]
+    public void Only_the_setup_pages_two_places_go_by_its_lines_the_others_by_the_module()
+    {
+        ShouldGoByModule<IOpenWork, ExampleLeftOpen>();
+        ShouldGoByModule<IDownloadPart, ExampleDownload>();
+        ShouldGoByModule<IPaperFields, ExampleFields>();
+        ShouldGoByModule<IWorthALook, ExampleLook>();
+        ShouldGoByModule<ICopiedSetup, ExampleCopied>();
+        ShouldGoByModule<IUsedIn, ExampleUses>();
+
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>("examples")).Message.ShouldContain(nameof(ExampleForms));
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLeft, LeftInForms>("examples")).Message.ShouldContain(nameof(LeftInForms));
+    }
+
     [Fact]
     [Trait("Case", "PLACE-034")]
     public void Two_at_one_line_throw_and_both_are_named()
