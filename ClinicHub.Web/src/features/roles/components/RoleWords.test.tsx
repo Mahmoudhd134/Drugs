@@ -29,6 +29,13 @@ const wordText = (lang: Lang, {keys: [first]}: Word) => textAt(lang, first in OL
 const say = (lang: Lang, key: string) => wordText(lang, WORDS.find(({keys}) => keys.includes(key))!);
 const keysOf = (role: string) => WORDS.filter(({suggestedFor}) => suggestedFor.includes(role)).flatMap(({keys}) => keys);
 
+/** After the 35 of the base: a sold feature's words, under its name. */
+const SOLD = {
+    ar: {feature: "الموظفون والصلاحيات", words: ["يضيف موظفًا", "يغيّر وظيفة موظف", "ينشئ وظيفة ويعدّل صلاحياتها"]},
+    en: {feature: "Staff and permissions", words: ["Add a staff member", "Change a staff member's job", "Make a job and edit its permissions"]},
+};
+const ALL_WORDS = 38;
+
 const PICKED = {ar: (n: number, of: number) => `المختار: ${n} من ${of}.`, en: (n: number, of: number) => `Selected: ${n} of ${of}.`};
 const PART = {ar: "للدور جزء من هذه الصلاحية. اخترها لتعطيه كلها.", en: "The role has a part of this. Tick it to give all of it."};
 const SAVE = {ar: "حفظ", en: "Save"};
@@ -67,7 +74,7 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         const {dialog, boxes} = await openEditor(user, lang, "Doctor");
         const groups = [...new Set(WORDS.map(({group}) => group))];
         expect(groups).toHaveLength(6);
-        const regions = within(dialog).getAllByRole("region");
+        const regions = within(dialog).getAllByRole("region").slice(0, 6);
         expect(regions.map(region => within(region).getByRole("heading").textContent)).toEqual(groups.map(group => textAt(lang, `permissionGroups.${group}`)));
         regions.forEach((region, at) => {
             const own = WORDS.filter(({group}) => group === groups[at]);
@@ -75,9 +82,9 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
             expect(shown).toHaveLength(own.length);
             shown.forEach((box, index) => expect(box).toHaveAccessibleName(wordText(lang, own[index])));
         });
-        expect(boxes).toHaveLength(35);
-        expect(boxes.map(box => (box as HTMLInputElement).checked)).toEqual(WORDS.map(({suggestedFor}) => suggestedFor.includes("Doctor")));
-        expect(dialog).toHaveTextContent(PICKED[lang](23, 35));
+        expect(boxes).toHaveLength(ALL_WORDS);
+        expect(boxes.slice(0, 35).map(box => (box as HTMLInputElement).checked)).toEqual(WORDS.map(({suggestedFor}) => suggestedFor.includes("Doctor")));
+        expect(dialog).toHaveTextContent(PICKED[lang](23, ALL_WORDS));
     });
 
     test("the list says how many words a role has and names their groups @ACT-024", async () => {
@@ -119,13 +126,13 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(box(books)).toBeChecked();
         expect(box(list)).toBeChecked();
         expect(box(list)).toHaveAccessibleDescription(`${lang === "ar" ? "مطلوبة لـ: " : "Needed by: "}${books}`);
-        expect(dialog).toHaveTextContent(PICKED[lang](2, 35));
+        expect(dialog).toHaveTextContent(PICKED[lang](2, ALL_WORDS));
 
         await user.click(box(list));
         expect(box(list), "locked").toBeChecked();
         await user.click(box(books));
         expect(box(list), "it came with the other alone").not.toBeChecked();
-        expect(dialog).toHaveTextContent(PICKED[lang](0, 35));
+        expect(dialog).toHaveTextContent(PICKED[lang](0, ALL_WORDS));
     });
 
     test("a word ticked by hand, or that another ticked word needs, stays when the one beside it goes @ACT-066", async () => {
@@ -156,7 +163,7 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(box(writes)).toBeChecked();
         await user.click(box(writes));
         for (const one of boxes) expect(one).not.toBePartiallyChecked();
-        expect(dialog).toHaveTextContent(PICKED[lang](1, 35));
+        expect(dialog).toHaveTextContent(PICKED[lang](1, ALL_WORDS));
         await save();
         expect(await saved()).toEqual(["patients.list"]);
     });
@@ -239,7 +246,7 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         const {dialog, box, save} = await openEditor(user, lang);
         await fillIn(user, within(dialog).getByRole("textbox"), "Stock");
         await user.click(box(say(lang, "drugs.list")));
-        expect(dialog).toHaveTextContent(PICKED[lang](1, 35));
+        expect(dialog).toHaveTextContent(PICKED[lang](1, ALL_WORDS));
         await save();
         expect(await saved()).toEqual([...DRUG_KEYS].sort());
     });
@@ -253,12 +260,12 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(box(drugs)).toBePartiallyChecked();
         expect(box(drugs)).toHaveAccessibleDescription(PART[lang]);
         expect(within(dialog).getAllByText(PART[lang]), "at this word alone").toHaveLength(1);
-        expect(dialog, "only what is ticked counts").toHaveTextContent(PICKED[lang](1, 35));
+        expect(dialog, "only what is ticked counts").toHaveTextContent(PICKED[lang](1, ALL_WORDS));
 
         await user.click(box(drugs));
         expect(box(drugs)).toBeChecked();
         expect(box(drugs)).not.toHaveAccessibleDescription();
-        expect(dialog).toHaveTextContent(PICKED[lang](2, 35));
+        expect(dialog).toHaveTextContent(PICKED[lang](2, ALL_WORDS));
         await user.click(box(drugs));
         expect(box(drugs)).not.toBeChecked();
         expect(box(drugs)).not.toBePartiallyChecked();
@@ -296,16 +303,41 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(box(drugs)).not.toBeChecked();
         expect(box(drugs)).not.toBePartiallyChecked();
         expect(within(dialog).queryByText(PART[lang])).not.toBeInTheDocument();
-        expect(dialog).toHaveTextContent(PICKED[lang](1, 35));
+        expect(dialog).toHaveTextContent(PICKED[lang](1, ALL_WORDS));
     });
 
     test("a key no word stands for comes last, under «other permissions» @ACT-024", async () => {
         const {user} = await openTrial([], lang, [...KEYS, "rooms.open"]);
         const {dialog} = await openEditor(user, lang);
         const regions = within(dialog).getAllByRole("region");
+        expect(regions).toHaveLength(8);
+        expect(within(regions[7]).getByRole("heading")).toHaveTextContent(lang === "ar" ? "صلاحيات أخرى" : "Other permissions");
+        expect(within(regions[7]).getAllByRole("checkbox")).toHaveLength(1);
+    });
+
+    test("a sold feature's words stand after the six groups, under its name, and nothing after them @ACT-075", async () => {
+        const {user} = await openTrial([], lang);
+        const {dialog} = await openEditor(user, lang);
+        const regions = within(dialog).getAllByRole("region");
         expect(regions).toHaveLength(7);
-        expect(within(regions[6]).getByRole("heading")).toHaveTextContent(lang === "ar" ? "صلاحيات أخرى" : "Other permissions");
-        expect(within(regions[6]).getAllByRole("checkbox")).toHaveLength(1);
+        expect(within(regions[6]).getByRole("heading")).toHaveTextContent(SOLD[lang].feature);
+        const boxes = within(regions[6]).getAllByRole("checkbox");
+        expect(boxes).toHaveLength(3);
+        boxes.forEach((box, at) => expect(box).toHaveAccessibleName(SOLD[lang].words[at]));
+    });
+
+    test("a sold feature's words count like the others, in the editor and in the list, and are saved @ACT-075", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Front desk", permissions: ["patients.list", "staff.add"]})], lang);
+        await waitFor(() => expect(roleRow("Front desk")).toHaveTextContent(lang === "ar"
+            ? "صلاحيتان: المرضى، الموظفون والصلاحيات" : "2 permissions: Patients, Staff and permissions"));
+        const {dialog, box, save} = await openEditor(user, lang, "Front desk");
+        expect(box(SOLD[lang].words[0])).toBeChecked();
+        expect(dialog).toHaveTextContent(PICKED[lang](2, ALL_WORDS));
+        await user.click(box(SOLD[lang].words[2]));
+        expect(dialog).toHaveTextContent(PICKED[lang](3, ALL_WORDS));
+        await save();
+        expect(await saved()).toEqual(["patients.list", "staff.add", "staff.editJobs"]);
     });
 });
 
@@ -321,6 +353,13 @@ describe.each(["ar", "en"] as const)("the role editor of an ordinary clinic (%s)
         for (const word of ["drugs.list", "patients.list", "visits.read", "bookings.dayList", "clinic.details"]) {
             expect(within(dialog).queryByText(say(lang, word)), word).not.toBeInTheDocument();
         }
+    });
+
+    test("nothing of a sold feature is in it @ACT-075", async () => {
+        const {user} = await openRolesTab(defaultRoles(), {lang});
+        const {dialog, boxes} = await openEditor(user, lang);
+        expect(boxes).toHaveLength(11);
+        for (const text of [SOLD[lang].feature, ...SOLD[lang].words]) expect(within(dialog).queryByText(text), text).not.toBeInTheDocument();
     });
 
     test("a role with some of the drug keys is ticked key by key, with no half-ticked box @ACT-016", async () => {

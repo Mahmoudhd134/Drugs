@@ -1,7 +1,7 @@
 using System.Net;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Foundation.Contract;
-using ClinicHub.Application.Features.Foundation.Temporary;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,46 +26,68 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
         return last;
     };
 
-    /// <summary>One line per question, the earlier calls it needs before it. <c>IReleases</c> and <c>ITestMode</c> answer no Result: ANS-022.</summary>
+    private static readonly NewStaffMember Mona = new("Mona", "01001234567", [0], SeesPatients: false);
+
+    /// <summary>
+    /// One line per question, named after its method, the earlier calls it needs before it. <c>IReleases</c> and <c>ITestMode</c> answer no Result: ANS-022.
+    /// <see cref="NotAsked"/>: those that are no question of a module to a mechanism.
+    /// </summary>
     private static readonly Dictionary<string, Func<IServiceProvider, Task<Result>>> Asks = new()
     {
-        ["IClinicProfile"] = Ask<IClinicProfile>(async x => await x.GetAsync()),
-        ["IClinicDay"] = Ask<IClinicDay>(async x => await x.TodayAsync()),
-        ["IClinicDay.DayOf"] = Ask<IClinicDay>(async x => await x.DayOfAsync(new DateTime(2027, 1, 2, 19, 0, 0, DateTimeKind.Utc))),
-        ["IClinicDay.BoundsOf"] = Ask<IClinicDay>(async x => await x.BoundsOfAsync(new DateOnly(2027, 1, 2))),
-        ["ISeesPatients"] = Ask<ISeesPatients>(async x => await x.ListAsync()),
-        ["IWaysOfWorking"] = Ask<IWaysOfWorking>(async x => await x.GetAsync(ExampleQueueOrder.Key)),
-        ["IStopping"] = Ask<IStopping>(async x => await x.AskAsync(ExampleChangePriceHandler.Of("service:8"))),
-        ["IChangeLog"] = Ask<IChangeLog>(x => x.AddAsync(new SettingChange(Application.Common.Access.Part.Services, ExampleChangePriceHandler.Of("service:8"), new Sentence("example.priceChanged"), [new ChangedValue(null, "300", "350")]))),
-        ["IAccessLog"] = Ask<IAccessLog>(x => x.AddAsync(new PatientAccess(1, PatientPart.Of(ExamplePart.File), PatientAccessKind.Opened))),
-        ["IWaitingForYou.Add"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8"))),
-        ["IWaitingForYou.Settle"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8")), x => x.SettleAsync(ExampleChangePriceHandler.Of("service:8"))),
-        ["IApprovals.Ask"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8"))),
-        ["IApprovals.Get"] = Ask<IApprovals>(async x => await x.GetAsync(1)),
-        ["IApprovals.GetLast"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8")), async x => await x.GetLastAsync(ExampleChangePriceHandler.Of("service:8"))),
-        ["IApprovals.Withdraw"] = Ask<IApprovals>(async x => await x.WithdrawAsync(1)),
-        ["IVersions.SaveDraft"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null))),
-        ["IVersions.GetDraft"] = Ask<IVersions>(async x => await x.GetDraftAsync(Thing)),
-        ["IVersions.Publish"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null)),
+        ["IClinicProfile.GetAsync"] = Ask<IClinicProfile>(async x => await x.GetAsync()),
+        ["IClinicDay.TodayAsync"] = Ask<IClinicDay>(async x => await x.TodayAsync()),
+        ["IClinicDay.DayOfAsync"] = Ask<IClinicDay>(async x => await x.DayOfAsync(new DateTime(2027, 1, 2, 19, 0, 0, DateTimeKind.Utc))),
+        ["IClinicDay.StartOfAsync"] = Ask<IClinicDay>(async x => await x.StartOfAsync(new DateOnly(2027, 1, 2))),
+        ["IClinicDay.BoundsOfAsync"] = Ask<IClinicDay>(async x => await x.BoundsOfAsync(new DateOnly(2027, 1, 2))),
+        ["ISeesPatients.ListAsync"] = Ask<ISeesPatients>(async x => await x.ListAsync()),
+        ["ISeesPatients.ListWithStoppedAsync"] = Ask<ISeesPatients>(async x => await x.ListWithStoppedAsync()),
+        ["ISoldFeatures.SuggestAsync"] = Ask<ISoldFeatures>(async x => await x.SuggestAsync(Application.Common.Access.Feature.StaffAndPermissions)),
+        ["ISoldFeatures.ClosingAsync"] = Ask<ISoldFeatures>(async x => await x.ClosingAsync(Application.Common.Access.Feature.StaffAndPermissions)),
+        ["IWaysOfWorking.GetAsync"] = Ask<IWaysOfWorking>(async x => await x.GetAsync(ExampleQueueOrder.Key)),
+        ["IStopping.AskAsync"] = Ask<IStopping>(async x => await x.AskAsync(ExampleChangePriceHandler.Of("service:8"))),
+        ["IChangeLog.AddAsync"] = Ask<IChangeLog>(x => x.AddAsync(new SettingChange(Application.Common.Access.Part.Services, ExampleChangePriceHandler.Of("service:8"), new Sentence("example.priceChanged"), [new ChangedValue(null, "300", "350")]))),
+        ["IAccessLog.AddAsync"] = Ask<IAccessLog>(x => x.AddAsync(new PatientAccess(1, PatientPart.Of(ExamplePart.File), PatientAccessKind.Opened))),
+        ["IWaitingForYou.AddAsync"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8"))),
+        ["IWaitingForYou.SettleAsync"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8")), x => x.SettleAsync(ExampleChangePriceHandler.Of("service:8"))),
+        ["IApprovals.AskAsync"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8"))),
+        ["IApprovals.GetAsync"] = Ask<IApprovals>(async x => await x.GetAsync(1)),
+        ["IApprovals.GetLastAsync"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8")), async x => await x.GetLastAsync(ExampleChangePriceHandler.Of("service:8"))),
+        ["IApprovals.WithdrawAsync"] = Ask<IApprovals>(async x => await x.WithdrawAsync(1)),
+        ["IVersions.SaveDraftAsync"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null))),
+        ["IVersions.GetDraftAsync"] = Ask<IVersions>(async x => await x.GetDraftAsync(Thing)),
+        ["IVersions.PublishAsync"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null)),
             async x =>
             {
                 var draft = await x.GetDraftAsync(Thing);
                 return await x.PublishAsync(Thing, new SeenVersion(draft.IsSuccess ? draft.Data.ChangedAt : null, null));
             }),
-        ["IVersions.GetPublished"] = Ask<IVersions>(async x => await x.GetPublishedAsync(Thing)),
+        ["IVersions.GetPublishedAsync"] = Ask<IVersions>(async x => await x.GetPublishedAsync(Thing)),
     };
+
+    /// <summary>What answers a Result and isn't asked so: each with its own cases.</summary>
+    private static readonly string[] NotAsked =
+    [
+        "ISavedChanges.SaveAsync", // the rule every save goes through, inside a command that was let through already: CLIN-016 to 018
+        "IPinConfirmation.CheckAsync", // refuses with its own answer everywhere but in a trial clinic: STF-021
+        "IStaffJoining.AddAsync", // needs a job of the clinic: STF-010
+    ];
 
     public static TheoryData<string> Questions => new(Asks.Keys);
 
     [Fact]
     [Trait("Case", "ANS-001")]
-    public void Every_temporary_answer_has_its_line_here()
+    public void Every_question_a_module_can_ask_has_its_line_here()
     {
-        var temporary = typeof(TemporaryStopping).Assembly.GetTypes().Where(t => t.Namespace == typeof(TemporaryStopping).Namespace && t is { IsClass: true, IsNested: false })
-            .SelectMany(t => t.GetInterfaces()).Where(i => i.Namespace == typeof(IClinicDay).Namespace).Select(i => i.Name);
+        // Read from the contracts, built and temporary answers alike: what isn't asked is said by name
+        string[] contracts = [typeof(IClinicDay).Namespace, typeof(ISoldFeatures).Namespace];
+        var questions = typeof(IClinicDay).Assembly.GetTypes().Where(t => t.IsInterface && contracts.Contains(t.Namespace))
+            .SelectMany(t => t.GetMethods().Where(m => AnswersAResult(m.ReturnType)).Select(m => $"{t.Name}.{m.Name}")).Distinct();
 
-        temporary.ShouldBe(Asks.Keys.Select(k => k.Split('.')[0]).Distinct().Except([nameof(IClinicDay), nameof(IClinicProfile)]).Append(nameof(IReleases)).Append(nameof(ITestMode)), ignoreOrder: true);
+        questions.ShouldBe(Asks.Keys.Concat(NotAsked), ignoreOrder: true);
     }
+
+    private static bool AnswersAResult(Type type) =>
+        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>) && typeof(Result).IsAssignableFrom(type.GetGenericArguments()[0]);
 
     [Theory]
     [Trait("Case", "ANS-001")]
@@ -102,7 +124,7 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
         await Data.RemoveStaffAsync(await Data.Staff(trial).Named("Removed"));
         await Data.Staff(await Data.Clinic().Trial()).Named("Of another clinic");
 
-        var result = await Host.AsAsync<ISeesPatients, Result<IReadOnlyList<Application.Features.Access.Contract.StaffName>>>(Caller.Of(amal), x => x.ListAsync());
+        var result = await Host.AsAsync<ISeesPatients, Result<IReadOnlyList<StaffName>>>(Caller.Of(amal), x => x.ListAsync());
 
         result.ShouldSucceed().Select(s => (s.StaffId, s.FullName)).ShouldBe([(amal.Id, "Amal"), (badr.Id, "Badr"), (trial.Owner.Id, "Chadi")]);
     }

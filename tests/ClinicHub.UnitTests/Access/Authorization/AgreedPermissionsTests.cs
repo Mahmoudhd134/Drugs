@@ -26,15 +26,19 @@ public class AgreedPermissionsTests
         Enum.GetValues<Feature>().Where(f => !f.IsSold()).ShouldBe([Feature.Base]);
     }
 
+    /// <summary>The words of the base: those of a sold feature come with its module (ACT-074).</summary>
+    private static readonly IReadOnlyList<PermissionWord> OfTheBase =
+        PermissionWords.All.Where(w => w.Keys.All(k => PermissionCatalog.All.Single(p => p.Key == k).Feature == Feature.Base)).ToList();
+
     [Fact]
     [Trait("Case", "ACT-002")]
     public void The_words_are_the_35_agreed_ones_in_six_groups_in_order()
     {
-        PermissionWords.All.Select(w => $"{w.Group}: {string.Join(", ", w.Keys)}").ShouldBe(
+        OfTheBase.Select(w => $"{w.Group}: {string.Join(", ", w.Keys)}").ShouldBe(
             AgreedPermissions.Words.Select(w => $"{Enum.Parse<PermissionGroup>(w.Group, ignoreCase: true)}: {string.Join(", ", w.Keys)}"));
 
         PermissionWords.All.Select(w => w.Name).ShouldBeUnique();
-        PermissionWords.All.CountBy(w => w.Group).Select(g => (g.Key, g.Value)).ShouldBe(
+        OfTheBase.CountBy(w => w.Group).Select(g => (g.Key, g.Value)).ShouldBe(
         [
             (PermissionGroup.Patients, 5), (PermissionGroup.Visit, 8), (PermissionGroup.Files, 2),
             (PermissionGroup.PrescriptionsAndPrintouts, 5), (PermissionGroup.BookingAndQueue, 8), (PermissionGroup.Clinic, 7),
@@ -50,7 +54,7 @@ public class AgreedPermissionsTests
         KeysOf("managesDrugs").ShouldBe(Drugs, ignoreOrder: true);
         KeysOf("managesProtocols").ShouldBe(Protocols, ignoreOrder: true);
         KeysOf("writesPrescriptions").ShouldBe(["prescriptions.create"]);
-        var others = PermissionWords.All.Where(w => w.Name is not ("managesDrugs" or "managesProtocols" or "writesPrescriptions")).ToList();
+        var others = OfTheBase.Where(w => w.Name is not ("managesDrugs" or "managesProtocols" or "writesPrescriptions")).ToList();
         others.Count.ShouldBe(32);
         others.ShouldAllBe(w => w.Keys.Count == 1 && !AgreedPermissions.OfAnOrdinaryClinic.Contains(w.Keys[0]));
         // Under one word each, and every registered one under a word
@@ -91,7 +95,7 @@ public class AgreedPermissionsTests
     {
         static IEnumerable<string> Words<T>(IEnumerable<T> words, Func<T, IReadOnlyList<string>> keys) => words.Select(w => string.Join(", ", keys(w)));
 
-        var suggested = PermissionWords.All.Where(w => w.SuggestedFor.Contains(role)).ToList();
+        var suggested = OfTheBase.Where(w => w.SuggestedFor.Contains(role)).ToList();
 
         Words(suggested, w => w.Keys).ShouldBe(Words(AgreedPermissions.Words.Where(w => w.SuggestedFor.Contains(role)), w => w.Keys));
         suggested.Count.ShouldBe(count);

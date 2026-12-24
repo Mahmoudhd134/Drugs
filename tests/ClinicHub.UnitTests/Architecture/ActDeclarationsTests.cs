@@ -46,7 +46,7 @@ public class ActDeclarationsTests
     // ---- Keys ----
 
     private static PermissionDefinition Key(string key, Feature? feature = Feature.Base) =>
-        new(key, "examples", key.Split('.')[0], key.Split('.')[1], []) { Feature = feature };
+        new(key, "examples", key.Split('.')[0], key.Split('.')[1], []) { Feature = feature, ReadsMedicalContent = false };
 
     [Fact]
     [Trait("Case", "ACT-030")]
@@ -72,8 +72,25 @@ public class ActDeclarationsTests
         [PermissionModule("examples")]
         public static class Packages
         {
+            [MedicalContent(false)] public const string Sell = "packages.sell";
+            [PartOf(Feature.SessionPackages), MedicalContent(false)] public const string List = "packages.list";
+        }
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-077")]
+    public void A_key_that_does_not_say_whether_it_reads_medical_content_is_refused_and_its_module_is_named() =>
+        ActDeclarations.OfKeys(PermissionCatalog.Build(typeof(WithoutMedicalContent)))
+            .ShouldBe(["packages.sell: the module examples doesn't say whether it reads medical content"], "those that say yes or no aren't");
+
+    public static class WithoutMedicalContent
+    {
+        [PermissionModule("examples"), PartOf(Feature.SessionPackages)]
+        public static class Packages
+        {
             public const string Sell = "packages.sell";
-            [PartOf(Feature.SessionPackages)] public const string List = "packages.list";
+            [MedicalContent(false)] public const string List = "packages.list";
+            [MedicalContent(true)] public const string Notes = "packages.notes";
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using ClinicHub.Application;
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Contract;
@@ -149,18 +148,15 @@ public class AnnouncerSetupTests
         Should.Throw<InvalidOperationException>(() => services.AddApplication(new ConfigurationBuilder().Build())).Message.ShouldContain(nameof(ISetupLine));
     }
 
-    private sealed class KeptLogs : ILoggerProvider, ILogger
+    [Fact]
+    [Trait("Case", "PLACE-074")]
+    public void A_line_registered_without_who_sees_it_keeps_the_application_from_starting_and_its_module_is_named()
     {
-        public ConcurrentQueue<string> Errors { get; } = new();
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms)).Message.ShouldContain(nameof(ExampleForms));
+        Should.Throw<InvalidOperationException>(() => New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms, new Act { Feature = Feature.Base, Part = Part.Setup }),
+            "an act that says everything but who").Message.ShouldContain(nameof(ExampleForms));
 
-        public ILogger CreateLogger(string categoryName) => this;
-        public IDisposable BeginScope<TState>(TState state) => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-        public void Dispose() { }
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
-        {
-            if (logLevel >= LogLevel.Error) Errors.Enqueue($"{formatter(state, exception)} {exception}");
-        }
+        New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms, Seen).ShouldNotBeEmpty();
+        New.AddAnnouncer<ISetupLeft, LeftInForms>(Part.Forms).ShouldNotBeEmpty("a place that everyone who reads it sees");
     }
 }

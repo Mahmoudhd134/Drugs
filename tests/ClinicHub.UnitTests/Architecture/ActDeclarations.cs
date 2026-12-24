@@ -23,11 +23,12 @@ public static class ActDeclarations
     /// <summary>A type as a fault and the written list name it: without the leading <c>ClinicHub.</c>.</summary>
     public static string Name(Type type) => type.FullName!.StartsWith("ClinicHub.", StringComparison.Ordinal) ? type.FullName["ClinicHub.".Length..] : type.FullName;
 
-    /// <summary>A key registered twice, or in no feature.</summary>
+    /// <summary>A key registered twice, in no feature, or that doesn't say whether it reads medical content.</summary>
     public static IReadOnlyList<string> OfKeys(IReadOnlyCollection<PermissionDefinition> keys) =>
     [
         .. keys.CountBy(k => k.Key).Where(k => k.Value > 1).Select(k => $"{k.Key}: registered twice"),
         .. keys.Where(k => k.Feature is not { } feature || !Enum.IsDefined(feature)).Select(k => $"{k.Key}: lacks its feature"),
+        .. keys.Where(k => k.ReadsMedicalContent is null).Select(k => $"{k.Key}: the module {k.Module} doesn't say whether it reads medical content"),
     ];
 
     /// <param name="keys">The registered keys.</param>

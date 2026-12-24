@@ -45,7 +45,21 @@ public class PlaceReaderTests
     private static ExampleLine Printouts => ExampleLine.Saying(Part.Printouts, "examplePrintouts.count");
 
     private static ClinicInMemory With<TPlace>(params TPlace[] modules) where TPlace : class =>
-        new() { Modules = services => { foreach (var module in modules) AddReady(services, ((IExample)module).Line, module); } };
+        new()
+        {
+            Modules = services =>
+            {
+                TakeOutTheApplicationsOwn<TPlace>(services);
+                foreach (var module in modules) AddReady(services, ((IExample)module).Line, module);
+            },
+        };
+
+    /// <summary>What the application itself announces at a place comes and goes with its modules; these tests are about whoever they register.</summary>
+    private static void TakeOutTheApplicationsOwn<TPlace>(IServiceCollection services)
+    {
+        foreach (var own in services.Where(s => s.ServiceType == typeof(TPlace) || !s.IsKeyedService && s.ImplementationInstance is AnnouncerLine line && line.Place == typeof(TPlace)).ToList())
+            services.Remove(own);
+    }
 
     /// <summary>What <c>AddAnnouncer</c> registers, for a module a test made itself.</summary>
     private static void AddReady<TPlace>(IServiceCollection services, object line, TPlace module) where TPlace : class
@@ -134,6 +148,7 @@ public class PlaceReaderTests
         {
             Modules = all =>
             {
+                TakeOutTheApplicationsOwn<ISetupLine>(all);
                 AddReady<ISetupLine>(all, Part.Printouts, printouts);
                 AddReady<ISetupLine>(all, Part.Services, services);
                 _ = fault switch

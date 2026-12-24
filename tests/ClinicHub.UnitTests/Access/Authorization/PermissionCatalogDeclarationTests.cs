@@ -77,6 +77,15 @@ public class PermissionCatalogDeclarationTests
     }
 
     [Fact]
+    [Trait("Case", "ACT-076")]
+    public void A_permission_that_needs_one_nobody_registered_is_refused_naming_its_module_and_what_is_missing()
+    {
+        var message = Should.Throw<InvalidOperationException>(() => PermissionCatalog.Build(typeof(NeedsToFly))).Message;
+
+        foreach (var named in new[] { "exampleModule", "packages.sell", "'flies'" }) message.ShouldContain(named, Case.Sensitive);
+    }
+
+    [Fact]
     [Trait("Case", "ACC-007")]
     public void A_resource_class_without_a_module_throws()
     {
@@ -156,6 +165,16 @@ public class PermissionCatalogDeclarationTests
         {
             public const string List = "drugs.list";
             [Requires("drugs.nope")] public const string Update = "drugs.update";
+        }
+    }
+
+    public static class NeedsToFly
+    {
+        [PermissionModule("exampleModule"), PartOf(Feature.SessionPackages)]
+        public static class Packages
+        {
+            [MedicalContent(false)] public const string List = "packages.list";
+            [MedicalContent(false), Requires(List, "flies")] public const string Sell = "packages.sell";
         }
     }
 

@@ -30,6 +30,20 @@ const ar = {
     partOfIt: "للدور جزء من هذه الصلاحية. اخترها لتعطيه كلها.",
     seesPatients: "يرى قائمة المرضى وبياناتهم الأساسية",
     managesDrugs: "يدير أدوية العيادة وعلامتي «يُكتب في الدفتر الرسمي» و«له حد صرف»",
+    /** The page of the clinic's details, on the setup line of its name */
+    profile: {
+        shortName: "الاسم المختصر",
+        phone: "هاتف العيادة",
+        address: "العنوان",
+        save: "احفظ",
+        confirm: "تغيير بيانات العيادة؟",
+        effect: "تظهر في كل رسالة تُفتح بعد الآن. ما أُرسل لا يتغير.",
+        change: "غيّر بيانات العيادة",
+        saved: "حُفظت بيانات العيادة.",
+        /** How the sentences begin. */
+        unknown: "لا نعرف هل حُفظ",
+        notSaved: "لم يُحفظ",
+    },
 };
 
 export type FoundationTexts = typeof ar;
@@ -57,6 +71,18 @@ const en: FoundationTexts = {
     partOfIt: "The role has a part of this. Tick it to give all of it.",
     seesPatients: "See the patients list and their basic details",
     managesDrugs: "Manage the clinic's drugs, and the “Official register only” and “Dispensing limit” marks",
+    profile: {
+        shortName: "Short name",
+        phone: "Clinic phone",
+        address: "Address",
+        save: "Save",
+        confirm: "Change the clinic's details?",
+        effect: "Appears in every message opened from now on. Sent messages don't change.",
+        change: "Change the clinic's details",
+        saved: "The clinic's details are saved.",
+        unknown: "We don't know if it was saved",
+        notSaved: "Not saved",
+    },
 };
 
 export const FOUNDATION_TEXTS: Record<Lang, FoundationTexts> = {ar, en};
