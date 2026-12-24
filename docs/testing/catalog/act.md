@@ -73,6 +73,7 @@ suggestions stand in `tests/fixtures/permissions.json`. The modules and commands
 | ACT-068 | Given the application's own code, then only its background rounds and its timed work become the system | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-069 | Given an act that opens patient data, when its access line went back with a part of the transaction, then it doesn't count: the act fails and nothing is saved; a line beside that part does | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-070 | Given a passing database error, when the command is tried again, then an access line saved or a limit asked for in the earlier try doesn't count | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-071 | Given an act that opens patient data and found nobody, then it is well with an access line without a patient, and fails without any | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 
 ## The check
 

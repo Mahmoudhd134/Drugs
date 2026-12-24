@@ -26,6 +26,7 @@ Sources: [foundation tech § Places](../../features/foundation/tech.md#places), 
 | PLACE-037 | Given «حاول مرة أخرى» was pressed, when the part is gone or the whole place came back, then the focus goes to the heading above; when it fails again it stays on the button; whoever moved it meanwhile keeps it there | P1 | ui | [foundation tech § The focus after "Try again"](../../features/foundation/tech.md#the-focus-after-try-again) |
 | PLACE-038 | Given the places a module announces at, then only the setup page's own two go by its lines and all the others by the module's name; the wrong kind throws when the application starts and names the module | P0 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-039 | Given modules without a line on the setup page that announce by their name, then they come in the order of the names, one that throws is marked in its own place and the others stay, and one can be asked again alone | P0 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
+| PLACE-040 | Given an announcer registered as any other service, with a line or without, then the application doesn't start and the place is named | P1 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-029 | Given the application's assemblies, then no example module is in them | P0 | unit | [foundation tech § Testing notes](../../features/foundation/tech.md#testing-notes) |
 
 ## The menu, the setup page and the first screen

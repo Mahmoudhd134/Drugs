@@ -152,6 +152,8 @@ public class WaitingItemsTests(FoundationAppFixture app) : FoundationTest(app)
         typeof(PatientPart).GetConstructors().ShouldBeEmpty("nobody makes one of a text");
 
         var trial = await Data.Clinic().Trial();
+        await Should.ThrowAsync<Exception>(() => Host.AsAsync<IAccessLog, Result>(Caller.Of(trial.Owner), log => log.AddAsync(new PatientAccess(7, null, PatientAccessKind.Opened))));
+        (await Host.EntriesAsync(trial.Id)).ShouldBeEmpty();
         (await Host.AsAsync<IAccessLog, Result>(Caller.Of(trial.Owner), log => log.AddAsync(new PatientAccess(7, PatientPart.Of(ExamplePart.Notes), PatientAccessKind.Opened)))).ShouldSucceed();
         (await Host.EntriesAsync(trial.Id)).ShouldHaveSingleItem().Data.ShouldContain("ExamplePart.Notes");
     }

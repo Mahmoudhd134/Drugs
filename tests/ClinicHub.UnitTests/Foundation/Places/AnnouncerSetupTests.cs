@@ -133,6 +133,19 @@ public class AnnouncerSetupTests
         logs.Errors.ShouldContain(message => message.Contains(nameof(ISetupLine)));
     }
 
+    [Theory]
+    [Trait("Case", "PLACE-040")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void One_registered_past_the_setup_keeps_the_application_from_starting(bool withALine)
+    {
+        var services = New;
+        if (withALine) services.AddKeyedScoped<ISetupLine, ExampleForms>(Part.Forms);
+        else services.AddScoped<ISetupLine, ExampleForms>();
+
+        Should.Throw<InvalidOperationException>(() => services.AddApplication(new ConfigurationBuilder().Build())).Message.ShouldContain(nameof(ISetupLine));
+    }
+
     private sealed class KeptLogs : ILoggerProvider, ILogger
     {
         public ConcurrentQueue<string> Errors { get; } = new();

@@ -173,6 +173,20 @@ public class ActTests(FoundationAppFixture app) : FoundationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "ACT-071")]
+    public async Task An_act_on_patient_data_that_found_nobody_is_well_with_a_line_without_a_patient_and_not_without_one()
+    {
+        var trial = await Data.Clinic().Trial();
+        var staff = await StaffHoldingAsync(trial, Permissions.Patients.List);
+
+        (await SendAsync(staff, new ExampleOnPatientData(async services => await services.GetRequiredService<IAccessLog>()
+            .AddAsync(new PatientAccess(null, PatientPart.Of(ExamplePart.File), PatientAccessKind.Opened))))).ShouldSucceed();
+        (await Host.EntriesAsync(trial.Id)).ShouldHaveSingleItem();
+
+        await Should.ThrowAsync<InvalidOperationException>(() => SendAsync(staff, new ExampleOnPatientData(_ => Task.FromResult(Result.Success()))));
+    }
+
+    [Fact]
     [Trait("Case", "ACT-060")]
     public async Task The_access_line_may_be_saved_by_a_command_it_sent_that_ended_well()
     {
