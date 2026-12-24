@@ -300,7 +300,90 @@ const sameField = (press: Way) => async ({page}: { page: Page }) => {
     await page.clock.resume();
 };
 
+/** An option that lies over the next persons' fields: once its line is gone, one of them is under the finger. */
+const optionOverFields = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Guarded lists");
+    const fields = page.getByRole("combobox");
+    const {left, right, top, bottom} = await rectOf(fields.first());
+    await press(page, [(left + right) / 2, (top + bottom) / 2]);
+    await page.clock.runFor(1_000);
+    const options = page.getByRole("option");
+    await expect(options).toHaveCount(5);
+    await settle(page);
+    const rects = (of: ReturnType<typeof page.getByRole>) => of.evaluateAll(all => all.map(e => {
+        const box = e.getBoundingClientRect();
+        return {top: box.top, bottom: box.bottom};
+    }));
+    // Each line takes the place of the one before, so the fields that are left stand where fields stand now
+    const standing = (await rects(fields)).slice(0, 4);
+    const [index, spotY, height] = (await rects(options)).flatMap((option, at) => standing.map(field => {
+        const [from, to] = [Math.max(option.top, field.top), Math.min(option.bottom, field.bottom)];
+        return [at, (from + to) / 2, to - from] as const;
+    })).sort((a, b) => b[2] - a[2])[0];
+    expect(height, "an option lies over another person's field").toBeGreaterThan(6);
+    const place = [(left + right) / 2, spotY] as const;
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(fields, "the line is gone").toHaveCount(4);
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    expect(await logOf(page)).toEqual([`علي حسن: ${index + 1}`]);
+    for (const wait of [0, 150, 1_050, 1_400]) {
+        await page.clock.runFor(wait);
+        await press(page, place);
+        await page.clock.runFor(1);
+        await expect(page.getByRole("listbox"), "no other person's list opens").toHaveCount(0);
+    }
+    await page.clock.runFor(100);
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(page.getByRole("listbox"), "after 3 seconds it opens").toBeVisible();
+    await page.clock.resume();
+};
+
+/** The button stays and its patient changes: a second press is as wrong as on another button. */
+const NEXT = "Next patient";
+type PressAgain = (page: Page, spot: Spot) => Promise<void>;
+const byEnter: PressAgain = page => page.keyboard.press("Enter");
+const nextPatient = (press: PressAgain, answer: GallerySettings["answer"]) => async ({page}: { page: Page }) => {
+    await openStopped(page, NEXT, {answer, wait: 300});
+    const first = page.getByRole("button", {name: /^أدخل /});
+    if (press === byEnter) await first.focus();
+    const {left, right, top, bottom} = await rectOf(first);
+    const place = [(left + right) / 2, (top + bottom) / 2] as const;
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(button(page, "أدخل منى"), "it is the next one's turn").toBeVisible();
+    for (const wait of [0, 120, 330]) {
+        await page.clock.runFor(wait);
+        await press(page, place);
+        expect(await logOf(page), "within half a second of the answer nothing").toEqual(["send in علي حسن"]);
+    }
+    await page.clock.runFor(100);
+    await press(page, place);
+    await expect.poll(() => logOf(page), {message: "after it the next one's"}).toEqual(["send in علي حسن", "send in منى"]);
+    await page.clock.resume();
+};
+const samePatient = (press: PressAgain, scene: string, answer: GallerySettings["answer"]) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene, {answer, wait: 300});
+    if (press === byEnter) await button(page, "أدخل علي حسن").focus();
+    const place = await spotOf(page, "أدخل علي حسن");
+    await press(page, place);
+    await page.clock.runFor(300);
+    await expect(button(page, "أدخل علي حسن")).not.toHaveAttribute("aria-busy", "true");
+    await press(page, place);
+    await expect.poll(() => logOf(page), {message: "it acts at once"}).toEqual(["send in علي حسن", "send in علي حسن"]);
+    await page.clock.resume();
+};
+const sameButton = (press: PressAgain, by: string) => {
+    for (const [what, answer] of [["done", "ok"], ["unknown", "unknown"]] as const)
+        test(`${by}, a button that stays while its patient changes does nothing for half a second after ${what} @PART-280`, nextPatient(press, answer));
+    test(`${by}, a button that stays acts again at once after an act that wasn't done @PART-280`, samePatient(press, NEXT, "fail"));
+    test(`${by}, a button that stays acts again at once after one that only opened something @PART-280`, samePatient(press, "Next patient, only opens", "ok"));
+};
+
 const presses = (press: Way, by: string) => {
+    sameButton(press, by);
+    test(`${by}, a second press on an option of a guarded line that goes opens no other person's list @PART-279`, optionOverFields(press));
     for (const [what, field] of Object.entries(FIELDS)) test(`${by}, a second press on a ${what} of a guarded line that goes doesn't change the next person's @PART-279`, nextPersonsField(press, field));
     test(`${by}, a switch of a guarded line that stays takes its own next press at once @PART-279`, sameField(press));
     for (const [what, list] of Object.entries(LISTS)) test(`${by}, a second press on ${what} doesn't reach what lay under it @PART-278`, throughTheList(press, list));
@@ -329,6 +412,8 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
         await meanwhile();
         await page.mouse.up();
     }));
+
+    sameButton(byEnter, "by Enter");
 
     test("by Space, a switch of a guarded line that goes leaves the next person's alone for a second @PART-279", async ({page}) => {
         await openStopped(page, "Guarded switches");

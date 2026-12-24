@@ -7,6 +7,7 @@ import {GuardedFields} from "../scenes/GuardedFieldsScene.tsx";
 import {GuardedList} from "../scenes/GuardedList.tsx";
 import {GuardedMenus, MenuOverButtons, MenusOverLines} from "../scenes/MenuScenes.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
+import {NextPatient} from "../scenes/NextPatient.tsx";
 import {OverButtons} from "../scenes/OverButtonsScene.tsx";
 import {PanelGoesScene} from "../scenes/PanelGoesScene.tsx";
 import {SecondPressScene} from "../scenes/SecondPressScene.tsx";
@@ -63,6 +64,9 @@ export const examples: Example[] = [
     {title: "Guarded switches", show: tools => <GuardedFields field="switch" {...tools}/>},
     {title: "Guarded checkboxes", show: tools => <GuardedFields field="checkbox" {...tools}/>},
     {title: "Guarded choices", show: tools => <GuardedFields field="choice" {...tools}/>},
+    {title: "Guarded lists", show: tools => <GuardedFields field="select" {...tools}/>},
+    {title: "Next patient", show: tools => <NextPatient {...tools}/>},
+    {title: "Next patient, only opens", show: tools => <NextPatient opens {...tools}/>},
     {title: "Guarded switches that stay", show: tools => <GuardedFields field="switch" stays {...tools}/>},
     {title: "List over buttons", show: tools => <OverButtons field="select" {...tools}/>},
     {title: "Results over buttons", show: tools => <OverButtons field="search" {...tools}/>},

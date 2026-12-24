@@ -476,6 +476,76 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
     }
 
+    public enum Waiting { Drug, Line }
+
+    /// <summary>Outside a transaction nothing saves the row before the read. What the read loaded goes away again, and with it the waiting row's tie to it.</summary>
+    [Theory]
+    [Trait("Case", "REQ-111")]
+    [InlineData(Waiting.Drug)]
+    [InlineData(Waiting.Line)]
+    public async Task A_row_that_waits_and_points_to_what_a_failed_read_loaded_is_never_lost_in_silence(Waiting waiting)
+    {
+        await WithARowThatWaitsAsync(waiting, async (services, loadAsync, isSavedAsync) =>
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => services.Get<ITransactionRunner>().ReadAsync<int>(async _ =>
+            {
+                await loadAsync();
+                throw new InvalidOperationException("example fault");
+            }));
+            var refused = await Should.ThrowAsync<InvalidOperationException>(() => Db(services).SaveChangesAsync());
+            refused.Message.ShouldContain("couldn't be taken back");
+            (await isSavedAsync()).ShouldBeFalse();
+        });
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-111")]
+    [InlineData(Waiting.Drug, false)]
+    [InlineData(Waiting.Drug, true)]
+    [InlineData(Waiting.Line, false)]
+    [InlineData(Waiting.Line, true)]
+    public async Task A_row_that_waits_is_saved_after_a_read_that_goes_well_or_that_fails_with_nothing_loaded(Waiting waiting, bool fails)
+    {
+        await WithARowThatWaitsAsync(waiting, async (services, loadAsync, isSavedAsync) =>
+        {
+            var read = services.Get<ITransactionRunner>();
+            if (fails)
+                await Should.ThrowAsync<InvalidOperationException>(() => read.ReadAsync<int>(_ => throw new InvalidOperationException("example fault")));
+            else
+                await read.ReadAsync(async _ =>
+                {
+                    await loadAsync();
+                    return 0;
+                });
+            await Db(services).SaveChangesAsync();
+            (await isSavedAsync()).ShouldBeTrue();
+        });
+    }
+
+    /// <summary>A new drug whose category, or a new line whose protocol, isn't loaded yet; in no command, so nothing has saved it.</summary>
+    private async Task WithARowThatWaitsAsync(Waiting waiting, Func<IServiceProvider, Func<Task>, Func<Task<bool>>, Task> work)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(first);
+        var name = NewName();
+
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
+        {
+            var db = Db(services);
+            if (waiting == Waiting.Drug)
+            {
+                db.Drugs.Add(new Drug { Name = name, CategoryId = CategoryIds.Eye });
+                await work(services, () => db.Categories.SingleAsync(c => c.Id == CategoryIds.Eye),
+                    () => App.QueryDbAsync(other => other.Drugs.IgnoreQueryFilters().AnyAsync(d => d.Name == name)));
+                return;
+            }
+            db.ProtocolItems.Add(new ProtocolItem { ProtocolId = protocol.Id, DrugId = second.Id, Order = 5 });
+            await work(services, () => db.Protocols.SingleAsync(p => p.Id == protocol.Id),
+                () => App.QueryDbAsync(other => other.ProtocolItems.IgnoreQueryFilters().AnyAsync(i => i.ProtocolId == protocol.Id && i.DrugId == second.Id)));
+        });
+    }
+
     private static async Task InsideAsync(IServiceProvider outer, bool isRead, Action work)
     {
         if (isRead)
