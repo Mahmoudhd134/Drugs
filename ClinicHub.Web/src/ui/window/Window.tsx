@@ -37,10 +37,12 @@ export const Window = (props: WindowProps) => {
         if (!popup.current?.contains(document.activeElement)) opener.current = document.activeElement;
     }, [open]);
 
-    const close = () => {
-        if (work.current) return;
+    const close = (): Outcome => {
+        // Nothing was done: the same button closes it as soon as the act has ended
+        if (work.current) return "opened";
         guard.leave();
         onClose();
+        return undefined;
     };
     const act = () => {
         const answer = runPress(props.act.onPress);
@@ -88,7 +90,7 @@ type InsideProps = WindowProps & {
     leaveRef: Ref<HTMLButtonElement>;
     /** The guard of the act's place. */
     begin: (button: Element) => (isWell: boolean) => void;
-    onLeave: () => void;
+    onLeave: Press;
     onAct: Press;
 };
 
