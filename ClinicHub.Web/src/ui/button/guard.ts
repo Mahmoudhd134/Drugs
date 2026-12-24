@@ -129,13 +129,14 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
 
     return {
         /**
-         * What was pressed goes at once (a menu), so its place is deaf from the press on, and until the answer. That is called with
+         * What was pressed goes at once (a menu), so its place is deaf from the press on, and until the answer.
+         * `own` is what opens it again: pressed there it is meant, wherever the lines have moved it. The answer is called with
          * whether it stays longer: not when something only opened, then only the second press of a double press is still kept away.
          */
-        cover: (element: Element) => {
+        cover: (element: Element, own: Element | null) => {
             const since = performance.now();
             start();
-            const end = addPlace(element.getBoundingClientRect());
+            const end = addPlace(element.getBoundingClientRect(), own ?? undefined);
             return (staysDeaf: boolean) => {
                 setTimeout(end, staysDeaf ? PLACE_TIME : Math.max(0, since + DOUBLE_PRESS - performance.now()));
             };
