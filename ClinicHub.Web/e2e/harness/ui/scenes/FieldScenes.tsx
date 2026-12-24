@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
 import {ChoiceField} from "../../../../src/ui/field/ChoiceField.tsx";
 import {DateField} from "../../../../src/ui/field/DateField.tsx";
+import {dayOf} from "../../../../src/ui/field/days.ts";
 import {SelectField} from "../../../../src/ui/field/SelectField.tsx";
 import {TextField} from "../../../../src/ui/field/TextField.tsx";
 import type {Day} from "../../../../src/ui/field/types.ts";
@@ -12,8 +13,8 @@ import {cx} from "../../../../src/ui/cx.ts";
 import type {ExampleTools} from "../Example.ts";
 import {PEOPLE} from "./people.ts";
 
-const TODAY = "2026-12-23";
-const NEAR = [TODAY, "2026-12-24", "2026-12-26"];
+const TODAY = dayOf("2026-12-23")!;
+const NEAR = [TODAY, dayOf("2026-12-24")!, dayOf("2026-12-26")!];
 const KINDS = ["كشف", "إعادة", "متابعة", "استشارة", "أشعة", "تحاليل", "جراحة", "تقرير"].map((label, value) => ({value, label}));
 
 export const Choice = () => {

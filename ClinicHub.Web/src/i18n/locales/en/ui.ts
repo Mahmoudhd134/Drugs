@@ -3,6 +3,7 @@ const ui = {
     ui: {
         back: "Back",
         clear: "Clear",
+        clearOf: "Clear: \u2068{{name}}\u2069",
         close: "Close",
         undo: "Undo",
         notNow: "Not now",
@@ -49,6 +50,7 @@ const ui = {
         results_few: "{{count, count}} results",
         results_many: "{{count, count}} results",
         results_other: "{{count, count}} results",
+        noSuchDay: "There is no such day. Check the day and the month.",
         dayFrom: "Choose {{first}} or a later day.",
         dayUntil: "Choose {{last}} or an earlier day.",
         dayBetween: "Choose a day from {{first}} to {{last}}.",

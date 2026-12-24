@@ -1,6 +1,7 @@
-import {type ReactNode, useState} from "react";
+import {type ReactNode, useEffect, useState} from "react";
 import {DirectionProvider} from "@base-ui/react/direction-provider";
 import {useLanguage} from "../../hooks/useLanguage.ts";
+import {followPresses} from "./whenReleased.ts";
 import {PortalPlace} from "./portalPlace.ts";
 import "../ui.css";
 
@@ -14,6 +15,7 @@ export type Look = "nasim" | "nabd";
 export const UiRoot = ({look = "nasim", children}: { look?: Look; children: ReactNode }) => {
     const {language, dir} = useLanguage();
     const [place, setPlace] = useState<HTMLElement | null>(null);
+    useEffect(followPresses, []);
     return (
         <DirectionProvider direction={dir}>
             <div data-clinic-ui={look} lang={language} dir={dir}>

@@ -52,7 +52,7 @@ The feature's document, then these rules, then the values files, then your own j
 | [checks](reference/checks.md) | before you say it is done |
 | [themes](../../../ClinicHub.Web/src/ui/theme/README.md) | only when working on themes themselves |
 
-The parts are our own copies of shadcn/ui on Base UI, styled through these names with Tailwind. Pages made before them keep their look until they are rebuilt.
+The parts are our own copies of shadcn/ui on Base UI, styled through these names with Tailwind. Older pages have a look of their own.
 
 ## When a rule is missing
 

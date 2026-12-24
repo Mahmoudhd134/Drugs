@@ -1,20 +1,21 @@
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {plain, show, tabInto} from "../testUi.tsx";
+import {aDay, plain, show, tabInto} from "../testUi.tsx";
 import {DateField} from "./DateField.tsx";
-import type {DateFieldProps, Day} from "./types.ts";
+import type {Day} from "./types.ts";
 
 const LABEL = "موعد الزيارة";
-type Options = Partial<Pick<DateFieldProps, "near" | "min" | "max" | "today">> & { lang?: "ar" | "en" };
-const showField = async (start: Day | null, {lang, today = "2026-12-22", ...props}: Options = {}) => {
+type Options = { near?: string[]; min?: string; max?: string; today?: string; lang?: "ar" | "en" };
+const showField = async (start: string | null, {lang, today = "2026-12-22", near, min, max}: Options = {}) => {
+    const days = {today: aDay(today), near: near?.map(aDay), min: min === undefined ? min : aDay(min), max: max === undefined ? max : aDay(max)};
     const onChange = vi.fn();
     const shown = await show(<>
-        <Held start={start}>{(value, set) => (
-            <DateField label={LABEL} today={today} value={value} onChange={next => {
+        <Held<Day | null> start={start === null ? null : aDay(start)}>{(value, set) => (
+            <DateField label={LABEL} value={value} onChange={next => {
                 onChange(next);
                 set(next);
-            }} {...props}/>
+            }} {...days}/>
         )}</Held>
         <p>بعد الموعد</p>
     </>, {lang});
@@ -147,6 +148,7 @@ describe("DateField: typed @area:ux", () => {
         await user.click(screen.getByText("بعد الموعد"));
         for (const [i, part] of parts.entries()) expect(await screen.findByRole("spinbutton", {name: PIECES.ar[i]})).toHaveTextContent(part);
         expect(document.querySelector("[aria-invalid=true]"), "the field is wrong").not.toBeNull();
+        expect(screen.getByText("لا يوجد يوم بهذا التاريخ. راجع اليوم والشهر.")).toBeVisible();
         expect(onChange.mock.calls.filter(([value]) => value !== null)).toEqual([]);
     });
 
@@ -169,5 +171,19 @@ describe("DateField: typed @area:ux", () => {
         await typeDay(user, ["29", "2", "2028"]);
         await user.click(screen.getByText("بعد الموعد"));
         expect(onChange).toHaveBeenLastCalledWith("2028-02-29");
+    });
+});
+
+describe("DateField: what is no day @area:ux", () => {
+    test.each(["", "2026-12-24T10:00:00Z", "2026-02-30", "غدًا"])("«%s» got past the types: the field is empty, the browser is told, and the page isn't @PART-185", async text => {
+        const reported = vi.fn();
+        vi.stubGlobal("reportError", reported);
+        const onChange = vi.fn();
+        await show(<DateField label={LABEL} today={aDay("2026-12-22")} value={text as Day} onChange={onChange}/>);
+        await month();
+        const empty = screen.getAllByRole("spinbutton").map(piece => piece.getAttribute("aria-valuenow"));
+        expect(empty).toEqual([null, null, null]);
+        expect(reported).toHaveBeenCalled();
+        expect(onChange).not.toHaveBeenCalled();
     });
 });

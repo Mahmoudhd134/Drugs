@@ -1,5 +1,5 @@
 using ClinicHub.Application.Common.Messaging;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
 
 namespace ClinicHub.Application.Features.Prescriptions.Templates.PaperImages.Queries.ListPaperImages;
 

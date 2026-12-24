@@ -1,4 +1,5 @@
-const canTake = (element: Element | null | undefined): element is HTMLElement =>
+/** It is in the page, seen, and not stopped. */
+export const canTake = (element: Element | null | undefined): element is HTMLElement =>
     element instanceof HTMLElement && element !== document.body && element.isConnected && !element.closest("[inert]") &&
     element.checkVisibility({visibilityProperty: true});
 

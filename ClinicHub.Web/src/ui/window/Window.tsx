@@ -3,7 +3,9 @@ import {Dialog} from "@base-ui/react/dialog";
 import {X} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {Button} from "../button/Button.tsx";
+import {GuardContext} from "../button/guard.ts";
 import {IconButton} from "../button/IconButton.tsx";
+import {useClosingGuard} from "../button/useClosingGuard.ts";
 import {returnFocus} from "../root/focus.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {runPress} from "../root/runPress.ts";
@@ -24,6 +26,7 @@ export const Window = (props: WindowProps) => {
     const popup = useRef<HTMLDivElement>(null);
     /** The act's promise. While it is there nothing closes the window. */
     const work = useRef<Promise<Outcome> | null>(null);
+    const guard = useClosingGuard(open);
     const shown = useKept(props, open);
 
     useLayoutEffect(() => {
@@ -33,7 +36,9 @@ export const Window = (props: WindowProps) => {
     }, [open]);
 
     const close = () => {
-        if (!work.current) onClose();
+        if (work.current) return;
+        guard.leave();
+        onClose();
     };
     const act = () => {
         const answer = runPress(props.act.onPress);
@@ -68,7 +73,7 @@ export const Window = (props: WindowProps) => {
                         }}
                         className="flex max-h-full w-full flex-col overflow-y-auto rounded-ss-sheet rounded-se-sheet bg-surface shadow-dialog outline-none transition duration-move ease-in-place data-ending-style:translate-y-full data-ending-style:duration-small data-ending-style:ease-leave data-starting-style:translate-y-full tablet:max-w-dialog tablet:rounded-sheet tablet:duration-small tablet:data-ending-style:translate-y-0 tablet:data-ending-style:scale-95 tablet:data-ending-style:opacity-0 tablet:data-starting-style:translate-y-0 tablet:data-starting-style:scale-95 tablet:data-starting-style:opacity-0"
                     >
-                        <Inside {...shown} titleRef={title} leaveRef={leave} onLeave={close} onAct={act}/>
+                        <Inside {...shown} titleRef={title} leaveRef={leave} begin={guard.begin} onLeave={close} onAct={act}/>
                     </Dialog.Popup>
                 </Dialog.Viewport>
             </Dialog.Portal>
@@ -79,11 +84,13 @@ export const Window = (props: WindowProps) => {
 type InsideProps = WindowProps & {
     titleRef: Ref<HTMLHeadingElement>;
     leaveRef: Ref<HTMLButtonElement>;
+    /** The guard of the act's place. */
+    begin: (button: Element) => (isWell: boolean) => void;
     onLeave: () => void;
     onAct: Press;
 };
 
-const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLeave, onAct}: InsideProps) => {
+const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, begin, onLeave, onAct}: InsideProps) => {
     const {t} = useTranslation();
     const [body, setBody] = useState<HTMLDivElement | null>(null);
     const isScrolling = useScrolls(body);
@@ -115,9 +122,11 @@ const Inside = ({title, children, act, leave, forGood, titleRef, leaveRef, onLea
             <div className="flex shrink-0 flex-col gap-4 px-6 pt-4 pb-6">
                 {forGood && <p className="font-label">{t("ui.cannotUndo")}</p>}
                 <div className="flex flex-wrap items-center gap-3">
-                    <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} records={act.records} onPress={onAct}>
-                        {act.label}
-                    </Button>
+                    <GuardContext value={begin}>
+                        <Button ref={actButton} kind={act.danger ? "danger" : "main"} filled={act.danger} size="big" disabledReason={act.disabledReason} records={act.records} onPress={onAct}>
+                            {act.label}
+                        </Button>
+                    </GuardContext>
                     <Button ref={leaveRef} kind="quiet" size="big" onPress={onLeave}>{leave ?? t("ui.notNow")}</Button>
                 </div>
             </div>

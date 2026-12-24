@@ -1,5 +1,5 @@
 using System.Net;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Catalog.Categories;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;

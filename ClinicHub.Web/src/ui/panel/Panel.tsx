@@ -3,7 +3,9 @@ import {ArrowLeft, ArrowRight, X} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {Button} from "../button/Button.tsx";
+import {GuardContext} from "../button/guard.ts";
 import {IconButton} from "../button/IconButton.tsx";
+import {useClosingGuard} from "../button/useClosingGuard.ts";
 import {cx} from "../cx.ts";
 import {useFramePlace} from "../frame/place.ts";
 import {InPlace} from "../frame/InPlace.tsx";
@@ -47,10 +49,15 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
     const head = useRef<HTMLDivElement>(null);
     const behind = useRef<HTMLDivElement>(null);
 
+    const guard = useClosingGuard(open, subject);
+    const close = () => {
+        guard.leave();
+        onClose();
+    };
     useLayoutEffect(() => {
         if (scroller.current) scroller.current.scrollTop = 0;
     }, [subject]);
-    usePanelFocus({open, subject, onClose, hasFields, panel, heading});
+    usePanelFocus({open, subject, onClose: close, hasFields, panel, heading});
 
     useLayoutEffect(() => {
         const element = panel.current;
@@ -103,7 +110,7 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
     return (
         <>
         {/* The tablet's page behind the panel: a press on it is a press on the close button */}
-        {open && <div ref={behind} aria-hidden data-behind onClick={onClose} style={{insetBlockStart: bar ?? undefined}} className="fixed inset-x-0 top-bar-height bottom-0 z-panel hidden tablet:block computer:hidden"/>}
+        {open && <div ref={behind} aria-hidden data-behind onClick={close} style={{insetBlockStart: bar ?? undefined}} className="fixed inset-x-0 top-bar-height bottom-0 z-panel hidden tablet:block computer:hidden"/>}
         <aside
             ref={panel}
             aria-labelledby={titleId}
@@ -128,27 +135,29 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
                         className={cx("flex shrink-0 items-start gap-2 px-4 py-2 tablet:ps-6 computer:sticky computer:top-0 computer:z-sticky", caller ? "bg-caller-soft" : "bg-surface")}
                     >
                         <div className="tablet:hidden">
-                            <IconButton icon={dir === "rtl" ? ArrowRight : ArrowLeft} name={t("ui.back")} onPress={onClose}/>
+                            <IconButton icon={dir === "rtl" ? ArrowRight : ArrowLeft} name={t("ui.back")} onPress={close}/>
                         </div>
                         <h2 ref={heading} id={titleId} tabIndex={-1} className="min-w-0 flex-1 py-1 text-section font-strong wrap-break-word outline-none">
                             <Words>{title}</Words>
                         </h2>
                         <div className="hidden tablet:block">
-                            <IconButton icon={X} name={t("ui.close")} onPress={onClose}/>
+                            <IconButton icon={X} name={t("ui.close")} onPress={close}/>
                         </div>
                     </div>
                     <div ref={body} data-kept-clear className="flex-1 px-4 py-4 tablet:px-6">
                         {/* Nothing half done with one subject, and no button still working, passes to the next */}
-                        <Fragment key={subject}>{children}</Fragment>
+                        <GuardContext value={guard.begin}><Fragment key={subject}>{children}</Fragment></GuardContext>
                     </div>
                 </div>
             </div>
             {(returnTo || buttons) && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3 tablet:px-6">
-                    <Fragment key={subject}>
-                        {returnTo && <Button records={returnTo.records} onPress={returnTo.onPress}>{returnTo.label}</Button>}
-                        {buttons}
-                    </Fragment>
+                    <GuardContext value={guard.begin}>
+                        <Fragment key={subject}>
+                            {returnTo && <Button records={returnTo.records} onPress={returnTo.onPress}>{returnTo.label}</Button>}
+                            {buttons}
+                        </Fragment>
+                    </GuardContext>
                 </div>
             )}
         </aside>

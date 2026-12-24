@@ -80,6 +80,9 @@ const errors: typeof en = {
         attachmentTypeNotAllowed: "نوع هذا الملف غير مسموح به.",
         attachmentTooLarge: "حجم هذا الملف أكبر من المسموح به.",
         attachmentEmpty: "هذا الملف فارغ.",
+        notReleased: "هذا الجزء لم يصدر لعيادتك بعد.",
+        featureClosed: "هذه الميزة ليست مفتوحة لعيادتك.",
+        changedByOther: "شخص آخر غيّر هذا وهو مفتوح عندك. افتحه من جديد لترى التغيير، ثم أضف تغييرك.",
     },
 };
 

@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Common.Validation;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Users;
 using FluentValidation;
 

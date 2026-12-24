@@ -7,6 +7,7 @@ import {GuardedList} from "../scenes/GuardedList.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
 import {SevenWaiting} from "../scenes/StripScene.tsx";
 import {WindowOverList, WindowScene} from "../scenes/WindowScene.tsx";
+import {WrongFieldsScene} from "../scenes/WrongFieldsScene.tsx";
 
 /** What the browser tests of behaviour open (e2e/ui-parts), each alone. */
 export const examples: Example[] = [
@@ -35,6 +36,7 @@ export const examples: Example[] = [
     {title: "Page with a result", show: tools => <FrameScene first={{result: true}} {...tools}/>},
     {title: "Page without internet", show: tools => <FrameScene first={{offline: true}} {...tools}/>},
     {title: "Page whose panel follows the line", show: tools => <FrameScene first={{follows: true}} {...tools}/>},
+    {title: "Long form with wrong fields", show: tools => <WrongFieldsScene {...tools}/>},
     {title: "Booking that closes", show: tools => <BookingScene closes {...tools}/>},
     {title: "Booking", show: tools => <BookingScene {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},

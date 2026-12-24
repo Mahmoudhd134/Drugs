@@ -3,7 +3,7 @@ import {screen} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Button} from "../button/Button.tsx";
 import {Held} from "../testHeld.tsx";
-import {expectIcon, expectInOrder, isAway, plain, show} from "../testUi.tsx";
+import {aDay, expectIcon, expectInOrder, isAway, plain, show} from "../testUi.tsx";
 import {CheckboxField} from "./CheckboxField.tsx";
 import {ChoiceField} from "./ChoiceField.tsx";
 import {DateField} from "./DateField.tsx";
@@ -13,7 +13,7 @@ import {SearchField} from "./SearchField.tsx";
 import {SelectField} from "./SelectField.tsx";
 import {SwitchField} from "./SwitchField.tsx";
 import {TextField} from "./TextField.tsx";
-import type {FieldProps} from "./types.ts";
+import type {Day, FieldProps} from "./types.ts";
 
 // What every kind of field does alike; what only one kind does is in its own file
 
@@ -38,10 +38,10 @@ const KINDS: Record<string, Kind> = {
             <SearchField label={LABEL} text={text} onTextChange={set} results={["علي حسن"]} keyOf={name => name} nameOf={name => name} show={name => name} onChoose={nothing} {...common}/>
         )}</Held>,
     },
-    date: {role: "group", field: common => <Held<string | null> start={null}>{(value, set) => <DateField label={LABEL} today="2026-12-22" value={value} onChange={set} {...common}/>}</Held>},
+    date: {role: "group", field: common => <Held<Day | null> start={null}>{(value, set) => <DateField label={LABEL} today={aDay("2026-12-22")} value={value} onChange={set} {...common}/>}</Held>},
     "date with near days": {
         role: "radiogroup",
-        field: common => <Held<string | null> start={null}>{(value, set) => <DateField label={LABEL} today="2026-12-22" near={["2026-12-22"]} value={value} onChange={set} {...common}/>}</Held>,
+        field: common => <Held<Day | null> start={null}>{(value, set) => <DateField label={LABEL} today={aDay("2026-12-22")} near={[aDay("2026-12-22")]} value={value} onChange={set} {...common}/>}</Held>,
     },
     switch: {role: "switch", field: common => <Held start={false}>{(on, set) => <SwitchField label={LABEL} on={on} onChange={set} {...common}/>}</Held>},
     checkbox: {role: "checkbox", field: common => <Held start={false}>{(checked, set) => <CheckboxField label={LABEL} checked={checked} onChange={set} {...common}/>}</Held>},
@@ -130,7 +130,7 @@ const READ_ONLY: [kind: string, filled: ReactNode, text: string, empty: ReactNod
     ["money", <MoneyField {...shared} value={1200}/>, "1,200 ج", <MoneyField {...shared} value={null}/>],
     ["choice", <ChoiceField {...shared} options={OPTIONS} value="again"/>, "إعادة", <ChoiceField {...shared} options={OPTIONS} value={null}/>],
     ["select", <SelectField {...shared} options={OPTIONS} value="again"/>, "إعادة", <SelectField {...shared} options={OPTIONS} value={null}/>],
-    ["date", <DateField {...shared} today="2026-12-22" value="2026-12-24"/>, "24 ديسمبر", <DateField {...shared} today="2026-12-22" value={null}/>],
+    ["date", <DateField {...shared} today={aDay("2026-12-22")} value={aDay("2026-12-24")}/>, "24 ديسمبر", <DateField {...shared} today={aDay("2026-12-22")} value={null}/>],
     ["search", <SearchField label={LABEL} readOnly {...search} text="علي حسن"/>, "علي حسن", <SearchField label={LABEL} readOnly {...search} text=""/>],
 ];
 

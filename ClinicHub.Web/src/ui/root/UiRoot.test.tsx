@@ -22,7 +22,7 @@ import {Loading} from "../placeholder/Loading.tsx";
 import {ResultMessage} from "../result/ResultMessage.tsx";
 import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Strips} from "../strip/Strips.tsx";
-import {said, show, stopClock, tooltip} from "../testUi.tsx";
+import {aDay, said, show, stopClock, tooltip} from "../testUi.tsx";
 import {Window} from "../window/Window.tsx";
 
 const nothing = () => undefined;
@@ -41,7 +41,7 @@ const DRAWN_ELSEWHERE: Drawn[] = [
         <SearchField label="ابحث" text="علي" onTextChange={nothing} results={["علي حسن"]} keyOf={String} nameOf={String} show={String} onChoose={nothing}/>,
         user => user.type(screen.getByRole("combobox"), "ي"), () => screen.findByRole("listbox"),
     ],
-    ["a calendar", <DateField label="الموعد" today="2026-12-22" value={null} onChange={nothing}/>, async () => undefined, () => screen.findByRole("grid")],
+    ["a calendar", <DateField label="الموعد" today={aDay("2026-12-22")} value={null} onChange={nothing}/>, async () => undefined, () => screen.findByRole("grid")],
     [
         "a tooltip", <IconButton icon={Pencil} name="غيّر السعر" onPress={nothing}/>, user => user.hover(screen.getByRole("button")),
         () => waitFor(() => {

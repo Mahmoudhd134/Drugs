@@ -40,7 +40,9 @@ docs/
     ├── prescription/          ← building and copying a prescription
     ├── shared-catalog/        ← the platform's shared drugs and categories
     ├── prescription-templates/ ← each clinic's print template and printing
-    └── attachments/           ← stored files, a module other features use
+    ├── attachments/           ← stored files, a module other features use
+    ├── foundation/            ← features, permissions, acts, places and shared mechanisms (being built)
+    └── operations/            ← requests to the machine, background work, self-check (being built)
 ```
 
 ## Rules for adding a feature
@@ -75,3 +77,5 @@ docs/
 | Shared drug catalog and categories | [tech](features/shared-catalog/tech.md) | [business](features/shared-catalog/business.md) |
 | Prescription templates (print designer and printing) | [tech](features/prescription-templates/tech.md) | [business](features/prescription-templates/business.md) |
 | Attachments (stored files, used by other features) | [tech](features/attachments/tech.md) | [business](features/attachments/business.md) |
+| Foundation (being built) | [tech](features/foundation/tech.md) | [business](features/foundation/business.md) |
+| Operations (being built) | [tech](features/operations/tech.md) | with its first screens |

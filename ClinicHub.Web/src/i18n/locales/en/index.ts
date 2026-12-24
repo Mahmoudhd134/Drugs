@@ -12,6 +12,8 @@ import staff from "./staff.ts";
 import attachments from "./attachments.ts";
 import access from "./access.ts";
 import ui from "./ui.ts";
+import foundation from "./foundation.ts";
+import operations from "./operations.ts";
 
 // The English texts: one file per module, joined here. A new module is a new file plus its line here and in ar/index.ts.
 // A top-level key lives in one file only: a second one would silently replace the first (locales.test.ts refuses it).
@@ -35,6 +37,8 @@ const en = {
     ...attachments,
     ...access,
     ...ui,
+    ...foundation,
+    ...operations,
 };
 
 export default en;

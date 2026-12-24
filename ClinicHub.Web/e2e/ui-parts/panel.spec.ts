@@ -114,6 +114,20 @@ test.describe("Parts: the panel @area:ux", () => {
             await expect(page.getByRole("button", {name: "أضف موظفًا", exact: true})).toHaveCount(0);
         });
 
+    for (const [size, width] of [["computer", 1366], ["phone", 390]] as const)
+        test(`a long form with two wrong fields, ${width} px: the act brings the first one with its error clear of the title and the buttons @PART-190`, async ({page}) => {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Long form with wrong fields");
+            const wrong = page.getByRole("textbox", {name: "سؤال 3", exact: true});
+            await page.getByRole("textbox", {name: "سؤال 14", exact: true}).click();
+            await settle(page);
+            await page.getByRole("button", {name: "احفظ المريض", exact: true}).click();
+            await expect(wrong).toBeFocused();
+            await settle(page);
+            await expectOnTop(wrong, "the field");
+            await expectOnTop(page.getByText("راجع سؤال 3.", {exact: true}), "its error");
+        });
+
     test("another person's panel starts at its top, and the page stays where it was @PART-183", async ({page}) => {
         await page.setViewportSize(SIZES.computer);
         await openScene(page, "Page whose panel follows the line");

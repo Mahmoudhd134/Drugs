@@ -1,4 +1,5 @@
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Common.Settings;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Domain.Attachments;
 using ClinicHub.IntegrationTests.Attachments.TestHost;
 using ClinicHub.IntegrationTests.Harness.Clients;

@@ -20,12 +20,12 @@ clinic-context policy; several attributes = all required). Checks inside use cas
 `AuthorizationBehavior` (architecture § 7, option B); until then a handler can read
 `IPermissionService.GetAsync()` and return `CommonErrors.Forbidden`.
 
-**Add a permission**: one constant in the `Permissions` class (`Application/Features/Access/Permissions.<Module>.cs`,
+**Add a permission**: one constant in the `Permissions` class (`Application/Common/Access/Permissions.<Module>.cs`,
 one file per module), with `[Requires(...)]` for the permissions it needs. A new
 resource is a nested class with `[PermissionModule("<module>")]` named after the resource (`Drugs` holds
 only `drugs.*`) and listed in `Permissions.Resources` (`Permissions.cs`), the order of the API and the role editor: the catalog refuses to start otherwise. Then the same key in `ClinicHub.Web/src/features/access/permissions.<module>.ts` (a new file is joined in `permissions.ts`), and its label
 under `permissions.<resource>.<action>` in `locales/en/access.ts` and `locales/ar/access.ts`. Decide whether the default roles get it
-(`DefaultRoles`: Doctor gets everything, Assistant everything except the deletes). A new resource also
+(an ordinary clinic's: `ClinicPermissions` and `DefaultRoles.Templates`; a trial clinic's: the words of `PermissionWords`; its Owner gets every key). A new resource also
 needs `permissionResources.<resource>`, and a new module `permissionModules.<module>` (in the same two files;
 otherwise the role editor shows the raw name).
 
@@ -103,7 +103,7 @@ always `noAccess` (even when it is also suspended).
 
 ## Backend
 
-Rules and use cases in `ClinicHub.Application/Features/Access`: `Permissions` (`Permissions*.cs`), its two attributes and `AccessErrors` at the root,
+Rules and use cases in `ClinicHub.Application/Features/Access`: `AccessErrors` at the root, `IPermissionService` and `PermissionSet` in `Contract` (`Permissions` and its two attributes are in `Common/Access`, open to every module),
 then `Authorization/` (catalog, permission set and service, cache interface, `Queries/GetPermissions`), `Roles/`
 (`DefaultRoles`; since M1.5.3 also the role use cases, `RoleDto`, `RoleErrors`, `RoleRules`) and `StaffMembers/`
 (memberships; since M1.5.3 also the staff use cases, `StaffMemberDto`, `StaffErrors`, `StaffRules`). Their admin
@@ -113,12 +113,15 @@ endpoint checks in `ClinicHub.Api/Features/Access`.
 
 | Piece | Layer | Role |
 |---|---|---|
-| `Permissions` | Application | `public static partial class` in `Features/Access`, one file per module, `Permissions.<Module>.cs` (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). `Permissions.cs` holds `Resources`, the resource classes in catalog order. The single source of truth |
+| `Permissions` | Application | `public static partial class` in `Common/Access`, one file per module, `Permissions.<Module>.cs` (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). `Permissions.cs` holds `Resources`, the resource classes in catalog order. The single source of truth |
 | `PermissionCatalog` | Application | `All` (`PermissionDefinition(Key, Module, Resource, Action, Requires)`), built once by reflection from `Permissions`, resources in the order of `Permissions.Resources` and each one's keys in declaration order, and validated (every resource class listed once, format `resource.action`, unique, requirements known, every resource class has a module, every key's prefix matches its class). Built in `AddApplication`, so a bad declaration stops the app at startup. `IsKnown`, `Keys`, `ByResource()`, `WithRequirements(keys)` (transitive closure: `PermissionSet.Of` when reading, `RoleRules.SetPermissions` when a role is saved) |
-| `DefaultRoles` | Application | Templates Owner (`IsOwner`), Doctor (all), Assistant (all but `drugs.delete`, `protocols.delete`); names and permissions only (`Templates`). Clinic provisioning's `DefaultRolesSeeder` (M1.5.2) creates them, so every new clinic, the dev ones included, gets them |
+| `ClinicPermissions` / `IClinicPermissionList` | Application | "Every permission" of a clinic. An ordinary clinic has the 11 written there **by name**, so a newly registered permission reaches nobody: not the Owner, the ready roles, the super admin in the template clinic, `GET /permissions`, or a role (a key outside the list is `unknownPermission`, and one stored in a row is ignored). A trial clinic has every registered one. `IClinicPermissionList` answers for the current clinic |
+| `DefaultRoles` | Application | Names and permissions only. `Templates`, an ordinary clinic's: Owner (`IsOwner`), Doctor (the 11 of an ordinary clinic), Assistant (the 11 but `drugs.delete`, `protocols.delete`). `TrialTemplates`, a trial clinic's: Owner, Manager, Doctor, Secretary, Assistant, each but the Owner with the keys of the words `PermissionWords` suggests for it ([foundation](../foundation/tech.md#features-permissions-words)). `Of(isTrial)` picks one. Clinic provisioning's `DefaultRolesSeeder` (M1.5.2) creates them, so every new clinic, the dev ones included, gets them |
+| `IActCheck` / `ActCheck`, `IOpenFeatures` | Application | May the caller do an act: the clinic, the account, the release, the feature, the permission ([foundation](../foundation/tech.md#acts)). It asks `IPermissionService` for the first two and the last |
+| `IActiveStaff` / `ActiveStaff` | Application (`Contract` / `StaffMembers`) | The current clinic's active staff members (`StaffName`), by name, then by id |
 | `IAccessCache` / `AccessCache` | Application / Infrastructure | Singleton. The only code that knows cache keys, tags and the library (below) |
 | `IPermissionService` / `PermissionService` | Application | Scoped, computed once per request. `CheckClinicAccessAsync()` (null or the `Error`: `AccessErrors.NoAccess`, `AccessErrors.ClinicSuspended`, `CommonErrors.Forbidden`), `GetAsync()` → `PermissionSet` |
-| `PermissionSet` | Application | `Has`, `HasAll`, `HasAny`, `IsAll`, `Keys` (expanded), `ToList()` (catalog order). `Of(keys)` adds the requirements (`WithRequirements`): a role with `drugs.update` but not `drugs.details` still gets both, so the UI never offers an action whose data it can't load. `IsAll` is true only for `PermissionSet.All` (the Owner, or the super admin in the template): a role set holding every key is still not "all" (`IsAll` false, same keys). `HasAll()` with no key is true, `HasAny()` with no key false |
+| `PermissionSet` | Application | `Has`, `HasAll`, `HasAny`, `IsAll`, `Keys` (expanded), `ToList()` (catalog order). `Of(keys)` adds the requirements (`WithRequirements`): a role with `drugs.update` but not `drugs.details` still gets both, so the UI never offers an action whose data it can't load. `IsAll` is true only for `PermissionSet.All` and `AllInTrial` (the Owner, or the super admin in the template): a role set holding every key is still not "all" (`IsAll` false, same keys). `HasAll()` with no key is true, `HasAny()` with no key false |
 | `IMembershipService` / `MembershipService` | Application | Scoped. A user's memberships across clinics (used by Identity; see [login](../auth/tech.md#backend)) |
 | `GetPermissionsQuery` | Application | `GET /api/v1/permissions` (`PermissionsController` in the Api) |
 | `HasPermissionAttribute` | Api | `AuthorizeAttribute` + `IAuthorizationRequirementData` (.NET 8+, no policy provider): sets `Policy = ClinicContext` and adds a `PermissionRequirement`. Unknown keys throw when the endpoints are built (first request). Authorization runs before model binding and validation, so a forbidden request answers 403 whatever its body (empty, invalid or not even JSON) |
@@ -262,7 +265,7 @@ whatever its `Status`.
 `Platform:DevAssistantPhone` (`+201000000003` in `appsettings.Development.json`): staff
 "Dev Assistant" with **Assistant** in "Demo clinic" (no deletes) and a custom **Viewer** role in
 "Second demo clinic" (`drugs.list`, `drugs.details`, `protocols.list`, `protocols.details`: read only, no
-prescription page). The trial clinics "Trial 1" and "Trial 2" have the same owner, and "Dev Assistant" with **Assistant**.
+prescription page). The trial clinics "Trial 1" and "Trial 2" have the same owner, and "Dev Assistant" with **Assistant**: there the ready role of a trial clinic, 5 new keys and none of the 11, so none of today's pages.
 
 ## Edge cases & limitations
 - Cache staleness: with no invalidation (direct DB edits; the admin endpoints invalidate since M1.5.1, roles and

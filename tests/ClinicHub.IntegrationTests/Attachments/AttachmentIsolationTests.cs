@@ -1,6 +1,6 @@
 using System.Net;
 using ClinicHub.Api.Features.Attachments;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.IntegrationTests.Attachments.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using Microsoft.AspNetCore.Routing;

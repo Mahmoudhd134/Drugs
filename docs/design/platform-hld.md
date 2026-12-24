@@ -121,7 +121,7 @@ flowchart LR
 ClinicHub.Api/
   Features/
     Identity/      AuthController, MeController, OtpService, SessionService, TokenService, PhoneNormalizer
-    Access/        MembershipService (built in M1.2), PermissionService, Permissions.<Module>.cs, DefaultRoles.cs, HasPermissionAttribute + handler
+    Access/        MembershipService (built in M1.2), PermissionService, DefaultRoles.cs (every permission: Application/Common/Access; HasPermissionAttribute: Api/Shared)
     Platform/      Admin*Controllers, ClinicProvisioningService, Seeders/ (IClinicSeeder implementations)
     Drugs/, DrugGroups/   (existing; become the Catalog module)
   Shared/          IClinicContext, ICurrentUser, IClinicOwned, IHasTimestamps, ErrorCodes, PagedResult
@@ -301,7 +301,7 @@ rules in the tech overview apply.
 
 ## 6. Permissions and default roles
 
-`Features/Access/Permissions.<Module>.cs` (labels in `en/<module>.ts` and `ar/<module>.ts` under `permissions.*`):
+`Common/Access/Permissions.<Module>.cs` (labels in `en/<module>.ts` and `ar/<module>.ts` under `permissions.*`):
 
 One permission per action, named `resource.action`:
 

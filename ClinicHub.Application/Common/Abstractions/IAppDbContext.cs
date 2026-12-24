@@ -2,7 +2,9 @@ using ClinicHub.Domain.Access;
 using ClinicHub.Domain.Attachments;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.Domain.Common;
+using ClinicHub.Domain.Foundation;
 using ClinicHub.Domain.Identity;
+using ClinicHub.Domain.Operations;
 using ClinicHub.Domain.Platform;
 using ClinicHub.Domain.Prescriptions;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +37,15 @@ public interface IAppDbContext
     DbSet<PrescriptionTemplate> PrescriptionTemplates { get; }
     /// <summary>A clinic's or a platform file's metadata: only <c>IAttachmentService</c> touches it (docs/design/attachments.md).</summary>
     DbSet<Attachment> Attachments { get; }
+    /// <summary>What the foundation keeps until its own mechanisms exist.</summary>
+    DbSet<FoundationEntry> FoundationEntries { get; }
+    DbSet<ClinicLook> ClinicLooks { get; }
+    /// <summary>A clinic's or nobody's (<see cref="IClinicOrNone"/>).</summary>
+    DbSet<SendRequest> SendRequests { get; }
+    DbSet<TimedTask> TimedTasks { get; }
+    /// <summary>A clinic's or nobody's (<see cref="IClinicOrNone"/>).</summary>
+    DbSet<OutcomeReport> OutcomeReports { get; }
+    DbSet<SelfCheckRow> SelfCheck { get; }
 
     /// <summary>
     /// Marks the row as changed so its UpdatedAt moves (e.g. a protocol whose items changed); the

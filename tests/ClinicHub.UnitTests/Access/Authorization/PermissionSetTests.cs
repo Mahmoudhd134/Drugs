@@ -1,4 +1,5 @@
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 using Shouldly;
 
 namespace ClinicHub.UnitTests.Access.Authorization;
@@ -68,20 +69,32 @@ public class PermissionSetTests
         var all = PermissionSet.All;
 
         all.IsAll.ShouldBeTrue();
-        all.ToList().ShouldBe(PermissionCatalog.All.Select(p => p.Key).ToList());
-        all.ToList().Count.ShouldBe(11);
-        all.HasAll([.. PermissionCatalog.Keys]).ShouldBeTrue();
+        all.ToList().ShouldBe(PermissionCatalog.All.Select(p => p.Key).Take(11).ToList(), "the permissions of an ordinary clinic");
+        all.HasAny([.. PermissionCatalog.All.Skip(11).Select(p => p.Key)]).ShouldBeFalse("a new permission reaches nobody there");
         all.Has("nope.x").ShouldBeFalse("only catalog keys");
     }
 
     [Fact]
     [Trait("Case", "ACC-006")]
-    public void A_role_set_is_never_all_even_with_every_key()
+    public void All_in_a_trial_clinic_is_every_registered_permission()
     {
-        var everyKey = PermissionSet.Of(PermissionCatalog.Keys);
+        var all = PermissionSet.AllInTrial;
+
+        all.IsAll.ShouldBeTrue();
+        all.ToList().ShouldBe(PermissionCatalog.All.Select(p => p.Key).ToList());
+        all.Has("nope.x").ShouldBeFalse("only catalog keys");
+    }
+
+    [Theory]
+    [Trait("Case", "ACC-006")]
+    [InlineData(false, 11)]
+    [InlineData(true, 43)]
+    public void A_role_set_is_never_all_even_with_every_key_and_holds_only_its_clinics(bool isTrial, int count)
+    {
+        var everyKey = PermissionSet.Of(PermissionCatalog.Keys, isTrial);
 
         everyKey.IsAll.ShouldBeFalse();
-        everyKey.ToList().Count.ShouldBe(11);
+        everyKey.ToList().Count.ShouldBe(count);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using ClinicHub.Api.Errors;
 using ClinicHub.Api.Features.Access;
+using ClinicHub.Api.Shared;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;

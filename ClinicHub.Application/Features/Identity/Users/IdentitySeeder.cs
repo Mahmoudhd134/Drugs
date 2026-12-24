@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Identity.Contract;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicHub.Application.Features.Identity.Users;

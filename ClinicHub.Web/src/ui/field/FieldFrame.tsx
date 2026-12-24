@@ -1,6 +1,7 @@
 import {type FocusEvent, type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 import {CircleAlert} from "lucide-react";
+import {whenReleased} from "../root/whenReleased.ts";
 import {Words} from "../text/Words.tsx";
 import {type FieldIds, partOfField, type Texts, useFieldIds} from "./fieldIds.ts";
 
@@ -17,7 +18,7 @@ export const FieldFrame = ({ids, group, label, help, error, optional, onLeave, c
         if (document.activeElement === target) return;
         // On the way out of an open list the focus passes through a guard of the library
         if (relatedTarget?.hasAttribute("data-base-ui-focus-guard")) return;
-        if (!relatedTarget?.closest(`[data-field-part="${CSS.escape(ids.control)}"]`)) onLeave?.();
+        if (!relatedTarget?.closest(`[data-field-part="${CSS.escape(ids.control)}"]`)) whenReleased(() => onLeave?.());
     };
     return (
         <div className="flex min-w-0 flex-col gap-2" onBlur={leave} {...partOfField(ids)}>

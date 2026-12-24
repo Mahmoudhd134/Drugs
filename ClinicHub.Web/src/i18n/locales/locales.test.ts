@@ -218,14 +218,14 @@ describe("print texts @area:prescription", () => {
 describe("permission keys and labels @area:access", () => {
     const spaKeys = Object.values(PERMISSIONS).flatMap(resource => Object.values(resource) as string[]);
 
-    test("permissions.ts holds exactly the backend's 11 keys @ACC-008", () => {
-        expect([...spaKeys].sort()).toEqual(PERMISSION_CATALOG.map(p => p.key).sort());
-        expect(spaKeys).toHaveLength(11);
+    test("permissions.ts holds the backend's 43 keys, the 11 of an ordinary clinic among them @ACC-008", () => {
+        expect(spaKeys).toEqual(expect.arrayContaining(PERMISSION_CATALOG.map(p => p.key)));
+        expect(new Set(spaKeys).size).toBe(43);
+        expect(spaKeys).toHaveLength(43);
     });
 
-    test("the web copy lists the keys in the API's order @ACC-094", () => {
-        const keys = Object.values(PERMISSIONS).flatMap(resource => Object.values(resource) as string[]);
-        expect(keys).toEqual(PERMISSION_CATALOG.map(p => p.key));
+    test("the web copy starts with the keys of an ordinary clinic, in the API's order @ACC-094", () => {
+        expect(spaKeys.slice(0, 11)).toEqual(PERMISSION_CATALOG.map(p => p.key));
     });
 
     test("every permission, resource and module has its label in both files @ACC-009", () => {

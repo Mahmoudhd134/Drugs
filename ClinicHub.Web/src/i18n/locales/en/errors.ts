@@ -82,6 +82,9 @@ const errors = {
         attachmentTypeNotAllowed: "This file type isn't allowed.",
         attachmentTooLarge: "This file is larger than allowed.",
         attachmentEmpty: "This file is empty.",
+        notReleased: "This part isn't released to your clinic yet.",
+        featureClosed: "This feature isn't open for your clinic.",
+        changedByOther: "Someone else changed this while you had it open. Open it again to see their change, then add yours.",
     },
 };
 

@@ -23,10 +23,10 @@ const CITIES: Choice[] = [
     {value: "sohag", label: ["سوهاج", "Sohag"]}, {value: "qena", label: ["قنا", "Qena"]}, {value: "aswan", label: ["أسوان", "Aswan"], note: ["تُحجز بالتليفون فقط.", "Booked by phone only."]},
 ];
 
-type Props = { log: ExampleTools["log"]; label: Words; choices: Choice[]; start?: string; select?: boolean; help?: Words; error?: Words }
+type Props = { log: ExampleTools["log"]; label: Words; choices: Choice[]; start?: string; select?: boolean; clears?: boolean; help?: Words; error?: Words }
     & Pick<ChoiceFieldProps<string>, "layout" | "optional" | "readOnly">;
 
-const Chosen = ({log, label, choices, start, select, help, error, layout, ...props}: Props) => {
+const Chosen = ({log, label, choices, start, select, clears, help, error, layout, ...props}: Props) => {
     const w = useWords();
     const [value, setValue] = useState<string | null>(start ?? null);
     const options: Option<string>[] = choices.map(choice => ({value: choice.value, label: w(...choice.label), note: choice.note && w(...choice.note)}));
@@ -37,6 +37,10 @@ const Chosen = ({log, label, choices, start, select, help, error, layout, ...pro
             log(`value: ${next}`);
         },
         onLeave: () => log("left"),
+        onClear: clears ? () => {
+            setValue(null);
+            log("cleared");
+        } : undefined,
     };
     return select ? <SelectField {...shared}/> : <ChoiceField {...shared} layout={layout}/>;
 };
@@ -61,6 +65,8 @@ export const choiceExamples: Example[] = [
     {title: "Choice under one another", show: ({log}) => <Chosen log={log} label={["من يرى التنبيه؟", "Who sees the alert?"]} choices={SENTENCES} layout="under" start="doctor"/>},
     {title: "Choice with help and error", show: ({log}) => <Chosen log={log} label={["نوع الزيارة", "Kind of visit"]} choices={VISITS} help={["يحدد السعر.", "It sets the price."]} error={["اختر نوع الزيارة.", "Choose the kind of visit."]}/>},
     {title: "Choice read-only", show: ({log}) => <Chosen log={log} label={["نوع الزيارة", "Kind of visit"]} choices={VISITS} start="first" readOnly/>},
+    {title: "Choice that can be emptied", show: ({log}) => <Chosen log={log} label={["نوع الزيارة", "Kind of visit"]} choices={VISITS} start="again" optional clears/>},
+    {title: "Select that can be emptied", show: ({log}) => <Chosen log={log} label={["المحافظة", "City"]} choices={CITIES} select start="tanta" optional clears/>},
     {title: "Select", show: ({log}) => <Chosen log={log} label={["المحافظة", "City"]} choices={CITIES} select/>},
     {title: "Select chosen", show: ({log}) => <Chosen log={log} label={["المحافظة", "City"]} choices={CITIES} select start="tanta" optional/>},
     {title: "Select with help and error", show: ({log}) => <Chosen log={log} label={["المحافظة", "City"]} choices={CITIES} select help={["التي يسكنها المريض.", "Where the patient lives."]} error={["اختر المحافظة.", "Choose the city."]}/>},

@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Settings;
-using ClinicHub.Application.Features.Access;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.CreateClinic;
 using ClinicHub.Application.Features.Platform.Provisioning;
@@ -220,8 +221,8 @@ public sealed class StartupSeeder(
     }
 
     /// <summary>
-    /// "Trial 1" and "Trial 2": trial clinics with the template copy, the dev owner and the assistant as Assistant. Through
-    /// the provisioner, in the seed's transaction: no command creates a trial clinic.
+    /// "Trial 1" and "Trial 2": trial clinics with the template copy, the dev owner and the assistant with a trial clinic's
+    /// ready Assistant role. Through the provisioner, in the seed's transaction: no command creates a trial clinic.
     /// </summary>
     private async Task SeedTrialClinicsAsync(string ownerPhone, User assistant)
     {

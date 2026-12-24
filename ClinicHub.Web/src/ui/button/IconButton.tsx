@@ -1,4 +1,6 @@
+import {useImperativeHandle, useRef} from "react";
 import {cx} from "../cx.ts";
+import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {ButtonSize, IconButtonProps} from "./types.ts";
 import {usePress} from "./usePress.ts";
@@ -11,11 +13,14 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 export const IconButton = ({icon: Icon, name, onPress, size = "normal", ref}: IconButtonProps) => {
+    const own = useRef<HTMLButtonElement>(null);
+    useImperativeHandle(ref, () => own.current!, []);
+    useTakenPlace(own);
     const {isWorking, handlers} = usePress(onPress);
     return (
         <Tooltip text={name}>
             <button
-                ref={ref}
+                ref={own}
                 type="button"
                 aria-label={name}
                 aria-busy={isWorking || undefined}

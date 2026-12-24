@@ -54,6 +54,8 @@ export type ChoiceFieldProps<T extends string | number> = FieldProps & {
     /** `null`: nothing chosen yet. */
     value: T | null;
     onChange: (value: T) => void;
+    /** Given, a button beside the choice empties it: the page then sets `null`. */
+    onClear?: () => void;
     /** `beside` unless said; `under` for options that are sentences. */
     layout?: "beside" | "under";
 };
@@ -88,8 +90,9 @@ export type CheckboxFieldProps = Pick<FieldProps, "label" | "help" | "error"> & 
     onChange: (checked: boolean) => void;
 };
 
-/** A day as `2026-12-24`: no time and no zone. */
-export type Day = string;
+declare const isDay: unique symbol;
+/** A real day as `2026-12-24`: no time and no zone. A text becomes one by `dayOf` (days.ts). */
+export type Day = string & { readonly [isDay]: true };
 
 export type DateFieldProps = FieldProps & {
     value: Day | null;

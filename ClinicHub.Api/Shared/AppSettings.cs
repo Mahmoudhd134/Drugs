@@ -6,7 +6,7 @@ namespace ClinicHub.Api.Shared;
 
 /// <summary>
 /// The whole configuration, bound and validated at startup. Its sections are Application settings
-/// (<see cref="AuthSettings"/>, <see cref="OtpSettings"/>, <see cref="PlatformSettings"/>, <see cref="AttachmentSettings"/>), registered on their own.
+/// (<see cref="AuthSettings"/>, <see cref="OtpSettings"/>, <see cref="PlatformSettings"/>, <see cref="AttachmentSettings"/>, <see cref="DeploymentSettings"/>), registered on their own.
 /// </summary>
 public class AppSettings
 {
@@ -15,6 +15,7 @@ public class AppSettings
     public OtpSettings Otp { get; set; } = new();
     public PlatformSettings Platform { get; set; } = new();
     public AttachmentSettings Attachments { get; set; } = new();
+    public DeploymentSettings Deployment { get; set; } = new();
     public MediatRSettings MediatR { get; set; } = new();
 
     /// <summary>Stops the app at startup on missing secrets, an unusable OTP mode or (outside Development) no MediatR license.</summary>

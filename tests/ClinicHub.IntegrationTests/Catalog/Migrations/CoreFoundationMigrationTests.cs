@@ -7,7 +7,8 @@ namespace ClinicHub.IntegrationTests.Catalog.Migrations;
 
 /// <summary>
 /// <c>AddCoreFoundation</c> (tech overview § Migrations; clinic-scoping tech § Data model), down → up → down → up on a
-/// database with rows: it only adds <c>Clinics.IsTrial</c>, false for every row that was there, and its check constraint.
+/// database with rows: it only adds
+/// <c>Clinics.IsTrial</c>, false for every row that was there, its check constraint, and six empty tables.
 /// </summary>
 [Collection(CatalogMigrationCollection.Name)]
 [Trait("Area", "admin")]
@@ -20,7 +21,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
     [Trait("Case", "TRIAL-040")]
     [Trait("Case", "TRIAL-041")]
     [Trait("Case", "TRIAL-042")]
-    public async Task Down_and_up_twice_only_the_mark_goes_and_comes_back_false()
+    public async Task Down_and_up_twice_only_the_mark_and_the_new_tables_go_and_the_mark_comes_back_false()
     {
         var category = await MigrationData.TestCategoryAsync(App);
         var clinic = await Data.Clinic();
@@ -29,8 +30,8 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
         await Data.Clinic().Suspended();
         await Data.Clinic().Deleted();
         var trial = await Data.Clinic().Trial();
-        // Every table and every column but the mark (TableRows)
-        var rows = await TableRows.SnapshotAsync(App);
+        // Every table that was there, and every column but the mark (TableRows)
+        var rows = await RowsAsync();
         rows.ShouldContain(row => row.StartsWith("Clinics=5:"), "the template and four more");
         await ShouldHaveTheMarkAsync(trials: 1);
 
@@ -41,12 +42,14 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
                 await MigrateAsync(App, Previous);
                 (await HasColumnAsync(App, "Clinics", "IsTrial")).ShouldBeFalse($"{time} down");
                 (await ConstraintCountAsync()).ShouldBe(0, $"{time} down");
-                (await TableRows.SnapshotAsync(App)).ShouldBe(rows, $"{time} down");
+                (await ExistingTablesAsync(App, TableRows.CoreFoundationTables)).ShouldBeEmpty($"{time} down");
+                (await RowsAsync()).ShouldBe(rows, $"{time} down");
 
                 await MigrateAsync(App, Migration);
                 // The dropped mark doesn't come back: also the clinic that had it is an ordinary one
                 await ShouldHaveTheMarkAsync(trials: 0);
-                (await TableRows.SnapshotAsync(App)).ShouldBe(rows, $"{time} up");
+                (await ExistingTablesAsync(App, TableRows.CoreFoundationTables)).ShouldBe(TableRows.CoreFoundationTables.ToList(), $"{time} up");
+                (await RowsAsync()).ShouldBe(rows, $"{time} up");
             }
         }
         finally
@@ -56,6 +59,8 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
 
         (await App.QueryDbAsync(db => db.Clinics.Where(c => c.Id == trial.Id).Select(c => c.IsTrial).SingleAsync())).ShouldBeFalse();
     }
+
+    private Task<List<string>> RowsAsync() => TableRows.SnapshotAsync(App, TableRows.CoreFoundationTables);
 
     private async Task ShouldHaveTheMarkAsync(int trials)
     {

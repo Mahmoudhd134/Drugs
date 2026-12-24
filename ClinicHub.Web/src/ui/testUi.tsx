@@ -1,9 +1,11 @@
 import type {ReactNode} from "react";
-import {act, render, screen} from "@testing-library/react";
+import {act, cleanup, render, screen} from "@testing-library/react";
 import userEvent, {type UserEvent} from "@testing-library/user-event";
 import {afterEach, expect, vi} from "vitest";
 import i18n from "../i18n";
 import type {LanguageCode} from "../i18n/languages.ts";
+import {dayOf} from "./field/days.ts";
+import type {Day} from "./field/types.ts";
 import {type Look, UiRoot} from "./root/UiRoot.tsx";
 import type {Outcome} from "./types.ts";
 
@@ -22,6 +24,16 @@ const isDrawn = (element: Element | null): boolean =>
 const isSeen = (element: Element) => getComputedStyle(element).visibility === "visible" && !element.closest(".invisible");
 Element.prototype.checkVisibility ??= function (this: Element, {visibilityProperty = false} = {}) {
     return this.isConnected && isDrawn(this) && (!visibilityProperty || isSeen(this));
+};
+
+// Nor animations: nothing is still moving
+Element.prototype.getAnimations ??= () => [];
+
+/** A day that is known to be real. */
+export const aDay = (text: string): Day => {
+    const day = dayOf(text);
+    if (!day) throw new Error(`${text} is no day`);
+    return day;
 };
 
 /** Renders inside the parts' root, in Arabic unless said. `again` draws the same place with something else in it. */
@@ -54,9 +66,16 @@ export const stopClock = () => {
     };
 };
 
-// What still waits at a test's end (a line that ignores presses for 3 seconds, wherever it is: jsdom has no places) ends with it
+// What still waits at a test's end ends with it: a place that ignores presses for 3 seconds is every place here, as jsdom has no
+// layout, and a window or a panel may begin one as it goes. On the real clock the mouse leaves the place instead.
 afterEach(async () => {
-    if (vi.isFakeTimers()) await act(async () => void await vi.advanceTimersByTimeAsync(5_000));
+    const pass = async () => {
+        if (vi.isFakeTimers()) await act(async () => void await vi.advanceTimersByTimeAsync(5_000));
+    };
+    await pass();
+    cleanup();
+    await pass();
+    window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000}));
 });
 
 /** An answer that comes when the test says so; `fail` is an error nobody expected. */
