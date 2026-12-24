@@ -10,9 +10,10 @@ internal sealed class TemporaryChangeLog(ICurrentClinic clinic, IFoundationEntry
 {
     public async Task<Result> AddAsync(SettingChange change, CancellationToken cancellationToken = default)
     {
+        var subject = FoundationGuard.TextOf(change.Subject);
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
-        await entries.AddAsync(FoundationEntryKind.Change, change.Subject, change, cancellationToken);
+        await entries.AddAsync(FoundationEntryKind.Change, subject, change, cancellationToken);
         return Result.Success();
     }
 }

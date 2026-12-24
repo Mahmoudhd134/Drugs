@@ -11,6 +11,7 @@ internal sealed class TemporaryAccessLog(ICurrentClinic clinic, IFoundationEntry
 {
     public async Task<Result> AddAsync(PatientAccess access, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(access.Part);
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
         await entries.AddAsync(FoundationEntryKind.Access, subject: null, access, cancellationToken);

@@ -11,4 +11,5 @@ public interface IChangeLog
 }
 
 /// <param name="Line">Which setup line it belongs to.</param>
-public sealed record SettingChange(Part Line, string Subject, Sentence What, string Before, string After);
+/// <param name="Subject">The setting's own thing: a service, a role.</param>
+public sealed record SettingChange(Part Line, Subject Subject, Sentence What, string Before, string After);
