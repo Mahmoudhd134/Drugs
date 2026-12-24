@@ -79,12 +79,12 @@ internal sealed class SessionService(
         // refresh that moved them out of a clinic they lost must also drop that clinic's entry, which
         // their older access token still points to. After the commit (IPostCommitActions), so a
         // concurrent request can't cache the rows this transaction is still changing
-        if (staff is not null)
+        if (staff is var (staffId, hasEntered))
         {
             // Read with the row, so that a login, a refresh or a switch after the first writes nothing for it
-            if (!staff.HasEntered)
-                await entries.EnteredAsync(staff.Id, cancellationToken);
-            await postCommit.AddAsync(token => accessCache.InvalidateStaffAsync(staff.Id, token));
+            if (!hasEntered)
+                await entries.EnteredAsync(staffId, cancellationToken);
+            await postCommit.AddAsync(token => accessCache.InvalidateStaffAsync(staffId, token));
         }
         var userId = user.Id;
         await postCommit.AddAsync(token => accessCache.InvalidateUserAsync(userId, token));

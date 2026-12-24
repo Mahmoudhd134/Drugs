@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicHub.Application.Features.Access.StaffMembers.Commands.UpdateStaff;
 
-internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit, IBeganToReadVisits beganToRead)
+internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit, IBeganToReadVisits beganToRead,
+    TimeProvider clock)
     : ICommandHandler<UpdateStaffCommand, StaffMemberDto>
 {
     public async Task<Result<StaffMemberDto>> Handle(UpdateStaffCommand command, CancellationToken cancellationToken)
@@ -29,6 +30,11 @@ internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache a
 
         staff.FullName = command.FullName.Trim();
         var isStartedAgain = isActive && !staff.IsActive;
+        // The moment of the last stop: another save of someone stopped neither moves it nor makes one up
+        if (isActive)
+            staff.StoppedAt = null;
+        else if (staff.IsActive)
+            staff.StoppedAt = clock.GetUtcNow().UtcDateTime;
         staff.IsActive = isActive;
         // Only the changed rows (a role kept is neither deleted nor inserted again)
         var newIds = roles.Select(r => r.Id).ToHashSet();

@@ -18,6 +18,12 @@ namespace ClinicHub.Infrastructure.Migrations
                 type: "timestamp with time zone",
                 nullable: true);
 
+            migrationBuilder.AddColumn<DateTime>(
+                name: "StoppedAt",
+                table: "Staff",
+                type: "timestamp with time zone",
+                nullable: true);
+
             migrationBuilder.AddColumn<string>(
                 name: "Like",
                 table: "Roles",
@@ -138,6 +144,7 @@ namespace ClinicHub.Infrastructure.Migrations
 
             // Whoever is in a clinic already counts as having entered it
             migrationBuilder.Sql("""UPDATE "Staff" SET "FirstEnteredAt" = "CreatedAt";""");
+            // "StoppedAt" stays empty: nobody knows when those who are stopped were
         }
 
         /// <inheritdoc />
@@ -154,6 +161,10 @@ namespace ClinicHub.Infrastructure.Migrations
 
             migrationBuilder.DropColumn(
                 name: "FirstEnteredAt",
+                table: "Staff");
+
+            migrationBuilder.DropColumn(
+                name: "StoppedAt",
                 table: "Staff");
 
             migrationBuilder.DropColumn(

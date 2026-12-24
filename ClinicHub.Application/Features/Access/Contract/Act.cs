@@ -1,4 +1,5 @@
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Features.Access.Authorization;
 
 namespace ClinicHub.Application.Features.Access.Contract;
 
@@ -27,6 +28,9 @@ public sealed record Act
     public bool SystemToo { get; init; }
     /// <summary>The platform team may do it too, in any clinic and whatever its features. Not said: it may not.</summary>
     public bool PlatformToo { get; init; }
+
+    /// <summary>What makes it an act that nobody may ever do, as the end of a sentence about it; null = it is whole.</summary>
+    public string Fault() => ActFaults.Of(this);
 }
 
 /// <summary>

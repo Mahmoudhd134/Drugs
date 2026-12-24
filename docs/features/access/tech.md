@@ -78,6 +78,9 @@ and written only by the super admin (`PlatformAdmin` policy).
 `Staff.FirstEnteredAt` (timestamptz, null = not yet): the first token issued for the member in this clinic, in every clinic. Those who were there before the column count as
 having entered (`FirstEnteredAt = CreatedAt`). Written past the timestamps (`UpdatedAt` stays), and in no answer.
 
+`Staff.StoppedAt` (timestamptz, null = active, or stopped before the column was there): set by `UpdateStaff` when a member goes from active to stopped, cleared when they are started again, left alone by every other save. In no answer; only the
+download has it (`staff.csv`, `stoppedAt` beside `addedAt`), empty where it isn't known, never `UpdatedAt` in its place.
+
 The join tables have no timestamps (only `Roles` does).
 
 `ClinicAndTimestampsInterceptor` now also treats an EF **temporary** `ClinicId` on a new row as unset

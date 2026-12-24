@@ -27,11 +27,14 @@ internal sealed class MembershipService(IAppDbContext db) : IMembershipService
                 .Select(r => r.Role.Name).ToList()))
             .ToListAsync(cancellationToken);
 
-    public Task<MemberStaff> GetStaffAsync(int userId, int clinicId, CancellationToken cancellationToken) =>
-        ActiveMemberships(userId)
+    public async Task<(int Id, bool HasEntered)?> GetStaffAsync(int userId, int clinicId, CancellationToken cancellationToken)
+    {
+        var staff = await ActiveMemberships(userId)
             .Where(s => s.ClinicId == clinicId)
-            .Select(s => new MemberStaff(s.Id, s.FirstEnteredAt != null))
+            .Select(s => new { s.Id, HasEntered = s.FirstEnteredAt != null })
             .FirstOrDefaultAsync(cancellationToken);
+        return staff is null ? null : (staff.Id, staff.HasEntered);
+    }
 
     public async Task<Error> GetEntryRefusalAsync(int userId, int? clinicId, CancellationToken cancellationToken)
     {

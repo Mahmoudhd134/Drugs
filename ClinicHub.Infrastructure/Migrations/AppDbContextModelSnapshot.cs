@@ -110,6 +110,9 @@ namespace ClinicHub.Infrastructure.Migrations
                         .HasDefaultValue("")
                         .HasAnnotation("ClinicHub:SearchSource", "FullName");
 
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

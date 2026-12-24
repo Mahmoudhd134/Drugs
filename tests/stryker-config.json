@@ -65,7 +65,7 @@
       "**/ClinicHub.Application/Features/Access/Roles/ReadyRoles.cs",
       "**/ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureList.cs",
       "**/ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureRules.cs",
-      "**/ClinicHub.Application/Features/Access/Contract/ActFaults.cs",
+      "**/ClinicHub.Application/Features/Access/Authorization/ActFaults.cs",
       "**/ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureSetup.cs",
       "**/ClinicHub.Application/Features/Access/StaffMembers/StaffEntries.cs",
       "**/ClinicHub.Application/Features/Access/StaffMembers/StaffLeft.cs",

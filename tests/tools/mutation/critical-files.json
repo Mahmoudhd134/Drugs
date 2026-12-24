@@ -336,7 +336,7 @@
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
     ],
-    "ClinicHub.Application/Features/Access/Contract/ActFaults.cs": [
+    "ClinicHub.Application/Features/Access/Authorization/ActFaults.cs": [
       "tests/ClinicHub.IntegrationTests/Access/**",
       "tests/ClinicHub.UnitTests/Access/**",
       "tests/ClinicHub.IntegrationTests/Foundation/**",

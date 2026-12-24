@@ -1,12 +1,12 @@
-using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 
-namespace ClinicHub.Application.Features.Access.Contract;
+namespace ClinicHub.Application.Features.Access.Authorization;
 
 /// <summary>What makes an act one that nobody may ever do, for whoever takes an act at the start of the application.</summary>
-public static class ActFaults
+internal static class ActFaults
 {
     /// <summary>The first fault, as the end of a sentence about the act; null = it is whole.</summary>
-    public static string Fault(this Act act) => act switch
+    public static string Of(Act act) => act switch
     {
         { Who: null } => "isn't said",
         { Feature: null } => "lacks its feature",

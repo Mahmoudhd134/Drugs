@@ -425,7 +425,8 @@ OtpCodes (Identity)    Phone, CodeHash (HMAC), ExpiresAt, Attempts, ConsumedAt; 
 Sessions (Identity)    Id (uuid), UserId (cascade), RefreshTokenHash (unique), PreviousRefreshTokenHash
                        (indexed) + RotatedAt (30 s rotation grace), ContextType, ClinicId (restrict),
                        ExpiresAt (sliding), LastUsedAt, RevokedAt
-Staff (Access)         ClinicId (clinic-owned), UserId (restrict), FullName, IsActive, SearchName (filled by the app);
+Staff (Access)         ClinicId (clinic-owned), UserId (restrict), FullName, IsActive, FirstEnteredAt, StoppedAt,
+                       SearchName (filled by the app);
                        unique (ClinicId, UserId)
 Roles (Access)         ClinicId (clinic-owned), Name (<=100, unique per clinic), IsOwner (one per clinic)
 RolePermissions        RoleId (cascade) + Permission (<=100), PK (RoleId, Permission); none for Owner
@@ -597,7 +598,7 @@ Swagger UI is available in Development at `/swagger`.
   empty table, no existing row touched; down drops it) → `AddCoreFoundation` (`Clinics.IsTrial`, false for existing rows, and the check
   constraint `CK_Clinics_TemplateNotTrial`; and six new empty tables: `FoundationEntries`, `ClinicLooks`, `OutcomeReports`, `SelfCheck`,
   `SendRequests` and `TimedTasks`; four partial unique indexes keep one draft, one open item, one waiting approval and one version per number for a subject; down drops all of it; tested up → down → up with data) → `AddClinicDetails` (three new tables, `ClinicPlaces`, `ClinicProfiles` and `SavedChanges`, with one
-  place for every clinic there is; `Roles.Like` and `Staff.FirstEnteredAt`, filled for existing rows; down drops all of it).
+  place for every clinic there is; `Roles.Like` and `Staff.FirstEnteredAt`, filled for existing rows; `Staff.StoppedAt`, empty for them; down drops all of it).
 - **`AddCoreFoundation` had earlier versions** under the same id: with the mark and the check only, and without `State`, `EndedBy`, `EndedAt` and the last two unique indexes of `FoundationEntries` or `SendRequests.IsTrialAnswer`. A development database that ran one
   starts and then fails at the first use of what is missing: drop it, or take it down to `AddAttachments` with the code that made it, first.
 - **PostgreSQL 15 or newer**: `SendRequests` has a unique index with `NULLS NOT DISTINCT`. On an older one the application stops at startup with a sentence that says so, before migrating.
