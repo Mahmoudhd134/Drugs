@@ -45,9 +45,9 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
             .AddSingleton(diary)
             .AddSingleton<ICurrentUser>(new ClinicInMemory { IsTheSystem = true })
             .AddScoped<ISystemCaller, SystemCaller>()
-            .AddScoped<IBackgroundWork, ExampleRound>();
+            .AddBackgroundWork<ExampleRound>(Every);
         more?.Invoke(all);
-        services = all.AddBackgroundWork().BuildServiceProvider(validateScopes: true);
+        services = all.RunBackgroundWork().BuildServiceProvider(validateScopes: true);
         running = services.GetServices<IHostedService>().ToList();
         service = running[0];
         foreach (var one in running) await one.StartAsync(CancellationToken.None).WaitAsync(Patience);
@@ -65,11 +65,10 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
 
     [Fact]
     [Trait("Case", "REQ-060")]
-    public async Task The_start_is_told_once_then_a_round_runs_at_once_and_one_every_minute_each_in_a_scope_of_its_own()
+    public async Task A_round_runs_at_once_and_then_one_every_minute_each_in_a_scope_of_its_own()
     {
         await StartAsync();
 
-        (await NextAsync()).ShouldBe("start");
         (await NextAsync()).ShouldBe("round");
         (await NextRoundAsync()).ShouldBe("round");
         (await NextRoundAsync()).ShouldBe("round");
@@ -83,7 +82,6 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
     {
         await StartAsync();
         await NextAsync();
-        await NextAsync();
         await NextRoundAsync();
 
         diary.AsTheSystem.ShouldBe([true, true]);
@@ -92,26 +90,11 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    [Trait("Case", "REQ-060")]
-    public async Task A_start_that_throws_is_told_again_before_the_next_round()
-    {
-        diary.Do = line => line == "start" ? throw new InvalidOperationException("example fault") : Task.CompletedTask;
-        await StartAsync();
-        (await NextAsync()).ShouldBe("start");
-
-        diary.Do = null;
-        (await NextRoundAsync()).ShouldBe("start");
-        (await NextAsync()).ShouldBe("round");
-        (await NextRoundAsync()).ShouldBe("round");
-    }
-
-    [Fact]
     [Trait("Case", "REQ-061")]
     public async Task A_round_that_throws_is_logged_by_its_type_and_the_next_still_runs()
     {
         diary.Do = line => line == "round" ? throw new ExampleException("The number +201000000001 was refused") : Task.CompletedTask;
         await StartAsync();
-        (await NextAsync()).ShouldBe("start");
         (await NextAsync()).ShouldBe("round");
 
         (await NextRoundAsync()).ShouldBe("round");
@@ -127,7 +110,6 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         var finish = new TaskCompletionSource();
         diary.Do = line => line == "round" ? finish.Task : Task.CompletedTask;
         await StartAsync();
-        (await NextAsync()).ShouldBe("start");
         (await NextAsync()).ShouldBe("round");
 
         clock.Advance(Every);
@@ -153,9 +135,8 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
     [Trait("Case", "REQ-087")]
     public async Task A_work_that_can_not_be_built_is_logged_and_neither_the_application_nor_the_others_stop()
     {
-        await StartAsync(more: all => all.AddScoped<IBackgroundWork, ExampleBrokenRound>());
+        await StartAsync(more: all => all.AddBackgroundWork<ExampleBrokenRound>(Every));
 
-        (await NextAsync()).ShouldBe("start");
         (await NextAsync()).ShouldBe("round");
         var waited = Stopwatch.StartNew();
         while (!logs.Lines.Any(line => line.Contains(nameof(ExampleException))) && waited.Elapsed < Patience)
@@ -168,11 +149,21 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         (await NextRoundAsync()).ShouldBe("round");
     }
 
+    [Fact]
+    [Trait("Case", "REQ-092")]
+    public async Task A_work_registered_twice_without_its_interval_or_with_none_stops_the_start()
+    {
+        await StartAsync();
+
+        Should.Throw<Exception>(() => new ServiceCollection().AddBackgroundWork<ExampleRound>(Every).AddBackgroundWork<ExampleRound>(Every));
+        Should.Throw<Exception>(() => new ServiceCollection().AddBackgroundWork<ExampleRound>(TimeSpan.Zero));
+        Should.Throw<Exception>(() => new ServiceCollection().AddScoped<IBackgroundWork, ExampleRound>().RunBackgroundWork());
+    }
+
     private sealed class ExampleBrokenRound : IBackgroundWork
     {
         public ExampleBrokenRound() => throw new ExampleException("The number +201000000001 was refused");
 
-        public TimeSpan Every => BackgroundWorkServiceTests.Every;
         public Task RunAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
@@ -211,10 +202,6 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
     private sealed class ExampleRound(Diary diary, ISystemCaller caller) : IBackgroundWork
     {
         private readonly Guid id = Guid.NewGuid();
-
-        public TimeSpan Every => BackgroundWorkServiceTests.Every;
-
-        public Task StartAsync(CancellationToken cancellationToken) => diary.WriteAsync("start");
 
         public Task RunAsync(CancellationToken cancellationToken)
         {

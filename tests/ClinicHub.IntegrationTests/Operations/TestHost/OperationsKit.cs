@@ -40,15 +40,12 @@ internal static class OperationsKit
     /// <param name="stopping">The application stops.</param>
     public static Task RunBackgroundRoundAsync(this ClinicHubFactory app, CancellationToken stopping = default) => app.ForEachBackgroundWorkAsync(work => work.RunAsync(stopping));
 
-    /// <summary>What the hosted services do once, before their first round: the application has started.</summary>
-    public static Task StartBackgroundWorkAsync(this ClinicHubFactory app) => app.ForEachBackgroundWorkAsync(work => work.StartAsync(CancellationToken.None));
-
     private static async Task ForEachBackgroundWorkAsync(this ClinicHubFactory app, Func<IBackgroundWork, Task> act)
     {
-        var count = await app.InScopeAsync(null, services => Task.FromResult(services.GetServices<IBackgroundWork>().Count()));
-        count.ShouldBeGreaterThan(0, $"no {nameof(IBackgroundWork)} is registered: nothing does the timed work");
-        for (var i = 0; i < count; i++)
-            await app.InScopeAsync(null, services => act(services.GetServices<IBackgroundWork>().ElementAt(i)));
+        var works = app.Services.GetServices<BackgroundWorkEntry>().ToList();
+        works.ShouldNotBeEmpty("no background work is registered: nothing does the timed work");
+        foreach (var entry in works)
+            await app.InScopeAsync(null, services => act((IBackgroundWork)services.GetRequiredService(entry.Work)));
     }
 
     /// <summary>Moves the clock second by second until <paramref name="call"/> ends: whatever it waits for by the clock may begin a moment after the test looks.</summary>
