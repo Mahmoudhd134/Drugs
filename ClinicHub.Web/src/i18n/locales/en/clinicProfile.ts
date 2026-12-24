@@ -9,6 +9,7 @@ const clinicProfile = {
         whereShown: "Shown in messages. The platform team changes printed paper.",
         save: "Save",
         saved: "The clinic's details are saved.",
+        changed: "The clinic's details changed",
         noValue: "Nothing",
         confirm: {
             title: "Change the clinic's details?",

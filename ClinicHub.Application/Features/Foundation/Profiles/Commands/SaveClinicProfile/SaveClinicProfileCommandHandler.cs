@@ -64,7 +64,7 @@ internal sealed class SaveClinicProfileCommandHandler(
         // The same values again: saved, and nothing for the history
         return values.Count == 0
             ? Result.Success()
-            : await changeLog.AddAsync(new SettingChange(Part.ClinicProfile, ClinicDetails.Subject, new Sentence("clinicProfile.saved"), values), cancellationToken);
+            : await changeLog.AddAsync(new SettingChange(Part.ClinicProfile, ClinicDetails.Subject, new Sentence("clinicProfile.changed"), values), cancellationToken);
 
         string Changed(string name, string before, string after)
         {
