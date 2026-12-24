@@ -22,6 +22,8 @@ const nothing = () => undefined;
 const button = (name = "سجّل") => screen.getByRole("button", {name});
 const press = (user: UserEvent) => user.click(button());
 const choose = async (user: UserEvent) => {
+    // After an act the menu closes; it stays when the act can't be recorded, and then the item is still in it
+    if (!screen.queryByRole("menuitem", {name: /^سجّل/})) await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     if (!screen.queryByRole("menu")) await user.click(screen.getByRole("button", {name: "خيارات أكثر"}));
     await screen.findByRole("menu");
     await user.click(screen.getByRole("menuitem", {name: /^سجّل/}));
@@ -46,24 +48,21 @@ describe("What an act answers @area:ux", () => {
         expect(onPress).toHaveBeenCalledTimes(2);
     });
 
-    test.each([
-        ["not done", "notDone", 2], ["nobody knows", "unknown", 1], ["done", undefined, 1],
-    ] as const)("in a guard, %s: Enter right after it, and a second later @PART-186", async (_what, outcome, soon) => {
-        for (const onPress of [vi.fn((): Outcome => outcome), vi.fn(async (): Promise<Outcome> => outcome)]) {
-            const clock = stopClock();
-            const {user, unmount} = await show(<PressGuard><Button onPress={onPress}>سجّل</Button></PressGuard>);
-            await user.tab();
-            await user.keyboard("{Enter}");
-            await clock.pass(900);
-            await user.keyboard("{Enter}");
-            expect(onPress).toHaveBeenCalledTimes(soon);
-            await clock.pass(1_000);
-            await user.keyboard("{Enter}");
-            expect(onPress).toHaveBeenCalledTimes(soon + 1);
-            await clock.pass(5_000);
-            unmount();
-            vi.useRealTimers();
-        }
+    const OUTCOMES = [["not done", "notDone", 2], ["nobody knows", "unknown", 1], ["done", undefined, 1]] as const;
+    test.each(OUTCOMES.flatMap(([what, outcome, soon]) => (["at once", "later"] as const).map(when => ({what, outcome, soon, when}))))("in a guard, $what, said $when: Enter right after it, and a second later @PART-186", async ({outcome, soon, when}) => {
+        const onPress = vi.fn((): Outcome | Promise<Outcome> => when === "later" ? Promise.resolve(outcome) : outcome);
+        const clock = stopClock();
+        const {user} = await show(<PressGuard><Button onPress={onPress}>سجّل</Button></PressGuard>);
+        await user.tab();
+        expect(button()).toHaveFocus();
+        await user.keyboard("{Enter}");
+        expect(onPress).toHaveBeenCalledTimes(1);
+        await clock.pass(900);
+        await user.keyboard("{Enter}");
+        expect(onPress).toHaveBeenCalledTimes(soon);
+        await clock.pass(1_000);
+        await user.keyboard("{Enter}");
+        expect(onPress).toHaveBeenCalledTimes(soon + 1);
     });
 
     test.each(PARTS)("%s: an error nobody expected is reported once, and counts as not done @PART-187", async (_part, drawn, press) => {

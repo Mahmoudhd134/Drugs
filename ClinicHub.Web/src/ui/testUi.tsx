@@ -66,6 +66,11 @@ export const stopClock = () => {
     };
 };
 
+// How far the tests before went: after each the page's clock is 5 seconds on, past every time in which keys are ignored
+let ahead = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + ahead;
+
 // What still waits at a test's end ends with it: a place that ignores presses for 3 seconds is every place here, as jsdom has no
 // layout, and a window or a panel may begin one as it goes. On the real clock the mouse leaves the place instead.
 afterEach(async () => {
@@ -76,6 +81,7 @@ afterEach(async () => {
     cleanup();
     await pass();
     window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000}));
+    ahead += 5_000;
 });
 
 /** An answer that comes when the test says so; `fail` is an error nobody expected. */

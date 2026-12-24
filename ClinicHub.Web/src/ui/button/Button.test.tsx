@@ -219,21 +219,19 @@ describe("A pressed button that goes away @area:ux", () => {
         return <section aria-labelledby="waiting"><h2 id="waiting" tabIndex={-1}>المنتظرون</h2>{guarded ? <PressGuard>{list}</PressGuard> : list}</section>;
     };
 
-    test.each([
+    test.each(([
         ["at once, in a list", atOnce, false], ["after an answer, in a list", afterAnAnswer, false],
         ["at once, in a guard", atOnce, true], ["after an answer, in a guard", afterAnAnswer, true],
-    ] as const)("%s: the focus goes to what took its place, by keyboard and by mouse @PART-196", async (_when, answer, guarded) => {
-        for (const byMouse of [false, true]) {
-            const {user, unmount} = await show(<Arrivals answer={answer} guarded={guarded}/>);
-            if (byMouse) await user.click(theButton("وصل علي حسن"));
+    ] as const).flatMap(([when, answer, guarded]) => (["keyboard", "mouse"] as const).map(way => ({when, answer, guarded, way}))))(
+        "$when, by $way: the focus goes to what took its place @PART-196", async ({answer, guarded, way}) => {
+            const {user} = await show(<Arrivals answer={answer} guarded={guarded}/>);
+            if (way === "mouse") await user.click(theButton("وصل علي حسن"));
             else {
                 await user.tab();
                 await user.keyboard("{Enter}");
             }
             await waitFor(() => expect(theButton("وصل منى سعيد")).toHaveFocus());
-            unmount();
-        }
-    });
+        });
 
     test("nothing took its place: the focus goes to the section's heading @PART-196", async () => {
         const Once = () => {
