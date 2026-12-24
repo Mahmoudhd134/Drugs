@@ -3,6 +3,7 @@ import {afterEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {holdTimers, installLayout, renderWithProviders} from "../../../test";
 import {read, reads, renderFoundation, SETUP_TEXTS} from "../../../test/pages/foundation.tsx";
+import {OfflineContext} from "../../../ui/root/offline.ts";
 import type {Done} from "../../../ui/types.ts";
 import {ConfirmChange} from "./ConfirmChange.tsx";
 import {LeftOpen} from "./LeftOpen.tsx";
@@ -134,7 +135,7 @@ describe.each(["ar", "en"] as const)("a screen that saves itself (%s) @area:acce
     const STOPPED = 800;
 
     /** A note whose saves wait for the test's answers, in order. */
-    const openNote = async () => {
+    const openNote = async (startsOffline = false) => {
         installLayout();
         const answers = [anAnswer(), anAnswer(), anAnswer()];
         let next = 0;
@@ -143,11 +144,18 @@ describe.each(["ar", "en"] as const)("a screen that saves itself (%s) @area:acce
             const {state, change, tryAgain} = useSaveItself(save);
             return <><input aria-label="note" onChange={event => change(event.target.value)}/><SavedMark state={state} tryAgain={tryAgain}/></>;
         };
-        const rendered = await renderWithProviders(<Note/>, {lang});
+        let setIsOffline!: (isOffline: boolean) => void;
+        const Net = () => {
+            const [isOffline, set] = useState(startsOffline);
+            setIsOffline = set;
+            return <OfflineContext value={isOffline}><Note/></OfflineContext>;
+        };
+        const internet = (isBack: boolean) => act(async () => setIsOffline(!isBack));
+        const rendered = await renderWithProviders(<Net/>, {lang});
         const timers = holdTimers();
         const type = (text: string) => rendered.user.type(screen.getByRole("textbox"), text);
         const texts = () => save.mock.calls.map(([text]) => text);
-        return {...rendered, answers, timers, type, texts};
+        return {...rendered, answers, timers, type, texts, internet};
     };
     const isSaid = (text: string) => screen.queryByText(text) !== null;
 
@@ -198,6 +206,36 @@ describe.each(["ar", "en"] as const)("a screen that saves itself (%s) @area:acce
         expect(isSaid(t.saved)).toBe(false);
         await answers[1].come();
         expect(isSaid(t.saved)).toBe(true);
+    });
+
+    // Only that it isn't recorded for want of internet is written down, not how the sentence goes on
+    const OFFLINE = {ar: "لم يُسجَّل: لا يوجد إنترنت", en: "Not recorded: there is no internet"}[lang];
+
+    test("no internet: nothing is tried and the mark says so; when it is back the newest text is saved, and only then «saved» @PART-252", async () => {
+        const {answers, timers, type, texts, internet} = await openNote(true);
+        await type("a");
+        await timers.advance(STOPPED);
+        expect(screen.getByRole("status")).toHaveTextContent(OFFLINE);
+        await type("b");
+        await timers.advance(STOPPED);
+        expect(texts()).toEqual([]);
+        expect(screen.getByRole("status")).toHaveTextContent(OFFLINE);
+        await internet(true);
+        expect(texts()).toEqual(["ab"]);
+        expect(screen.getByRole("status")).not.toHaveTextContent(OFFLINE);
+        expect(isSaid(t.saved)).toBe(false);
+        await answers[0].come();
+        expect(screen.getByRole("status")).toHaveTextContent(t.saved);
+        await timers.advance(STOPPED);
+        expect(texts(), "once").toEqual(["ab"]);
+    });
+
+    test("no internet, and the screen is left: nothing is tried @PART-252", async () => {
+        const {timers, type, texts, unmount} = await openNote(true);
+        await type("a");
+        unmount();
+        await timers.advance(STOPPED);
+        expect(texts()).toEqual([]);
     });
 
     test("leaving the screen, or the tab, saves at once @ANS-020", async () => {
