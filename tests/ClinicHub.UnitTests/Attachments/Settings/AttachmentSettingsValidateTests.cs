@@ -500,4 +500,35 @@ public sealed class AttachmentSettingsValidateTests : IDisposable
 
         Directory.GetFileSystemEntries(root).ShouldBeEmpty();
     }
+
+    // ---- A module's own limits from the code (the clinic's logo) ----
+
+    [Theory]
+    [Trait("Case", "ATT-286")]
+    [InlineData(1, "png,jpeg,pdf")]
+    [InlineData(20, "png")]
+    [InlineData(1, "pdf")]
+    public void Global_limits_narrower_than_the_logos_own_start(int globalMb, string globalTypes)
+    {
+        var settings = Valid();
+        (settings.MaxFileSizeMb, settings.AllowedTypes) = (globalMb, globalTypes);
+
+        ShouldStart(settings);
+
+        // Also with an entry that leaves out what is narrower
+        settings.Modules[AttachmentModules.ClinicLogo] = new AttachmentModuleSettings();
+        ShouldStart(settings);
+    }
+
+    [Theory]
+    [Trait("Case", "ATT-286")]
+    [InlineData(21, null)]
+    [InlineData(null, "png,docx")]
+    public void An_entry_of_the_logo_wider_than_the_global_limits_stops_the_app_and_is_named(int? mb, string types)
+    {
+        var settings = Valid();
+        settings.Modules[AttachmentModules.ClinicLogo] = new AttachmentModuleSettings { MaxFileSizeMb = mb, AllowedTypes = types };
+
+        ShouldNotStart(settings).Message.ShouldContain(AttachmentModules.ClinicLogo);
+    }
 }

@@ -117,4 +117,34 @@ public class AttachmentSettingsRulesTests
     {
         WithPaper(new AttachmentModuleSettings { MaxFileSizeMb = 1 }).RulesFor(Paper).MaxFileSizeBytes.ShouldBe(1_048_576);
     }
+
+    [Theory]
+    [Trait("Case", "ATT-285")]
+    [InlineData(20, "png,jpeg,pdf", 2, "png,jpeg")]
+    [InlineData(2, "jpeg,png", 2, "png,jpeg")]
+    [InlineData(1, "png,pdf", 1, "png")]
+    [InlineData(20, "pdf", 2, "")]
+    public void The_logo_without_an_entry_has_its_own_limits_cut_down_to_the_global_ones(int globalMb, string globalTypes, int mb, string types)
+    {
+        var rules = Global(globalMb, globalTypes).RulesFor(AttachmentModules.ClinicLogo);
+
+        rules.MaxFileSizeBytes.ShouldBe(mb * AttachmentSettings.BytesPerMb);
+        rules.TypeKeys.ShouldBe(types.Split(',', StringSplitOptions.RemoveEmptyEntries), ignoreOrder: true);
+    }
+
+    [Theory]
+    [Trait("Case", "ATT-285")]
+    [InlineData(5, null, 5, "png,jpeg")]
+    [InlineData(null, "png,pdf", 2, "png,pdf")]
+    [InlineData(1, "pdf", 1, "pdf")]
+    public void What_the_logos_entry_leaves_out_is_its_own_limit(int? entryMb, string entryTypes, int mb, string types)
+    {
+        var settings = Global();
+        settings.Modules[AttachmentModules.ClinicLogo] = new AttachmentModuleSettings { MaxFileSizeMb = entryMb, AllowedTypes = entryTypes };
+
+        var rules = settings.RulesFor(AttachmentModules.ClinicLogo);
+
+        rules.MaxFileSizeBytes.ShouldBe(mb * AttachmentSettings.BytesPerMb);
+        rules.TypeKeys.ShouldBe(types.Split(','), ignoreOrder: true);
+    }
 }

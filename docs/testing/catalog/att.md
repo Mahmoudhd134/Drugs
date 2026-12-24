@@ -89,6 +89,8 @@ Examples: clinics A and B; M = `clinicPaper` with its override (PNG and JPEG, 10
 | ATT-075 | Given a `Modules` key in the wrong case, then the app won't start | P2 | unit | § 4 |
 | ATT-076 | Given any startup refusal (a size, a type list, a root that's empty, relative, inside the site or not writable), then the message names the setting that's wrong | P1 | unit | § 5 |
 | ATT-077 | Given a good root, then the write check at startup leaves nothing in it | P2 | unit | § 5 |
+| ATT-285 | Given the clinic's logo without an entry, then its limits are 2 MB, png and jpeg, cut down to the global ones where those are narrower; what an entry leaves out is that limit too, what it says holds | P1 | unit | [attachments tech](../../features/attachments/tech.md) |
+| ATT-286 | Given global limits narrower than the logo's own, then the app starts; given an entry for it wider than the global ones, then it doesn't, and the message names it | P1 | unit | [attachments tech](../../features/attachments/tech.md) |
 
 ## Size and upload
 
