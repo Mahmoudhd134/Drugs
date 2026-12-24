@@ -168,7 +168,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             ["another field filled in", "address", OTHER_ADDRESS, {phone: OTHER_PHONE, address: OTHER_ADDRESS}],
         ] as const;
 
-        test.each(EDITS)("it was saved, %s: the page finds that out first, the window starts from what is saved now, and the save succeeds @CLIN-041", async (_what, field, value, saved) => {
+        test.each(EDITS)("it was saved, %s: the page finds that out first, the window starts from what is saved now, and the save succeeds @CLIN-044", async (_what, field, value, saved) => {
             const page = await loseTheAnswer("lostSaved");
             const {user, answers, t} = page;
             await write(user, t[field], value);
@@ -189,7 +189,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(answers.profile()).toMatchObject(saved);
         });
 
-        test.each(EDITS)("it wasn't saved, %s: the page finds that out first, the window has all of it from the old value, and the save succeeds @CLIN-041", async (_what, field, value, saved) => {
+        test.each(EDITS)("it wasn't saved, %s: the page finds that out first, the window has all of it from the old value, and the save succeeds @CLIN-044", async (_what, field, value, saved) => {
             const page = await loseTheAnswer("lostUnsaved");
             const {user, answers, t} = page;
             await write(user, t[field], value);
@@ -204,7 +204,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(answers.profile()).toMatchObject(saved);
         });
 
-        test("it wasn't saved, the same values: they go again under the same id @CLIN-018 @CLIN-022 @CLIN-041", async () => {
+        test("it wasn't saved, the same values: they go again under the same id @CLIN-018 @CLIN-022 @CLIN-044", async () => {
             const page = await loseTheAnswer("lostUnsaved");
             const {user, answers, t} = page;
             const dialog = await page.askToSave();
@@ -217,7 +217,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(answers.profile()).toMatchObject({phone: OTHER_PHONE, numbers: {phone: 1}});
         });
 
-        test("it was saved and nothing else is changed: no window, the page says that it is saved, and nothing is sent again @CLIN-022 @CLIN-041", async () => {
+        test("it was saved and nothing else is changed: no window, the page says that it is saved, and nothing is sent again @CLIN-022 @CLIN-044", async () => {
             const page = await loseTheAnswer("lostSaved");
             const {answers, t} = page;
             await pressSave(page);
@@ -229,7 +229,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(fieldOf(t.phone)).toHaveValue(OTHER_PHONE);
         });
 
-        test("the text put back as it was: «save» can still be pressed; it was saved, so the window goes from that to nothing @CLIN-041", async () => {
+        test("the text put back as it was: «save» can still be pressed; it was saved, so the window goes from that to nothing @CLIN-044", async () => {
             const page = await loseTheAnswer("lostSaved");
             const {user, answers, t} = page;
             await write(user, t.phone, "");
@@ -238,7 +238,7 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(digitsOf(dialog)).toEqual([OTHER_PHONE, t.nothing]);
         });
 
-        test.each([["the same values", OTHER_PHONE], ["other values", CORRECTED]])("the question gets no answer either, %s: no window, nothing is sent, and the page still says that we don't know; once it is answered the window opens @CLIN-041", async (_what, phone) => {
+        test.each([["the same values", OTHER_PHONE], ["other values", CORRECTED]])("the question gets no answer either, %s: no window, nothing is sent, and the page still says that we don't know; once it is answered the window opens @CLIN-044", async (_what, phone) => {
             const page = await loseTheAnswer("lostUnsaved");
             const {user, answers, t} = page;
             answers.how.check = "fails";

@@ -53,7 +53,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         ["shortName", "a line break", "النور\u2028الطبي"],
         ["address", "a mark that turns the text round", "12 شارع \u2067النيل"],
         ["address", "a line break", "12 شارع النيل\u2029الدور 3"],
-    ] as const)("%s pasted with %s is refused at the field before any window opens; without it the window opens @CLIN-042", async (field, _what, pasted) => {
+    ] as const)("%s pasted with %s is refused at the field before any window opens; without it the window opens @CLIN-045", async (field, _what, pasted) => {
         const {user, answers, t, askToSave} = await renderProfile({lang, profile: WRITTEN});
         await screen.findByRole("textbox", {name: t[field]});
         await write(user, t[field], pasted);
@@ -69,7 +69,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         expect(fieldOf(t[field])).not.toHaveAccessibleDescription(expect.stringContaining(t.invalidText));
     });
 
-    test.each([["shortName", "address"], ["address", "shortName"]] as const)("the server refuses the characters of %s: it says so at that field alone, and the text stays @CLIN-042", async (field, other) => {
+    test.each([["shortName", "address"], ["address", "shortName"]] as const)("the server refuses the characters of %s: it says so at that field alone, and the text stays @CLIN-045", async (field, other) => {
         const {user, answers, t, askToSave} = await renderProfile({lang, profile: WRITTEN});
         await screen.findByRole("textbox", {name: t[field]});
         const typed = {[field]: "نص جديد", [other]: "نص آخر"};
@@ -94,7 +94,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         return [...described, ...screen.queryAllByRole("status"), ...screen.queryAllByRole("alert")].map(element => read(element?.textContent));
     };
 
-    test.each([[1, ["address"]], [2, ["phone", "address"]], [3, ["shortName", "phone", "address"]]] as const)("%i wrong and «save»: the focus goes to the first, and at the button it is said how many @CLIN-045", async (count, wrong) => {
+    test.each([[1, ["address"]], [2, ["phone", "address"]], [3, ["shortName", "phone", "address"]]] as const)("%i wrong and «save»: the focus goes to the first, and at the button it is said how many @CLIN-047", async (count, wrong) => {
         const {user, answers, t} = await renderProfile({lang, profile: WRITTEN});
         await screen.findByRole("textbox", {name: t.shortName});
         const bad = {shortName: "ن".repeat(31), phone: "1999", address: "ش".repeat(121)};
@@ -116,7 +116,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
     };
     const SEES_ONLY = ["patients.list", "bookings.dayList"] as const;
 
-    test("who may not edit them reads the four as text, a missing one as «—»: no field, no «save» and no window @CLIN-043", async () => {
+    test("who may not edit them reads the four as text, a missing one as «—»: no field, no «save» and no window @CLIN-046", async () => {
         const {t} = await renderProfile({lang, profile: {...WRITTEN, address: null}, permissions: SEES_ONLY});
         await within(main()).findByText(reads(WRITTEN.shortName));
         const [name, shortName, phone, address] = textAfter(t.fullName, t.shortName, t.phone, t.address);
@@ -130,7 +130,7 @@ describe.each(["ar", "en"] as const)("the clinic's details (%s) @area:access", l
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    test("who may edit them has the three fields and «save» @CLIN-043", async () => {
+    test("who may edit them has the three fields and «save» @CLIN-046", async () => {
         const {t} = await renderProfile({lang, profile: WRITTEN, permissions: [...SEES_ONLY, "clinic.details"]});
         await screen.findByRole("textbox", {name: t.shortName});
         expect(screen.getAllByRole<HTMLInputElement>("textbox").map(({value}) => value)).toEqual([WRITTEN.shortName, WRITTEN.phone, WRITTEN.address]);
