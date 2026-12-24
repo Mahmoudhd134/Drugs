@@ -67,4 +67,24 @@ test.describe("The role editor of a trial clinic at 320 px @area:access", () => 
             await expectToast(page, t.roleSaved(role.name));
             expect(await keysOf(data, clinic, role.name)).toEqual(["drugs.create", "drugs.delete", "drugs.details", "drugs.list", "drugs.update"]);
         });
+
+    test("the list of roles: a role with only parts of permissions, in two lines or more, is whole beside one with whole permissions @ACT-071",
+        async ({page, t, lang, data, healthy}) => {
+            const clinic = await trialClinic(data);
+            const parts = await trialRole(data, clinic, ["drugs.list", "drugs.details", "protocols.list"], "Viewer");
+            const whole = await trialRole(data, clinic, ["patients.list", "drugs.list", "drugs.details"], "Front desk");
+            await page.setViewportSize({width: 320, height: 700});
+            await signInSuperAdmin(page, `/admin/clinics/${clinic.id}/roles`);
+            for (const [role, words] of [
+                [parts, lang === "ar" ? "جزء من صلاحية فقط: الروشتة والمطبوعات" : "Only part of a permission: Prescription and printouts"],
+                [whole, lang === "ar" ? "صلاحية واحدة: المرضى" : "1 permission: Patients"],
+            ] as const) {
+                const row = page.getByRole("row").filter({has: page.getByRole("button", {name: t.roleEditNamed(role.name)})});
+                const line = row.getByText(words, {exact: true}).filter({visible: true});
+                await expect(line, role.name).toHaveCount(1);
+                await expectNotCut(line, role.name);
+                await expectUncovered(line, role.name);
+            }
+            await healthy();
+        });
 });
