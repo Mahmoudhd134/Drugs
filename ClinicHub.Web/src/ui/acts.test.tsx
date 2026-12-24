@@ -43,9 +43,9 @@ const PARTS: [part: string, drawn: (act: Acting) => ReactNode, press: (user: Use
 ];
 
 describe("What an act answers @area:ux", () => {
-    test.each(PARTS)("%s: not done, and the page told the person: it acts again at once @PART-186", async (_part, drawn, press) => {
+    test.each(PARTS)("%s, in a guard: not done, and the page told the person: it acts again at once @PART-186", async (_part, drawn, press) => {
         const onPress = vi.fn(async (): Promise<Outcome> => "notDone");
-        const {user} = await show(drawn({onPress}));
+        const {user} = await show(<PressGuard>{drawn({onPress})}</PressGuard>);
         await press(user);
         await press(user);
         expect(onPress).toHaveBeenCalledTimes(2);
