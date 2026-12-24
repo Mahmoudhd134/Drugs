@@ -196,7 +196,7 @@ tests/                         automated tests (docs/testing/README.md)
   stryker-config.json, coverage.runsettings   Stryker.NET (the 6 critical files) and coverage settings
 ci.ps1                         runs a test tier on GitHub Actions (-Tier step | full | release, -Mutate): how tests run
 test.ps1                       the same tiers on the laptop, to debug the runner (reports in artifacts/, git-ignored)
-.github/workflows/ci.yml       the CI workflow (pull requests: full, into main release; by hand: any tier)
+.github/workflows/ci.yml       the CI workflow (pull requests: full; by hand: any tier)
 docs/                          this documentation (docs/testing/: the test guide, catalog, known bugs, dress rehearsal)
 deploy.ps1, DEPLOY.md          production build + IIS guide
 ```
@@ -925,7 +925,7 @@ Small fixes the owner asks for go directly to `main`; everything else on its own
   reflected in an already-built prescription, and deleted drugs stay in it until removed.
 - Dosing code lists are fixed in code (`DosingCodes` / `features/dosing/types.ts`), not admin-managed.
 - Printing: alignment on real paper and the real print dialog are not verified, since no printer is available for now; TPL-190, TPL-191, TPL-347, TPL-687 and TPL-688 stay manual cases for the dress rehearsal, not a gate for merging. CI proves the PDF's page size, item positions after the correction and every drug present once across the pages ([print templates](../features/prescription-templates/tech.md)).
-- Tests run on GitHub Actions (`ci.ps1`, `.github/workflows/ci.yml`; every pull request runs `full`, into `main` `release`). Bugs found by the tests (none open): [known bugs](../testing/known-bugs.md).
+- Tests run on GitHub Actions (`ci.ps1`, `.github/workflows/ci.yml`; every pull request runs `full`; `release`, with the mutation, runs by hand). Bugs found by the tests (none open): [known bugs](../testing/known-bugs.md).
 
 ## Adding a feature: checklist
 

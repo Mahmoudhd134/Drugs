@@ -15,9 +15,9 @@
 
 .PARAMETER Tier
   step (default): unit + integration tests, Vitest, the e2e smoke tests, the traceability report (about 10 min).
-  full: + coverage gates, the whole e2e suite, the traceability gate (about 11 min; what every pull request runs, except into main: release).
-  release: full + Stryker.NET on the critical files (one job per file) + StrykerJS in parts (about 28 min; what every pull request into main
-  runs, but there only on the critical files it touched).
+  full: + coverage gates, the whole e2e suite, the traceability gate (about 11 min; what every pull request runs).
+  release: full + Stryker.NET on the critical files (one job per file) + StrykerJS in parts (25 to 40 min). By hand only, once after every
+  3 or 4 steps: no pull request runs mutation.
 
 .PARAMETER Mutate
   Backend files to mutate with Stryker.NET on any tier (repo-relative, comma separated or repeated), e.g.

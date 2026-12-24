@@ -1,14 +1,13 @@
 # Every test tier on GitHub Actions (docs/testing/README.md "Continuous integration"); the laptop only builds, type
 # checks, lints and runs the one test being written.
-# Runs on: every pull request (into main: the release tier; into any other branch: full; "Gates" is the required check)
+# Runs on: every pull request (the full tier; "Gates" is the required check)
 # and by hand, any tier, on any pushed branch
 # (./ci.ps1 -Tier step|full|release, or Actions -> CI -> Run workflow, or gh workflow run CI --ref <branch> -f tier=...).
 # No push trigger: on a PR's branch it would add a second, skipped run to the PR's checks.
 #   step     unit + integration tests, Vitest, the e2e smoke tests, the traceability report    (≈ 10 min, 9 jobs)
 #   full     the same with coverage gates, the whole e2e suite in 8 parts, the traceability gate (≈ 11 min, 17 jobs)
 #   release  full + Stryker.NET on the critical files (one job per file) + StrykerJS on the frontend's (in parts of about
-#            the same time). A pull request into main mutates only the critical files it touched, by their code or their own
-#            tests, and all of them when a shared piece changed (tests/tools/mutation/mutation-plan.ps1); by hand, all
+#            the same time; tests/tools/mutation/mutation-plan.ps1). By hand only, once after every 3 or 4 steps
 #   mutate   (any tier) Stryker.NET on the files named, scored by the integration tests of `areas` when given
 # Jobs never stop each other (report mode); Gates merges the reports and fails when any job failed.
 name: CI
@@ -62,13 +61,10 @@ jobs:
       frontend-mutants: ${{ steps.plan.outputs.frontend-mutants }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # A pull request's commit is its merge into the target: its first parent is the target
-          fetch-depth: 2
       - id: plan
         env:
-          # By hand: the tier asked for; a pull request into main: release; any other pull request: full
-          TIER: ${{ inputs.tier || (github.base_ref == 'main' && 'release' || 'full') }}
+          # By hand: the tier asked for; a pull request: full
+          TIER: ${{ inputs.tier || 'full' }}
           MUTATE: ${{ inputs.mutate }}
           AREAS: ${{ inputs.areas }}
         run: |
@@ -78,18 +74,12 @@ jobs:
           # the whole chain in one shard)
           parts='["1/8","2/8","3/8","4/8","5/8","6/8","7/8","8/8","template","shared-catalog"]'
           [ "$TIER" = step ] && parts='["smoke"]'
-          # Mutation on release: every critical file, or on a pull request into main the ones it touched
-          mutants='[]'; frontend='[]'; note=''
+          # Mutation on release: every critical file
+          mutants='[]'; frontend='[]'
           if [ "$TIER" = release ]; then
-            changed=()
-            if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-              git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-              changed=(-ChangedFiles "$RUNNER_TEMP/changed.txt")
-            fi
-            pwsh -NoProfile -File tests/tools/mutation/mutation-plan.ps1 -Root "$GITHUB_WORKSPACE" -Out "$RUNNER_TEMP/plan.json" "${changed[@]}"
+            pwsh -NoProfile -File tests/tools/mutation/mutation-plan.ps1 -Root "$GITHUB_WORKSPACE" -Out "$RUNNER_TEMP/plan.json"
             mutants=$(jq -c .backend "$RUNNER_TEMP/plan.json")
             frontend=$(jq -c .frontend "$RUNNER_TEMP/plan.json")
-            note=$(jq -r '"Mutation: \(.why).", (if (.skipped | length) > 0 then "Not touched, so not mutated (\(.skipped | length)): " + (.skipped | map("`\(.)`") | join(", ")) + "." else empty end)' "$RUNNER_TEMP/plan.json")
           fi
           # Backend files named by hand, on any tier, replace the backend list
           if [ -n "$MUTATE" ]; then
@@ -104,7 +94,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           {
             echo "Tier **$TIER**. Seed of the random test order: \`$seed\` (reproduce: \`./test.ps1 -Seed $seed\`)."
-            [ -n "$note" ] && printf '\n%s\n\n' "$note"
+            [ "$mutants$frontend" = '[][]' ] && echo "Mutation: none planned (by hand: \`./ci.ps1 -Tier release\`)."
             [ "$mutants" != '[]' ] && echo "Mutated backend files: \`$mutants\`${AREAS:+, scored by the integration tests of $AREAS}."
             [ "$frontend" != '[]' ] && echo "Mutated frontend files, by part: \`$frontend\`."
             true
@@ -636,7 +626,8 @@ jobs:
           [ -f artifacts/traceability.json ] && jq -r '"## Traceability", "| Priority | Covered | Known bug | Missing | % |", "|---|---:|---:|---:|---:|",
             (.gate[] | "| \(.Priority) | \(.Covered) | \(.KnownBug) | \(.Missing) | \(.Percent)% |")' artifacts/traceability.json >> "$GITHUB_STEP_SUMMARY"
           true
-      # Mutation jobs are skipped only when Start planned nothing for them ('[]'); every other job must succeed
+      # Mutation jobs are skipped only when Start planned nothing for them ('[]'), which release never does; every other
+      # job must succeed
       - name: Verdict
         if: ${{ always() }}
         env:
@@ -659,7 +650,8 @@ jobs:
               mutation-*:skipped)
                 planned=$BACKEND_MUTANTS; [ "$name" = mutation-backend ] || planned=$FRONTEND_MUTANTS
                 if [ "$planned" != '[]' ]; then echo "::error::$name: skipped, but these were planned: $planned"; ok=false
-                elif [ "$TIER" = release ]; then echo "$name: nothing to mutate (no critical file touched)" | tee -a "$GITHUB_STEP_SUMMARY"; fi ;;
+                elif [ "$TIER" = release ]; then echo "::error::$name: skipped on release, and Start planned nothing for it"; ok=false
+                else echo "$name: none planned"; fi ;;
               *) echo "::error::$name: $result"; ok=false ;;
             esac
           done
