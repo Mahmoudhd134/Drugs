@@ -266,7 +266,43 @@ const besideThePanel = (press: Way) => async ({page}: { page: Page }) => {
     await page.clock.resume();
 };
 
+/** The fields of the lines, in order, and what the first one's change is in the log. */
+const FIELDS = {
+    switch: {scene: "Guarded switches", all: (page: Page) => page.getByRole("switch"), becomes: "on"},
+    checkbox: {scene: "Guarded checkboxes", all: (page: Page) => page.getByRole("checkbox"), becomes: "on"},
+    choice: {scene: "Guarded choices", all: (page: Page) => page.getByRole("radio", {name: "نعم", exact: true}), becomes: "yes"},
+} as const;
+type Field = (typeof FIELDS)[keyof typeof FIELDS];
+const nextPersonsField = (press: Way, {scene, all, becomes}: Field) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene);
+    const {left, right, top, bottom} = await rectOf(all(page).first());
+    const place = [(left + right) / 2, (top + bottom) / 2] as const;
+    await press(page, place);
+    await expect(all(page), "the line is gone").toHaveCount(4);
+    await settle(page);
+    const next = await rectOf(all(page).first());
+    expect(Math.abs(next.top - top), "the next person's field is in its place").toBeLessThan(2);
+    const first = [`علي حسن: ${becomes}`];
+    await expectDeaf(page, press, place, [0, 450, 1_500, 2_900], first);
+    await page.clock.runFor(100);
+    await expectActs(page, press, place, [...first, `منى: ${becomes}`], "at 3 seconds it changes");
+    await page.clock.resume();
+};
+const sameField = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Guarded switches that stay");
+    const {left, right, top, bottom} = await rectOf(page.getByRole("switch").first());
+    const log: string[] = [];
+    for (const state of ["on", "off", "on"]) {
+        log.push(`علي حسن: ${state}`);
+        await expectActs(page, press, [(left + right) / 2, (top + bottom) / 2], log, "the field itself takes its next press at once");
+        await page.clock.runFor(150);
+    }
+    await page.clock.resume();
+};
+
 const presses = (press: Way, by: string) => {
+    for (const [what, field] of Object.entries(FIELDS)) test(`${by}, a second press on a ${what} of a guarded line that goes doesn't change the next person's @PART-279`, nextPersonsField(press, field));
+    test(`${by}, a switch of a guarded line that stays takes its own next press at once @PART-279`, sameField(press));
     for (const [what, list] of Object.entries(LISTS)) test(`${by}, a second press on ${what} doesn't reach what lay under it @PART-278`, throughTheList(press, list));
     test(`${by}, a second press beside an open panel closes it and reaches no line @PART-278`, besideThePanel(press));
     test(`${by}, a switch pressed three times turns three times @PART-277`, switchThreeTimes(press));
@@ -293,6 +329,23 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
         await meanwhile();
         await page.mouse.up();
     }));
+
+    test("by Space, a switch of a guarded line that goes leaves the next person's alone for a second @PART-279", async ({page}) => {
+        await openStopped(page, "Guarded switches");
+        await page.getByRole("switch").first().focus();
+        await page.keyboard.press(" ");
+        await expect(page.getByRole("switch"), "the line is gone").toHaveCount(4);
+        await page.getByRole("switch").first().focus();
+        for (const wait of [100, 800]) {
+            await page.clock.runFor(wait);
+            await page.keyboard.press(" ");
+            expect(await logOf(page), "nothing").toEqual(["علي حسن: on"]);
+        }
+        await page.clock.runFor(100);
+        await page.keyboard.press(" ");
+        await expect.poll(() => logOf(page), {message: "at a second it changes"}).toEqual(["علي حسن: on", "منى: on"]);
+        await page.clock.resume();
+    });
 
     for (const [name, key] of [["Enter", "Enter"], ["Space", " "]] as const) {
         test(`${name} pressed twice on the return strip is one act @PART-272`, async ({page}) => {

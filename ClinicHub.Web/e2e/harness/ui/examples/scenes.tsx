@@ -3,6 +3,7 @@ import {BookingScene} from "../scenes/BookingScene.tsx";
 import {EveryKind, Icons, LongWords} from "../scenes/ButtonScenes.tsx";
 import {CalendarAnywhere, Choice, Corners, Loads, LooksOnLeaving, TallMenu} from "../scenes/FieldScenes.tsx";
 import {FrameScene} from "../scenes/FrameScene.tsx";
+import {GuardedFields} from "../scenes/GuardedFieldsScene.tsx";
 import {GuardedList} from "../scenes/GuardedList.tsx";
 import {GuardedMenus, MenuOverButtons, MenusOverLines} from "../scenes/MenuScenes.tsx";
 import {MixedFrame, MixedText, MixedWindow} from "../scenes/MixedText.tsx";
@@ -59,6 +60,10 @@ export const examples: Example[] = [
     {title: "Second press, a strip", show: tools => <SecondPressScene strip="done" {...tools}/>},
     {title: "Second press, a strip that opens", show: tools => <SecondPressScene strip="opened" {...tools}/>},
     {title: "Second press, calls", show: tools => <SecondPressScene calls {...tools}/>},
+    {title: "Guarded switches", show: tools => <GuardedFields field="switch" {...tools}/>},
+    {title: "Guarded checkboxes", show: tools => <GuardedFields field="checkbox" {...tools}/>},
+    {title: "Guarded choices", show: tools => <GuardedFields field="choice" {...tools}/>},
+    {title: "Guarded switches that stay", show: tools => <GuardedFields field="switch" stays {...tools}/>},
     {title: "List over buttons", show: tools => <OverButtons field="select" {...tools}/>},
     {title: "Results over buttons", show: tools => <OverButtons field="search" {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},
