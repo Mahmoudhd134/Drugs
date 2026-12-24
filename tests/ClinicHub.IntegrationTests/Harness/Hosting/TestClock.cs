@@ -8,7 +8,7 @@ namespace ClinicHub.IntegrationTests.Harness.Hosting;
 /// and their check by JwtBearer (<see cref="ClinicHubFactory"/>). So "advance 60 s" is exactly 60 s for every
 /// comparison, and an exact boundary (<c>&gt;</c> against <c>&gt;=</c>) is testable.
 /// <para>
-/// Elapsed-time measures (<see cref="TimeProvider.GetTimestamp"/>) stay real. A timer (<see cref="CreateTimer"/>) ends in real
+/// Elapsed time (<see cref="GetTimestamp"/>) is the real one and every advance on top. A timer (<see cref="CreateTimer"/>) ends in real
 /// time too, or at once when a test moves the clock past its time: a limit of 5 minutes, the next round. The access cache dates its entries with its own
 /// <see cref="CacheClock"/> (real time plus this clock's advance), and its in-memory expiry (30 s) is real time.
 /// </para>
@@ -18,6 +18,8 @@ public sealed class TestClock : TimeProvider
     private readonly object sync = new();
     private DateTimeOffset start;
     private DateTimeOffset now;
+    /// <summary>By every test so far: elapsed time never goes back.</summary>
+    private TimeSpan advanced;
     private readonly HashSet<Timer> timers = [];
 
     public TestClock() => Reset();
@@ -38,6 +40,12 @@ public sealed class TestClock : TimeProvider
             return now;
     }
 
+    public override long GetTimestamp()
+    {
+        lock (sync)
+            return System.GetTimestamp() + (long)(advanced.TotalSeconds * TimestampFrequency);
+    }
+
     /// <summary>Moves the app's time forward (only forward: the app never sees time go back inside a test).</summary>
     public void Advance(TimeSpan by)
     {
@@ -46,6 +54,7 @@ public sealed class TestClock : TimeProvider
         lock (sync)
         {
             now += by;
+            advanced += by;
             due = timers.Where(t => t.Due <= now).ToList();
         }
         // Outside the lock: what waited may ask for the time
