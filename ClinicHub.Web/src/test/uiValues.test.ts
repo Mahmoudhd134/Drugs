@@ -215,6 +215,131 @@ describe("a value written by hand in the parts and new pages @area:ux", () => {
         expect(await lint(`const box = {width: "50%"};\nexport const A = () => <div style={box}/>;`, NEW_PAGE)).toEqual([]);
     });
 
+    /** What a new page says before `A`, and what `A` draws. `passed`: the samples nothing is said of; `refused`: the others, with what is said. */
+    const judge = async (samples: readonly (readonly [before: string, drawn: string])[]) => {
+        const passed: string[] = [];
+        const refused: string[] = [];
+        for (const [before, drawn] of samples) {
+            const faults = await lint(`${before}\nexport const A = ({n, open, size, width}: {n: number; open: boolean; size: "small" | "big"; width: number}) => ${drawn};`, NEW_PAGE);
+            const sample = `${before} ${drawn}`.trim();
+            if (faults.length === 0) passed.push(sample);
+            else refused.push(`${sample}: ${faults.join(" ")}`);
+        }
+        return {passed, refused};
+    };
+
+    test("a value is followed from the style to where it is written @LOOK-098", async () => {
+        expect((await judge([
+            ["const WIDTH = 240;", "<div style={{width: WIDTH}}/>"],
+            [`const WIDTH = "240px";`, "<div style={{width: WIDTH}}/>"],
+            ["const SMALL = 12;\nconst GAP = SMALL;", "<div style={{gap: GAP}}/>"],
+            ["const WIDTH = 240;", "<div style={{width: `${WIDTH}px`}}/>"],
+            [`import {MIN_ITEM_WIDTH_MM} from "../../printTemplates/constants.ts";`, "<div style={{width: MIN_ITEM_WIDTH_MM}}/>"],
+            ["", "<div style={{width: 24 * n}}/>"],
+            ["", "<div style={{marginTop: n + 12}}/>"],
+            ["const LINE = 48;", "<div style={{height: n * LINE}}/>"],
+            ["", "<div style={{width: open ? 240 : 0}}/>"],
+            ["", "<div style={{width: open ? undefined : 240}}/>"],
+            ["", "<div style={open ? {width: 240} : undefined}/>"],
+            ["", "<div style={open ? {} : {width: 240}}/>"],
+            ["", "<div style={open && {width: 240}}/>"],
+            ["", "<div style={{...(open && {width: 240})}}/>"],
+            ["const BOX = {width: 240};", "<div style={{...BOX, margin: 0}}/>"],
+            ["const BOX = {width: 240};\nconst CARD = {...BOX};", "<div style={CARD}/>"],
+            ["const SIZES = {small: 12, big: 24};", "<div style={{width: SIZES.small}}/>"],
+            ["const SIZES = {small: 12, big: 24};", "<div style={{width: SIZES[size]}}/>"],
+            ["const BOXES = {small: {width: 12}, big: {width: 24}};", "<div style={BOXES[size]}/>"],
+            [`const COLOUR = "#123";`, "<div style={{color: COLOUR}}/>"],
+            [`const COLOUR = "tomato";`, "<div style={{color: COLOUR}}/>"],
+            [`const COLOURS = {small: "red", big: "blue"};`, "<div style={{background: COLOURS[size]}}/>"],
+            ["", "<button onClick={({currentTarget}) => currentTarget.animate([{opacity: 0}, {opacity: 1}], 300)}/>"],
+            ["const TIME = 300;", "<button onClick={({currentTarget}) => currentTarget.animate([{opacity: 0}, {opacity: 1}], {duration: TIME})}/>"],
+        ])).passed, "passed").toEqual([]);
+    });
+
+    test("a name, a share of the room and what is known only at run time pass, wherever they are written @LOOK-098", async () => {
+        expect((await judge([
+            [`const WIDTH = "var(--width-panel)";`, "<div style={{width: WIDTH}}/>"],
+            [`const COLOURS = {small: "var(--ink)", big: "currentColor"};`, "<div style={{color: COLOURS[size]}}/>"],
+            [`const BOX = {width: "50%"};`, "<div style={{...BOX, margin: 0}}/>"],
+            ["", "<div style={{width}}/>"],
+            ["", "<div style={{width: n * width}}/>"],
+            ["", "<div style={{width: `${width}px`}}/>"],
+            ["", "<div style={{width: `${n * 100}%`}}/>"],
+            ["", `<div style={open ? {width: "100%"} : undefined}/>`],
+            ["", "<div style={{opacity: open ? 1 : 0, flexGrow: 2 * n}}/>"],
+        ])).refused, "refused").toEqual([]);
+    });
+
+    const ICON = `import {Search} from "lucide-react";`;
+    test("an icon's colour, line and size by hand @LOOK-099", async () => {
+        expect((await judge([
+            [ICON, `<Search color="red"/>`], [ICON, `<Search color="#07495d"/>`], [`${ICON}\nconst COLOUR = "tomato";`, "<Search color={COLOUR}/>"],
+            [ICON, `<Search stroke="white"/>`], [ICON, `<Search fill={open ? "red" : "none"}/>`],
+            [ICON, "<Search strokeWidth={3}/>"], [`${ICON}\nconst LINE = 3;`, "<Search strokeWidth={LINE}/>"],
+            [ICON, "<Search width={24} height={24}/>"], [`${ICON}\nconst SIZE = 24;`, "<Search size={SIZE}/>"],
+        ])).passed, "passed").toEqual([]);
+        expect((await judge([
+            [ICON, `<Search className="size-icon text-main-ink" aria-hidden/>`], [ICON, `<Search color="var(--ink)"/>`], [ICON, `<Search color="currentColor" fill="none"/>`],
+        ])).refused, "refused").toEqual([]);
+    });
+
+    test("an icon's line written as a text @LOOK-099", async () => {
+        expect((await judge([[ICON, `<Search strokeWidth="3"/>`]])).passed, "passed").toEqual([]);
+    });
+
+    test("a name made see-through, a short form with two different sides and a move to one side @LOOK-100", async () => {
+        await expectRefused({
+            classes: ["text-ink/70", "bg-main/50", "m-[0_var(--space-4)_0_0]"],
+            styles: [
+                `margin: "0 var(--space-4) 0 0"`, `padding: "0 var(--space-1) 0 var(--space-2)"`, `inset: "0 auto 0 0"`, `borderWidth: "0 0 0 var(--edge-width)"`,
+                `borderRadius: "var(--radius-inner) 0 0 var(--radius-inner)"`,
+                `transform: "translateX(var(--space-2))"`, `transform: "translateX(-50%)"`, `transform: "translate3d(var(--space-2), 0, 0)"`,
+            ],
+        });
+        await expectAllowed({
+            classes: ["text-ink", "bg-main", "mx-4"],
+            styles: [
+                `margin: "0 var(--space-4)"`, `padding: "var(--space-1) var(--space-2) var(--space-3)"`, `inset: "0 auto"`, `borderRadius: "var(--radius-inner) var(--radius-inner) 0 0"`,
+                `transform: "translateY(var(--space-2))"`, `transform: "translateX(0)"`,
+            ],
+        });
+    });
+
+    test("a page with css of its own @LOOK-100", async () => {
+        const {passed} = await judge([["", `<style>{".a { margin: 0; }"}</style>`], [`const SHEET = ".a { margin: 0; }";`, "<style>{SHEET}</style>"]]);
+        expect(passed).toEqual([]);
+    });
+
+    test("a component of today's pages in a new one; their types, lists and plain functions pass @LOOK-101", async () => {
+        for (const code of [
+            `import {PageHeader} from "../../../components/common/PageHeader.tsx";`, `export {PageHeader} from "../../../components/common/PageHeader.tsx";`,
+            `export * from "../../../components/common/EmptyState.tsx";`, `export const load = () => import("../../../components/common/PageHeader.tsx");`,
+            `import {useConfirm} from "../../../components/common/useConfirm.tsx";`, `import {DrugText} from "../../drugs/components/DrugText.tsx";`,
+            `import {createAppTheme} from "../../../app/theme.ts";`,
+        ]) {
+            const said = await lint(code, NEW_PAGE);
+            expect(said, code).toHaveLength(1);
+            expect(said[0], code).toContain(/"([^"]+)"/.exec(code)![1]);
+        }
+        for (const code of [
+            `import type {Drug} from "../../drugs/types.ts";`, `import {type NavItem} from "../../../app/navigation.tsx";`, `import {NAV_ITEMS} from "../../../app/navigation.tsx";`,
+            `import {PAGE_SIZES} from "../../../components/common/pageSizes.ts";`, `import {fetchDrugs} from "../../drugs/api.ts";`, `import {withRequirements} from "../../roles/permissionChoice.ts";`,
+        ]) expect(await lint(code, NEW_PAGE), code).toEqual([]);
+        // Between today's pages nothing changed
+        expect(await lint(`import {PageHeader} from "../../../components/common/PageHeader.tsx";`, "src/features/drugs/pages/DrugsPage.tsx")).toEqual([]);
+    });
+
+    test("a number of an order, data, a picture, a drawing and a library that draws nothing pass @LOOK-038", async () => {
+        for (const code of [
+            `export const order = "#123";`, `export const A = () => <p title="#123">#123</p>;`, `export const pause = "30s";`, `export const sheet = {name: "A5", margin: "12px"};`,
+            `export const CHOICES = ["12px", "30s"];`, `export const A = () => <img src="/logo.png" alt="" width={120} height="40"/>;`,
+            "export const A = () => <canvas width={300} height={150}/>;",
+            `export const A = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path strokeWidth={2} d="M4 4h16"/><rect strokeWidth="1.5" width={8} height={8}/></svg>;`,
+            `import {z} from "zod";\nexport const name = z.string();`, `import {format} from "date-fns";\nexport {addDays} from "date-fns/addDays";`,
+        ]) expect(await lint(code, NEW_PAGE), code).toEqual([]);
+    });
+
     test("what only looks like a value passes @LOOK-038", async () => {
         await expectAllowed({classes: ["rounded-t-surface", "shadow-none"], styles: ["lineClamp: 2"]});
         for (const code of [
