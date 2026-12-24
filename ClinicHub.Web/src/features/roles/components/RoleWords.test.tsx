@@ -88,6 +88,29 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(roleRow("Everything")).toHaveTextContent(lang === "ar" ? "كل الصلاحيات" : "All permissions");
     });
 
+    test.each([
+        ["one word", ["drugs.list", "drugs.details"], ["prescriptionsAndPrintouts"]],
+        ["two words of one group", ["drugs.list", "drugs.details", "protocols.list", "protocols.details"], ["prescriptionsAndPrintouts"]],
+    ])("in the list a role with only a part of %s says so and names the group once @ACT-072", async (_what, permissions, groups) => {
+        await openTrial([aRole({name: "Viewer", permissions})], lang);
+        const names = groups.map(group => textAt(lang, `permissionGroups.${group}`)).join(lang === "ar" ? "، " : ", ");
+        await waitFor(() => expect(within(roleRow("Viewer")).getByText(
+            lang === "ar" ? `جزء من صلاحية فقط: ${names}` : `Only part of a permission: ${names}`)).toBeInTheDocument());
+    });
+
+    test("in the list a role with whole words and parts of others counts and names the whole ones only @ACT-072", async () => {
+        await openTrial([
+            aRole({name: "One whole", permissions: ["patients.list", "drugs.list", "drugs.details"]}),
+            aRole({name: "Two whole", permissions: ["patients.list", "files.upload", "protocols.list", "protocols.details"]}),
+            aRole({name: "A needed key", permissions: ["drugs.list", "prescriptions.create"]}),
+        ], lang);
+        const line = async (role: string, words: string) =>
+            waitFor(() => expect(within(roleRow(role)).getByText(words), role).toBeInTheDocument());
+        await line("One whole", lang === "ar" ? "صلاحية واحدة: المرضى" : "1 permission: Patients");
+        await line("Two whole", lang === "ar" ? "صلاحيتان: المرضى، الملفات" : "2 permissions: Patients, Files");
+        await line("A needed key", lang === "ar" ? "صلاحية واحدة: الروشتة والمطبوعات" : "1 permission: Prescription and printouts");
+    });
+
     test("ticking a word ticks what it needs, which is locked and says by whom @ACT-024", async () => {
         const {user} = await openTrial([], lang);
         const {dialog, box} = await openEditor(user, lang);

@@ -718,7 +718,7 @@ No real page mounts the attachment components yet, so their e2e cases (`e2e/atta
 
 ### The example modules' page
 
-`e2e/harness/foundation/`, built and served like the attachments harness, at `/__harness/foundation/index.html`: the frame and setup page of a trial clinic with example modules and no session ([foundation](../features/foundation/tech.md)). The page after `#`: `/setup`, `/services`, `/example`, `/changes`. `<html data-asked>` lists what the page asked the modules: `all`, or the line asked again.
+`e2e/harness/foundation/`, built and served like the attachments harness, at `/__harness/foundation/index.html`: the frame and setup page of a trial clinic with example modules and no session ([foundation](../features/foundation/tech.md)). The page after `#`: `/setup`, `/services`, `/example`, `/changes`. `<html data-asked>` lists what the page asked the modules: `all`, or the line asked again. The window's event `harness` tells it a new look or shows one of today's messages; the rest of what it takes is at the top of its `main.tsx`.
 
 ## Known bugs
 
