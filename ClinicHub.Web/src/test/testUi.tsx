@@ -1,5 +1,5 @@
 import type {ReactNode} from "react";
-import {act, cleanup, render, screen} from "@testing-library/react";
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react";
 import userEvent, {type UserEvent} from "@testing-library/user-event";
 import {afterEach, expect, vi} from "vitest";
 import i18n from "../i18n";
@@ -135,6 +135,25 @@ export const alerts = () => screen.queryAllByRole("alert").map(alert => plain(al
  * The mouse goes away from where it pressed: a place that ignores presses until then is every place here, as jsdom has no layout.
  */
 export const leaveWithMouse = () => act(() => void window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000})));
+
+/**
+ * Enter or Space kept down on what has the focus, or on what gets it meanwhile, then released. The browser repeats the key;
+ * a repeat of Enter that nobody stops presses the focused thing, Space presses a button only when it is released.
+ */
+export const holdKey = async (user: UserEvent, key: "Enter" | "Space", settle: () => Promise<unknown> = async () => undefined) => {
+    await user.keyboard(`[${key}>]`);
+    await settle();
+    for (let i = 0; i < 6; i++) {
+        await act(async () => {
+            const focused = document.activeElement as HTMLElement;
+            const goesOn = fireEvent.keyDown(focused, {key: key === "Enter" ? "Enter" : " ", code: key, repeat: true});
+            if (goesOn && key === "Enter") focused.click();
+        });
+        await settle();
+    }
+    await user.keyboard(`[/${key}]`);
+    await settle();
+};
 
 /** The elements come one after another in the page (one may hold the next). */
 export const expectInOrder = (...elements: Element[]) => {

@@ -67,7 +67,13 @@ const freeAfterNotDone = (press: Way) => async ({page}: { page: Page }) => {
     await expect.poll(() => logOf(page), {message: "the line's button acts at once"}).toEqual(["cancel منى", "enter منى"]);
     await page.clock.resume();
 };
-const doublePress = (press: Way, twice: Way) => async ({page}: { page: Page }) => {
+const twiceIn = (press: Way, gap: number): Way => async (page, spot) => {
+    await press(page, spot);
+    await page.clock.runFor(gap);
+    await press(page, spot);
+};
+/** Counted from the second press, the 3 seconds of the first end `gap` ms sooner. */
+const doublePress = (press: Way, twice: Way, gap = 0) => async ({page}: { page: Page }) => {
     await openStopped(page, "Menu over buttons");
     const menu = page.locator("[aria-haspopup=menu]");
     const place = await openMenu(page, menu, "اطبع", press);
@@ -79,7 +85,7 @@ const doublePress = (press: Way, twice: Way) => async ({page}: { page: Page }) =
     await openMenu(page, menu, "اطبع", press);
     await twice(page, place);
     expect(await logOf(page), "one act").toEqual(["print"]);
-    for (const wait of [300, 600, 2000]) {
+    for (const wait of [300 - gap, 600, 2000]) {
         await page.clock.runFor(wait);
         await expect(page.getByRole("menu"), "the menu is gone").toHaveCount(0);
         await press(page, place);
@@ -189,6 +195,7 @@ test.describe("Parts: the menu's acts @area:ux", () => {
     test("by mouse the place of a line that its menu took away is deaf for 3 seconds @PART-238", guardedPlace(byMouse));
     test("by mouse an act that isn't done leaves the line free at once @PART-238", freeAfterNotDone(byMouse));
     test("a double click on an item is one act, and nothing under it is pressed @PART-239", doublePress(byMouse, (page, spot) => page.mouse.dblclick(...spot)));
+    for (const gap of [100, 200]) test(`two clicks on an item ${gap} ms apart are one act, and nothing under it is pressed @PART-239`, doublePress(byMouse, twiceIn(byMouse, gap), gap));
 
     test("when the mouse leaves the line's place and comes back, the next line acts at once @PART-238", async ({page}) => {
         await openStopped(page, "Guarded menus");
@@ -259,4 +266,5 @@ test.describe("Parts: the menu's acts by touch @area:ux", () => {
         await byTouch(page, spot);
         await byTouch(page, spot);
     }));
+    for (const gap of [100, 200]) test(`two taps on an item ${gap} ms apart are one act, and nothing under it is pressed @PART-239`, doublePress(byTouch, twiceIn(byTouch, gap), gap));
 });

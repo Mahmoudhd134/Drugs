@@ -107,6 +107,21 @@ test.describe("Parts: buttons @area:ux", () => {
         expect(await page.evaluate(() => window.gallery.layoutFaults()), "nothing is cut before the third line").toEqual([]);
     });
 
+    for (const [name, key] of [["Enter", "Enter"], ["Space", " "]] as const) {
+        test(`${name} held on a button whose act ends at once and leaves it there is one press @PART-244`, async ({page}) => {
+            await openScene(page, "Long words");
+            const button = page.getByRole("button", {name: "أنهِ زيارة مريم عبد الرحمن وأدخل علي حسن للدكتورة", exact: true});
+            await button.focus();
+            // Down again without up is what a held key sends
+            for (let i = 0; i < 8; i++) await page.keyboard.down(key);
+            await page.keyboard.up(key);
+            await expect.poll(() => logOf(page)).toEqual(["two"]);
+            await expect(button).toBeFocused();
+            await page.keyboard.press(key);
+            await expect.poll(() => logOf(page), {message: "released and pressed again"}).toEqual(["two", "two"]);
+        });
+    }
+
     test("the place of a line whose act ended well is deaf for 3 seconds, then its next step acts @PART-031", async ({page}) => {
         await openStopped(page, "Guarded list");
         const place = await middleOf(page, "وصل سارة محمود");

@@ -1,9 +1,10 @@
-import {screen, waitFor} from "@testing-library/react";
+import {act, screen, waitFor} from "@testing-library/react";
 import type {UserEvent} from "@testing-library/user-event";
 import {Users} from "lucide-react";
 import type {ReactNode} from "react";
 import {describe, expect, test, vi} from "vitest";
 import {Button} from "./button/Button.tsx";
+import {IconButton} from "./button/IconButton.tsx";
 import {PressGuard} from "./button/PressGuard.tsx";
 import {DoctorCall} from "./call/DoctorCall.tsx";
 import {SwitchField} from "./field/SwitchField.tsx";
@@ -13,7 +14,7 @@ import {PageTop} from "./frame/PageTop.tsx";
 import {Menu} from "./menu/Menu.tsx";
 import {ResultMessage} from "./result/ResultMessage.tsx";
 import {Strip} from "./strip/Strip.tsx";
-import {anAnswer, leaveWithMouse, listen, plain, show, stopClock} from "../test/testUi.tsx";
+import {anAnswer, holdKey, leaveWithMouse, listen, plain, show, stopClock} from "../test/testUi.tsx";
 import type {Outcome, Press} from "./types.ts";
 import {Window} from "./window/Window.tsx";
 
@@ -103,6 +104,28 @@ const inFrame = (page: ReactNode, offline: boolean) => (
         {page}
     </Frame>
 );
+
+describe("A key held down on an act @area:ux", () => {
+    // The menu's own cases are in Menu.test.tsx
+    const HELD: [part: string, drawn: (act: Acting) => ReactNode][] = [
+        ...PARTS.filter(([part]) => part !== "a menu item").map(([part, drawn]): [string, (act: Acting) => ReactNode] => [part, drawn]),
+        ["an icon button", ({onPress}) => <IconButton icon={Users} name="سجّل" onPress={onPress}/>],
+        ["the leaving button beside a main button", ({onPress}) => <MainButton onPress={nothing} leave={{label: "سجّل", onPress}}>احفظ</MainButton>],
+    ];
+    const ENDS: [when: string, answer: Press][] = [["done at once", nothing], ["done after an answer", async () => undefined]];
+
+    test.each(HELD.flatMap(([part, drawn]) => ENDS.flatMap(([when, answer]) => (["Enter", "Space"] as const).map(key => ({part, drawn, when, answer, key})))))(
+        "$part, $when, that stays there: $key held is one press; released and pressed again it is another @PART-244", async ({drawn, answer, key}) => {
+            const onPress = vi.fn(answer);
+            const {user} = await show(drawn({onPress}));
+            act(() => button().focus());
+            await holdKey(user, key);
+            expect(onPress).toHaveBeenCalledTimes(1);
+            expect(button()).toHaveFocus();
+            await user.keyboard(`[${key}]`);
+            expect(onPress).toHaveBeenCalledTimes(2);
+        });
+});
 
 describe("What an act is called @area:ux", () => {
     test.each(PARTS.filter(([part]) => part !== "a menu item"))("%s: its name says whose it is, and holds the words that are seen @PART-206", async (_part, drawn) => {
