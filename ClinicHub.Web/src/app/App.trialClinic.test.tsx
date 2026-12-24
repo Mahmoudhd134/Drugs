@@ -216,7 +216,10 @@ describe.each([["ar", "تسجيل الخروج"], ["en", "Log out"]] as const)("
             answer = resolve;
         }));
         registerLeaveCheck(question);
-        server.use(http.post(api("/auth/logout"), () => new HttpResponse(null, {status: 204})));
+        server.use(
+            http.post(api("/auth/logout"), () => new HttpResponse(null, {status: 204})),
+            http.get(api("/auth/otp/mode"), () => HttpResponse.json({mode: "Sms"})),
+        );
         const recorded = recordRequests();
         const logouts = () => recorded.requests.filter(({path}) => path === "/auth/logout").length;
 
