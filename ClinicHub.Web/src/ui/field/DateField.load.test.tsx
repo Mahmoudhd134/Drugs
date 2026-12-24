@@ -1,10 +1,9 @@
 import {screen, waitFor} from "@testing-library/react";
-import {beforeEach, describe, expect, test, vi} from "vitest";
+import {describe, expect, test, vi} from "vitest";
 import {aDay, alerts, listen, show} from "../../test/testUi.tsx";
 import {PressGuard} from "../button/PressGuard.tsx";
 import {DateField} from "./DateField.tsx";
 
-// Once it came it is kept for every field after it: only the last test lets it come
 const month = vi.hoisted(() => ({comes: false, asked: 0}));
 vi.mock("./DayPicker.tsx", async original => {
     month.asked++;
@@ -28,24 +27,16 @@ const showFailed = async () => {
 };
 
 describe("DateField whose month doesn't come @area:ux", () => {
-    beforeEach(() => {
-        month.comes = false;
-    });
-
-    test("«حاول مرة أخرى» that failed says so @PART-235", async () => {
+    // One test, in this order: a month that came once is there for every field after it
+    test("«حاول مرة أخرى» that failed says so and isn't done: in a guard Enter right after it asks again, and the month comes @PART-235", async () => {
         const {press, again} = await showFailed();
         const heard = listen();
         await press(1);
-        expect(again).toBeVisible();
-        await waitFor(() => expect([...heard, ...alerts()]).not.toEqual([]));
-    });
-
-    test("«حاول مرة أخرى» that failed isn't done: in a guard Enter right after it asks again, and the month comes @PART-235", async () => {
-        const {press, again} = await showFailed();
-        await press(1);
         expect(again).toHaveFocus();
+        const said = [...heard, ...alerts()];
         month.comes = true;
         await press(2);
         expect(await screen.findByRole("grid")).toBeInTheDocument();
+        expect(said, "what the person was told").not.toEqual([]);
     });
 });

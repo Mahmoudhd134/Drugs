@@ -11,7 +11,7 @@ import {Frame} from "../frame/Frame.tsx";
 import {PageTop} from "../frame/PageTop.tsx";
 import {Menu} from "../menu/Menu.tsx";
 import {Held} from "../testHeld.tsx";
-import {expectInOrder, show} from "../../test/testUi.tsx";
+import {expectInOrder, show, leaveWithMouse} from "../../test/testUi.tsx";
 import {Window} from "../window/Window.tsx";
 import {Panel} from "./Panel.tsx";
 
@@ -195,6 +195,7 @@ describe("Panel of another person @area:ux", () => {
 
         test("then another line pressed while it is open: closing returns the focus to that line @PART-233", async () => {
             const user = await goOn("a button in its content");
+            leaveWithMouse();
             await user.click(screen.getByRole("button", {name: "علي حسن"}));
             await thePanel("علي حسن");
             await close(user);

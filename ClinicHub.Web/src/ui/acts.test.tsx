@@ -13,7 +13,7 @@ import {PageTop} from "./frame/PageTop.tsx";
 import {Menu} from "./menu/Menu.tsx";
 import {ResultMessage} from "./result/ResultMessage.tsx";
 import {Strip} from "./strip/Strip.tsx";
-import {anAnswer, listen, plain, show, stopClock} from "../test/testUi.tsx";
+import {anAnswer, leaveWithMouse, listen, plain, show, stopClock} from "../test/testUi.tsx";
 import type {Outcome, Press} from "./types.ts";
 import {Window} from "./window/Window.tsx";
 
@@ -31,6 +31,8 @@ const choose = async (user: UserEvent) => {
     }
     await screen.findByRole("menu");
     await user.click(screen.getByRole("menuitem", {name: /^سجّل/}));
+    // From the item to the menu's button, for the next time
+    leaveWithMouse();
 };
 type Acting = { onPress: Press; records?: boolean; name?: string };
 const PARTS: [part: string, drawn: (act: Acting) => ReactNode, press: (user: UserEvent) => Promise<void>][] = [

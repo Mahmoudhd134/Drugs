@@ -27,6 +27,8 @@ const middleOf = async (locator: ReturnType<typeof item>): Promise<Spot> => {
 /** Opens the menu, and says where its item is once it stands still. */
 const openMenu = async (page: Page, menu: ReturnType<typeof item>, name: string, press: Way) => {
     await press(page, await middleOf(menu));
+    // It opens with the next drawing, which waits for the stopped clock too
+    await page.clock.runFor(MOVES);
     await expect(item(page, name)).toBeVisible();
     await page.clock.runFor(MOVES);
     await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== "running"));

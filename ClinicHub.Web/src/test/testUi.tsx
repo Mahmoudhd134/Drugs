@@ -131,6 +131,11 @@ export const listen = () => {
 /** What is told at once. An empty alert only waits for its text. */
 export const alerts = () => screen.queryAllByRole("alert").map(alert => plain(alert.textContent)).filter(Boolean);
 
+/**
+ * The mouse goes away from where it pressed: a place that ignores presses until then is every place here, as jsdom has no layout.
+ */
+export const leaveWithMouse = () => act(() => void window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000})));
+
 /** The elements come one after another in the page (one may hold the next). */
 export const expectInOrder = (...elements: Element[]) => {
     const places = elements.slice(1).map((element, i) => elements[i].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);

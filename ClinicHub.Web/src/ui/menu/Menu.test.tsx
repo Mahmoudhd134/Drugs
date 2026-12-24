@@ -6,7 +6,7 @@ import {Ban, Pencil} from "lucide-react";
 import {Button} from "../button/Button.tsx";
 import {PressGuard} from "../button/PressGuard.tsx";
 import {Panel} from "../panel/Panel.tsx";
-import {anAnswer, expectIcon, expectInOrder, plain, said, show, stopClock} from "../../test/testUi.tsx";
+import {anAnswer, expectIcon, expectInOrder, plain, said, show, stopClock, leaveWithMouse} from "../../test/testUi.tsx";
 import {Menu} from "./Menu.tsx";
 import type {MenuItem} from "./types.ts";
 
@@ -128,6 +128,7 @@ describe("Menu @area:ux", () => {
             const print = screen.getByRole("menuitem", {name: /^اطبع/});
             const works = print.closest("[aria-busy=true]") !== null || print.querySelector("[aria-busy=true]") !== null;
             await user.click(print);
+            leaveWithMouse();
             if (screen.queryByRole("menu")) await user.keyboard("{Escape}");
             await expectClosed();
             return works;
