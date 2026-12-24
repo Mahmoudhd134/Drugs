@@ -7,7 +7,7 @@ namespace ClinicHub.Infrastructure.Database;
 /// <summary>
 /// The rows a context tracked at one moment, to go back to when what came after it is rolled back: a row met since then is forgotten, and one
 /// that was there has its values of that moment again, also when it was changed and saved, or deleted. The objects stay the same ones. A row
-/// that waited to be saved at that moment is left as it is.
+/// that waited to be saved at that moment is left as it is. When it pointed to a row met since then it is cut from that, and can't be saved.
 /// </summary>
 /// <remarks>
 /// A row that is still tracked gets its values back in place. Taken out and put in again, what hangs on it (an owned value, the lines of a
@@ -47,6 +47,9 @@ internal sealed class TrackedRows
             try
             {
                 PutBack(now);
+                // EF only marks a row cut from what it points to, and leaves it out of the save without a word: carried out here, it shows below
+                if (before.Any(row => row.Values is null))
+                    tracker.CascadeChanges();
             }
             finally
             {
@@ -96,7 +99,7 @@ internal sealed class TrackedRows
     {
         var now = tracker.Entries().Select(KeyOf).ToHashSet();
         var known = before.Select(row => KeyOf(row.Entry)).ToHashSet();
-        return now.IsSubsetOf(known) && before.All(row => row.Values is null || (now.Contains(KeyOf(row.Entry)) && row.IsAsBefore()));
+        return now.IsSubsetOf(known) && before.All(row => now.Contains(KeyOf(row.Entry)) && row.IsAsBefore());
     }
 
     /// <summary>One object can be held by two rows, as a value owned by each.</summary>
@@ -126,12 +129,19 @@ internal sealed class TrackedRows
         /// <summary>None for a row that waited to be saved.</summary>
         public Dictionary<IProperty, object> Values { get; }
         private readonly List<(NavigationEntry Entry, object[] Held)> held = [];
+        private readonly EntityState state;
+        /// <summary>Of a row that waited: the keys of what it points to.</summary>
+        private readonly Dictionary<IProperty, object> pointed = [];
 
         public Row(EntityEntry entry)
         {
             Entry = entry;
-            if (entry.State != EntityState.Unchanged)
+            state = entry.State;
+            if (state != EntityState.Unchanged)
+            {
+                pointed = entry.Metadata.GetForeignKeys().SelectMany(key => key.Properties).Distinct().ToDictionary(p => p, p => CopyOf(p, entry.CurrentValues[p]));
                 return;
+            }
             Values = entry.Metadata.GetProperties().ToDictionary(p => p, p => CopyOf(p, entry.OriginalValues[p]));
             held = entry.Navigations.Select(navigation => (navigation, HeldBy(navigation))).ToList();
         }
@@ -166,9 +176,10 @@ internal sealed class TrackedRows
         }
 
         public bool IsAsBefore() => Values is null
-            || (Entry.State == EntityState.Unchanged
+            ? Entry.State == state && pointed.All(key => IsEqual(key.Key, Entry.CurrentValues[key.Key], key.Value))
+            : Entry.State == EntityState.Unchanged
                 && Values.All(value => IsEqual(value.Key, Entry.CurrentValues[value.Key], value.Value) && IsEqual(value.Key, Entry.OriginalValues[value.Key], value.Value))
-                && held.All(one => HeldBy(one.Entry).ToHashSet(ReferenceEqualityComparer.Instance).SetEquals(one.Held)));
+                && held.All(one => HeldBy(one.Entry).ToHashSet(ReferenceEqualityComparer.Instance).SetEquals(one.Held));
 
         private static object[] HeldBy(NavigationEntry navigation) => navigation.CurrentValue switch
         {
