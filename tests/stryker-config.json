@@ -27,7 +27,6 @@
       "**/ClinicHub.Application/Features/Foundation/Temporary/FoundationGuard.cs",
       "**/ClinicHub.Application/Features/Foundation/Temporary/TemporaryAccessLog.cs",
       "**/ClinicHub.Application/Features/Foundation/Temporary/TemporaryApprovals.cs",
-      "**/ClinicHub.Application/Features/Foundation/Temporary/TemporaryClinicDay.cs",
       "**/ClinicHub.Application/Features/Foundation/Temporary/TemporaryStopping.cs",
       "**/ClinicHub.Application/Features/Foundation/Temporary/TemporaryVersions.cs",
       "**/ClinicHub.Application/Features/Foundation/Temporary/TemporaryWaitingForYou.cs",

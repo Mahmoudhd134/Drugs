@@ -179,10 +179,6 @@
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
     ],
-    "ClinicHub.Application/Features/Foundation/Temporary/TemporaryClinicDay.cs": [
-      "tests/ClinicHub.IntegrationTests/Foundation/**",
-      "tests/ClinicHub.UnitTests/Foundation/**"
-    ],
     "ClinicHub.Application/Features/Foundation/Temporary/TemporaryStopping.cs": [
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
