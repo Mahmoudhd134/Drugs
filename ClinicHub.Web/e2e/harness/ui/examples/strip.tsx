@@ -14,7 +14,7 @@ const waiting = (say: Say, {log, answer}: ExampleTools) => [
 /** The noun follows its number. */
 const rest = (say: Say) => (count: number) => say(
     count === 1 ? "واحد آخر ينتظر" : count === 2 ? "اثنان آخران ينتظران" : `${count} آخرون ينتظرون`,
-    count === 1 ? "1 other waits" : `${count} others wait`,
+    count === 1 ? "1 other waiting" : `${count} others waiting`,
 );
 
 export const examples: Example[] = [

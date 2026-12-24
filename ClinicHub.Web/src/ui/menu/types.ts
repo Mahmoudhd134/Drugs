@@ -3,6 +3,8 @@ import type {Icon, Press} from "../types.ts";
 export type MenuItem = {
     id: string;
     label: string;
+    /** The language of `label` when it isn't the page's: a language's own name. A screen reader says it in that one. */
+    lang?: string;
     icon?: Icon;
     onPress: Press;
     /** It records something: with no internet it looks disabled, and a press says why. */

@@ -164,7 +164,7 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
                         {id: "booking", text: say("حجز لم يكتمل: علي حسن", "Unfinished booking: Ali Hassan"), act: {label: say("أكمل", "Continue"), onPress: () => log("continue")}},
                         {id: "visit", text: say("زيارة مفتوحة: منى سعيد", "Open visit: Mona Said"), act: {label: say("ارجع إليها", "Go back"), onPress: () => log("visit")}},
                     ]}
-                    rest={count => say(count === 1 ? "واحد آخر ينتظر" : `${count} آخرون ينتظرون`, count === 1 ? "1 other waits" : `${count} others wait`)}
+                    rest={count => say(count === 1 ? "واحد آخر ينتظر" : `${count} آخرون ينتظرون`, count === 1 ? "1 other waiting" : `${count} others waiting`)}
                     onOpenRest={() => log("rest")}
                 />
             )}

@@ -16,7 +16,12 @@ export const LookChanged = ({changed, clinic}: { changed: number | null; clinic:
     }, [changed]);
     return (
         // Here from the start, empty: what comes into it is read out
-        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-message flex justify-center px-4 pb-4 max-computer:mb-bottom-bar computer:pb-6">
+        <div
+            role="status"
+            // Above what the frame keeps at the end of the screen
+            style={{insetBlockEnd: "var(--frame-end-height, 0px)"}}
+            className="pointer-events-none fixed inset-x-0 z-message flex justify-center px-4 pb-4 computer:pb-6"
+        >
             {changed !== null && changed !== over && (
                 <p className="arrive-fade flex max-w-form items-center gap-3 rounded-inner bg-surface px-4 py-3 shadow-panel">
                     <Palette className="size-icon text-ink-soft" aria-hidden/>
