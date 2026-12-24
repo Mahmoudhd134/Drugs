@@ -2,7 +2,6 @@ import {useRef} from "react";
 import {ArrowLeft, ArrowRight} from "lucide-react";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {cx} from "../cx.ts";
-import {ignoreHeld} from "../root/heldKey.ts";
 import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Words} from "../text/Words.tsx";
 import {followInside} from "./pressed.ts";
@@ -17,7 +16,6 @@ export const BackButton = ({children, href, onNavigate}: BackButtonProps) => {
         <a
             ref={own}
             href={href}
-            onKeyDown={ignoreHeld}
             onClick={event => followInside(event, href, onNavigate)}
             className={cx(
                 "focus-ring inline-flex min-h-control min-w-target items-center gap-2 rounded-control py-1 pe-3 font-label text-main-ink",

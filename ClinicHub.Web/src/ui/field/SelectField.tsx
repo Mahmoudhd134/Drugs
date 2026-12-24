@@ -2,7 +2,6 @@ import {useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Select} from "@base-ui/react/select";
 import {Check, ChevronDown} from "lucide-react";
-import {ignoreHeld} from "../root/heldKey.ts";
 import {NotRecorded} from "../root/NotRecorded.tsx";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {usePressOutside} from "../root/usePressOutside.ts";
@@ -41,7 +40,7 @@ export const SelectField = <T extends string | number>({options, value, onChange
                              tell(next, reason);
                          }} modal={false}>
                 <div className="flex items-center gap-2">
-                    <Select.Trigger ref={trigger} onKeyDownCapture={ignoreHeld} {...isRefusing && refuseKeys(OPENING_KEYS, tellWhy)} id={ids.control} aria-labelledby={ids.label} aria-describedby={describedBy} aria-disabled={isRefusing || undefined} aria-invalid={texts.error ? true : undefined}
+                    <Select.Trigger ref={trigger} {...isRefusing && refuseKeys(OPENING_KEYS, tellWhy)} id={ids.control} aria-labelledby={ids.label} aria-describedby={describedBy} aria-disabled={isRefusing || undefined} aria-invalid={texts.error ? true : undefined}
                                     className={cx(isRefusing ? offBox : box, "flex cursor-pointer items-center justify-between gap-2 text-start")}>
                         <span className={cx("min-w-0 wrap-anywhere", chosen === undefined && "text-ink-soft")}><Words>{chosen ?? t("ui.choose")}</Words></span>
                         <ChevronDown aria-hidden className="size-icon text-ink-soft"/>
@@ -56,7 +55,7 @@ export const SelectField = <T extends string | number>({options, value, onChange
                 <Select.Portal container={place}>
                     <Select.Backdrop className={layerClassName}/>
                     <Select.Positioner alignItemWithTrigger={false} sideOffset={8} collisionPadding={8} className="z-dialog outline-none">
-                        <Select.Popup onKeyDownCapture={ignoreHeld} className={list} {...partOfField(ids)}>
+                        <Select.Popup className={list} {...partOfField(ids)}>
                             {options.map(option => (
                                 <Select.Item key={option.value} value={option.value} className={listLine}>
                                     <span className="min-w-0 flex-1 wrap-anywhere">

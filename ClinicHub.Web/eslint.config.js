@@ -31,6 +31,18 @@ export default tseslint.config(
       ],
     },
   },
+  // The root sees every press as a click (src/ui/root/everyPress.ts). What acts before that goes round the rule of the double press
+  {
+    files: ['src/ui/**/*.tsx', 'src/features/foundation/**/*.tsx'],
+    // It only keeps the focus
+    ignores: ['src/ui/field/Choices.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'JSXAttribute[name.name=/^on(Pointer|Mouse|Touch)(Down|Up|Start|End)/]',
+        message: 'Act on onClick, or a second press may reach what comes in its place (docs/design/ui-parts.md).',
+      }],
+    },
+  },
   // The gallery's examples keep small components beside their list; nothing reloads them in place
   { files: ['e2e/harness/**'], rules: { 'react-refresh/only-export-components': 'off' } },
   moduleBorders,

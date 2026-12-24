@@ -57,7 +57,7 @@ export const TrialClinicLayout = () => {
 
 /** One of today's pages inside the new frame: the colours, type and margins it has under `AppShell`, by day at night too. */
 const TodaysPage = () => (
-    <Box sx={{flexGrow: 1, isolation: "isolate", colorScheme: "light", bgcolor: "background.default", color: "text.primary", typography: "body1"}}>
+    <Box data-older-page sx={{flexGrow: 1, isolation: "isolate", colorScheme: "light", bgcolor: "background.default", color: "text.primary", typography: "body1"}}>
         <Box sx={{p: {xs: 2, md: 3}, maxWidth: 1400, mx: "auto"}}>
             <PageBoundary><Outlet/></PageBoundary>
         </Box>
