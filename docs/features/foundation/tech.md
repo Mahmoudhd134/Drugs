@@ -1,10 +1,10 @@
 # Foundation: technical
 
-> This file is the contract both the code and its tests follow. The shared mechanisms have temporary answers for now ([below](#mechanisms-and-their-temporary-answers)).
+> This file is the contract both the code and its tests follow. Four of the shared mechanisms are real: [the clinic's day](#the-clinics-day), [its details](#the-clinics-details), [saving in pieces](#saving-in-pieces) and the places. The others have temporary answers for now ([below](#mechanisms-and-their-temporary-answers)).
 
 ## Summary
 What every module stands on: which features and permissions exist, how a command says who may run it, the fixed pieces of the clinic's screens,
-the places where a module adds to a screen it doesn't own, and one interface for each shared mechanism with a temporary answer.
+the places where a module adds to a screen it doesn't own, and one interface for each shared mechanism, real or with a temporary answer.
 
 **Nothing changes in an ordinary clinic**, whenever it was created: same permissions, roles, role screen, menu and answers. All of this
 works in **trial clinics** (`Clinics.IsTrial`). An ordinary clinic, the template clinic and the platform get `notReleased` and nothing is saved.
@@ -33,6 +33,7 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
 |---|---|
 | `Who` | `Holds(key)`, `HoldsAny(keys)`, `EveryStaffMember`, `OwnerAsOwner`, `LinkHolder`, `PlatformTeam(from level)`, `TheSystem` |
 | `SystemToo` | The application's own work may do it as well (The system, below) |
+| `PlatformToo` | The platform team may do it as well, in the clinic it has entered (The platform team, below). Not said: it may not |
 | `Feature`, `Part` | The feature it belongs to, and the piece of the screens that is released to a clinic |
 | `WhenClosed` | `New` stops with a closed feature; `ReadOld` and `FinishBegun` go on. Needed when the feature is sold |
 | `Own` | `OwnOnly(liftedBy)`: without that key, only the person's own |
@@ -68,6 +69,8 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
 - **The system** is the application's timed and background work, with nobody signed in. Its unit of trust is one rule, written at `ISystemCaller` (`Common/Abstractions`): `Enter()` is called only by whoever starts such work, in the scope made for it (`BackgroundWorkService`,
   `TimedWorkRound`), never by what serves a request, and it reads nothing a client sends. It throws when someone is signed in. In a clinic the system is asked the clinic, the release and the feature like anyone; then the act's word counts: `SystemToo` or
   `TheSystem`, else `forbidden`. It holds no permission and is never limited to "its own". What it writes has no staff member.
+- **The platform team in a clinic's act** (`PlatformToo`): the check says yes before it asks anything of the clinic, so not whether it is a trial one. **The handler does**: through a mechanism that answers `notReleased` before anything is
+  written (`ISavedChanges`), or by asking `ICurrentClinic` itself. What the team writes has no staff member (`StaffId` null). No route lets a platform token into these acts yet: those of a clinic need a clinic's token.
 - **Refused by a unit test over the assemblies**, naming the act or key and what is missing: a key registered twice or without a feature; an act
   without `Who`, `Feature` or `Part`; a sold feature's act without `WhenClosed`; `OwnOnly` without its lifting key; a key or feature nobody registered; a link holder's act that
   opens patient data; a new command or query without an act. Those of before are a written list next to the test that only shrinks. Today's endpoints keep
@@ -84,13 +87,13 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 |---|---|
 | `app/ClinicLayout.tsx` | The layout of every clinic page: `TrialClinicLayout` in a trial clinic, else today's `AppLayout`. `OnlyInTrialClinic` guards the routes only a trial clinic has: elsewhere their address goes where every unknown one goes |
 | `app/TrialClinicLayout.tsx` | Gives `ClinicFrame` the clinic, the person and what the name opens (the other language, "Switch clinic" with several, "Log out"), and wraps one of today's pages in the look and margins it has under `AppShell` |
-| `app/partPages.ts` | `PART_PAGES`, the modules' pages: `{part, path, element}`. Empty for now. A module adds its line here; the route (`path` and below it), the menu item or the setup line follow |
+| `app/partPages.tsx` | `PART_PAGES`, the modules' pages: `{part, path, element}`. For now the clinic's details at `/clinic-profile`. A module adds its line here; the route (`path` and below it), the menu item or the setup line follow |
 | `app/SetupRoute.tsx` | The setup page with `PART_PAGES` and today's pages (`NAV_ITEMS`) the person's permissions open |
 | `features/foundation/frame/ClinicFrame.tsx` | The Frame with the five menu items. An item without a page is plain text. A page on a setup line marks "Clinic setup" as the open one |
 | `features/foundation/setup/SetupPage.tsx` | `/setup`: seven lines, "More options" (a button with `aria-expanded`) with eight, then "Current pages" |
 
 - **Names and order only.** A line or an item without a page is plain text: not pressable, no stop for Tab, read as text. `readLines` lets the modules' sentences stand on their lines;
-  the app passes none, since no route reads the place yet. A line that fails says so at its own place. When the place can't be read at all, the names stay and "We couldn't show this part" with "Try again" stands once above them, which asks for all of it.
+  the app passes none yet, though [the route](#places) is there. A line that fails says so at its own place. When the place can't be read at all, the names stay and "We couldn't show this part" with "Try again" stands once above them, which asks for all of it.
 - **Current pages:** links to prescription, protocols and drugs, those the person's permissions open; none: no block, heading included. When `/me` failed, the block says so with "Try again".
   The three keep their addresses, their own look (also at night) and their work.
 - **First screen** (`/`): the prescription page for whoever may open it; everyone else `/setup`, never the "no permission" page.
@@ -125,10 +128,12 @@ the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in t
 
 ## Places
 A place is an interface of the foundation that other modules implement (`Features/Foundation/Contract/Places.cs`). At `ISetupLine` and `ISetupLeft` a module announces at its line of the setup page
-(`IAtSetupLine`); at `IDownloadPart`, `IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup` and `IUsedIn` by its own name (`IByModule`), so a module without a line there announces too. The screen that gathers names no module. The setup page asks for no announced lines: no module announces one, and there is no server route for them.
+(`IAtSetupLine`); at `IDownloadPart`, `IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup` and `IUsedIn` by its own name (`IByModule`), so a module without a line there announces too. The screen that gathers names no module. `IClinicSessions` is a place by name too: [the clinic's day](#the-clinics-day) asks it.
 
 **Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`, or with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line or the name is said there, not by the class.
-These throw when the application starts: a name where a line belongs or a line where a name does, two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, and an announcer registered as any other service. One of the last kind that is
+**Who sees it** is said there too, as an `Act`, at a place that isn't for everyone (`ISeenBySome`, so `ISetupLine`): `services.AddAnnouncer<ISetupLine, ClinicProfileLine>(Part.ClinicProfile, SaveClinicProfileCommand.Act)`. Whoever may not do that act gets
+nothing of the entry, not that it failed either: it is asked before the announcer is built. At the other places the act may be left out: everyone who reads the place sees it.
+These throw when the application starts: a name where a line belongs or a line where a name does, two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, an entry of `ISeenBySome` without who sees it, and an announcer registered as any other service. One of the last kind that is
 added past that check is logged when its place is read, and the others are shown.
 
 `IPlaceReader.ReadAsync` (`PlaceReader`):
@@ -141,17 +146,78 @@ added past that check is logged when its place is read, and the others are shown
 
 `ReadByModuleAsync` is the same for the places read by name, in the order of the modules' names.
 
+**The setup lines' route:** `GET /api/v1/clinic-setup/lines` (`GetSetupLines`, `Features/Foundation/Setup`), for every staff member: `[{ line, answers: [{ state, missing }], failed }]`, the lines the caller may see alone, in their order, by the names of `parts.ts`. `?only=clinicProfile` asks one
+again; a name that is no line gives an empty list.
+
+## The clinic's day
+`IClinicDay` (`ClinicDay`, `Features/Foundation/Days`): no module works a day out itself.
+
+- **One rule for all its questions:** a day begins at its midnight in Cairo, or when the last session of the day before ends if that is later, and at the next midnight at the latest. So `DayOfAsync`, `StartOfAsync` and `BoundsOfAsync` agree at every moment, also in the nights the clock
+  changes: the day summer time begins has 23 hours and starts at 1:00, the day it ends has 25.
+- **What follows a session** has the day the session began: the module asks `DayOfAsync` with the session's start. Anything else asks with its own moment.
+- **Sessions** are announced at `IClinicSessions`, by the module's name, asked with the day they began: `SessionSpan(Start, End)`, `End` null = it still runs. For now no module announces: every day is the date in Cairo. An announcer never asks `IClinicDay` itself.
+  - Only sessions that began **the day before** hold a day back; a span of another day is left out, also when a module sends it. So one that nobody closed holds back one day and never the next.
+  - A question about a past moment asks for the sessions of the day before **that moment**, with their real start and end.
+- **While such a session runs** the day hasn't begun: `StartOfAsync` is null. `BoundsOfAsync` can't know the end yet and gives the latest it can be, the next midnight: the running day holds everything up to now, and the one that waits is empty (`Start == End`).
+- **An announcer that fails**, can't be built or answers null: the question fails with `unexpected` (500), whatever the others said, and the log names the announcer. Never a guessed day: `Data` of a failed `Result` throws.
+- `GET /api/v1/clinic-day` (`GetClinicDay`), for every staff member: `{ today, now }`, both of one moment of the server.
+
+## Saving in pieces
+`ISavedChanges` (`Features/Foundation/Saving`, table `SavedChanges`): the one rule for two people on one thing, and for a press that arrives twice. **Every module whose commands change a record that two people may have open uses it.**
+
+- **A thing** is a `Subject`, saved in pieces with names of the module's own (`phone`). Each saved change of a piece takes its next number: 1, 2, 3.
+- **Reading:** the page gets the last number of each piece with the values (`LastAsync`; one that isn't there is 0). **Read the numbers before the values:** a change saved in between is then refused later, instead of being written over in silence.
+- **Saving:** the command carries `operation`, a uuid the browser makes for each press, and for each changed piece its value and the number that was seen. The handler calls `SaveAsync` **before it changes anything**, in its transaction:
+
+  | Answer | When | The handler |
+  |---|---|---|
+  | `Saved` | Every piece was at the number seen. All got their next one | Writes the values |
+  | `AlreadySaved` | This operation was saved for this thing before, also a moment ago by the same press | Changes nothing and answers with what is there |
+  | `changedByOther` (409) | A piece is at another number than the one seen | Returns the error |
+  | `notReleased` | Not a trial clinic, whoever asks | Returns the error |
+
+- **All pieces or none:** they are taken behind a savepoint of their own, so a refused one leaves nothing of the others, whatever the command does next. The failed `Result` then rolls back the command's transaction (`TransactionBehavior`).
+- **At the same moment:** each number is one `INSERT ... ON CONFLICT DO NOTHING` (`ISavedChangeRows`) against the two unique indexes, so the second waits for the end of the first and is then told. The pieces are taken in the order of their names, so two people never wait for each other.
+  The number guards the piece only: rows that two pieces share, such as a record's first row, are the module's to guard.
+- **Throws** (a mistake of the code): no pieces, a piece twice, a name that is empty or over 50 characters, an empty operation. So the command's validator refuses an empty operation with `invalidRequest`. A number comes from the browser: a wrong one, a negative one too, is `changedByOther`.
+- `GET /api/v1/saved-changes/{operation}` (`GetSavedChange`), for every staff member: `{ saved }`, for a page that got no answer. An operation of another clinic: false. False also while the save still runs: pressing again with the **same** operation is always safe.
+
+## The clinic's details
+Short name, phone and address (`Features/Foundation/Profiles`). A module asks `IClinicProfile` each time and keeps no copy, but in what was printed or sent. What is missing is null, never empty text; whoever shows it leaves its whole line out.
+
+- **The place:** every clinic, ordinary ones and the template too, has one `ClinicPlaces` row from the moment it is made (`IFirstPlace`, in the transaction that makes the clinic); the migration gave one to those of before. It holds the address, and what belongs to a place later carries its id.
+  No answer of the API tells of it.
+- `GET /api/v1/clinic-profile`, for every staff member: `{ name, shortName, phone, address, numbers: { shortName, phone, address } }`. `name` is the clinic's full name: only the platform changes it.
+- `PUT /api/v1/clinic-profile` `{ operation, shortName?, phone?, address? }`, each `{ value, seen }`, only what changed → the same answer as the GET. For whoever holds `clinic.details`, or the platform team (`PlatformToo`).
+
+  | Value | Rule | Error |
+  |---|---|---|
+  | All | Trimmed; empty or only spaces clears it. The spaces around it don't count to its limit | |
+  | Short name | At most 30 characters | `shortNameTooLong` |
+  | Phone | 5 to 15 digits, Arabic ones too; spaces, dashes and a + at its start are allowed. Kept as 0 to 9, with the + | `clinicPhoneInvalid` |
+  | Address | At most 120 characters | `addressTooLong` |
+  | Short name, address | No line breaks, control characters or marks that turn the text round | `invalidText` |
+  | `operation` missing or empty, or nothing to save | | `invalidRequest` |
+
+  All that is wrong is answered together, in the order of the page.
+- **The history:** what is saved together is one line of `IChangeLog`, each changed value from and to, in the same transaction. A value that was sent and is the same as before is saved and stays out of it; nothing changed at all: no line.
+- **What it announces:** its setup line (`clinicProfile.line.*`: what it holds, and the short name, the phone or both missing), seen by whoever may save; one entry of `ISetupLeft` for each of the two that is missing, opening `/clinic-profile`, which never blocks the handover; and `clinic.csv`
+  of the data download. A missing address is said nowhere.
+- The print template of a clinic doesn't read these values.
+
+## Amounts and digits
+`Money.Split(amount, parts)` (`Common/Amounts`): the parts always add up to the amount, the larger ones first (100 over 3 = 33.34, 33.33, 33.33). A negative amount is split like the positive one, with the sign on each part. Less than one part, or less than a piastre in the amount, throws.
+`Digits.Latin(text)` (`Common/Text`): Arabic and Persian digits as 0 to 9.
+
 ## Mechanisms and their temporary answers
 Each is an interface in `Features/Foundation/Contract` with a `Temporary…` class (`Features/Foundation/Temporary`). Replacing one is its line in `AddApplication`. In a clinic that isn't a
-trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is saved.
+trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is saved; so it is for the real ones above.
 
 | Interface | Temporary answer in a trial clinic |
 |---|---|
 | `IReleases` | Yes; everywhere else no (an answer, not an error) |
 | `ITestMode` | Ordinary patients; nobody is the test patient. The same everywhere |
-| `IClinicProfile` | No short name, phone or address; one place |
-| `IClinicDay` | Days of `Africa/Cairo`: today (from `TimeProvider`), the day of a moment, and a day's first moment and the next day's, in UTC. The day summer time begins has 23 hours and starts at 1:00; the day it ends has 25 |
-| `ISeesPatients` | Every active staff member (`IActiveStaff`) |
+| `ISeesPatients` | Every active staff member (`IActiveStaff`); on request with those who were stopped, marked |
 | `IWaysOfWorking` | The key of the point's suggested way; each way has a name and a sentence for what it brings. A point nobody declared (`IWorkingPoint`) throws and names it |
 | `IStopping` | Asks `IUsedIn`: may stop, unless a use blocks it or a module couldn't say; may not delete; the uses, by module |
 | `IChangeLog`, `IWaitingForYou`, `IApprovals`, `IAccessLog` | Saved in the caller's transaction and shown nowhere; an approval waits until it is withdrawn. When an access line can't be saved, the data isn't opened |
@@ -238,16 +304,19 @@ A trial clinic's own look: a theme, a colour and a logo (`Features/Foundation/Lo
 - What the browser keeps: [browser storage](../../tech/overview.md#browser-storage).
 
 ## Data model
-Migration `AddCoreFoundation`: adds only, existing rows keep their data.
+Migrations `AddCoreFoundation` and `AddClinicDetails` (the last three tables): they add only, existing rows keep their data. `AddClinicDetails` makes one place for every clinic there is.
 
 | Table | Columns |
 |---|---|
 | `FoundationEntries` (a clinic's) | `Kind` (`change`, `access`, `waiting`, `settled`, `approval`, `draft`, `version`), `StaffId` (null = the system or the platform team), `At`, `Subject` (`module:id`; free text for a `change`), `Number` (versions only), `State` (approvals only), `EndedBy` and `EndedAt` (settled items and ended approvals), `Data` jsonb. Per clinic and subject one draft, one `waiting` item and one approval in state `waiting`, and one version per number: unique indexes, so two people at once can't make a second. `IFoundationRows` (Infrastructure) holds the writes that lean on them |
 | `ClinicLooks` (one per clinic at most) | `Theme`, `Color` (`#RRGGBB` or null), `LogoId` (an attachment of the module `clinicLogo`): the choice, never worked-out shades. No row = ours. No screen writes it yet |
+| `ClinicPlaces` (a clinic's) | `Address` (≤120, null = missing), `IsFirst`. One first place per clinic: a partial unique index. Alternate key `(Id, ClinicId)`, for the foreign keys of what belongs to a place |
+| `ClinicProfiles` (one per clinic at most) | `ShortName` (≤30), `Phone` (≤20); null = missing. No row = nothing written |
+| `SavedChanges` (a clinic's, only added to) | `Subject` (`module:id`), `Piece`, `Number` (from 1), `Operation` uuid, `StaffId` (null = the system or the platform team), `At`. Unique `(ClinicId, Subject, Piece, Number)` and `(ClinicId, Operation, Subject, Piece)`. Written by `ISavedChanges` alone; the set is `SavedChangeRows` |
 
 ## Errors
-`FoundationErrors`: `notReleased` (403), `changedByOther` (409). `AccessErrors`: `featureClosed` (403).
+`FoundationErrors`: `notReleased` (403), `changedByOther` (409), `shortNameTooLong`, `clinicPhoneInvalid`, `addressTooLong` (400). `AccessErrors`: `featureClosed` (403).
 
 ## Testing notes
-Areas `act`, `place`, `ans` of the [test catalog](../../testing/catalog/README.md), with their first tests. The example module and the example screen exist only
+Areas `act`, `place`, `ans`, `day`, `clin` of the [test catalog](../../testing/catalog/README.md), with their first tests. The example module and the example screen exist only
 in the tests and the harness.
