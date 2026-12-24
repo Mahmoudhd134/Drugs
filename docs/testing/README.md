@@ -621,6 +621,7 @@ describe("drug dialog: opening and the name @area:catalog", () => {
 | The clipboard | the `clipboard` option (or `stubClipboard()` after `userEvent.setup()`) → `write`, `execCommand`, `written()` |
 | A name inside a message | `isolate(name)` (the bidi isolates the locale files put around it) |
 | Storage failures, phone width | `breakStorage()`, `setViewportWidth(375)` |
+| A trial clinic's frame (`src/ui`: sizes, what is seen, scrolling) | `installLayout()` before drawing it → `top()`, `to(y)` of the page's scroll; with pages and sentences of example modules: `renderFoundation({pages, readLines, …})`, `aPlace(…)`, `tabStops(user)` (`src/test/pages/foundation.tsx`) |
 | A dialog that must not close ("not closable while saving"): Esc or a backdrop click, then check | `clickOutside(user, dialog)`, `expectStillOpen(dialog)` (waits past MUI's exit transition, then expects the same dialog shown, not fading out), `pastExitTransition()` (`src/test/mui.ts`): a closing MUI dialog stays in the document during its fade-out, so never assert "still open" right after the key |
 
 - A feature's page or dialog with its API lives in `src/test/pages/` (imported by path, so tests that don't need it
@@ -682,6 +683,7 @@ test.describe("Drugs: add, open, edit @area:catalog", () => {
 | Page checks | `healthy()`: `dir`/`lang` of the UI language, no horizontal scroll, axe-core (serious/critical fail); run by itself on every page left open at the end of a passing test, which also fails on any console error, uncaught exception or undeclared API error (below) |
 | The API cut off on purpose (`page.route(…).abort()`) | `allowNetworkErrors()` (the browser's `net::ERR_…` lines are then expected) |
 | API error answers the test expects (its subject: a refused request, a 404, a 401 it fakes…) | `allowApiErrors({status, method?, path?})` (`path` a RegExp on the pathname): every `/api/v1` answer of 400–499 a test's pages get must be declared, or the test fails at its end; `POST /api/v1/auth/refresh` → 401 (a page load without a session) is always allowed |
+| A trial clinic, its roles, its frame | `trialClinic(data)`, `trialRole(data, clinic, keys, name)` (`trial.ts`); `readFrame`, `tabThrough`, `expectUncovered` (`foundation.ts`); `openAccountMenu`, `openSwitchClinic` and `logout` take the person's name there (`ui.ts`) |
 | Page loaded, toasts, the sidebar, area steps | `settled(page)`, `expectToast`, `openSidebar` / `navTo` (`ui.ts`), `catalog.ts`, `rx.ts`, `ux.ts` |
 
 - Locate by role and accessible name in the project's language (`getByRole("button", {name: t.addDrug})`), like a
