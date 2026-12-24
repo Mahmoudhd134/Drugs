@@ -56,15 +56,10 @@ describe("What an act answers @area:ux", () => {
         const onPress = vi.fn((): Outcome | Promise<Outcome> => when === "later" ? Promise.resolve(outcome) : outcome);
         const clock = stopClock();
         const {user} = await show(<PressGuard><Button onPress={onPress}>سجّل</Button></PressGuard>);
-        const seen: string[] = [`now ${performance.now()}`];
-        for (const type of ["keydown", "keypress", "keyup", "click"]) {
-            window.addEventListener(type, event => seen.push(`${type} in, ${event.defaultPrevented}`), {capture: true});
-            document.addEventListener(type, event => seen.push(`${type} out, ${event.defaultPrevented}, ${(event.target as Element).tagName}`));
-        }
         await user.tab();
         expect(button()).toHaveFocus();
         await user.keyboard("{Enter}");
-        expect(onPress, seen.join("; ")).toHaveBeenCalledTimes(1);
+        expect(onPress).toHaveBeenCalledTimes(1);
         await clock.pass(900);
         await user.keyboard("{Enter}");
         expect(onPress).toHaveBeenCalledTimes(soon);

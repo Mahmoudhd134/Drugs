@@ -50,6 +50,11 @@ export const show = async (ui: ReactNode, {lang = "ar", look}: { lang?: Language
     };
 };
 
+// How far the tests before went: after each the page's clock is 5 seconds on, past every time in which keys are ignored
+let ahead = 0;
+const realNow = performance.now.bind(performance);
+performance.now = () => realNow() + ahead;
+
 /**
  * Stops the page's whole clock; `pass(ms)` moves it. Testing Library waits between steps with a timer and moves only Jest's
  * clock by itself: it is shown this one under Jest's name (as in src/test/timers.ts). setup.ts puts the real clock back.
@@ -59,17 +64,15 @@ export const stopClock = () => {
     vi.useFakeTimers({
         toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date", "performance", "requestAnimationFrame", "cancelAnimationFrame"],
     });
+    // The stopped one would begin at 0 again: before the end of a second of deaf keys that an earlier test left behind
+    const [stopped, begun] = [performance.now.bind(performance), realNow() + ahead];
+    performance.now = () => begun + stopped();
     return {
         pass: (ms: number) => act(async () => {
             await vi.advanceTimersByTimeAsync(ms);
         }),
     };
 };
-
-// How far the tests before went: after each the page's clock is 5 seconds on, past every time in which keys are ignored
-let ahead = 0;
-const realNow = performance.now.bind(performance);
-performance.now = () => realNow() + ahead;
 
 // What still waits at a test's end ends with it: a place that ignores presses for 3 seconds is every place here, as jsdom has no
 // layout, and a window or a panel may begin one as it goes. On the real clock the mouse leaves the place instead.
