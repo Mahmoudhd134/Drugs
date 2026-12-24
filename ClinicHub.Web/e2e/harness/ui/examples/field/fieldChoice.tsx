@@ -4,6 +4,7 @@ import {ChoiceField} from "../../../../../src/ui/field/ChoiceField.tsx";
 import {SelectField} from "../../../../../src/ui/field/SelectField.tsx";
 import {SwitchField} from "../../../../../src/ui/field/SwitchField.tsx";
 import type {ChoiceFieldProps, Option} from "../../../../../src/ui/field/types.ts";
+import {OfflineContext} from "../../../../../src/ui/root/offline.ts";
 import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
@@ -45,7 +46,7 @@ const Chosen = ({log, label, choices, start, select, clears, help, error, layout
     return select ? <SelectField {...shared}/> : <ChoiceField {...shared} layout={layout}/>;
 };
 
-const OnOff = ({log, answer, label, start = false, box, words, help, error}: { log: ExampleTools["log"]; answer?: ExampleTools["answer"]; label: Words; start?: boolean; box?: boolean; words?: [Words, Words]; help?: Words; error?: Words }) => {
+const OnOff = ({log, answer, label, start = false, box, records, words, help, error}: { log: ExampleTools["log"]; answer?: ExampleTools["answer"]; label: Words; start?: boolean; box?: boolean; records?: boolean; words?: [Words, Words]; help?: Words; error?: Words }) => {
     const w = useWords();
     const [on, setOn] = useState(start);
     const change = (next: boolean) => {
@@ -58,7 +59,7 @@ const OnOff = ({log, answer, label, start = false, box, words, help, error}: { l
     };
     const texts = {label: w(...label), help: help && w(...help), error: error && w(...error)};
     return box ? <CheckboxField {...texts} checked={on} onChange={next => void change(next)}/>
-        : <SwitchField {...texts} on={on} onChange={change} words={words && {on: w(...words[0]), off: w(...words[1])}}/>;
+        : <SwitchField {...texts} records={records} on={on} onChange={change} words={words && {on: w(...words[0]), off: w(...words[1])}}/>;
 };
 
 const OPEN: [Words, Words] = [["مفتوح", "Open"], ["مقفول", "Closed"]];
@@ -80,6 +81,7 @@ export const choiceExamples: Example[] = [
     {title: "Switch that works", show: ({log, answer}) => <OnOff log={log} answer={answer} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN}/>},
     {title: "Switch without words", show: ({log}) => <OnOff log={log} label={["صوت عند النداء", "Sound with a call"]} start/>},
     {title: "Switch with error", show: ({log}) => <OnOff log={log} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN} error={["لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again."]}/>},
+    {title: "Switch, offline", show: ({log}) => <OfflineContext value><OnOff log={log} records label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN} start/></OfflineContext>},
     {title: "Checkbox", show: ({log}) => <OnOff log={log} box label={["أبلغ المريض", "Tell the patient"]}/>},
     {title: "Checkbox checked", show: ({log}) => <OnOff log={log} box label={["أبلغ المريض", "Tell the patient"]} start help={["تصله رسالة بالموعد الجديد.", "A message with the new time is sent."]}/>},
     {title: "Checkbox with error", show: ({log}) => <OnOff log={log} box label={["قرأت التنبيه للمريض", "The alert was read to the patient"]} error={["اقرأ التنبيه أولًا.", "Read the alert first."]}/>},

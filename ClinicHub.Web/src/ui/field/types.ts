@@ -87,6 +87,8 @@ export type SwitchFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
     onChange: (on: boolean) => Outcome | Promise<Outcome>;
     /** The state in words beside the switch («مفتوح», «مقفول»). */
     words?: { on: string; off: string };
+    /** It records something: with no internet it looks disabled, and a press says why. */
+    records?: boolean;
 };
 
 export type CheckboxFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
