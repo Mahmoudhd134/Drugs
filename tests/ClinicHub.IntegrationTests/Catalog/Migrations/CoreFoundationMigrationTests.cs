@@ -21,6 +21,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
     [Trait("Case", "TRIAL-040")]
     [Trait("Case", "TRIAL-041")]
     [Trait("Case", "TRIAL-042")]
+    [Trait("Case", "LOOK-086")]
     public async Task Down_and_up_twice_only_the_mark_and_the_new_tables_go_and_the_mark_comes_back_false()
     {
         var category = await MigrationData.TestCategoryAsync(App);
@@ -30,6 +31,8 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
         await Data.Clinic().Suspended();
         await Data.Clinic().Deleted();
         var trial = await Data.Clinic().Trial();
+        // A clinic's choice of its look goes with its table
+        await App.OutsideTheApp.ExecuteAsync("""INSERT INTO "ClinicLooks" ("ClinicId", "Theme", "CreatedAt", "UpdatedAt") VALUES (@p0, 'nabd', now(), now())""", trial.Id);
         // Every table that was there, and every column but the mark (TableRows)
         var rows = await RowsAsync();
         rows.ShouldContain(row => row.StartsWith("Clinics=5:"), "the template and four more");
@@ -50,6 +53,7 @@ public class CoreFoundationMigrationTests(BareAppFixture app) : IntegrationTest(
                 await ShouldHaveTheMarkAsync(trials: 0);
                 (await ExistingTablesAsync(App, TableRows.CoreFoundationTables)).ShouldBe(TableRows.CoreFoundationTables.ToList(), $"{time} up");
                 (await RowsAsync()).ShouldBe(rows, $"{time} up");
+                (await App.OutsideTheApp.ScalarAsync<long>("""SELECT count(*) FROM "ClinicLooks" """)).ShouldBe(0, "nobody chose for a clinic");
             }
         }
         finally
