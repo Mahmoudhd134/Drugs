@@ -7,6 +7,7 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
 | CLIN-001 | Given a new clinic, ordinary or trial, then it has one place, made with it; when making the clinic fails, neither is there | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-002 | Given clinics of before the change (ordinary, trial, suspended, deleted, the template), when the migration goes up, down and up, then each has one place and no other row or value changed | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-003 | Given the answers and screens of any clinic and of the platform, then nothing tells of a place, and an ordinary clinic's have the members of before | P1 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-004 | Given an example module that asks for the details, then the saved short name, phone, address and place; nothing saved: the three missing, never empty text; after a change the next question gets the new value | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-005 | Given an ordinary clinic, then reading and saving the details answer `notReleased` and nothing is saved | P0 | api | [foundation tech](../../features/foundation/tech.md) |

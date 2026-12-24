@@ -73,6 +73,26 @@ public class ActCheckTests
     }
 
     [Fact]
+    [Trait("Case", "ACT-080")]
+    public async Task An_act_the_platform_team_may_do_too_is_theirs_and_the_holders_and_gives_a_member_without_the_key_nothing()
+    {
+        var act = ActOf(new ActWho.Holds(Permissions.Clinic.Details));
+        var theirsToo = act with { PlatformToo = true };
+        var team = new ClinicInMemory { Place = Place.Platform, Modules = Closed };
+
+        (await AskAsync(team, theirsToo)).ShouldBe(Yes);
+        (await AskAsync(team, theirsToo with { Feature = Feature.Services, WhenClosed = ActKind.New })).ShouldBe(Yes, "whatever the clinic's features");
+        (await AskAsync(team, act)).Verdict.ShouldBe(ActVerdict.No, "nobody said they may");
+
+        foreach (var either in new[] { act, theirsToo })
+        {
+            (await AskAsync(new ClinicInMemory { Holds = [Permissions.Clinic.Details] }, either)).ShouldBe(Yes);
+            (await AskAsync(new ClinicInMemory { Holds = [Permissions.Clinic.AccessHistory] }, either)).ShouldBe(No(ActRefusal.Permission));
+            (await AskAsync(new ClinicInMemory { Holds = null }, either)).ShouldBe(No(ActRefusal.Permission));
+        }
+    }
+
+    [Fact]
     [Trait("Case", "ACT-045")]
     public async Task An_act_on_ones_own_is_lifted_by_its_key_which_gives_nothing_alone()
     {
