@@ -1,7 +1,7 @@
-import {screen, waitFor, within} from "@testing-library/react";
+import {act, screen, waitFor, within} from "@testing-library/react";
 import {describe, expect, test, vi} from "vitest";
 import {Held} from "../testHeld.tsx";
-import {markedOption, show} from "../../test/testUi.tsx";
+import {holdKey, markedOption, show} from "../../test/testUi.tsx";
 import {SelectField} from "./SelectField.tsx";
 
 const NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -60,6 +60,29 @@ describe("SelectField @area:ux", () => {
         await expectClosed();
         expect(onChange.mock.calls).toEqual([["الاثنين"]]);
         expect(button()).toHaveTextContent("الاثنين");
+    });
+
+    test.each(["Enter", "Space"] as const)("%s held on its button opens the list and chooses nothing; held on an option it chooses it once and the list stays closed @PART-245", async key => {
+        const onChange = vi.fn();
+        const {user} = await show(<Held<string | null> start={null}>{(value, set) => (
+            <SelectField label="يوم الراحة" options={OPTIONS} value={value} onChange={next => {
+                onChange(next);
+                set(next);
+            }}/>
+        )}</Held>);
+        // Long enough for the list to come or to go between two repeats
+        const settle = () => act(async () => void await new Promise(done => setTimeout(done, 50)));
+        await user.tab();
+        expect(button()).toHaveFocus();
+        await holdKey(user, key, settle);
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+        await waitFor(() => expect(markedOption()).not.toBeNull());
+        expect(onChange).not.toHaveBeenCalled();
+        await user.keyboard("{End}");
+        await expectMarked("السبت");
+        await holdKey(user, key, settle);
+        await expectClosed();
+        expect(onChange.mock.calls).toEqual([["السبت"]]);
     });
 
     test("typing finds an option @PART-052", async () => {

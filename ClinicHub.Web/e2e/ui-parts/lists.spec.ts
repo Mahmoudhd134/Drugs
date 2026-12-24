@@ -51,6 +51,35 @@ const openLeaving = async (page: Page, scene: string) => {
 test.describe("Parts: choices, menus and calendars @area:ux", () => {
     onlyOnce();
 
+    for (const [name, key] of [["Enter", "Enter"], ["Space", " "]] as const) {
+        test(`${name} held on a field that opens a list opens it and chooses nothing; held on an option it is chosen once and the list stays closed @PART-245`, async ({page}) => {
+            await openScene(page, "Lists in every corner");
+            const field = page.getByRole("combobox", {name: "قائمة 1", exact: true});
+            const list = page.getByRole("listbox");
+            // Down again without up is what a held key sends; as slow as a keyboard does it, so that the list comes and goes meanwhile
+            const hold = async () => {
+                for (let i = 0; i < 20; i++) {
+                    await page.keyboard.down(key);
+                    await page.waitForTimeout(40);
+                }
+            };
+            await field.focus();
+            await hold();
+            await expect(list, "the list is open").toBeVisible();
+            await page.keyboard.up(key);
+            await expect(list, "and stays").toBeVisible();
+            await expect(field, "nothing is chosen").toHaveText("اختر");
+            await page.keyboard.press("End");
+            await expect(page.getByRole("option", {name: "تقرير", exact: true})).toBeFocused();
+            await hold();
+            await expect(list, "the list is closed").toBeHidden();
+            await page.keyboard.up(key);
+            await settle(page);
+            await expect(list, "and doesn't open again").toBeHidden();
+            await expect(field).toHaveText("تقرير");
+        });
+    }
+
     for (const [what, scene] of LEAVING)
         test(`an error that ${what} when the field is left doesn't lose the press on the button under it @PART-197`, async ({page}) => {
             const save = await openLeaving(page, scene);
