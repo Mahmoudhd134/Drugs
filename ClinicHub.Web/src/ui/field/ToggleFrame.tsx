@@ -1,5 +1,4 @@
 import type {ReactNode} from "react";
-import {ignoreHeld} from "../root/heldKey.ts";
 import {NotRecorded} from "../root/NotRecorded.tsx";
 import {Words} from "../text/Words.tsx";
 import {FieldError} from "./FieldFrame.tsx";
@@ -30,7 +29,7 @@ export const ToggleFrame = ({label, help, error, state, mark, atEnd, records, is
     );
     return (
         <div className="flex flex-col gap-2">
-            <label onKeyDownCapture={ignoreHeld} className="flex min-h-control cursor-pointer items-center gap-3">
+            <label className="flex min-h-control cursor-pointer items-center gap-3">
                 {!atEnd && control}
                 <span className="min-w-0 flex-1 wrap-anywhere">
                     <span id={ids.label} className="block font-label"><Words>{label}</Words></span>

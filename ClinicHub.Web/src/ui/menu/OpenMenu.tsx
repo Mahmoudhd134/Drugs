@@ -2,7 +2,6 @@ import {type ReactElement, type ReactNode, useContext, useRef, useState} from "r
 import {flushSync} from "react-dom";
 import {Menu as Base} from "@base-ui/react/menu";
 import {createGuard, GuardContext} from "../button/guard.ts";
-import {ignoreHeld} from "../root/heldKey.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {usePressOutside} from "../root/usePressOutside.ts";
 import {runPress} from "../root/runPress.ts";
@@ -68,7 +67,7 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
         end(outcome);
     };
 
-    const opener = <Base.Trigger ref={button} onKeyDownCapture={ignoreHeld} render={trigger(shownRunning.size > 0)}/>;
+    const opener = <Base.Trigger ref={button} render={trigger(shownRunning.size > 0)}/>;
     return (
         <Base.Root
             open={isOpen}
@@ -86,7 +85,6 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
                 <Base.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-dialog outline-none">
                     <Base.Popup
                         ref={popup}
-                        onKeyDownCapture={ignoreHeld}
                         onClickCapture={({detail}) => {
                             // A click made by a key has no count
                             isPointed.current = detail > 0;

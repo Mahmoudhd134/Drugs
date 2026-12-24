@@ -2,6 +2,7 @@ import {type ReactNode, useEffect, useMemo, useState} from "react";
 import {DirectionProvider} from "@base-ui/react/direction-provider";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {type Held, type LookChoice, rootLook, type ThemeName} from "../theme/look.ts";
+import {watchEveryPress} from "./everyPress.ts";
 import {followPresses} from "./whenReleased.ts";
 import {PortalPlace} from "./portalPlace.ts";
 import "../ui.css";
@@ -27,6 +28,7 @@ export const UiRoot = ({look = "nasim", held, children}: UiRootProps) => {
     const {mode, size} = held ?? {};
     const {name, css} = useMemo(() => rootLook({theme, colour}, mode && size && {mode, size}), [theme, colour, mode, size]);
     useEffect(followPresses, []);
+    useEffect(watchEveryPress, []);
     return (
         <DirectionProvider direction={dir}>
             <div data-clinic-ui={name} lang={language} dir={dir}>
