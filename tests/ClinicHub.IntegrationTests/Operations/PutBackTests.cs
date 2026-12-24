@@ -368,6 +368,40 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().Where(p => p.Name == name).Select(p => p.ClinicId).ToListAsync())).ShouldBe([own.Id]);
     }
 
+    /// <summary>What an inner one emptied can't be put back: better nothing saved than a save that forgets a change.</summary>
+    [Fact]
+    [Trait("Case", "REQ-110")]
+    public async Task After_an_inner_command_that_emptied_the_context_the_outer_one_saves_nothing_and_the_next_command_does()
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic);
+        var (lost, own) = (NewName(), NewName());
+
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => SendAsync(services, async outer =>
+            {
+                var loaded = await DrugAsync(Db(outer), drug.Id);
+                await FailInsideAsync(outer, isRead: false, saves: false, db => ((DbContext)db).ChangeTracker.Clear());
+                loaded.Description = lost;
+                // Every one, not only the first
+                await Should.ThrowAsync<InvalidOperationException>(() => Db(outer).SaveChangesAsync());
+                await Db(outer).SaveChangesAsync();
+                return Result.Success();
+            }));
+            (await SavedDrugAsync(drug.Id)).Description.ShouldBe(drug.Description);
+
+            (await SendAsync(services, async next =>
+            {
+                (await DrugAsync(Db(next), drug.Id)).Description = own;
+                await Db(next).SaveChangesAsync();
+                return Result.Success();
+            })).ShouldSucceed();
+        });
+
+        (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
+    }
+
     private static async Task InsideAsync(IServiceProvider outer, bool isRead, Action work)
     {
         if (isRead)
