@@ -6,7 +6,7 @@ import {Ban, Pencil} from "lucide-react";
 import {Button} from "../button/Button.tsx";
 import {PressGuard} from "../button/PressGuard.tsx";
 import {Panel} from "../panel/Panel.tsx";
-import {anAnswer, expectIcon, expectInOrder, plain, said, show, stopClock, leaveWithMouse} from "../../test/testUi.tsx";
+import {anAnswer, expectIcon, expectInOrder, holdKey, plain, said, show, stopClock, leaveWithMouse} from "../../test/testUi.tsx";
 import {Menu} from "./Menu.tsx";
 import type {MenuItem} from "./types.ts";
 
@@ -337,6 +337,20 @@ describe("A menu's act and the press after it @area:ux", () => {
         await clock.pass(100);
         await user.keyboard("{Enter}");
         expect(onArrive.mock.calls).toEqual([["منى سعيد"]]);
+    });
+
+    test("Space held on the menu's button opens it and presses no item; held on an item it acts once and the menu stays closed @PART-237", async () => {
+        const clock = stopClock();
+        const onPress = vi.fn();
+        const {user} = await show(<Menu of="علي حسن" items={[{id: "print", label: "اطبع", onPress}, {id: "note", label: "أضف ملاحظة", onPress: nothing}]}/>);
+        const settle = () => clock.pass(500);
+        act(() => menuOf("علي حسن").focus());
+        await holdKey(user, "Space", settle);
+        await waitFor(() => expect(item("اطبع")).toHaveFocus());
+        expect(onPress).not.toHaveBeenCalled();
+        await holdKey(user, "Space", settle);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
 
     test.each([["an item", true], ["the menu's button", false]])("Enter held on %s for 5 seconds is one press @PART-237", async (_what, onItem) => {
