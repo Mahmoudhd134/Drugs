@@ -57,7 +57,7 @@ data step must give each clinic its default roles and each existing staff member
 | ClinicId | int | FK → Clinics, restrict; clinic query filter |
 | Name | varchar(100) | required; **unique `(ClinicId, Name)`** |
 | IsOwner | boolean | every permission, no `RolePermissions` rows; **one per clinic** (partial unique `IX_Roles_ClinicId_Owner` `(ClinicId) WHERE "IsOwner"`) |
-| Like | varchar(20), null | which ready job it is like: `owner`, `manager`, `doctor`, `secretary`, `assistant` (`RoleLikeness`); null = none. Set when the role is made: each ready role of a trial clinic, only the Owner in an ordinary one. A role someone makes has none, and a new name or other permissions leave it. In no answer |
+| Like | varchar(50), null | which ready job it is like: `owner`, `manager`, `doctor`, `secretary`, `assistant` (`RoleLikeness`); null = none. Set when the role is made: each ready role of a trial clinic, only the Owner in an ordinary one. A role someone makes has none, and a new name or other permissions leave it. In no answer |
 | CreatedAt, UpdatedAt | timestamptz | |
 | | | unique `(Id, ClinicId)` (target of the staff-role FK) |
 
@@ -219,7 +219,7 @@ whatever its `Status`.
 Everything here is in `Features/Access/SoldFeatures`; the shapes are in `Contract/ISoldFeatures.cs`.
 
 - A module declares its feature with a `FeatureDeclaration`: its sentence (`Is`), how a clinic manages without it (`Without`), the features it needs (`Needs`, empty = none), the keys
-  suggested for each ready job (`SuggestedFor`), what stops and what stays when it is closed (`Stops`, `Stays`), and the closing sentence (`Closing`), whose numbers its
+  suggested for each ready job (`SuggestedFor`; nothing for any job is refused when the feature has permissions, however it is written), what stops and what stays when it is closed (`Stops`, `Stays`), and the closing sentence (`Closing`), whose numbers its
   `IClosingNumbers` reads. The sentences are keys of the module's own texts.
 - `AddSoldFeature` throws at the start of the application and names the module and every gap: a missing sentence, no answer about needs or suggestions, a feature that isn't
   sold or is needed by itself, a suggested key that nobody registered or of another feature, the same feature declared twice. Suggesting nothing at all is refused only when the feature has registered keys.
@@ -237,11 +237,11 @@ What other modules ask of the staff, in `Contract`. The ones called temporary ar
 | Contract | Answers now |
 |---|---|
 | `IPinConfirmation` | Temporary, there is no PIN: `CheckAsync(proof, sentence)` accepts the one text `TemporaryPinConfirmation.Proof` (the SPA's `TEMPORARY_PROOF`) in a trial clinic; anything else, and any other clinic: `pinNotConfirmed`. The handler asks before it changes anything |
-| `IStaffJoining` | Temporary: sends `AddStaffCommand`, so with the staff page's checks and errors, in the caller's transaction. Already staff here is the answer `AlreadyHere`, not an error. `notReleased` outside a trial clinic. `SeesPatients` isn't kept yet |
+| `IStaffJoining` | Temporary: sends `AddStaffCommand`, so with the staff page's checks and errors, in the caller's transaction. It checks no permission: the command that calls it declares who may. Already staff here is the answer `AlreadyHere`, not an error. `notReleased` outside a trial clinic. `SeesPatients` isn't kept yet |
 | `IReadyRoles` | Makes a new clinic's ready roles in one save and gives the ids of those the owner gets: the Owner's, and the Doctor's when they see patients. Provisioning passes "no" today, and `OwnerSeeder` gives the Owner role alone |
 | `IStaffCard` | A place, by module: a button or a line on a staff member's card, with who sees it said at the registration. An item without a name throws when it is made, so its module alone counts as failed |
-| `IStaffEntries` | `EnteredAsync` when a token is issued for a staff member (login, refresh, switch), written after that commit (`IAfterCommit`) in one statement that only fills an empty value: it can't fail or hold up a login, two at once keep one moment, and one that is lost is written by the next token. A super admin has no staff row in the template clinic or the platform, so nothing is written there. `FirstAsync`: null = not yet |
-| `IBeganToReadVisits` (inside the module) | "Who began to read visits?", asked after each change of a role's permissions (for its holders) and of a person's roles, in that change's transaction. Temporary: nobody |
+| `IStaffEntries` | `EnteredAsync` when a token is issued for a staff member (login, refresh, switch), written after that commit (`IAfterCommit`) in one statement that only fills an empty value: it can't fail or hold up a login, two at once keep one moment, and one that is lost is written by the next token. Whether it is there is read with the staff row, so once it is, a login, a refresh and a switch write nothing for it. A super admin has no staff row in the template clinic or the platform, so nothing is written there. `FirstAsync`: null = not yet |
+| `IBeganToReadVisits` (inside the module) | "Who began to read visits?", asked after each change of a role's permissions (for its holders) and of a person's roles, when a person is added and when one is started again, in that change's transaction. Temporary: nobody |
 
 At the shared places ([foundation](../foundation/tech.md#places)): `StaffLine` (the number of active members; missing: nobody sees patients), `StaffLeft` (nobody sees patients: blocks the handover; those who
 never entered, by name: doesn't), both by `ISeesPatients`; `StaffDownload` (`staff.csv`). They open `/staff`, which has no page yet.
@@ -307,7 +307,7 @@ Stopping a member asks no module: what is still open in their name (`IOpenWork`)
 | Piece | Use |
 |---|---|
 | `ConfirmWithPin` | The window before an act that needs a PIN: the sentence, "Confirm", "Not now". It answers once each time it is opened: `onConfirm(proof)` or `onCancel` (`useOneAnswer`). The proof is `TEMPORARY_PROOF` and goes with the command |
-| `RequestWindow` | What a request opens, for its six kinds: the request's name, "Done" and "Not done". `onAnswer({done, by, at})`: `by` is the signed-in staff member's id from `/me` (null for the platform team), `at` this device's time, until the server keeps the answer. "Not now", Esc and the close button: `onClose`, nothing was done |
+| `RequestWindow` | What a request opens, for its six kinds: the request's name, and two buttons, "Done" and "Not done". `onAnswer({done, by, at})`: `by` is the signed-in staff member's id from `/me` (null for the platform team), `at` this device's time, until the server keeps the answer. Esc, the close button and a press outside are "Not done" too |
 | `StaffCardItems` | The buttons and lines of `IStaffCard`, in the server's order. A module that failed says so and is asked again alone; nobody adds anything: nothing. A module the reader may not see isn't in the answer |
 | `neverLocks`, `unlockedScreens` | The list of screens that stay open when nobody touches them. One without a name, or that doesn't say it shows no patient's full name, throws |
 

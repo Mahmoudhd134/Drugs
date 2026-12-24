@@ -16,7 +16,10 @@ export const useAskBeforeLeaving = (hasUnsaved: boolean) => {
         if (!hasUnsaved) return;
         const ask = (event: BeforeUnloadEvent) => event.preventDefault();
         window.addEventListener("beforeunload", ask);
-        const unregister = registerLeaveCheck(() => new Promise(resolve => setLogout({answer: resolve})));
+        const unregister = registerLeaveCheck(() => new Promise(resolve => setLogout({answer: resolve})), () => {
+            // Still signed in: the next way out asks again
+            leaves.current = false;
+        });
         return () => {
             window.removeEventListener("beforeunload", ask);
             unregister();

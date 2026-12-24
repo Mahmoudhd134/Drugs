@@ -42,6 +42,10 @@ export type MainButtonProps = Omit<ButtonProps, "kind" | "size" | "filled" | "wi
     kind?: "main" | "money";
     /** The button after it that changes nothing: «ليس الآن». */
     leave?: Act;
+    /** The width of the page over it, for its start side on the computer: `list` unless said, `form` under a page as wide as a form. */
+    width?: "list" | "form";
+    /** How many fields were wrong when it was pressed: said in its line, and read out when it comes. None, or 0: nothing. */
+    problems?: number;
 };
 export type BellProps = {
     /** What waits for a reply. No badge at zero. */

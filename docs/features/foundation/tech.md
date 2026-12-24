@@ -133,7 +133,7 @@ A place is an interface of the foundation that other modules implement (`Feature
 **Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`, or with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line or the name is said there, not by the class.
 **Who sees it** is said there too, as an `Act`, at a place that isn't for everyone (`ISeenBySome`, so `ISetupLine`): `services.AddAnnouncer<ISetupLine, ClinicProfileLine>(Part.ClinicProfile, SaveClinicProfileCommand.Act)`. Whoever may not do that act gets
 nothing of the entry, not that it failed either: it is asked before the announcer is built. At the other places the act may be left out: everyone who reads the place sees it.
-These throw when the application starts: a name where a line belongs or a line where a name does, two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, an entry of `ISeenBySome` without who sees it, and an announcer registered as any other service. One of the last kind that is
+These throw when the application starts: a name where a line belongs or a line where a name does, two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, an entry of `ISeenBySome` without who sees it, a "who sees it" that nobody could ever be (no feature or no part, one of no permissions, a permission nobody registered: `ActFaults`), and an announcer registered as any other service. One of the last kind that is
 added past that check is logged when its place is read, and the others are shown.
 
 `IPlaceReader.ReadAsync` (`PlaceReader`):
@@ -158,7 +158,7 @@ again; a name that is no line gives an empty list.
 - **Sessions** are announced at `IClinicSessions`, by the module's name, asked with the day they began: `SessionSpan(Start, End)`, `End` null = it still runs. For now no module announces: every day is the date in Cairo. An announcer never asks `IClinicDay` itself.
   - Only sessions that began **the day before** hold a day back; a span of another day is left out, also when a module sends it. So one that nobody closed holds back one day and never the next.
   - A question about a past moment asks for the sessions of the day before **that moment**, with their real start and end.
-- **While such a session runs** the day hasn't begun: `StartOfAsync` is null. `BoundsOfAsync` can't know the end yet and gives the latest it can be, the next midnight: the running day holds everything up to now, and the one that waits is empty (`Start == End`).
+- **While such a session runs** the day hasn't begun: `StartOfAsync` is null. Only until the next midnight: a day whose latest moment has come has begun, though nobody ever closes that session, and then it is that midnight. `BoundsOfAsync` can't know the end yet and gives the latest it can be, the next midnight: the running day holds everything up to now, and the one that waits is empty (`Start == End`).
 - **An announcer that fails**, can't be built or answers null: the question fails with `unexpected` (500), whatever the others said, and the log names the announcer. Never a guessed day: `Data` of a failed `Result` throws.
 - `GET /api/v1/clinic-day` (`GetClinicDay`), for every staff member: `{ today, now }`, both of one moment of the server.
 
@@ -206,11 +206,11 @@ Short name, phone and address (`Features/Foundation/Profiles`). A module asks `I
 - The print template of a clinic doesn't read these values.
 
 **The page** (`features/foundation/profile`, `/clinic-profile`): the full name to read, the three fields, and one "Save".
-- The limits are checked when a field is left and before the window opens; the server's refusals show at the same fields. The phone keeps a text with letters, so the page can say that it is no number.
-- "Save" opens `ConfirmChange` with the changed values alone, and sends only those, each with the number it was read with. With nothing changed the button says so and no window opens.
-- **One press, one operation id.** After "We don't know if it was saved" the button "Check now" asks `GET /saved-changes/{operation}`, and the same values saved again go under the same id. Someone else's change, a lost permission and an unknown answer close the window and stand in the page's result; what was typed stays.
-- **Leaving with unsaved text asks:** another page, the browser's back, switching clinic, closing the tab, and a logout, which asks through `utils/leaveCheck.ts`. A session that ends by itself asks nothing.
-- Whoever may not save and opens the address sees the fields, and the server refuses the save.
+- The limits are checked when a field is left and before the window opens; the server's refusals show at the same fields, `invalidText` too: it is mostly an unseen mark in a pasted text. The phone keeps a text with letters, so the page can say that it is no number.
+- "Save" is the MainButton, so on a phone it stays in reach; after a press with errors it says how many fields need fixing. It opens `ConfirmChange` with the changed values alone, a phone number in groups, and sends only those, each with the number it was read with. With nothing changed the button says so and no window opens.
+- **One press, one operation id** (`useSaveOnce`, [ui-parts](../../design/ui-parts.md#a-save-that-may-get-no-answer)). After "We don't know if it was saved" the button "Check now" asks `GET /saved-changes/{operation}`. "Save" asks the same first, before its window opens; the same values go under the same id, others under a new one. Someone else's change, a lost permission and an unknown answer close the window and stand in the page's result; what was typed stays.
+- **Leaving with unsaved text asks:** another page, the browser's back, switching clinic, closing the tab, and a logout, which asks through `utils/leaveCheck.ts`. A session that ends by itself asks nothing. After a logout that failed the next way out asks again.
+- Whoever may not save (`clinic.details`) and opens the address reads the values as text, «—» for a missing one, with no "Save". One who loses the permission while the form is open keeps it and what they typed; the server refuses the save.
 
 ## Amounts and digits
 `Money.Split(amount, parts)` (`Common/Amounts`): the parts always add up to the amount, the larger ones first (100 over 3 = 33.34, 33.33, 33.33). A negative amount is split like the positive one, with the sign on each part. Less than one part, or less than a piastre in the amount, throws.

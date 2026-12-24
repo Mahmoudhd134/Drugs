@@ -6,7 +6,7 @@ import {PageBoundary} from "../components/common/PageBoundary.tsx";
 import {useAuth, useClinic} from "../features/auth/useAuth.ts";
 import {ClinicFrame} from "../features/foundation/frame/ClinicFrame.tsx";
 import {SETUP_PATH} from "../features/foundation/setup/setupPlace.ts";
-import {confirmLeave} from "../utils/leaveCheck.ts";
+import {leaveBy} from "../utils/leaveCheck.ts";
 import {useLanguage} from "../hooks/useLanguage.ts";
 import {LANGUAGES} from "../i18n/languages.ts";
 import type {MenuItem} from "../ui/menu/types.ts";
@@ -37,7 +37,7 @@ export const TrialClinicLayout = () => {
         }}] : [],
         // A logout changes the session first, which nothing blocks: unsaved changes ask here, as in UserMenu
         {id: "logout", label: t("auth.logout"), icon: LogOut, onPress: async (): Promise<Outcome> => {
-            if (await confirmLeave()) await logout();
+            await leaveBy(logout);
             return "opened";
         }},
     ];

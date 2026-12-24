@@ -6,14 +6,28 @@
 type LeaveCheck = () => Promise<boolean>;
 
 let check: LeaveCheck | null = null;
+let stays: (() => void) | null = null;
 
-/** The open page's check; returns the unregister function. One at a time: one page is on the screen. */
-export const registerLeaveCheck = (leaveCheck: LeaveCheck) => {
-    check = leaveCheck;
+/**
+ * The open page's check; returns the unregister function. One at a time: one page is on the screen. `onStay`: they chose to leave, but the
+ * exit failed and the page is still there.
+ */
+export const registerLeaveCheck = (leaveCheck: LeaveCheck, onStay?: () => void) => {
+    [check, stays] = [leaveCheck, onStay ?? null];
     return () => {
-        if (check === leaveCheck) check = null;
+        if (check === leaveCheck) [check, stays] = [null, null];
     };
 };
 
 /** True when leaving is fine: no page with a check, nothing unsaved, or the person chose to leave. */
 export const confirmLeave = () => (check ? check() : Promise.resolve(true));
+
+/** Does `exit` when leaving is fine. It may fail: a page that is still there is told so. */
+export const leaveBy = async (exit: () => Promise<void>) => {
+    if (!await confirmLeave()) return;
+    try {
+        await exit();
+    } finally {
+        stays?.();
+    }
+};

@@ -336,6 +336,12 @@
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
     ],
+    "ClinicHub.Application/Features/Access/Contract/ActFaults.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
     "ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureRules.cs": [
       "tests/ClinicHub.IntegrationTests/Access/**",
       "tests/ClinicHub.UnitTests/Access/**",
@@ -436,6 +442,14 @@
     "src/features/foundation/contract/formatDay.ts": 1,
     "src/features/staffing/contract/useOneAnswer.ts": 1,
     "src/features/staffing/contract/neverLocks.ts": 1,
-    "src/utils/leaveCheck.ts": 1
+    "src/utils/leaveCheck.ts": 1,
+    "src/hooks/useLoaded.ts": 1,
+    "src/features/foundation/contract/useSaveOnce.ts": 1,
+    "src/features/foundation/contract/useClinicDay.ts": 1,
+    "src/features/foundation/profile/ClinicProfileForm.tsx": 2,
+    "src/features/staffing/contract/StaffCardItems.tsx": 1,
+    "src/ui/block/ErrorBlock.tsx": 1,
+    "src/ui/list/LineName.tsx": 1,
+    "src/app/SetupRoute.tsx": 1
   }
 }

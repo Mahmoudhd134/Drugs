@@ -28,6 +28,7 @@ internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache a
             return StaffErrors.LastOwner;
 
         staff.FullName = command.FullName.Trim();
+        var isStartedAgain = isActive && !staff.IsActive;
         staff.IsActive = isActive;
         // Only the changed rows (a role kept is neither deleted nor inserted again)
         var newIds = roles.Select(r => r.Id).ToHashSet();
@@ -41,7 +42,7 @@ internal sealed class UpdateStaffCommandHandler(IAppDbContext db, IAccessCache a
         if (isChanged)
             db.Touch(staff);
         await db.SaveChangesAsync(cancellationToken);
-        if (isChanged)
+        if (isChanged || isStartedAgain)
             await beganToRead.CheckAsync([staff.Id], cancellationToken);
 
         // Design D3: their next request reloads the active flag and the role list

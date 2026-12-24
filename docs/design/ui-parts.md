@@ -78,6 +78,43 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **EmptyBlock:** `first` (nothing was ever there), `nothingFound` (a search found nothing: the text says what was searched, `act` is the next step), `allDone` (one calm line, and no button even when `act` is given). For whoever may not start it the page gives no `act` and a sentence that says whom to ask. It can hold the focus, which comes to it when the last line of a list went.
 - **ErrorBlock:** an `alert` with «لم نستطع عرض هذا الجزء.», or `text`, and «حاول مرة أخرى». `size="page"`: the whole page failed, «لم نستطع عرض هذه الصفحة.»; the Frame, the PageTop and the heading stay. Never a code. The button asks once until the answer; after `"notDone"` the sentence is read out again and the focus stays on the button. When the block goes, because the part came back, the focus goes from its button to the heading above, unless the person moved it.
 
+### A page that is read once
+
+`src/hooks/useLoaded.ts`: what a page that loads draws. Every such page passes its query through it, and none works `failed` out itself: a query without data calls itself waiting again as soon as it is asked again, and the error block would go from under the finger, with its button and the focus.
+
+- `failed` stays through "try again", until the page can be drawn. A page that is opened anew begins with its Placeholder, also when the last one failed.
+- `askAgain` answers `"notDone"` when it failed again, as ErrorBlock wants it.
+
+```tsx
+const {data, failed, askAgain} = useLoaded(useQuery({queryKey: ["services"], queryFn: getServices, retry: false, networkMode: "always"}));
+return data ? <Services services={data}/>
+    : failed ? <ErrorBlock size="page" onTryAgain={askAgain}/>
+        : <Loading><Placeholder shape="row" count={4}/></Loading>;
+```
+
+### A save that may get no answer
+
+`features/foundation/contract/useSaveOnce.ts`: every page whose "Save" goes to a command that uses `ISavedChanges` ([foundation](../features/foundation/tech.md#saving-in-pieces)).
+
+- **While a save is unanswered, the page finds out about it before its next window opens** (`findOut`). Saved: the page reads the values, and the window, if anything is left to change, shows them as they are now. Not saved: the window opens. No answer again: no window, and the page says once more that it doesn't know.
+- **The same changes again go under the same id** (`attemptOf`), so they are never saved twice; other changes get a new one. `save` answers `"saved"`, `"unknown"` or why it was refused.
+- `isUnanswered`: "Save" can be pressed even when nothing differs any more, since what was typed back may have been saved.
+
+```tsx
+const {save, attemptOf, findOut, isUnanswered} = useSaveOnce({send: ({operation, changes}) => savePrice(operation, changes), keep, read: getPrice});
+
+const ask = async () => {
+    const last = isUnanswered ? await findOut() : null;
+    if (last?.answer === "unknown") {
+        sayUnknown();
+        return "notDone";
+    }
+    // `keep` has put the values of now in place
+    setAsking(attemptOf(changesFrom(latest())));
+    return "opened";
+};
+```
+
 ## State mark
 
 `mark/StateMark.tsx`. A word on its tint, `plain` with none. The word carries the meaning; the icon is hidden from screen readers.
@@ -185,7 +222,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **`--frame-end-height`:** while a Frame is there, how much of the screen's end its own things take: the bottom bar or the main button at its real height, the return strip, the on-screen keyboard. 0 on the computer. What lies over the page from outside the Frame (a message) stands above `var(--frame-end-height, 0px)`.
 - Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
 - **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person; with no room beside the destinations it lies under the bar at its end, and Tab reaches it after what stands in the bar. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. A call that is there when the page opens covers nothing: the page starts below it, also when the call grows as its font arrives. Whoever connects the calls gives `call="loading"` until the first answer is there, so that a call which comes with that answer counts as there when the page opened, too. What it replaces is hidden from the keyboard.
-- **MainButton:** the main button of a page for one piece of work, a Button of kind `main` or `money`. On the phone and the tablet it stays at the bottom as wide as the screen; on the computer it stands at the end of the page, at the start side, as wide as its words. `leave` is the button after it that changes nothing (L26).
+- **MainButton:** the main button of a page for one piece of work, a Button of kind `main` or `money`. On the phone and the tablet it stays at the bottom as wide as the screen; on the computer it stands at the end of the page, at the start side, as wide as its words. `leave` is the button after it that changes nothing (L26). `width="form"` under a page as wide as a form, so that it starts where the form does. `problems`: how many fields were wrong when it was pressed (L27), said in its line («حقلان يحتاجان تصحيحًا») and read out when it comes; the page counts again as they are put right.
 - **Offline:** `offline` is the sentence of the strip under the bar, which stays while scrolling. The return strip may stand at the same time, each in its own place.
 - **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its outer upper corner (on the left in Arabic), none at zero, «99+» above 99.
 - **BackButton:** a link with the arrow of its direction, named by its word.

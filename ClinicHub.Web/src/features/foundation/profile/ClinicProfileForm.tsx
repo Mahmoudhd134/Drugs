@@ -1,34 +1,40 @@
 import {useEffect, useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
-import {Button} from "../../../ui/button/Button.tsx";
 import {focusFirstWrong} from "../../../ui/field/focusFirstWrong.ts";
+import {phoneInGroups} from "../../../ui/field/digits.ts";
 import {TextField} from "../../../ui/field/TextField.tsx";
+import {MainButton} from "../../../ui/frame/MainButton.tsx";
 import type {Result} from "../../../ui/result/types.ts";
 import {Words} from "../../../ui/text/Words.tsx";
 import type {Done, Outcome} from "../../../ui/types.ts";
 import {Window} from "../../../ui/window/Window.tsx";
 import {ConfirmChange} from "../contract/ConfirmChange.tsx";
-import type {ClinicProfile, ProfileField} from "./api.ts";
-import {changesOf, hasAny, isSame, PROFILE_FIELDS, problemOf, type Problems, problemsIn, problemsOf, type Typed, typedAfter, valueOf} from "./details.ts";
+import type {Attempt} from "../contract/useSaveOnce.ts";
+import type {ClinicProfile, ProfileChanges, ProfileField} from "./api.ts";
+import {changesOf, countOf, hasAny, PROFILE_FIELDS, problemOf, type Problems, problemsIn, problemsOf, type Typed, typedAfter, valueOf} from "./details.ts";
 import {useAskBeforeLeaving} from "./useAskBeforeLeaving.ts";
-import type {Attempt, useClinicProfile} from "./useClinicProfile.ts";
+import type {useClinicProfile} from "./useClinicProfile.ts";
 
-type Props = Pick<ReturnType<typeof useClinicProfile>, "save" | "isSaving" | "check"> & {
+type Props = {
     profile: ClinicProfile;
+    saving: ReturnType<typeof useClinicProfile>["saving"];
     onResult: (result: Result | null) => void;
 };
 
-export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Props) => {
+/** For whoever may change the details: the three fields and one "Save" that asks first. */
+export const ClinicProfileForm = ({profile, onResult, saving}: Props) => {
     const {t} = useTranslation();
+    const {save, isSaving, isUnanswered, attemptOf, findOut, forget, latest} = saving;
     const form = useRef<HTMLDivElement>(null);
     const [typed, setTyped] = useState<Typed>({});
+    /** The same, for an act that waited while the person went on typing. */
+    const typedNow = useRef(typed);
     const [problems, setProblems] = useState<Problems>({});
-    /** What the window asks about. */
-    const [asking, setAsking] = useState<Attempt | null>(null);
-    /** It got no answer, so it may be done: the same again goes under the same id, and never saves twice. */
-    const unanswered = useRef<Attempt | null>(null);
-    const changes = changesOf(profile, typed);
-    const hasUnsaved = hasAny(changes);
+    /** "Save" was pressed with errors: from then on they are counted at the button. */
+    const [isCounted, setIsCounted] = useState(false);
+    /** What the window asks about, and the values it says they were. */
+    const [asking, setAsking] = useState<Attempt<ProfileChanges> & { before: ClinicProfile } | null>(null);
+    const hasUnsaved = hasAny(changesOf(profile, typed));
     const leaving = useAskBeforeLeaving(hasUnsaved);
     const {isAsking: isLeaving, stay} = leaving;
 
@@ -40,28 +46,59 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
     }, [isLeaving, stay, asking, isSaving]);
 
     const say = (kind: Result["kind"], text: string, act?: Result["act"]) => onResult({id: crypto.randomUUID(), kind, text, act});
+    const keepTyped = (next: Typed) => {
+        typedNow.current = next;
+        setTyped(next);
+    };
 
     const type = (field: ProfileField, value: string) => {
-        setTyped(was => ({...was, [field]: value}));
+        keepTyped({...typedNow.current, [field]: value});
         // Told already: it goes as soon as it is right
         if (problems[field]) setProblems(was => ({...was, [field]: problemOf(field, value)}));
     };
     const checkField = (field: ProfileField) => setProblems(was => ({...was, [field]: problemOf(field, valueOf(field, profile, typed))}));
-    const showProblems = (found: Problems) => {
+    const showProblems = (found: Problems): Outcome => {
         setProblems(found);
+        setIsCounted(true);
         focusFirstWrong(form.current);
+        return "notDone";
+    };
+    const saySaved = (changes: ProfileChanges) => {
+        keepTyped(typedAfter(typedNow.current, changes));
+        say("done", t("clinicProfile.saved"));
     };
 
-    const ask = (): Outcome => {
-        if (!hasUnsaved) return "opened";
-        const found = problemsOf(profile, typed);
-        if (hasAny(found)) {
-            showProblems(found);
+    const openWindow = (): Outcome => {
+        const before = latest() ?? profile;
+        const found = problemsOf(before, typedNow.current);
+        if (hasAny(found)) return showProblems(found);
+        const changes = changesOf(before, typedNow.current);
+        setIsCounted(false);
+        if (hasAny(changes)) setAsking({...attemptOf(changes), before});
+        return "opened";
+    };
+    /** The save before this one got no answer: what the window would call the value now may be older than that save. */
+    const findOutFirst = async (): Promise<Outcome> => {
+        const last = await findOut();
+        if (last?.answer === "unknown") {
+            sayUnknown();
+            // Nothing was sent by this press: it can be pressed again at once
             return "notDone";
         }
-        const last = unanswered.current;
-        setAsking({operation: last && isSame(last.changes, changes) ? last.operation : crypto.randomUUID(), changes, before: profile});
-        return "opened";
+        if (last?.answer === "saved") saySaved(last.changes);
+        if (last?.answer === "notSaved") {
+            if (hasAny(changesOf(latest() ?? profile, typedNow.current))) onResult(null);
+            else {
+                forget();
+                say("failed", t("confirmChange.notDone"));
+            }
+        }
+        return openWindow();
+    };
+    const ask = (): Outcome | Promise<Outcome> => {
+        const found = problemsOf(profile, typed);
+        if (hasAny(found)) return showProblems(found);
+        return isUnanswered ? findOutFirst() : openWindow();
     };
     /** For a result that stays while the person goes on typing. */
     const latestAsk = useRef(ask);
@@ -69,41 +106,32 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
         latestAsk.current = ask;
     });
 
-    const checkNow = async (attempt: Attempt): Promise<Done> => {
-        const found = await check(attempt);
-        if (found === "unknown") return sayUnknown(attempt);
-        if (found === "notSaved") {
-            say("failed", t("confirmChange.notDone"), {onPress: () => latestAsk.current()});
-            return;
-        }
-        unanswered.current = null;
-        setTyped(was => typedAfter(was, attempt.changes));
-        say("done", t("clinicProfile.saved"));
+    const checkNow = async (): Promise<Done> => {
+        const last = await findOut();
+        if (last?.answer === "unknown") return sayUnknown();
+        if (last?.answer === "notSaved") say("failed", t("confirmChange.notDone"), {onPress: () => latestAsk.current()});
+        if (last?.answer === "saved") saySaved(last.changes);
     };
-    const sayUnknown = (attempt: Attempt): Done => {
-        say("unknown", t("confirmChange.unknown"), {onPress: () => checkNow(attempt)});
+    const sayUnknown = (): Done => {
+        say("unknown", t("confirmChange.unknown"), {onPress: checkNow});
         return "unknown";
     };
 
-    const change = async (attempt: Attempt): Promise<Done> => {
+    const change = async (attempt: Attempt<ProfileChanges>): Promise<Done> => {
         // What the last one said is no longer about this one
         onResult(null);
         const answer = await save(attempt);
         if (answer === "unknown") {
-            unanswered.current = attempt;
             setAsking(null);
-            return sayUnknown(attempt);
+            return sayUnknown();
         }
         if (answer === "saved") {
-            unanswered.current = null;
-            setTyped(was => typedAfter(was, attempt.changes));
-            say("done", t("clinicProfile.saved"));
+            saySaved(attempt.changes);
             return;
         }
-        unanswered.current = null;
-        const refused = problemsIn(answer.codes);
-        const reason = answer.codes.includes("changedByOther") ? t("errors.changedByOther")
-            : answer.codes.includes("forbidden") ? t("clinicProfile.notAllowed") : undefined;
+        const refused = problemsIn(answer.errors);
+        const isRefusedBy = (code: string) => answer.errors.some(error => error.code === code);
+        const reason = isRefusedBy("changedByOther") ? t("errors.changedByOther") : isRefusedBy("forbidden") ? t("clinicProfile.notAllowed") : undefined;
         if (hasAny(refused)) {
             setAsking(null);
             showProblems(refused);
@@ -115,7 +143,7 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
         return "notDone";
     };
 
-    const written = (value: string | null | undefined) => value || t("clinicProfile.noValue");
+    const written = (field: ProfileField, value: string | null) => !value ? t("clinicProfile.noValue") : field === "phone" ? phoneInGroups(value) : value;
     return (
         <div ref={form} className="flex flex-col gap-6 rounded-surface bg-surface p-4 shadow-raised tablet:p-6">
             <TextField label={t("clinicProfile.fullName")} readOnly value={profile.name} onChange={() => undefined}/>
@@ -136,14 +164,22 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
                 );
             })}
             <p className="text-support text-ink-soft"><Words>{t("clinicProfile.whereShown")}</Words></p>
-            <Button kind="main" size="big" disabledReason={hasUnsaved ? undefined : t("ui.nothingChanged")} onPress={ask}>{t("clinicProfile.save")}</Button>
+            <MainButton
+                width="form"
+                // An unanswered save is still to be found out, also once its values were typed back
+                disabledReason={hasUnsaved || isUnanswered ? undefined : t("ui.nothingChanged")}
+                problems={isCounted ? countOf(problems) : 0}
+                onPress={ask}
+            >
+                {t("clinicProfile.save")}
+            </MainButton>
             <ConfirmChange
                 open={asking !== null}
                 onClose={() => setAsking(null)}
                 title={t("clinicProfile.confirm.title")}
                 changes={asking ? PROFILE_FIELDS.flatMap(field => {
                     const next = asking.changes[field];
-                    return next ? [{name: t(`clinicProfile.${field}`), from: written(asking.before[field]), to: written(next.value)}] : [];
+                    return next ? [{name: t(`clinicProfile.${field}`), from: written(field, asking.before[field]), to: written(field, next.value)}] : [];
                 }) : []}
                 act={{label: t("clinicProfile.confirm.act"), onPress: () => asking ? change(asking) : "notDone"}}
             >

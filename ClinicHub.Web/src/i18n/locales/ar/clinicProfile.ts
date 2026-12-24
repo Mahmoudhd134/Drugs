@@ -28,7 +28,6 @@ const clinicProfile: typeof en = {
             shortNameMissing: "الاسم المختصر ناقص. بدونه لا تُرسل رسائل للمرضى.",
             phoneMissing: "رقم العيادة ناقص",
             bothMissing: "الاسم المختصر ناقص. بدونه لا تُرسل رسائل للمرضى. رقم العيادة ناقص",
-            add: "اكتبه",
         },
     },
 };

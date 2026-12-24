@@ -35,7 +35,9 @@ internal sealed class ClinicDay(ICurrentClinic clinic, IPlaceReader places, Time
         var begins = await BeginningOfAsync(day, cancellationToken);
         if (!begins.IsSuccess)
             return begins.Error;
-        return begins.Data.IsHeldBack ? (DateTime?)null : begins.Data.At;
+        // Held back until the latest moment it can begin, and no longer, though nobody ever closes that session
+        var isWaiting = begins.Data.IsHeldBack && clock.GetUtcNow().UtcDateTime < begins.Data.At;
+        return isWaiting ? (DateTime?)null : begins.Data.At;
     }
 
     public async Task<Result<DayBounds>> BoundsOfAsync(DateOnly day, CancellationToken cancellationToken = default)
@@ -52,7 +54,7 @@ internal sealed class ClinicDay(ICurrentClinic clinic, IPlaceReader places, Time
     }
 
     /// <param name="At">The day's first moment, as far as it is known.</param>
-    /// <param name="IsHeldBack">A session of the day before still runs: the day hasn't begun, and <paramref name="At"/> is the latest it can.</param>
+    /// <param name="IsHeldBack">A session of the day before still runs: until <paramref name="At"/>, the latest it can, the day hasn't begun.</param>
     private sealed record Beginning(DateTime At, bool IsHeldBack);
 
     private async Task<Result<Beginning>> BeginningOfAsync(DateOnly day, CancellationToken cancellationToken)

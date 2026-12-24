@@ -71,22 +71,24 @@ internal sealed class SessionService(
         if (!await TrySaveAsync(cancellationToken))
             return IdentityErrors.RefreshTokenRotated;
 
-        var staffId = context is { Type: ContextTypes.Clinic, IsTemplate: false, ClinicId: { } clinicId }
-            ? await memberships.GetStaffIdAsync(user.Id, clinicId, cancellationToken)
+        var staff = context is { Type: ContextTypes.Clinic, IsTemplate: false, ClinicId: { } clinicId }
+            ? await memberships.GetStaffAsync(user.Id, clinicId, cancellationToken)
             : null;
         // A new token starts from fresh access data (roles, active flags, clinic status). The staff
         // entry by its own tag (always right, whoever loaded it), plus every entry of the user: a
         // refresh that moved them out of a clinic they lost must also drop that clinic's entry, which
         // their older access token still points to. After the commit (IPostCommitActions), so a
         // concurrent request can't cache the rows this transaction is still changing
-        if (staffId is { } issuedStaffId)
+        if (staff is not null)
         {
-            await entries.EnteredAsync(issuedStaffId, cancellationToken);
-            await postCommit.AddAsync(token => accessCache.InvalidateStaffAsync(issuedStaffId, token));
+            // Read with the row, so that a login, a refresh or a switch after the first writes nothing for it
+            if (!staff.HasEntered)
+                await entries.EnteredAsync(staff.Id, cancellationToken);
+            await postCommit.AddAsync(token => accessCache.InvalidateStaffAsync(staff.Id, token));
         }
         var userId = user.Id;
         await postCommit.AddAsync(token => accessCache.InvalidateUserAsync(userId, token));
-        var (accessToken, expiresAt) = tokens.CreateAccessToken(user, session, staffId);
+        var (accessToken, expiresAt) = tokens.CreateAccessToken(user, session, staff?.Id);
         return new SessionIssue(
             new AuthResult(accessToken, expiresAt, await WithLookAsync(context, cancellationToken), contexts), refreshToken, session.ExpiresAt);
     }

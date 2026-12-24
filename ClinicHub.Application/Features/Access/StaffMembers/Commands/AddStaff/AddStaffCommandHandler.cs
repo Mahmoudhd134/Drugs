@@ -21,7 +21,8 @@ internal sealed class AddStaffCommandHandler(
     IPhoneNormalizer phoneNormalizer,
     PlatformSettings platform,
     IAccessCache accessCache,
-    IPostCommitActions postCommit) : ICommandHandler<AddStaffCommand, StaffMemberDto>
+    IPostCommitActions postCommit,
+    IBeganToReadVisits beganToRead) : ICommandHandler<AddStaffCommand, StaffMemberDto>
 {
     public async Task<Result<StaffMemberDto>> Handle(AddStaffCommand command, CancellationToken cancellationToken)
     {
@@ -43,6 +44,7 @@ internal sealed class AddStaffCommandHandler(
         };
         db.Staff.Add(staff);
         await db.SaveChangesAsync(cancellationToken);
+        await beganToRead.CheckAsync([staff.Id], cancellationToken);
 
         // Design D3 (the id is new, so nothing is cached for it yet: kept for the rule "staff changed → invalidate")
         var staffId = staff.Id;

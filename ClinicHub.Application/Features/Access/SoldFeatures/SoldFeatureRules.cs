@@ -49,7 +49,7 @@ internal static class SoldFeatureRules
     private static IEnumerable<string> FaultsOfSuggestion(FeatureDeclaration declaration, IReadOnlyList<PermissionDefinition> permissions)
     {
         // Nothing for any job is an answer only of a feature that has no permission to suggest
-        if (declaration.SuggestedFor is null || declaration.SuggestedFor.Count == 0 && permissions.Any(p => p.Feature == declaration.Feature))
+        if (declaration.SuggestedFor is null || declaration.SuggestedFor.Values.All(keys => keys is { Count: 0 }) && permissions.Any(p => p.Feature == declaration.Feature))
         {
             yield return "lacks its suggestion for each job (SuggestedFor)";
             yield break;

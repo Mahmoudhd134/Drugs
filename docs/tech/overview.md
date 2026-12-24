@@ -196,7 +196,7 @@ tests/                         automated tests (docs/testing/README.md)
   fixtures/                    dosing-cases.json: dosing/taper rule parity cases; print-layout-cases.json: the print
                                template's rounding and layout rules, the same rows for C# and TypeScript
   tools/                       traceability (catalog IDs ↔ tests), coverage gates, mutation score
-  stryker-config.json, coverage.runsettings   Stryker.NET (the 49 critical files) and coverage settings
+  stryker-config.json, coverage.runsettings   Stryker.NET (the 71 critical files) and coverage settings
 ci.ps1                         runs a test tier on GitHub Actions (-Tier step | full | release, -Mutate): how tests run
 test.ps1                       the same tiers on the laptop, to debug the runner (reports in artifacts/, git-ignored)
 .github/workflows/ci.yml       the CI workflow (pull requests: full; by hand: any tier)

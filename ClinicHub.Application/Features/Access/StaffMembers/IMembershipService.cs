@@ -5,14 +5,17 @@ namespace ClinicHub.Application.Features.Access.StaffMembers;
 /// <param name="Roles">The user's role names in the clinic (Owner first, then by name).</param>
 internal sealed record MemberClinic(int ClinicId, string ClinicName, bool IsTrial, List<string> Roles);
 
+/// <param name="HasEntered">The moment they first entered the clinic is kept already.</param>
+internal sealed record MemberStaff(int Id, bool HasEntered);
+
 /// <summary>A user's staff memberships across clinics, for login and context checks (read only, across clinics).</summary>
 internal interface IMembershipService
 {
     /// <summary>Active, non-deleted, non-template clinics where the user is active staff, by name, with their roles there.</summary>
     Task<List<MemberClinic>> GetEnterableClinicsAsync(int userId, CancellationToken cancellationToken);
 
-    /// <summary>The user's active staff row in the clinic, if any.</summary>
-    Task<int?> GetStaffIdAsync(int userId, int clinicId, CancellationToken cancellationToken);
+    /// <summary>The user's active staff row in the clinic; null when there is none.</summary>
+    Task<MemberStaff> GetStaffAsync(int userId, int clinicId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Why the user can enter none of their clinics (login, <paramref name="clinicId"/> null) or can't enter that

@@ -27,7 +27,6 @@ const clinicProfile = {
             shortNameMissing: "The short name is missing. Without it, no messages go to patients.",
             phoneMissing: "The clinic's phone number is missing",
             bothMissing: "The short name is missing. Without it, no messages go to patients. The clinic's phone number is missing",
-            add: "Add it",
         },
     },
 };

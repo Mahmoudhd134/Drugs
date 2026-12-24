@@ -62,6 +62,8 @@ public static class AnnouncerSetup
             throw new InvalidOperationException($"{typeof(TPlace).Name} is no place to announce at.");
         if (typeof(ISeenBySome).IsAssignableFrom(typeof(TPlace)) && seenBy?.Who is null)
             throw new InvalidOperationException($"{typeof(TAnnouncer).Name}: at {typeof(TPlace).Name} it must be said who sees it ({line}).");
+        if (seenBy?.Fault() is { } fault)
+            throw new InvalidOperationException($"{typeof(TAnnouncer).Name}: at {typeof(TPlace).Name} who sees it {fault} ({line}), so nobody would.");
         if (LinesIn(services).FirstOrDefault(a => a.Place == typeof(TPlace) && a.Line.Equals(line)) is { } other)
             throw new InvalidOperationException(
                 $"{other.Announcer.Name} and {typeof(TAnnouncer).Name}: two announcers at {typeof(TPlace).Name} for {line}.");

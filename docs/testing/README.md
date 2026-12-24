@@ -25,7 +25,7 @@ round) and, at most, runs the one test being written ([below](#running-a-single-
 |---|---|---|---|
 | `step` | after every implementation or fix round: `./ci.ps1` | all backend unit and integration tests, all Vitest, the e2e **smoke** tests, the traceability report | 10 min, 9 jobs |
 | `full` | when the code and its tests are together on the branch, every pull request, before the dress rehearsal: `./ci.ps1 -Tier full` | everything with coverage, the whole e2e suite (Chromium), every gate | 11 min, 17 jobs |
-| `release` | by hand only, once after every 3 or 4 steps, and before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 49 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts) | not measured yet with the longer list; about 70 jobs, 20 at a time |
+| `release` | by hand only, once after every 3 or 4 steps, and before launch: `./ci.ps1 -Tier release` | `full` + Stryker.NET on the 71 critical backend files (one job each) + StrykerJS on the frontend's pure logic (in parts) | not measured yet with the longer list; about 70 jobs, 20 at a time |
 
 The tiers don't replace the other checks (`npx tsc -b`, `npx eslint src`, `dotnet build ClinicHub.sln`:
 [CLAUDE.md](../../CLAUDE.md), [tech overview](../tech/overview.md#development-workflow)).
@@ -164,7 +164,7 @@ first load with the same message (`CatalogLoader.InstallHint`, `PYTHON_HINT`).
 |---|---|---|
 | `step` | all backend unit, all Vitest (`npm run test`), integration **smoke** (`Tier=Smoke`) + the **infra** self-tests + the integration tests of the chosen areas, e2e **smoke** (`npm run e2e -- --grep @smoke`) only when files under `ClinicHub.Web/` changed, traceability report | unknown case IDs and skips without a bug ID fail |
 | `full` | everything (integration and unit with coverage), Vitest with coverage (`npm run test:coverage`), the whole e2e suite (Chromium) | backend coverage (90% lines, 85% branches; 95% branches per critical module), Vitest coverage (95% lines, 90% branches per pure-logic file), traceability (100% P0 and P1; P2 reported, not gated) |
-| `release` | `full` + Stryker.NET on the 49 critical backend files (`tests/stryker-config.json`, below) + StrykerJS (`npm run test:mutation`); e2e stays Chromium only | + mutation score ≥ 85% on **each** critical backend file, and overall on the frontend pure logic |
+| `release` | `full` + Stryker.NET on the 71 critical backend files (`tests/stryker-config.json`, below) + StrykerJS (`npm run test:mutation`); e2e stays Chromium only | + mutation score ≥ 85% on **each** critical backend file, and overall on the frontend pure logic |
 
 Gates only go up; lowering one needs the user's OK ([design D5](../design/m1.6-test-foundation.md#d5-coverage-and-mutation-gates)).
 
@@ -239,8 +239,8 @@ Tools come from the local manifest `.config/dotnet-tools.json` (`dotnet tool res
 Mutation proves that the tests catch bugs, not just run the code (a mutant = the code with one small change; a
 surviving mutant = no test noticed). It is gated in `release` only.
 
-**Backend (Stryker.NET): the 49 critical files.** The gate (85%, **on each file**) began with the 6 riskiest files. Since 2026-12-24
-43 more are listed: those behind every save (transactions, what a failed command leaves), every permission, and sending and timed
+**Backend (Stryker.NET): the 71 critical files.** The gate (85%, **on each file**) began with the 6 riskiest files. Since 2026-12-24
+65 more are listed: those behind every save (transactions, what a failed command leaves), every permission, and sending and timed
 work, and the other logic beside them with more than two mutants. Several of these are still below 85%, so `release` is red on them
 until their tests are added. The list is `tests/stryker-config.json`; the first 6, and of the others the four that every save or
 every permission passes through:

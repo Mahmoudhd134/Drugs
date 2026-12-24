@@ -3,6 +3,7 @@ using ClinicHub.Application.Common.Results;
 namespace ClinicHub.Application.Features.Access.Contract;
 
 /// <summary>Adds a person to the current clinic, in the caller's transaction. For now as today's staff page does.</summary>
+/// <remarks>It checks no permission: whoever calls it adds anyone to any job, the Owner's too. So the command that calls it declares who may (<see cref="IHasAct"/>).</remarks>
 public interface IStaffJoining
 {
     /// <returns>A failure is that of a field: the name, the phone, a job that isn't the clinic's.</returns>

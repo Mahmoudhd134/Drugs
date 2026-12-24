@@ -1,6 +1,5 @@
 import type {FC} from "react";
 import {useTranslation} from "react-i18next";
-import {Button} from "../../../ui/button/Button.tsx";
 import {Window} from "../../../ui/window/Window.tsx";
 import {useSignedInStaffId} from "../../access/contract/signedInStaff.ts";
 import {useOneAnswer} from "./useOneAnswer.ts";
@@ -14,14 +13,12 @@ export type RequestWindowProps = {
     open: boolean;
     /** `name` as the person who asked wrote it: «إضافة ليلى». */
     request: { kind: RequestKind; name: string };
-    /** Pressed «تم» or «لم يتم». */
+    /** «تم», or «لم يتم»: its button and every other way of closing the window. */
     onAnswer: (answer: RequestAnswer) => void;
-    /** Closed without an answer: nothing was done. */
-    onClose: () => void;
 };
 
 /** The window that does what a request asks. For now its name, «تم» and «لم يتم», for each of the six kinds. */
-export const RequestWindow: FC<RequestWindowProps> = ({open, request, onAnswer, onClose}) => {
+export const RequestWindow: FC<RequestWindowProps> = ({open, request, onAnswer}) => {
     const {t} = useTranslation();
     const staffId = useSignedInStaffId();
     const once = useOneAnswer(open);
@@ -29,12 +26,12 @@ export const RequestWindow: FC<RequestWindowProps> = ({open, request, onAnswer, 
     return (
         <Window
             open={open}
-            onClose={() => once(onClose)}
+            onClose={() => answer(false)}
             title={request.name}
+            leave={t("staffing.request.notDone")}
             act={{label: t("staffing.request.done"), records: true, onPress: () => answer(true)}}
         >
-            {/* An answer, unlike the button that only closes */}
-            <Button size="big" records onPress={() => answer(false)}>{t("staffing.request.notDone")}</Button>
+            {null}
         </Window>
     );
 };

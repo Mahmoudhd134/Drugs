@@ -53,7 +53,15 @@
     "src/features/foundation/contract/formatDay.ts",
     "src/features/staffing/contract/useOneAnswer.ts",
     "src/features/staffing/contract/neverLocks.ts",
-    "src/utils/leaveCheck.ts"
+    "src/utils/leaveCheck.ts",
+    "src/hooks/useLoaded.ts",
+    "src/features/foundation/contract/useSaveOnce.ts",
+    "src/features/foundation/contract/useClinicDay.ts",
+    "src/features/foundation/profile/ClinicProfileForm.tsx",
+    "src/features/staffing/contract/StaffCardItems.tsx",
+    "src/ui/block/ErrorBlock.tsx",
+    "src/ui/list/LineName.tsx",
+    "src/app/SetupRoute.tsx"
   ],
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": {
