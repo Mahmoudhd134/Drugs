@@ -79,6 +79,25 @@ test.describe("Parts: the doctor's call @area:ux", () => {
         }
     }
 
+    test("a page that opens with a call starts below it, also when the call grows, and doesn't scroll @PART-212", async ({page}) => {
+        await page.setViewportSize(SIZES.phone);
+        await openScene(page, "Page with a call");
+        await settle(page);
+        const title = page.getByRole("heading", {name: "مرضى اليوم"});
+        const box = await callBox(page);
+        const height = () => box.evaluate(e => e.getBoundingClientRect().height);
+        /** From the end of the call to the title. */
+        const gap = async () => (await rectOf(title)).top - await box.evaluate(e => e.getBoundingClientRect().bottom);
+        await expectOnTop(title, "the title");
+        const [low, before] = [await height(), await gap()];
+        // As when its font arrives after it was drawn
+        await page.addStyleTag({content: "header * { line-height: 2.4 !important; }"});
+        await expect.poll(height, {message: "the call grew"}).toBeGreaterThan(low + 8);
+        await expect.poll(async () => Math.abs(await gap() - before), {message: "its room is as high as it is"}).toBeLessThanOrEqual(1);
+        expect(await page.evaluate(() => scrollY), "the page didn't scroll").toBe(0);
+        await expectOnTop(title, "the title is still under it");
+    });
+
     test("on the phone what lies under the call is reached by scrolling up @PART-152", async ({page}) => {
         await page.setViewportSize(SIZES.phone);
         for (const [scene, what] of [["Page", page.getByRole("heading", {name: "مرضى اليوم"})],

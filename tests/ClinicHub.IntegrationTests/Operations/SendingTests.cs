@@ -122,7 +122,10 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
         var answers = await Task.WhenAll(SendAsync(App.Factory, clinicId, message), SendAsync(App.Factory, clinicId, message));
 
         meeting.Held.IsCompletedSuccessfully.ShouldBeTrue("the two calls never met at the table");
-        answers.ShouldBe([new SendAnswer(SendState.Sent), new SendAnswer(SendState.Sent)]);
+        // The other one gets the state there is: it waits as long as the first is on its way
+        answers.ShouldContain(new SendAnswer(SendState.Sent));
+        answers.Except([new SendAnswer(SendState.Sent), new SendAnswer(SendState.Waiting)]).ShouldBeEmpty();
+        (await SendAsync(App.Factory, clinicId, message)).ShouldBe(new SendAnswer(SendState.Sent));
         var row = (await RowsAsync(message.Key.Key)).ShouldHaveSingleItem();
         row.ClinicId.ShouldBe(clinicId);
         row.State.ShouldBe("sent");

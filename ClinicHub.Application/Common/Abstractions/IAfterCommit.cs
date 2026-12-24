@@ -15,6 +15,10 @@ public interface IAfterCommit
     /// open: runs at once. Inside a transaction opened elsewhere: throws, since nothing would tell when it commits. An action
     /// that throws is logged; the others run and the caller keeps its success. It runs in the clinic that was set when it was
     /// queued, or in none, also when the block that had set it is over by then.
+    /// <para>
+    /// It may never run: the application can stop after the commit. So what must not be lost is saved in the transaction itself, and this
+    /// only hurries it. The caller waits for every action, one after another, before it gets its answer: a slow one is the user's wait.
+    /// </para>
     /// </summary>
     Task AddAsync(Func<CancellationToken, Task> action);
 }

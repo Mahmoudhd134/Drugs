@@ -73,8 +73,6 @@ public sealed class ExampleWorks
 
 public sealed class ExampleWork(ExampleWorks works, IServiceProvider services) : ITimedWork
 {
-    public string Name => ExampleWorks.Name;
-
     public Task<bool> IsStillNeededAsync(string subject, CancellationToken cancellationToken) => Task.FromResult(works.IsNeeded(subject));
 
     public Task<Result> RunAsync(string subject, CancellationToken cancellationToken) => works.RunAsync(subject, services, cancellationToken);
@@ -87,7 +85,6 @@ public sealed class ExampleBrokenWork : ITimedWork
 
     public ExampleBrokenWork() => throw new InvalidOperationException("example fault");
 
-    public string Name => WorkName;
     public Task<bool> IsStillNeededAsync(string subject, CancellationToken cancellationToken) => Task.FromResult(true);
     public Task<Result> RunAsync(string subject, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
 }

@@ -56,3 +56,17 @@ Source: [the parts' contract § For all parts](../../design/ui-parts.md#for-all-
 | LOOK-043 | Given the application's build, then it holds no gallery and no booking panel | P1 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-044 | Given each page and dialog of today (sign-in, clinic choice, drugs, protocols, editor, prescription, the admin pages, print template, print window), when the parts' css is added to it, then no computed property of any element or its before, after and placeholder changes, day and night, Arabic and English, computer and phone; the same values put on `:root` do give a difference | P0 | e2e | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-045 | Given a parts' root that is shown, opens a window and a menu, closes them and is removed, then `html`, `body` and `head` have the attributes, styles and scroll they had before | P0 | e2e | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+
+## A clinic's look
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| LOOK-051 | Given a trial clinic that chose a theme, a colour and a logo, then what is stored and answered is that choice and no shade worked out from it | P0 | api | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-052 | Given a trial clinic with a look, then sign-in, refresh, the switch and `/me` carry it, without what it didn't choose; a list of places never; no choice, an ordinary clinic (also one with a row), the template and the platform: `look` is absent, not null | P0 | api | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-053 | Given clinic A, then no answer holds clinic B's look, and B's logo asked by A's staff is a missing one (404 `notFound`) | P0 | api | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-061 | Given what the browser keeps, then a clinic's theme and colour, and no name, letter or logo | P0 | unit | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-062 | Given the kept look is broken, of another version, of an unknown theme or a wrong colour, or the browser refuses to keep anything, then it is as on a new device, with no error | P1 | unit | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-075 | Given «عيادة النور», «مركز الشفاء», «مجمع السلام», «د. أحمد», «عيادة», `Al Nour Clinic`, `Dr. Ahmed`, then the letters ن، ش، س، أ، ع, N, A | P1 | unit | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-076 | Given spaces around, two general words, no space after «د.», small Latin letters, a digit or an emoji first, then one whole readable character | P2 | unit | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-086 | Given the migration, then no clinic has a look and no older row changes; down and up again also with a look chosen | P0 | api | [foundation tech § The look](../../features/foundation/tech.md#the-look) |
+| LOOK-088 | Given a clinic's logo, then every member gets it whatever their permissions, as it was stored, never cached and never opened as a page; a former one, none, and an ordinary clinic's are the same 404, and nobody signed in gets 401 | P0 | api | [foundation tech § The look](../../features/foundation/tech.md#the-look) |

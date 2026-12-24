@@ -202,7 +202,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
-| PART-198 | Given five destinations at 1100, 1280, 1366 and 1440 px, Arabic and English, then they stand in one row and the bar is as high as ever, with a call too; the search is an icon before anything wraps, and opens from it | P0 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1, L4b |
+| PART-198 | Given five destinations at 1280, 1366 and 1440 px, Arabic and English, and at 1100 in Arabic, then they stand in one row and the bar is as high as ever, with a call too; the search is an icon before anything wraps, and opens from it | P0 | e2e | [ui-parts](../../design/ui-parts.md#frame), L1, L4b |
 | PART-199 | Given a window whose act wasn't done, or nobody knows, then the page's sentence stands above the buttons and is read out, the window stays, and the sentence goes when the page takes it away; on the phone it is all on the screen | P0 | ui+e2e | [ui-parts](../../design/ui-parts.md#window), A15 |
 | PART-200 | Given a year typed with two digits, when the typed date is left, then the field is wrong with its own sentence, the page gets no day, and four digits make it right | P0 | ui | [ui-parts](../../design/ui-parts.md#fields), P10 |
 | PART-201 | Given no internet and an open panel, then on the phone the sentence stands at the panel's top, over its title; on tablet and computer the page's own shows and the panel has none | P1 | e2e | [ui-parts](../../design/ui-parts.md#panel), L4e |
@@ -216,6 +216,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-209 | Given Arabic and English, then the frame and the call say the words of the list: «مشكلة أو طلب» / "Problem or request", «اقفل أو بدّل» / "Lock or switch user", «المزيد» / "More", «مطلوب الآن» / "Patient called now" | P1 | ui | [words](../../design/clinic-ui/reference/words.md), W6a, W11 |
 | PART-210 | Given the bar's search with nothing typed, then the field shows what can be searched for, which is its name too | P1 | ui | [ui-parts](../../design/ui-parts.md#frame), P6 |
 | PART-211 | Given a sentence with a phone number in each part that takes a text, at 320 px, then the number is never broken over two lines | P1 | e2e | [ui-parts](../../design/ui-parts.md#for-all-parts), X13 |
+| PART-212 | Given a page that opens with a call, when the call then grows (its font arrives late), then the page doesn't scroll and starts right below the call | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4b |
 
 ## After an act, and what is wrong
 

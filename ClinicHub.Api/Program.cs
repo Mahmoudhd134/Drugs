@@ -30,7 +30,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityModule(appSettings.Auth);
 builder.Services.AddAccessModule();
 builder.Services.AddApi();
-builder.Services.AddBackgroundWork();
+builder.Services.RunBackgroundWork();
 builder.Services.AddQuietBackgroundLogs();
 
 var app = builder.Build();
