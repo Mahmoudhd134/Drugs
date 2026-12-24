@@ -10,7 +10,7 @@ namespace ClinicHub.Infrastructure.Database;
 /// Scoped (one per request). Also the <see cref="IPostCommitActions"/> and <see cref="IAfterCommit"/> queues: only the
 /// runner knows when the outermost transaction it opened has ended, and how.
 /// </summary>
-public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILogger<TransactionRunner> logger)
+public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, IEnumerable<IRolledBack> rolledBack, ILogger<TransactionRunner> logger)
     : ITransactionRunner, IPostCommitActions, IAfterCommit
 {
     private readonly List<Func<CancellationToken, Task>> postCommit = [];
@@ -27,15 +27,14 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             return await JoinAsync(current, work, commit, cancellationToken);
 
         inOwnTransaction = true;
+        var putBack = RememberAll();
         try
         {
-            return await RunOutermostAsync(work, commit, cancellationToken);
+            return await RunOutermostAsync(work, commit, ForgetAll, cancellationToken);
         }
         catch
         {
-            // Nothing of it was saved, so nothing of it may wait for the next save in this scope, maybe in another clinic
-            db.ChangeTracker.Clear();
-            afterCommit.Clear();
+            ForgetAll();
             throw;
         }
         finally
@@ -52,6 +51,20 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             foreach (var action in committed)
                 await RunQuietlyAsync(action);
         }
+
+        // Nothing of it was saved, so nothing of it may wait for the next save in this scope, maybe in another clinic
+        void ForgetAll()
+        {
+            db.ChangeTracker.Clear();
+            afterCommit.Clear();
+            putBack();
+        }
+    }
+
+    private Action RememberAll()
+    {
+        var all = rolledBack.Select(one => one.Remember()).ToList();
+        return () => all.ForEach(putBack => putBack());
     }
 
     public async Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken = default)
@@ -113,7 +126,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             await RunSafelyAsync(action);
     }
 
-    private async Task<T> RunOutermostAsync<T>(Func<CancellationToken, Task<T>> work, Func<T, bool> commit,
+    private async Task<T> RunOutermostAsync<T>(Func<CancellationToken, Task<T>> work, Func<T, bool> commit, Action forget,
         CancellationToken cancellationToken)
     {
         // The strategy reruns the whole unit on a transient failure (when retries are enabled), so
@@ -123,10 +136,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
         return await db.Database.CreateExecutionStrategy().ExecuteAsync(async token =>
         {
             if (attempt++ > 0)
-            {
-                db.ChangeTracker.Clear();
-                afterCommit.Clear();
-            }
+                forget();
 
             await using var transaction = await db.Database.BeginTransactionAsync(token);
             var result = await work(token);
@@ -138,9 +148,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             else
             {
                 await transaction.RollbackAsync(token);
-                // What was "saved" is gone: later saves in this scope must not build on it
-                db.ChangeTracker.Clear();
-                afterCommit.Clear();
+                forget();
             }
             return result;
         }, cancellationToken);
@@ -180,6 +188,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
         await transaction.CreateSavepointAsync(savepoint, cancellationToken);
         var before = new TrackedRows(db);
         var queuedBefore = afterCommit.Count;
+        var putBack = RememberAll();
         T result;
         try
         {
@@ -212,12 +221,11 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
 
         void Forget()
         {
-            ForgetQueuedSince(queuedBefore);
+            afterCommit.RemoveRange(queuedBefore, afterCommit.Count - queuedBefore);
+            putBack();
             before.PutBack();
         }
     }
-
-    private void ForgetQueuedSince(int count) => afterCommit.RemoveRange(count, afterCommit.Count - count);
 
     /// <summary>For <see cref="IAfterCommit"/>: it may be about a patient or a message, so a failure is logged by its type only.</summary>
     private async Task RunQuietlyAsync(Func<CancellationToken, Task> action)

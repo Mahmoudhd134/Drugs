@@ -41,7 +41,7 @@ ClinicHub.Domain/              entities and pure rules; no references (no EF Cor
 ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs, errors; no ASP.NET
   Common/Abstractions/         IAppDbContext, IClinicContext (+ ClinicContext), ICurrentUser, ITransactionRunner,
                                IPostCommitActions (side effects once the transaction ended, committed or not), IAfterCommit (only once
-                               it committed), IBackgroundWork (work with nobody pressing), ISystemCaller (that work as the caller), IClinicScope (sets the current
+                               it committed), IRolledBack (what is kept in memory about saved rows, put back at a rollback), IBackgroundWork (work with nobody pressing), ISystemCaller (that work as the caller), IClinicScope (sets the current
                                clinic: EnterAsync, Use; implemented in Features/Platform/Clinics), IStartupSeeder
   Common/Messaging/            ICommand, ICommand<T>, IQuery<T> (+ ICommandBase, ICommitOnFailure) and their
                                handler interfaces
