@@ -39,9 +39,9 @@ public static class ExampleModules
             (ICurrentUser)p.GetRequiredService<CallerOfTheScope>().Caller ?? p.GetRequiredService<CurrentUser>()));
 
         // Not in the order of the page
-        services.AddAnnouncer<ISetupLine, ExamplePrintoutsLine>(Part.Printouts, SeesLines);
-        services.AddAnnouncer<ISetupLine, ExampleFormsLine>(Part.Forms, SeesLines);
-        services.AddAnnouncer<ISetupLine, ExampleServicesLine>(Part.Services, SeesLines);
+        services.AddAnnouncer<ISetupLine, ExamplePrintoutsLine>(Part.Printouts, SeenBy(Permissions.Prescriptions.Create));
+        services.AddAnnouncer<ISetupLine, ExampleFormsLine>(Part.Forms, SeenBy(Permissions.Clinic.Details));
+        services.AddAnnouncer<ISetupLine, ExampleServicesLine>(Part.Services, SeenBy(Permissions.Clinic.ServicePrices));
         services.AddScoped<IWorkingPoint, ExampleQueueOrder>();
 
         services.AddTransient<IRequestHandler<ExampleBook, Result>, ExampleBookHandler>();
@@ -58,11 +58,13 @@ public static class ExampleModules
         services.AddTransient<IRequestHandler<ExampleForgetsItsLimit, Result>, ExampleForgetsItsLimitHandler>();
         services.AddTransient<IRequestHandler<ExampleSystemOverHttp, Result>, ExampleSystemOverHttpHandler>();
         services.AddSingleton<ExampleEndedApprovals>();
+        ExampleStaffAndDayModules.Add(services);
         services.AddTransient<INotificationHandler<ApprovalEnded>, ExampleHearsApprovals>();
         services.AddMvcCore().ConfigureApplicationPartManager(manager => manager.ApplicationParts.Add(new ExamplePart()));
     }
 
-    private static readonly Act SeesLines = new() { Who = new ActWho.EveryStaffMember(), Feature = Feature.Base, Part = Part.Setup };
+    /// <summary>Each line has readers of its own, so a test can tell who sees which: also who may not hear that one failed.</summary>
+    private static Act SeenBy(string permission) => new() { Who = new ActWho.Holds(permission), Feature = Feature.Base, Part = Part.Setup };
 
     /// <summary>This one controller, not the other test controllers of the assembly.</summary>
     private sealed class ExamplePart : ApplicationPart, IApplicationPartTypeProvider

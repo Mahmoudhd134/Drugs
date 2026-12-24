@@ -20,11 +20,11 @@ public class PlaceTests(FoundationAppFixture app) : FoundationTest(app)
 
     private static void ShouldHaveFormsAloneFailed(IReadOnlyList<Announced<SetupLineState>> lines)
     {
-        // The application's own lines are there too
-        lines = lines.Where(l => l.Line is Part.Services or Part.Forms or Part.Printouts).ToList();
-        lines.Select(l => (l.Line, l.Failed)).ShouldBe([(Part.Services, false), (Part.Forms, true), (Part.Printouts, false)]);
-        lines[1].Answers.ShouldBeEmpty();
-        lines[2].Answers.ShouldHaveSingleItem("asked after the failure, on the same context");
+        // The application's own two lines and the three of the examples
+        lines.Select(l => (l.Line, l.Failed)).ShouldBe([(Part.Staff, false), (Part.Services, false), (Part.Forms, true), (Part.ClinicProfile, false), (Part.Printouts, false)]);
+        lines[2].Answers.ShouldBeEmpty();
+        foreach (var after in lines.Skip(3))
+            after.Answers.ShouldHaveSingleItem("asked after the failure, on the same context");
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class PlaceTests(FoundationAppFixture app) : FoundationTest(app)
         {
             var lines = await Host.AsAsync(Caller.Of(clinic.Owner), ReadLinesAsync);
 
-            lines[0].Answers.ShouldHaveSingleItem().State.Values["names"].ShouldBe(clinic.Owner.FullName);
+            lines.Single(l => l.Line == Part.Services).Answers.ShouldHaveSingleItem().State.Values["names"].ShouldBe(clinic.Owner.FullName);
         }
     }
 }

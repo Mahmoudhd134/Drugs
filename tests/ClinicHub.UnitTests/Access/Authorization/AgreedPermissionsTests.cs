@@ -53,8 +53,8 @@ public class AgreedPermissionsTests
         var others = PermissionWords.All.Where(w => w.Name is not ("managesDrugs" or "managesProtocols" or "writesPrescriptions")).ToList();
         others.Count.ShouldBe(32);
         others.ShouldAllBe(w => w.Keys.Count == 1 && !AgreedPermissions.OfAnOrdinaryClinic.Contains(w.Keys[0]));
-        // Under one word each, and every registered one under a word
-        PermissionWords.All.SelectMany(w => w.Keys).ShouldBe(PermissionCatalog.All.Select(p => p.Key), ignoreOrder: true);
+        // Under one word each, and every registered one of the base under a word; those of a sold feature are its module's: ACT-074
+        PermissionWords.All.SelectMany(w => w.Keys).ShouldBe(PermissionCatalog.All.Where(p => p.Feature == Feature.Base).Select(p => p.Key), ignoreOrder: true);
     }
 
     [Fact]

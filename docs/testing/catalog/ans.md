@@ -5,7 +5,7 @@ The example modules that ask are in the tests only.
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
-| ANS-001 | Given every mechanism, when a module asks it, then it answers, never with an error (one line per question, and a mechanism without a line fails) | P0 | api | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
+| ANS-001 | Given every mechanism, when a module asks it, then it answers, never with an error (one line per question of the contracts, and a question without a line fails) | P0 | api | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
 | ANS-002 | Given an ordinary clinic, the template clinic or the platform, then each of them answers 403 `notReleased`, and nothing is saved | P0 | api | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
 | ANS-003 | Given one temporary answer is replaced in the registration, then the module that asks gets the new answer with no change of its own | P0 | unit | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
 | ANS-004 | Given Saturday 2 January 2027, 9:00 PM in Cairo, then the clinic's day is 2 January 2027 | P0 | unit | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |

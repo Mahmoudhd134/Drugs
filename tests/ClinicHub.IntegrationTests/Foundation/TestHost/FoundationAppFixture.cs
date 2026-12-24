@@ -55,15 +55,15 @@ public sealed class FoundationAppFixture : AppFixture
         return await work(scope.ServiceProvider);
     }
 
-    /// <summary>Each has read what it needs and stands before its first change of the kept entries; then the table is given free.</summary>
-    public async Task<T[]> AtTheSameMomentAsync<T>(IEnumerable<Func<Task<T>>> calls)
+    /// <summary>Each has read what it needs and stands before its first change of <paramref name="table"/>, the kept entries unless said; then the table is given free.</summary>
+    public async Task<T[]> AtTheSameMomentAsync<T>(IEnumerable<Func<Task<T>>> calls, string table = "FoundationEntries")
     {
         Task<T>[] running;
         await using (var holder = new NpgsqlConnection(await QueryDbAsync(db => Task.FromResult(db.Database.GetConnectionString()))))
         {
             await holder.OpenAsync();
             await using var transaction = await holder.BeginTransactionAsync();
-            await using (var hold = new NpgsqlCommand("""LOCK TABLE "FoundationEntries" IN EXCLUSIVE MODE""", holder, transaction)) await hold.ExecuteNonQueryAsync();
+            await using (var hold = new NpgsqlCommand($"LOCK TABLE \"{table}\" IN EXCLUSIVE MODE", holder, transaction)) await hold.ExecuteNonQueryAsync();
             running = calls.Select(call => call()).ToArray();
             var patience = Stopwatch.StartNew();
             while (await OutsideTheApp.ScalarAsync<int>("SELECT count(DISTINCT pid)::int FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < running.Length)
