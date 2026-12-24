@@ -95,6 +95,21 @@ describe("List @area:ux", () => {
         expect(focusedLine()).toBe("سارة محمود");
     });
 
+    test("up and down go on from a line's own button too; on the button of its menu they open the menu @PART-286", async () => {
+        const {user} = await showPeople(name => ({
+            open: {onPress: () => "opened"}, act: {label: ENTER, name: `${ENTER} ${name}`, onPress: nothing}, menu: [{id: "print", label: "اطبع التذكرة", onPress: nothing}],
+        }));
+        act(() => button(`${ENTER} منى سعيد`).focus());
+        await user.keyboard("{ArrowDown}");
+        expect(button("سارة محمود")).toHaveFocus();
+        act(() => button(`${ENTER} سارة محمود`).focus());
+        await user.keyboard("{ArrowUp}");
+        expect(button("منى سعيد")).toHaveFocus();
+        act(() => button("خيارات أكثر: منى سعيد").focus());
+        await user.keyboard("{ArrowDown}");
+        expect(await screen.findByRole("menuitem", {name: "اطبع التذكرة"})).toBeInTheDocument();
+    });
+
     test("lines without buttons of their own: Tab goes in once and out again @PART-286", async () => {
         const {user} = await showPeople(() => ({open: {onPress: () => "opened"}}));
         await user.tab();
@@ -124,6 +139,25 @@ describe("A line that opens something @area:ux", () => {
         expect(plain(button("منى سعيد").textContent)).toBe("منى سعيد");
         await open(user);
         expect(onOpen.mock.calls).toEqual([["منى سعيد"]]);
+    });
+
+    test.each([
+        ["the mouse", async (user: UserEvent) => {
+            leaveWithMouse();
+            await user.click(button("منى سعيد"));
+        }],
+        ["Enter", async (user: UserEvent) => user.keyboard("{Enter}")],
+    ])("a second press on the name within half a second, by %s, opens nothing again; a later one does @PART-287", async (_way, pressIt) => {
+        const clock = stopClock();
+        const {user, onOpen} = await showOpening();
+        act(() => button("منى سعيد").focus());
+        await pressIt(user);
+        await clock.pass(450);
+        await pressIt(user);
+        expect(onOpen.mock.calls).toEqual([["منى سعيد"]]);
+        await clock.pass(100);
+        await pressIt(user);
+        expect(onOpen.mock.calls).toEqual([["منى سعيد"], ["منى سعيد"]]);
     });
 
     /** The links that were pressed, and whether the browser was left to follow them; it goes nowhere here. */
@@ -163,6 +197,26 @@ describe("A line that opens something @area:ux", () => {
         expect(link()).toHaveAttribute("href", "/patients/2");
         fireEvent.click(link(), {ctrlKey: true});
         expect(seen).toEqual([["/patients/2", true]]);
+    });
+
+    test("a page that goes there itself is told of a plain press, once within half a second; with Ctrl it stays the browser's @PART-287", async () => {
+        const clock = stopClock();
+        const onNavigate = vi.fn();
+        const {user} = await showPeople(name => ({open: {href: `/patients/${PEOPLE.indexOf(name) + 1}`, onNavigate}}));
+        const seen = pressedLinks();
+        await user.click(link());
+        await clock.pass(450);
+        leaveWithMouse();
+        await user.click(link());
+        expect(onNavigate.mock.calls).toEqual([["/patients/2"]]);
+        await clock.pass(100);
+        leaveWithMouse();
+        await user.click(link());
+        expect(onNavigate).toHaveBeenCalledTimes(2);
+        expect(seen, "the browser follows none of them").toEqual([["/patients/2", false], ["/patients/2", false], ["/patients/2", false]]);
+        fireEvent.click(link(), {ctrlKey: true});
+        expect(onNavigate).toHaveBeenCalledTimes(2);
+        expect(seen[seen.length - 1]).toEqual(["/patients/2", true]);
     });
 
     test("a line that opens nothing has no button and no link, and a press on it does nothing @PART-287", async () => {
@@ -221,7 +275,7 @@ describe("A line's own buttons @area:ux", () => {
 
 describe("The focus when the lines change @area:ux", () => {
     /** A list whose act takes its line away, at once or with its answer. */
-    const Queue = ({start, answer, isStartable}: { start: string[]; answer?: Promise<Outcome>; isStartable: boolean }) => {
+    const Queue = ({start, answer, empty = "startable"}: { start: string[]; answer?: Promise<Outcome>; empty?: "startable" | "all done" | "nothing" }) => {
         const [people, setPeople] = useState(start);
         const goes = (name: string) => setPeople(now => now.filter(one => one !== name));
         return (
@@ -234,9 +288,9 @@ describe("The focus when the lines change @area:ux", () => {
                             if (!answer) return goes(name);
                             return answer.then(() => goes(name));
                         }}}/>)}</List>
-                    ) : (
+                    ) : empty !== "nothing" && (
                         <div data-testid="empty">
-                            <EmptyBlock kind={isStartable ? "first" : "allDone"} text="لا أحد ينتظر." act={isStartable ? {label: "احجز لمريض", onPress: nothing} : undefined}/>
+                            <EmptyBlock kind={empty === "startable" ? "first" : "allDone"} text="لا أحد ينتظر." act={empty === "startable" ? {label: "احجز لمريض", onPress: nothing} : undefined}/>
                         </div>
                     )}
                 </section>
@@ -254,19 +308,53 @@ describe("The focus when the lines change @area:ux", () => {
         {when, what: "the last", name: "كريم عادل", then: "سارة محمود"},
     ]))("$what line goes, $when: the focus is on the line of $then @PART-290", async ({when, name, then}) => {
         const answer = anAnswer();
-        const {user} = await show(<Queue start={PEOPLE} answer={when === "at once" ? undefined : answer.promise} isStartable/>);
+        const {user} = await show(<Queue start={PEOPLE} answer={when === "at once" ? undefined : answer.promise}/>);
         await enter(user, name);
         if (when !== "at once") await answer.come();
         await waitFor(() => expect(names()).toEqual(PEOPLE.filter(one => one !== name)));
         await waitFor(() => expect(focusedLine()).toBe(then));
     });
 
-    test.each([["the empty block's button", true], ["the empty block or the heading", false]])("the only line goes: the focus is on %s @PART-290", async (_what, isStartable) => {
-        const {user} = await show(<Queue start={["علي حسن"]} isStartable={isStartable}/>);
+    test("the line goes with its answer after the person went on: the focus stays where they are @PART-302", async () => {
+        const answer = anAnswer();
+        const {user} = await show(<Queue start={PEOPLE} answer={answer.promise}/>);
+        await enter(user, "سارة محمود");
+        act(() => button("قبل").focus());
+        await answer.come();
+        await waitFor(() => expect(names()).toEqual(["علي حسن", "منى سعيد", "كريم عادل"]));
+        await act(async () => undefined);
+        expect(button("قبل")).toHaveFocus();
+    });
+
+    test.each([["that opens something", true], ["that opens nothing", false]])("only the act of a line %s goes: the focus is on that line @PART-302", async (_what, opens) => {
+        const Arrivals = () => {
+            const [arrived, setArrived] = useState<string[]>([]);
+            return (
+                <List label={LABEL}>{PEOPLE.map(name => (
+                    <Line key={name} id={name} name={name} open={opens ? {onPress: () => "opened"} : undefined}
+                          act={arrived.includes(name) ? undefined : {label: ENTER, name: `${ENTER} ${name}`, onPress: () => setArrived(now => [...now, name])}}/>
+                ))}</List>
+            );
+        };
+        const {user} = await show(<Arrivals/>);
+        await enter(user, "منى سعيد");
+        await waitFor(() => expect(screen.queryByRole("button", {name: said(`${ENTER} منى سعيد`)})).not.toBeInTheDocument());
+        await waitFor(() => expect(opens ? button("منى سعيد") : lineOf("منى سعيد")).toHaveFocus());
+        expect(names()).toEqual(PEOPLE);
+    });
+
+    test.each(["startable", "all done"] as const)("the only line goes and an empty block comes (%s): the focus is on the block @PART-290", async empty => {
+        const {user} = await show(<Queue start={["علي حسن"]} empty={empty}/>);
         await enter(user, "علي حسن");
-        const empty = await screen.findByTestId("empty");
-        const places = isStartable ? [empty] : [empty, screen.getByRole("heading", {name: LABEL})];
-        await waitFor(() => expect(places.some(place => place.contains(document.activeElement)), `the focus: ${document.activeElement?.outerHTML.slice(0, 80)}`).toBe(true));
+        const block = await screen.findByTestId("empty");
+        await waitFor(() => expect(block).toContainElement(document.activeElement as HTMLElement));
+    });
+
+    test("the only line goes and nothing comes in its place: the focus is on the heading above @PART-290", async () => {
+        const {user} = await show(<Queue start={["علي حسن"]} empty="nothing"/>);
+        await enter(user, "علي حسن");
+        await waitFor(() => expect(screen.queryByRole("list")).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("heading", {name: LABEL})).toHaveFocus());
     });
 
     test.each(["the line", "its button"])("others come, go and change places above: the focus is still on the same person's (%s), and Enter acts on that one @PART-291", async where => {
@@ -372,7 +460,7 @@ describe("What stands in a list's place @area:ux", () => {
 
 describe("A long list @area:ux", () => {
     const STEP = 50;
-    const Long = ({total, onAsk = nothing, answer}: { total: number; onAsk?: () => void; answer?: Promise<Outcome> }) => {
+    const Long = ({total, onAsk = nothing, onOpen = nothing, answer}: { total: number; onAsk?: () => void; onOpen?: (index: number) => void; answer?: Promise<Outcome> }) => {
         const [shown, setShown] = useState(Math.min(STEP, total));
         const add = () => setShown(now => Math.min(now + STEP, total));
         const onMore = () => {
@@ -382,7 +470,10 @@ describe("A long list @area:ux", () => {
         return (
             <>
                 <List label={LABEL} more={shown < total ? {shown, total, onMore} : undefined}>
-                    {Array.from({length: shown}, (_, index) => <Line key={index} id={index} name={`مريض رقم ${index + 1}`} open={{onPress: () => "opened"}}/>)}
+                    {Array.from({length: shown}, (_, index) => <Line key={index} id={index} name={`مريض رقم ${index + 1}`} open={{onPress: () => {
+                        onOpen(index + 1);
+                        return "opened";
+                    }}}/>)}
                 </List>
                 <Button onPress={nothing}>بعد</Button>
             </>
@@ -427,6 +518,42 @@ describe("A long list @area:ux", () => {
         await waitFor(() => expect(lines()).toHaveLength(100));
         await waitFor(() => expect(nameIn(document.activeElement!.closest("li")!)).toBe("مريض رقم 51"));
         expect(more()).toBeInTheDocument();
+    });
+
+    test.each(["Enter", "Space"])("pressed twice quickly by %s: 50 more come once, and the first new line, which has the focus, isn't opened; a later press opens it @PART-301", async key => {
+        const clock = stopClock();
+        const onOpen = vi.fn();
+        const {user} = await show(<Long total={170} onOpen={onOpen}/>);
+        act(() => more()!.focus());
+        await user.keyboard(`[${key}]`);
+        expect(lines()).toHaveLength(100);
+        expect(nameIn(document.activeElement!.closest("li")!)).toBe("مريض رقم 51");
+        await clock.pass(300);
+        await user.keyboard(`[${key}]`);
+        expect(onOpen).not.toHaveBeenCalled();
+        expect(lines()).toHaveLength(100);
+        await clock.pass(300);
+        await user.keyboard(`[${key}]`);
+        expect(onOpen.mock.calls).toEqual([[51]]);
+    });
+
+    test("pressed twice quickly by the mouse, 50 more come once @PART-301", async () => {
+        const {user} = await show(<Long total={170}/>);
+        await user.dblClick(more()!);
+        await waitFor(() => expect(lines()).toHaveLength(100));
+        await act(async () => undefined);
+        expect(lines()).toHaveLength(100);
+    });
+
+    test("whoever went on to something else while the next lines come stays there @PART-302", async () => {
+        const answer = anAnswer();
+        const {user} = await show(<Long total={150} answer={answer.promise}/>);
+        act(() => more()!.focus());
+        await user.keyboard("{Enter}");
+        act(() => button("بعد").focus());
+        await answer.come();
+        await waitFor(() => expect(lines()).toHaveLength(100));
+        expect(button("بعد")).toHaveFocus();
     });
 
     test("50 or fewer: all of them, and no button @PART-301", async () => {
