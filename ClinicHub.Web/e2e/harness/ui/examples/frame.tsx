@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import {CalendarDays, Flag, List, Settings2, ShieldCheck, Stethoscope, Users, Wallet} from "lucide-react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
 import {CalledLine} from "../../../../src/ui/call/CalledLine.tsx";
@@ -53,10 +53,6 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
     const [note, setNote] = useState("");
     const [called, setCalled] = useState(Boolean(options.called));
     const [isAsked, setIsAsked] = useState(Boolean(options.asked));
-    useEffect(() => {
-        const timer = window.setTimeout(() => setIsAsked(false), 1500);
-        return () => window.clearTimeout(timer);
-    }, []);
     const [open, setOpen] = useState<number | null>(options.panel ? 1 : null);
     const [result, setResult] = useState<Result | null>(options.result ? {
         id: 1, kind: options.result,
@@ -137,6 +133,7 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
                 <div className="flex flex-wrap gap-2">
                     <Button onPress={() => setCalled(true)}>{say("الدكتور يطلب", "The doctor calls")}</Button>
                     <Button onPress={() => { window.setTimeout(() => setCalled(true), 1500); }}>{say("الدكتور يطلب بعد قليل", "The doctor calls soon")}</Button>
+                    {options.asked && <Button onPress={() => setIsAsked(false)}>{say("وصل الرد عن الطلبات", "The answer about calls comes")}</Button>}
                 </div>
                 <ul className="line-between">
                     {Array.from({length: options.short ? 2 : 40}, (_, index) => {
