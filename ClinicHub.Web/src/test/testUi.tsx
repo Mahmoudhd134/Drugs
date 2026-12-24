@@ -84,6 +84,8 @@ afterEach(async () => {
     cleanup();
     await pass();
     window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000}));
+    // And the person has moved on by another key, or Enter would stay deaf for half a second after an act whose button is gone
+    window.dispatchEvent(new KeyboardEvent("keydown", {key: "Shift"}));
     ahead += 5_000;
 });
 

@@ -2,7 +2,7 @@ import {screen} from "@testing-library/react";
 import {Users} from "lucide-react";
 import {describe, expect, test, vi} from "vitest";
 import {setViewportWidth} from "../../test/viewport.ts";
-import {expectIcon, expectInOrder, show} from "../../test/testUi.tsx";
+import {expectIcon, expectInOrder, leaveWithMouse, show} from "../../test/testUi.tsx";
 import {Frame} from "../frame/Frame.tsx";
 import {PageTop} from "../frame/PageTop.tsx";
 import {OfflineStrip} from "./OfflineStrip.tsx";
@@ -80,6 +80,8 @@ describe("Strips @area:ux", () => {
         expect(screen.getByText("لم يُسجَّل: لا يوجد إنترنت، ولن يُرسل وحده. اضغط مرة أخرى عندما يعود.")).toBeInTheDocument();
         await press("أكمل حجز منى");
         expect(open).toHaveBeenCalledTimes(1);
+        // The strip guards the place of a done act, which is every place here
+        leaveWithMouse();
         again(drawn());
         await press("سجّل حضور علي");
         expect(record).toHaveBeenCalledTimes(1);

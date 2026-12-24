@@ -3,6 +3,7 @@ import {afterEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {holdTimers, installLayout, renderWithProviders} from "../../../test";
 import {read, reads, renderFoundation, SETUP_TEXTS} from "../../../test/pages/foundation.tsx";
+import {leaveWithMouse} from "../../../test/testUi.tsx";
 import {OfflineContext} from "../../../ui/root/offline.ts";
 import type {Done} from "../../../ui/types.ts";
 import {ConfirmChange} from "./ConfirmChange.tsx";
@@ -328,6 +329,8 @@ describe.each(["ar", "en"] as const)("start from, a ready message and what was l
         await user.click(await screen.findByRole("button", {name: "Continue 1"}));
         expect(open.mock.calls).toEqual([[1]]);
 
+        // The strip guards the place of a done act, which is every place here
+        leaveWithMouse();
         await user.click(screen.getByRole("button", {name: reads(t.twoOthers)}));
         const list = screen.getByRole("list", {name: t.allLeft});
         expect(within(list).getAllByRole("listitem").map(item => read(item.textContent)))

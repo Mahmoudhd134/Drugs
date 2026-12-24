@@ -222,6 +222,7 @@ test.describe("Parts: the panel @area:ux", () => {
     for (const size of ["computer", "tablet", "phone"] as const)
         test(`a pressed button in it goes away: the focus stays in the panel, on what took its place, else on its title, ${size} @PART-232`, async ({page}) => {
             await page.setViewportSize(SIZES[size]);
+            await page.clock.install();
             await openScene(page, "Panel whose buttons go");
             await settle(page);
             const button = (name: string) => panelOf(page).getByRole("button", {name, exact: true});
@@ -232,6 +233,8 @@ test.describe("Parts: the panel @area:ux", () => {
                 await expect(button(first)).toHaveCount(0);
                 if (second) {
                     await expect(button(second), `what took the place of «${first}»`).toBeFocused();
+                    // Within the half second of a double press it would do nothing
+                    await page.clock.runFor(600);
                     await page.keyboard.press("Enter");
                     await expect(button(second)).toHaveCount(0);
                 }
