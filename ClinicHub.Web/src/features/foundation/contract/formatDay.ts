@@ -27,11 +27,11 @@ export const formatDay = (day: Day, today: Day, language = current()): string =>
 /** A moment's time in Cairo: «12:40 ص», "12:40 AM". @param moment ISO UTC, from the server. */
 export const formatTime = (moment: string, language = current()): string => {
     const parts = new Intl.DateTimeFormat("en-GB", {timeZone: CLINIC_ZONE, hourCycle: "h23", hour: "2-digit", minute: "2-digit"}).formatToParts(new Date(moment));
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(one => one.type === type)?.value ?? "";
-    const hour = Number(part("hour"));
+    const {hour: hours, minute} = Object.fromEntries(parts.map(({type, value}) => [type, value]));
+    const hour = Number(hours);
     // Written here: browsers differ in these words and in the space before them
     const [am, pm] = language === "ar" ? ["ص", "م"] : ["AM", "PM"];
-    return `${hour % 12 || 12}:${part("minute")} ${hour < 12 ? am : pm}`;
+    return `${hour % 12 || 12}:${minute} ${hour < 12 ? am : pm}`;
 };
 
 const weekdayOf = (day: Day, language: string) =>

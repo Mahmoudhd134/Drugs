@@ -34,6 +34,8 @@ export const ClinicProfileForm = ({profile, onResult, saving}: Props) => {
     const [isCounted, setIsCounted] = useState(false);
     /** What the window asks about, and the values it says they were. */
     const [asking, setAsking] = useState<Attempt<ProfileChanges> & { before: ClinicProfile } | null>(null);
+    /** What is kept by now, for an act that waited: `profile` is what was drawn. */
+    const profileNow = () => latest() ?? profile;
     const hasUnsaved = hasAny(changesOf(profile, typed));
     const leaving = useAskBeforeLeaving(hasUnsaved);
     const {isAsking: isLeaving, stay} = leaving;
@@ -69,7 +71,7 @@ export const ClinicProfileForm = ({profile, onResult, saving}: Props) => {
     };
 
     const openWindow = (): Outcome => {
-        const before = latest() ?? profile;
+        const before = profileNow();
         const found = problemsOf(before, typedNow.current);
         if (hasAny(found)) return showProblems(found);
         const changes = changesOf(before, typedNow.current);
@@ -87,7 +89,7 @@ export const ClinicProfileForm = ({profile, onResult, saving}: Props) => {
         }
         if (last?.answer === "saved") saySaved(last.changes);
         if (last?.answer === "notSaved") {
-            if (hasAny(changesOf(latest() ?? profile, typedNow.current))) onResult(null);
+            if (hasAny(changesOf(profileNow(), typedNow.current))) onResult(null);
             else {
                 forget();
                 say("failed", t("confirmChange.notDone"));
