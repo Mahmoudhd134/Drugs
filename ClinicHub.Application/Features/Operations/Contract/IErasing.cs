@@ -11,7 +11,9 @@ public interface IErasing
     Task<EraseAnswer> EraseTestPatientFilesAsync(EraseTestPatientFiles request, CancellationToken cancellationToken = default);
 }
 
-/// <param name="Records">The asking module's own records that hold the files.</param>
+/// <param name="Records">
+/// The asking module's own records that hold the files. That they are this patient's is the module's to check: nothing here can tell.
+/// </param>
 public sealed record EraseTestPatientFiles(RequestKey Key, int PatientId, IReadOnlyList<AttachmentOwner> Records);
 
 public sealed record EraseAnswer(EraseState State, FailureKind? Failure = null);

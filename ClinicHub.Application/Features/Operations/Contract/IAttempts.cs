@@ -6,7 +6,7 @@ public interface IAttempts
     Task<AttemptAnswer> MayTryAsync(AttemptQuestion question, CancellationToken cancellationToken = default);
 }
 
-/// <param name="Phone">E.164.</param>
+/// <param name="Phone">In any form the login takes. One that is no number may never try.</param>
 /// <param name="IsKnownPhone">The number belongs to someone here.</param>
 /// <param name="Connection">Where the request came from.</param>
 /// <param name="DeviceEnteredBefore">This device was used with this number before.</param>
@@ -18,5 +18,5 @@ public enum AttemptKind
     WrongCode,
 }
 
-/// <param name="TryAgainAt">UTC, when not allowed.</param>
+/// <param name="TryAgainAt">UTC, when not allowed; null then = never, it is no phone number.</param>
 public sealed record AttemptAnswer(bool IsAllowed, DateTime? TryAgainAt = null);
