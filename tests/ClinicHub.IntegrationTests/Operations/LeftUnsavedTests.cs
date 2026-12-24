@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Domain.Catalog;
+using ClinicHub.Infrastructure.Database;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Hosting;
@@ -229,6 +230,75 @@ public class LeftUnsavedTests(OperationsAppFixture app) : IntegrationTest(app)
         after.ShouldBe(false);
     }
 
+    /// <summary>The context is what the caller had loaded, so nothing can be put back: all of it is forgotten, and what came after it too.</summary>
+    [Theory]
+    [Trait("Case", "REQ-113")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_a_failed_action_that_emptied_the_context_added_after_it_is_not_saved_by_the_next_one(bool however)
+    {
+        var clinic = await Data.Clinic();
+        var (loaded, left, own) = (NewName(), NewName(), NewName());
+
+        await App.Factory.InScopeAsync(clinic.Id, async services => (await SendAsync(services, async inner =>
+        {
+            Add(inner, loaded);
+            await SaveAsync(inner);
+            await QueueAsync(inner, however, _ =>
+            {
+                inner.Get<AppDbContext>().ChangeTracker.Clear();
+                Add(inner, left);
+                throw new InvalidOperationException("example fault");
+            });
+            await QueueAsync(inner, however, async _ =>
+            {
+                Add(inner, own);
+                await SaveAsync(inner);
+            });
+            return Result.Success();
+        })).ShouldSucceed());
+
+        (await ClinicsOfAsync(left)).ShouldBeEmpty();
+        (await ClinicsOfAsync(loaded)).ShouldBe([clinic.Id]);
+        (await ClinicsOfAsync(own)).ShouldBe([clinic.Id]);
+    }
+
+    /// <summary>A changed key is what can't be put back.</summary>
+    [Theory]
+    [Trait("Case", "REQ-113")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_a_failed_action_whose_rows_can_not_be_put_back_the_next_one_saves(bool however)
+    {
+        var clinic = await Data.Clinic();
+        var (loaded, left, own) = (NewName(), NewName(), NewName());
+
+        await App.Factory.InScopeAsync(clinic.Id, async services => (await SendAsync(services, async inner =>
+        {
+            var protocol = Add(inner, loaded);
+            await SaveAsync(inner);
+            await QueueAsync(inner, however, _ =>
+            {
+                Add(inner, left);
+                protocol.Id++;
+                throw new InvalidOperationException("example fault");
+            });
+            await QueueAsync(inner, however, async _ =>
+            {
+                Add(inner, own);
+                await SaveAsync(inner);
+            });
+            return Result.Success();
+        })).ShouldSucceed());
+
+        (await ClinicsOfAsync(left)).ShouldBeEmpty();
+        (await ClinicsOfAsync(loaded)).ShouldBe([clinic.Id]);
+        (await ClinicsOfAsync(own)).ShouldBe([clinic.Id]);
+    }
+
+    private static Task QueueAsync(IServiceProvider services, bool however, Func<CancellationToken, Task> action) =>
+        however ? services.Get<IPostCommitActions>().AddAsync(action) : services.Get<IAfterCommit>().AddAsync(action);
+
     /// <summary>Both queues: what runs only after a commit, and what runs however it ended.</summary>
     [Theory]
     [Trait("Case", "REQ-108")]
@@ -241,12 +311,12 @@ public class LeftUnsavedTests(OperationsAppFixture app) : IntegrationTest(app)
 
         await App.Factory.InScopeAsync(clinic.Id, async services => (await SendAsync(services, async inner =>
         {
-            await QueueAsync(inner, _ =>
+            await QueueAsync(inner, however, _ =>
             {
                 Add(inner, left);
                 throw new InvalidOperationException("example fault");
             });
-            await QueueAsync(inner, async _ =>
+            await QueueAsync(inner, however, async _ =>
             {
                 Add(inner, own);
                 await SaveAsync(inner);
@@ -256,8 +326,5 @@ public class LeftUnsavedTests(OperationsAppFixture app) : IntegrationTest(app)
 
         (await ClinicsOfAsync(left)).ShouldBeEmpty();
         (await ClinicsOfAsync(own)).ShouldBe([clinic.Id]);
-
-        Task QueueAsync(IServiceProvider inner, Func<CancellationToken, Task> action) =>
-            however ? inner.Get<IPostCommitActions>().AddAsync(action) : inner.Get<IAfterCommit>().AddAsync(action);
     }
 }

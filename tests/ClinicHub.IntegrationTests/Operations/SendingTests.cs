@@ -271,6 +271,16 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
         await Should.ThrowAsync<Exception>(() => App.Factory.InScopeAsync(clinic.Id, services =>
             services.Get<ITimedRequests>().AskAsync(new TimedRequest(wrong, ExampleWorks.Name, Tomorrow, Tomorrow.AddHours(1), "example"))));
 
+        // Asked, withdrawn or erased with such a key: a fault of the caller too, never "nobody asked"
+        foreach (var ask in new Func<IServiceProvider, Task>[]
+                 {
+                     services => services.Get<ISending>().GetAsync(wrong),
+                     services => services.Get<ITimedRequests>().GetAsync(wrong),
+                     services => services.Get<ITimedRequests>().CancelAsync(wrong),
+                     services => services.Get<IErasing>().EraseTestPatientFilesAsync(new EraseTestPatientFiles(wrong, 7, [])),
+                 })
+            await Should.ThrowAsync<ArgumentException>(() => App.Factory.InScopeAsync(clinic.Id, ask));
+
         (await App.QueryDbAsync(db => db.SendRequests.IgnoreQueryFilters().CountAsync(r => r.ClinicId == clinic.Id))).ShouldBe(0);
         (await App.QueryDbAsync(db => db.TimedTasks.IgnoreQueryFilters().CountAsync(r => r.ClinicId == clinic.Id))).ShouldBe(0);
     }

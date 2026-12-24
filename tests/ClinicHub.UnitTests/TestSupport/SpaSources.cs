@@ -36,6 +36,27 @@ public static partial class SpaSources
         return KeyLiteral().Matches(file.Text[start.Index..end]).Select(m => m.Groups[1].Value);
     }).ToList();
 
+    /// <summary>The words a role is made of, as <c>name group: key, key</c>.</summary>
+    public static IReadOnlyList<string> PermissionWords() =>
+        Word().Matches(WordsFile()).Select(m => $"{m.Groups["name"].Value} {m.Groups["group"].Value}: {KeysIn(m.Groups["keys"].Value)}").ToList();
+
+    /// <summary>What a key needs, as <c>key: key, key</c>.</summary>
+    public static IReadOnlyList<string> PermissionNeeds() =>
+        Need().Matches(WordsFile()).Select(m => $"{m.Groups["key"].Value}: {KeysIn(m.Groups["keys"].Value)}").ToList();
+
+    private static string WordsFile() => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "spa", "permissionWords.ts"));
+
+    private static string KeysIn(string list) => string.Join(", ", KeyByName().Matches(list).Select(m => m.Groups[1].Value));
+
+    [GeneratedRegex(@"\{\s*name: ""(?<name>\w+)"", group: ""(?<group>\w+)"",\s*keys: \[(?<keys>[^\]]*)\]")]
+    private static partial Regex Word();
+
+    [GeneratedRegex(@"^    ""(?<key>\w+\.\w+)"": \[(?<keys>[^\]]*)\]", RegexOptions.Multiline)]
+    private static partial Regex Need();
+
+    [GeneratedRegex(@"PERMISSIONS\.(\w+\.\w+)")]
+    private static partial Regex KeyByName();
+
     /// <summary>
     /// Every text of a language (<c>en</c>, <c>ar</c>) by its dotted key (<c>errors.notFound</c>,
     /// <c>permissions.drugs.list</c>), like the Vitest <c>flatten</c>: the keys of each module file's object literal,

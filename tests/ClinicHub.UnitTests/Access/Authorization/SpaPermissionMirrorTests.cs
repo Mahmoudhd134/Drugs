@@ -1,4 +1,5 @@
 using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.UnitTests.TestSupport;
 using Shouldly;
 
@@ -22,6 +23,14 @@ public class SpaPermissionMirrorTests
         spaKeys.ShouldBeUnique();
         spaKeys.ShouldBe(PermissionCatalog.Keys, ignoreOrder: true, $"the SPA's permissions vs the Permissions class ({SpaSources.ReaderHint})");
         spaKeys.Count.ShouldBe(43);
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-073")]
+    public void The_words_of_the_web_app_and_what_a_key_needs_are_those_of_the_server()
+    {
+        SpaSources.PermissionWords().ShouldBe(PermissionWords.All.Select(w => $"{w.Name} {char.ToLowerInvariant($"{w.Group}"[0])}{$"{w.Group}"[1..]}: {string.Join(", ", w.Keys)}"));
+        SpaSources.PermissionNeeds().ShouldBe(PermissionCatalog.All.Where(p => p.Requires.Count > 0).Select(p => $"{p.Key}: {string.Join(", ", p.Requires)}"), ignoreOrder: true);
     }
 
     [Theory]

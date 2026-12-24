@@ -322,6 +322,95 @@ public class AfterCommitTests(OperationsAppFixture app) : IntegrationTest(app)
         ran.ShouldBe(["now"]);
     }
 
+    [Fact]
+    [Trait("Case", "REQ-055")]
+    public async Task With_no_transaction_open_an_older_action_runs_at_once_and_one_that_fails_is_logged()
+    {
+        var logs = new CapturedLogs();
+        await using var copy = app.CreateCopy(logs: logs);
+
+        await copy.InScopeAsync(clinic.Id, async services =>
+        {
+            await QueueOldAsync(services, "now");
+            ran.ShouldBe(["now"]);
+            await services.Get<IPostCommitActions>().AddAsync(_ => throw new InvalidOperationException("example fault"));
+        });
+
+        ran.ShouldBe(["now"]);
+        logs.Of<TransactionRunner>(LogLevel.Error).ShouldHaveSingleItem();
+    }
+
+    /// <summary>Two commands of one caller, one after the other, and something queued between them and after them.</summary>
+    [Theory]
+    [Trait("Case", "REQ-112")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_ran_after_one_command_does_not_run_again_after_the_next_and_between_them_it_runs_at_once(bool firstFails)
+    {
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
+        {
+            foreach (var (name, answer) in new[] { ("first", firstFails ? Refused : Result.Success()), ("second", Result.Success()) })
+            {
+                ran.Clear();
+                (await services.Get<ISender>().Send(new ExampleCommand(async inner =>
+                {
+                    await QueueOldAsync(inner, $"{name}, however it ends");
+                    await QueueAsync(inner, $"{name}, committed");
+                    return answer;
+                }))).IsSuccess.ShouldBe(answer.IsSuccess);
+                ran.ShouldBe(answer.IsSuccess ? [$"{name}, however it ends", $"{name}, committed"] : [$"{name}, however it ends"]);
+
+                ran.Clear();
+                await QueueOldAsync(services, "old, after it");
+                await QueueAsync(services, "new, after it");
+                ran.ShouldBe(["old, after it", "new, after it"], "no command runs, so nothing waits");
+            }
+        });
+    }
+
+    /// <summary>A service that remembers in memory what the command saved.</summary>
+    [Theory]
+    [Trait("Case", "REQ-114")]
+    [InlineData(true, false, 1)]
+    [InlineData(false, false, 0)]
+    [InlineData(false, true, 0)]
+    public async Task What_is_kept_in_memory_about_saved_rows_goes_back_with_a_command_that_failed(bool commits, bool throws, int kept)
+    {
+        await using var copy = app.CreateCopy(services: services =>
+        {
+            services.AddScoped<ExampleMemory>();
+            services.AddScoped<IRolledBack>(provider => provider.GetRequiredService<ExampleMemory>());
+        });
+
+        await copy.InScopeAsync(clinic.Id, async services =>
+        {
+            var memory = services.Get<ExampleMemory>();
+            var send = () => services.Get<ISender>().Send(new ExampleCommand(async inner =>
+            {
+                await SaveAsync(inner);
+                memory.Saved++;
+                return throws ? throw new InvalidOperationException("example fault") : commits ? Result.Success() : Refused;
+            }));
+            if (throws)
+                await Should.ThrowAsync<InvalidOperationException>(send);
+            else
+                (await send()).IsSuccess.ShouldBe(commits);
+
+            memory.Saved.ShouldBe(kept);
+        });
+    }
+
+    private sealed class ExampleMemory : IRolledBack
+    {
+        public int Saved { get; set; }
+
+        public Action Remember()
+        {
+            var before = Saved;
+            return () => Saved = before;
+        }
+    }
+
     [Theory]
     [Trait("Case", "REQ-056")]
     [InlineData(false)]

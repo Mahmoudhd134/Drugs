@@ -405,6 +405,11 @@ const notDoneInAMenu = async (page: Page, press: Way) => {
 const ownMenuAgain = (press: Way) => async ({page}: { page: Page }) => {
     const {menu, item, ownMenu: [x, y]} = await notDoneInAMenu(page, press);
     expect(x > menu.left && x < menu.right && y > menu.top && y < menu.bottom, "the patient's own «⋯» came where the menu stood").toBe(true);
+    // 400 ms after the press on the item: still the second of a double press
+    await page.clock.runFor(100);
+    await press(page, [x, y]);
+    await page.clock.runFor(1);
+    await expect(page.getByRole("menu"), "a double press opens nothing").toHaveCount(0);
     await page.clock.runFor(600);
     await press(page, [x, y]);
     await page.clock.runFor(1_000);

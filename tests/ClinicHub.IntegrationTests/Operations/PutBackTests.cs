@@ -432,6 +432,28 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().CountAsync(p => p.Name == name))).ShouldBe(0);
     }
 
+    /// <summary>A row the context knew as an old one, and that is then marked as new.</summary>
+    [Fact]
+    [Trait("Case", "REQ-107")]
+    public async Task A_row_marked_as_new_in_another_clinic_is_refused_inside_too()
+    {
+        var (own, other) = (await Data.Clinic(), await Data.Clinic());
+        var name = NewName();
+        var ran = false;
+
+        await Should.ThrowAsync<InvalidOperationException>(() => InOneCommandAsync(own.Id, async outer =>
+        {
+            var entry = ((DbContext)Db(outer)).Entry(new Protocol { Name = name });
+            entry.State = EntityState.Unchanged;
+            entry.State = EntityState.Added;
+            using (outer.Get<IClinicScope>().Use(other.Id))
+                await InsideAsync(outer, isRead: false, () => ran = true);
+        }));
+
+        ran.ShouldBeFalse("nothing inside it began");
+        (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().CountAsync(p => p.Name == name))).ShouldBe(0);
+    }
+
     [Theory]
     [Trait("Case", "REQ-107")]
     [InlineData(false)]
@@ -485,6 +507,56 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
             })).ShouldSucceed();
         });
 
+        (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-110")]
+    public async Task After_such_an_inner_command_an_outer_one_that_saves_no_more_ends_well_and_the_next_command_saves()
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic);
+        var own = NewName();
+
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
+        {
+            (await SendAsync(services, async outer =>
+            {
+                await DrugAsync(Db(outer), drug.Id);
+                await FailInsideAsync(outer, isRead: false, saves: false, db => ((DbContext)db).ChangeTracker.Clear());
+                return Result.Success();
+            })).ShouldSucceed();
+
+            // No command: what saves here has nobody who empties the context first
+            (await DrugAsync(Db(services), drug.Id)).Description = own;
+            await Db(services).SaveChangesAsync();
+        });
+
+        (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
+    }
+
+    /// <summary>Outside a transaction: the caller may go on, with nothing of what the read left.</summary>
+    [Fact]
+    [Trait("Case", "REQ-110")]
+    public async Task A_read_outside_a_transaction_that_emptied_the_context_and_failed_leaves_nothing_to_be_saved()
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic);
+        var (left, own) = (NewName(), NewName());
+
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
+        {
+            await DrugAsync(Db(services), drug.Id);
+            await FailInsideAsync(services, isRead: true, saves: false, db =>
+            {
+                ((DbContext)db).ChangeTracker.Clear();
+                db.Protocols.Add(new Protocol { Name = left });
+            });
+            (await DrugAsync(Db(services), drug.Id)).Description = own;
+            await Db(services).SaveChangesAsync();
+        });
+
+        (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().CountAsync(p => p.Name == left))).ShouldBe(0);
         (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
     }
 

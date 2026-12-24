@@ -187,6 +187,10 @@ public class TemporaryAnswersTests
         both.UsedIn.Select(u => (u.Module, u.Failed, u.Answers.Single())).ShouldBe([("booking", false, coming), ("printouts", false, printed)]);
 
         (await MayStopAsync(("printouts", OnPaper))).MayStop.ShouldBeTrue("used, and nothing in the way");
+
+        var mixed = await MayStopAsync(("booking", _ => [printed, coming]), ("services", _ => []));
+        mixed.MayStop.ShouldBeFalse("one of a module's uses is enough");
+        mixed.UsedIn.Select(u => u.Module).ShouldBe(["booking"], "a module that doesn't use it isn't named");
     }
 
     [Fact]
