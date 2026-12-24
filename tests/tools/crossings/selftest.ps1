@@ -3,7 +3,8 @@
   Self-test of crossings.ps1 on a small repository of its own: a list that stays, shrinks or renames passes; an added
   entry, also one hidden behind a removed or a renamed one, a repeated one and a list written in another way fail, and
   the entry is named; what the base branch did since doesn't count. Each for the backend's and the web app's list; then
-  the list of names (the requests without an act), where a rename is an added entry too.
+  the lists of names (the requests without an act, the older pages and uses of their library), where a rename is an
+  added entry too.
   Exit 1 when the script misbehaves.
 #>
 $ErrorActionPreference = 'Stop'
@@ -14,6 +15,7 @@ $failures = New-Object System.Collections.ArrayList
 $backend = 'tests/ClinicHub.UnitTests/Architecture/ModuleCrossings.cs'
 $web = 'ClinicHub.Web/eslint/moduleCrossings.js'
 $requests = 'tests/ClinicHub.UnitTests/Architecture/RequestsWithoutAct.cs'
+$pages = @('ClinicHub.Web/eslint/oldPages.js', 'ClinicHub.Web/eslint/oldLibraryUses.js')
 
 function Invoke-Quiet([string[]] $arguments) {
     $ErrorActionPreference = 'Continue'
@@ -24,14 +26,15 @@ function Invoke-Quiet([string[]] $arguments) {
 function Set-List([string] $path, [string[]] $entries, [string] $before = '') {
     $file = Join-Path $repo $path
     New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
-    $lines = if ($path -ne $web) {
+    $lines = if ($path -notlike '*.js') {
         @('internal static class ModuleCrossings', '{', '    public static readonly string[] All =', '    [') + @($entries | ForEach-Object { "        `"$_`"," }) + @("    ]$before;", '}')
     } else { @('export default [') + @($entries | ForEach-Object { "  '$_'," }) + @("]$before") }
     [IO.File]::WriteAllLines($file, [string[]]$lines)
 }
 
 $oldNames = @('a.OldCommand', 'b.OldQuery')
-function Set-Lists([string[]] $entries) { Set-List $backend $entries; Set-List $web $entries; Set-List $requests $oldNames }
+function Set-Lists([string[]] $entries) { Set-List $backend $entries; Set-List $web $entries; Set-List $requests $oldNames; foreach ($path in $pages) { Set-List $path $oldPages } }
+$oldPages = @('src/app/App.tsx', 'src/features/old')
 
 function Invoke-Tool {
     $ErrorActionPreference = 'Continue'
@@ -49,6 +52,12 @@ function Test-Names([string] $name, [string[]] $now, [int] $expected, [string[]]
     Set-Lists $old
     Set-List $requests $now
     Test-Result $name $expected $names @($requests)
+}
+
+function Test-Pages([string] $name, [string[]] $now, [int] $expected, [string[]] $names = @()) {
+    Set-Lists $old
+    foreach ($path in $pages) { Set-List $path $now }
+    Test-Result $name $expected $names $pages
 }
 
 function Test-Result([string] $name, [int] $expected, [string[]] $names, [string[]] $paths) {
@@ -83,6 +92,13 @@ try {
     # The first added entry could take either removed one, the second only one of them: both have a place
     Test-Change 'renames that only fit in one way' @('a.X -> f.One', 'a.X -> g.Two', 'd.V -> b.Y') 0
     Test-Change 'renames where the first must give way' @('d.V -> c.Z', 'h.W -> c.Z', 'a.X -> b.Y') 0
+
+    Test-Pages 'fewer old pages' @('src/app/App.tsx') 0
+    Test-Pages 'an added old page' ($oldPages + 'src/features/new-one') 1 @('added: src/features/new-one')
+    Test-Pages 'a renamed old page' @('src/app/App.tsx', 'src/features/other') 1 @('added: src/features/other')
+    Set-Lists $old
+    Remove-Item (Join-Path $repo $pages[0])
+    if ((Invoke-Tool).Code -eq 0) { [void]$failures.Add('a deleted list of old pages passed') }
 
     Test-Names 'the same names' $oldNames 0
     Test-Names 'fewer names' @('b.OldQuery') 0
