@@ -16,7 +16,7 @@ public interface IRequestRows
 
     /// <summary>
     /// Adds the task, or gives the one with its module and key everything of this one, whatever became of it. False when that
-    /// one is being done or is done: nothing changes.
+    /// one is being done, or is done and was due at the same time: nothing changes.
     /// </summary>
     Task<bool> ReplaceAsync(TimedTask task, CancellationToken cancellationToken = default);
 

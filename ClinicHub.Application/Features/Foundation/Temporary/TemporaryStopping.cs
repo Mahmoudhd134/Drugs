@@ -12,7 +12,7 @@ internal sealed class TemporaryStopping(ICurrentClinic clinic, IPlaceReader plac
         FoundationGuard.TextOf(thing);
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
-        var usedIn = (await places.ReadByModuleAsync<IUsedIn, Subject, Use>(thing, cancellationToken))
+        var usedIn = (await places.ReadByModuleAsync<IUsedIn, Subject, Use>(thing, cancellationToken: cancellationToken))
             .Where(module => module.Failed || module.Answers.Count > 0).ToList();
         // A module that couldn't say may be the one that blocks
         var mayStop = !usedIn.Any(module => module.Failed || module.Answers.Any(use => use.Blocks));

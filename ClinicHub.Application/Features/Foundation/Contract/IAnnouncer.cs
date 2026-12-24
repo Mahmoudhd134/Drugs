@@ -4,14 +4,20 @@ namespace ClinicHub.Application.Features.Foundation.Contract;
 
 /// <summary>
 /// What a module says at one of the foundation's places. The module implements the place's interface, and
-/// <c>services.AddAnnouncer&lt;TPlace, TAnnouncer&gt;(line)</c> registers it at its line; the screen that gathers asks all of
-/// them and names none. A module with nothing to say isn't registered.
+/// <c>services.AddAnnouncer&lt;TPlace, TAnnouncer&gt;(…)</c> registers it, with its line or its name (<see cref="IAtSetupLine"/>,
+/// <see cref="IByModule"/>); the screen that gathers asks all of them and names none. A module with nothing to say isn't registered.
 /// </summary>
 public interface IAnnouncer<in TQuestion, TAnswer>
 {
     /// <summary>Only reads. Null counts as "couldn't answer"; nothing to say is an empty list.</summary>
     Task<IReadOnlyList<TAnswer>> AnnounceAsync(TQuestion question, CancellationToken cancellationToken);
 }
+
+/// <summary>A place where each announces at a line of the setup page, one at most per line.</summary>
+public interface IAtSetupLine;
+
+/// <summary>A place where each module announces by its own name (<c>"booking"</c>), once at most; it needs no line on the setup page.</summary>
+public interface IByModule;
 
 /// <summary>For a place that asks nothing.</summary>
 public sealed record NoQuestion
@@ -29,11 +35,11 @@ public interface IPlaceReader
     /// announces: empty. <paramref name="only"/> asks one line again.
     /// </summary>
     Task<IReadOnlyList<Announced<TAnswer>>> ReadAsync<TPlace, TQuestion, TAnswer>(TQuestion question, Part? only = null,
-        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>;
+        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>, IAtSetupLine;
 
-    /// <summary>The same for a place where modules announce by their name, not at a line of the screens: in the order of the names.</summary>
-    Task<IReadOnlyList<AnnouncedByModule<TAnswer>>> ReadByModuleAsync<TPlace, TQuestion, TAnswer>(TQuestion question,
-        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>;
+    /// <summary>The same for a place where modules announce by their name: in the order of the names. <paramref name="only"/> asks one module again.</summary>
+    Task<IReadOnlyList<AnnouncedByModule<TAnswer>>> ReadByModuleAsync<TPlace, TQuestion, TAnswer>(TQuestion question, string only = null,
+        CancellationToken cancellationToken = default) where TPlace : IAnnouncer<TQuestion, TAnswer>, IByModule;
 }
 
 /// <param name="Failed">The module couldn't answer: the screen says "couldn't be shown" there, with "try again".</param>

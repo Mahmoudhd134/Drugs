@@ -30,8 +30,9 @@ Module by module, so every part ended with a working app.
   `Behaviors/` (§ 3.5), `Validation/` (`.WithError(error)` = `.WithErrorCode(code)` + the description; the shared
   `ValidName()` rule), `Paging/` (`PagedResult`, `Paging.Normalize`), `Abstractions/ITransactionRunner`.
 - `TransactionRunner` (Infrastructure): EF execution strategy + one transaction; commits only a successful
-  `Result`; on a failed one it rolls back and clears the change tracker; inside an existing transaction it
-  uses a savepoint (released on success, rolled back to on failure).
+  `Result`; on a failed one, or an exception, it rolls back and clears the change tracker; inside an existing transaction it
+  saves what the outer one had waiting, then uses a savepoint (released on success; on failure rolled back to, and the
+  change tracker goes back with it, `TrackedRows`).
 - Catalog (`Application/Features/Catalog/Drugs`, `…/Protocols`): one folder per use case. Create and update
   each have their own validator and handler (no shared interface or base validator: a few repeated lines
   are simpler). `SaveProtocolItem.Normalize` is the one shared helper (validators + handlers).
@@ -153,8 +154,9 @@ in `permissions.ts` changed):
 - **Dev seed in its own transaction** (M1.5.2): the `CreateClinicCommand`s it sends join it through savepoints, so
   their post-commit actions run at once, before the seed commits (none today: a new clinic needs no invalidation).
   Fine while nothing it seeds is cached; don't rely on post-commit ordering there.
-- `TransactionRunner`: a nested command that fails rolls back to its savepoint but leaves the change tracker as
-  is (the outer unit's entities are in it too); revisit if commands start sending commands. A nested
+- `TransactionRunner`: a nested command that fails rolls back to its savepoint, and the change tracker goes back too: what it
+  added or loaded is forgotten, and the outer unit's rows are the same objects with the values they had before it, so the outer
+  handler goes on with them. Only fields that aren't columns keep what the nested one wrote. A nested
   `ICommitOnFailure` command releases its savepoint; the outer command still decides the commit.
 - An unknown `/api` route with a non-GET method answers **405** (not 404): the SPA fallback's route matches the
   path for the method check before its constraint rules it out. Harmless; revisit if the fallback changes.
