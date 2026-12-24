@@ -13,12 +13,12 @@ type Source = { base: string; pattern: string; negated: boolean };
 const oxide = "@tailwindcss/oxide";
 const {Scanner} = await import(/* @vite-ignore */ oxide) as { Scanner: new (options: { sources: Source[] }) => { scan: () => string[] } };
 
-/** The css of a sheet with the classes its sources name; `more`: sources after the sheet's own; `src`: a folder read in the place of src. */
-const build = async (file: string, more: Source[] = [], src = path.resolve("src")) => {
+/** The css of a sheet with the classes its sources name; `more`: sources after the sheet's own; `src`: a folder read in the place of src, by the sheet's own sources alone. */
+const build = async (file: string, more: Source[] = [], src?: string) => {
     const base = path.resolve(path.dirname(file));
     const compiler = await compile(fs.readFileSync(file, "utf8"), {base, onDependency: () => undefined});
-    const roots = compiler.root === "none" ? [] : [compiler.root === null ? {base: path.resolve("."), pattern: "**/*", negated: false} : {...compiler.root, negated: false}];
-    const own = compiler.sources.map(source => ({...source, base: path.join(src, path.relative(path.resolve("src"), source.base))}));
+    const roots = src || compiler.root === "none" ? [] : [compiler.root === null ? {base: path.resolve("."), pattern: "**/*", negated: false} : {...compiler.root, negated: false}];
+    const own = compiler.sources.map(source => ({...source, base: path.join(src ?? path.resolve("src"), path.relative(path.resolve("src"), source.base))}));
     return compiler.build(new Scanner({sources: [...roots, ...own, ...more]}).scan().sort());
 };
 /** The rules of a sheet by the class each is for. */
@@ -123,6 +123,8 @@ describe("the css of the parts and of today's pages @area:ux", () => {
         const unlayered: string[] = [];
         postcss.parse(parts).walkRules(rule => {
             const around = inside(rule).map(({name}) => name);
+            // The system's own colours win over every class, and stand under the attribute like the rest
+            if (inside(rule).some(({name, params}) => name === "media" && params === "(forced-colors: active)")) return;
             if (!around.includes("layer") && !around.includes("keyframes") && rule.nodes.some(node => node.type === "decl" && !node.prop.startsWith("--") && node.prop !== "color-scheme")) unlayered.push(rule.selector);
         });
         expect(unlayered).toEqual([]);

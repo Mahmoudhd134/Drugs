@@ -78,8 +78,7 @@ test.describe("Parts: the frame @area:ux", () => {
 
         test(`with five destinations the bar stays one row: the search becomes an icon first, and opens from it, ${lang} @PART-198`, async ({page}) => {
             const [search, icon, person] = lang === "ar" ? ["الاسم أو الموبايل أو رقم الملف", "ابحث", "علي حسن"] : ["Name, mobile or file number", "Search", "Ali Hassan"];
-            // The English words may still take two rows below 1280 px
-            const widths = lang === "ar" ? [1440, 1366, 1280, 1100] : [1440, 1366, 1280];
+            const widths = [1440, 1366, 1280, 1180, 1140, 1100];
             const links = bar(page).getByRole("navigation").getByRole("link");
             const field = bar(page).getByRole("combobox", {name: search});
             const button = bar(page).getByRole("button", {name: icon, exact: true});
@@ -97,10 +96,10 @@ test.describe("Parts: the frame @area:ux", () => {
                 await page.setViewportSize({width, height: 650});
                 await expect.poll(() => page.evaluate(() => window.gallery.layoutFaults()), {message: `${width} px: nothing is cut`}).toEqual([]);
                 await expectOneRow(`${width} px`);
-                if (await field.isVisible()) expect(Math.max(...await bar(page).getByRole("button").filter({visible: true, hasText: /\p{L}/u}).evaluateAll(linesOf)), `${width} px: nothing wraps before the search is an icon`).toBe(1);
-                else await expectOnTop(button, `${width} px: the search's icon`);
+                // An icon has no words that are seen
+                expect((await bar(page).getByRole("button").filter({visible: true}).evaluateAll(linesOf)).filter(lines => lines > 1), `${width} px: no words of a button wrap`).toEqual([]);
+                if (!await field.isVisible()) await expectOnTop(button, `${width} px: the search's icon`);
             }
-            await page.setViewportSize({width: 1100, height: 650});
             await expect(field, "at 1100 px it is an icon").toBeHidden();
             await button.click();
             await expect(field, "which opens the search").toBeFocused();
@@ -118,6 +117,36 @@ test.describe("Parts: the frame @area:ux", () => {
                 for (const name of lang === "ar" ? ["أدخل علي", "لا رد"] : ["Send Ali in", "No reply"])
                     await expectOnTop(page.getByRole("button", {name, exact: true}), `${width} px: «${name}» of the call`);
             }
+        });
+
+        test(`the search gives way first, then the buttons at the bar's end, which keep their names and say them in a tooltip, ${lang} @PART-213`, async ({page}) => {
+            const [search, report, lock] = lang === "ar" ? ["الاسم أو الموبايل أو رقم الملف", "مشكلة أو طلب", "اقفل أو بدّل"] : ["Name, mobile or file number", "Problem or request", "Lock or switch user"];
+            const field = bar(page).getByRole("combobox", {name: search});
+            const button = (name: string) => bar(page).getByRole("button", {name, exact: true});
+            const hasWords = (name: string) => button(name).evaluate(e => window.gallery.texts(e).length > 0);
+            await page.setViewportSize({width: 1440, height: 650});
+            await openExample(page, "frame", "Five destinations", {lang});
+            const early: number[] = [];
+            for (let width = 1440; width >= 1100; width -= 20) {
+                await page.setViewportSize({width, height: 650});
+                await expect.poll(() => page.evaluate(() => window.gallery.layoutFaults()), {message: `${width} px: nothing is cut`}).toEqual([]);
+                for (const name of [report, lock]) {
+                    await expectOnTop(button(name), `${width} px: «${name}» by its whole name`);
+                    if (await field.isVisible() && !await hasWords(name)) early.push(width);
+                }
+            }
+            expect(early, "an end button lost its words while the search was still a field").toEqual([]);
+            // The English words don't fit beside five destinations at 1100 px
+            if (lang === "ar") return;
+            for (const name of [report, lock]) {
+                expect(await hasWords(name), `«${name}» is an icon`).toBe(false);
+                await expect(button(name).locator("svg"), `«${name}» has its icon`).toBeVisible();
+                await button(name).hover();
+                await expect(page.getByText(name, {exact: true}).filter({visible: true}), `the tooltip of «${name}»`).toHaveCount(1);
+                await page.mouse.move(400, 500);
+            }
+            await button(lock).click();
+            await expect.poll(() => logOf(page), {message: "it does the same"}).toEqual(["lock"]);
         });
 
         test(`in the phone's bottom bar the icons stand on one line, whatever the words under them take, ${lang} @PART-207`, async ({page}) => {
