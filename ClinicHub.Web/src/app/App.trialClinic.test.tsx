@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test} from "vitest";
+import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {http, HttpResponse} from "msw";
 import {
@@ -17,6 +17,7 @@ import {
     PLATFORM_CONTEXT,
     problem,
     protocolsHandlers,
+    recordRequests,
     refreshSequence,
     server,
     sessionIn,
@@ -55,6 +56,9 @@ beforeEach(() => {
         ...adminClinicsHandlers([]),
     );
 });
+
+// A menu's item leaves its place deaf for a moment, and without a layout every place is the same one: the mouse leaves it
+afterEach(() => void window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000})));
 
 /** The app loaded at `route` by someone in `context` with `permissions`. */
 const openAs = async ({lang = "en", route = "/", context = trial, contexts = [context], permissions = ALL_PERMISSIONS, me, meFails = false}: {
@@ -165,7 +169,7 @@ describe.each([
 test.each([
     ["ar", "تبديل العيادة", "اختر العيادة"],
     ["en", "Switch clinic", "Choose a clinic"],
-] as const)("a clinic chosen soon after the menu brought the choice, where the menu stood, opens (%s) @area:access @PLACE-043", async (lang, switchClinic, choose) => {
+] as const)("a clinic chosen soon after the menu brought the choice, where the menu stood, opens (%s) @area:access @PLACE-047", async (lang, switchClinic, choose) => {
     const other = aClinicContext({clinicId: 2, clinicName: "Clinic 2"});
     const asked: unknown[] = [];
     const {user} = await openAs({lang, route: "/setup", contexts: [trial, other]});
@@ -182,6 +186,40 @@ test.each([
     });
     await user.click(screen.getByRole("button", {name: /Clinic 2/}));
     await waitFor(() => expect(asked).toHaveLength(1));
+});
+
+describe.each([["ar", "تسجيل الخروج"], ["en", "Log out"]] as const)("logging out of a trial clinic with unsaved changes (%s) @area:auth", (lang, logOut) => {
+    test.each([["staying", false], ["leaving", true]])("the question comes before the logout; %s @TPL-248", async (_answer, leaves) => {
+        const app = await openAs({lang, route: "/setup"});
+        // Of this load of the app: what a screen with unsaved changes registers
+        const {registerLeaveCheck} = await import("../features/printTemplates/unsavedGuard.ts");
+        let answer: (leave: boolean) => void = () => undefined;
+        const question = vi.fn(() => new Promise<boolean>(resolve => {
+            answer = resolve;
+        }));
+        registerLeaveCheck(question);
+        server.use(http.post(api("/auth/logout"), () => new HttpResponse(null, {status: 204})));
+        const recorded = recordRequests();
+        const logouts = () => recorded.requests.filter(({path}) => path === "/auth/logout").length;
+
+        await app.user.click(await screen.findByRole("button", {name: "Dr. Sara"}));
+        await app.user.click(await screen.findByRole("menuitem", {name: logOut}));
+        await waitFor(() => expect(question.mock.calls.length + logouts()).toBeGreaterThan(0));
+        expect({asked: question.mock.calls.length, loggedOut: logouts()}).toEqual({asked: 1, loggedOut: 0});
+
+        await act(async () => answer(leaves));
+        if (leaves) {
+            await expectPath("/login");
+            expect(logouts()).toBe(1);
+        } else {
+            await act(async () => {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            });
+            expect(logouts()).toBe(0);
+            expect(app.session.getSession().status).toBe("authenticated");
+            expect(screen.getByRole("heading", {level: 1, name: SETUP_TEXTS[lang].setup})).toBeInTheDocument();
+        }
+    });
 });
 
 describe.each(["ar", "en"] as const)("the template clinic and the platform (%s) @area:access", lang => {

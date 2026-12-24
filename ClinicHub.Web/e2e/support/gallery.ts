@@ -6,7 +6,7 @@ import {galleryPage} from "./galleryPage.ts";
 
 export const GALLERY_PARTS = ["button", "field", "mark", "count", "menu", "tooltip", "window", "panel", "strip", "result", "call", "placeholder", "frame", "page", "booking", "look"] as const;
 export type GalleryPart = (typeof GALLERY_PARTS)[number];
-export type GallerySettings = { lang?: Lang; look?: "nasim" | "nabd"; /** Six digits, without the sign. */ colour?: string; answer?: "ok" | "fail" | "unknown" | "error" | "never"; wait?: number };
+export type GallerySettings = { lang?: Lang; look?: "nasim" | "nabd"; /** Six digits, without the sign. */ colour?: string; answer?: "ok" | "fail" | "unknown" | "error" | "never"; /** What «تأكد الآن» finds out: it was done, unless `not`. */ check?: "not"; wait?: number };
 
 /** The parts' own words, written out from the contract and the catalog. */
 export const UI_TEXTS = {

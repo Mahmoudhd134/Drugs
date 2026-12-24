@@ -60,12 +60,16 @@ export const reads = (text: string) => (actual: string) => read(actual) === text
 
 /** What the example modules say, in their own texts. */
 const SENTENCES = {
-    ar: {services: "{{count}} خدمات", forms: "{{count}} نماذج", printouts: "{{count}} مطبوعات"},
-    en: {services: "{{count}} services", forms: "{{count}} forms", printouts: "{{count}} printouts"},
+    ar: {services: "{{count}} خدمات", forms: "{{count}} نماذج", printouts: "{{count}} مطبوعات", unpriced: "{{count}} بلا سعر"},
+    en: {services: "{{count}} services", forms: "{{count}} forms", printouts: "{{count}} printouts", unpriced: "{{count}} without a price"},
 };
 export const saysServices: Announced<SetupLineState> = {line: "services", failed: false, answers: [{state: {key: "example.services", values: {count: 8}}}]};
 export const saysForms: Announced<SetupLineState> = {line: "forms", failed: false, answers: [{state: {key: "example.forms", values: {count: 3}}}]};
 export const saysPrintouts: Announced<SetupLineState> = {line: "printouts", failed: false, answers: [{state: {key: "example.printouts", values: {count: 4}}}]};
+/** `saysServices`, and what is still missing there. */
+export const missesPrices: Announced<SetupLineState> = {
+    line: "services", failed: false, answers: [{state: {key: "example.services", values: {count: 8}}, missing: {key: "example.unpriced", values: {count: 2}}}],
+};
 export const failsAt = (line: SetupLine): Announced<SetupLineState> => ({line, failed: true, answers: []});
 
 /** A place where these announce; what a line says when it is asked again is put into `later`. */

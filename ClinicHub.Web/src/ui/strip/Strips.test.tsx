@@ -1,7 +1,10 @@
 import {screen} from "@testing-library/react";
+import {Users} from "lucide-react";
 import {describe, expect, test, vi} from "vitest";
 import {setViewportWidth} from "../../test/viewport.ts";
 import {expectIcon, expectInOrder, show} from "../../test/testUi.tsx";
+import {Frame} from "../frame/Frame.tsx";
+import {PageTop} from "../frame/PageTop.tsx";
 import {OfflineStrip} from "./OfflineStrip.tsx";
 import {Strips} from "./Strips.tsx";
 
@@ -55,6 +58,31 @@ describe("Strips @area:ux", () => {
         expect(button).toHaveTextContent(/^أكمل$/);
         await user.click(button);
         expect(pressed.mock.calls).toEqual([["منى"]]);
+    });
+
+    test("no internet: an act that records isn't done and says why, one that only opens is; with the internet back both are @PART-189", async () => {
+        const [record, open] = [vi.fn(), vi.fn()];
+        const items = [
+            {id: "1", text: "لم يُسجَّل حضور علي", act: {label: "سجّل حضور علي", records: true, onPress: record}},
+            {id: "2", text: "حجز لم يكتمل: منى", act: {label: "أكمل حجز منى", onPress: open}},
+        ];
+        const drawn = (offline?: string) => (
+            <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={[{id: "1", label: "المرضى", icon: Users, href: "/1"}]} onNavigate={vi.fn()} person="سارة" offline={offline}>
+                <PageTop title="المرضى"/>
+                <Strips items={items} rest={String} onOpenRest={vi.fn()}/>
+            </Frame>
+        );
+        const {user, again} = await show(drawn("لا يوجد إنترنت."));
+        const press = (name: string) => user.click(screen.getByRole("button", {name}));
+        await press("سجّل حضور علي");
+        expect(record).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", {name: "سجّل حضور علي"})).toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByText("لم يُسجَّل: لا يوجد إنترنت، ولن يُرسل وحده. اضغط مرة أخرى عندما يعود.")).toBeInTheDocument();
+        await press("أكمل حجز منى");
+        expect(open).toHaveBeenCalledTimes(1);
+        again(drawn());
+        await press("سجّل حضور علي");
+        expect(record).toHaveBeenCalledTimes(1);
     });
 
     test("nothing waiting: no strip @PART-122", async () => {

@@ -288,6 +288,33 @@ describe.each(["ar", "en"] as const)("start from, a ready message and what was l
         expect(screen.queryByText(t.copied)).not.toBeInTheDocument();
     });
 
+    test("another text in its place isn't called copied, until it is @ANS-021", async () => {
+        vi.stubGlobal("isSecureContext", true);
+        const OTHER = "موعدك بعد غد 7:00 م.";
+        const Messages = () => {
+            const [text, setText] = useState(MESSAGE);
+            return <><ReadyMessage text={text}/><button type="button" onClick={() => setText(OTHER)}>other</button></>;
+        };
+        const {user} = await onAScreen(lang, <Messages/>);
+        const copy = () => user.click(screen.getByRole("button", {name: t.copy}));
+        await copy();
+        expect(await screen.findByText(t.copied)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", {name: "other"}));
+        expect(read(screen.getByRole("main").textContent)).toContain(OTHER);
+        expect(screen.queryByText(t.copied)).not.toBeInTheDocument();
+        expect(await navigator.clipboard.readText()).toBe(MESSAGE);
+        await copy();
+        expect(await screen.findByText(t.copied)).toBeInTheDocument();
+        expect(await navigator.clipboard.readText()).toBe(OTHER);
+    });
+
+    test("the others, asked for: the focus is on the list that opens @ANS-055", async () => {
+        const items = [1, 2, 3, 4, 5].map(number => ({id: String(number), text: `Form ${number}`, act: {label: `Continue ${number}`, onPress: () => undefined}}));
+        const {user} = await onAScreen(lang, <LeftOpen items={items}/>);
+        await user.click(await screen.findByRole("button", {name: reads(t.twoOthers)}));
+        expect(screen.getByRole("list", {name: t.allLeft})).toHaveFocus();
+    });
+
     test("one more than fits is counted in the singular @ANS-023", async () => {
         const items = [1, 2, 3, 4].map(number => ({id: String(number), text: `Form ${number}`}));
         await onAScreen(lang, <LeftOpen items={items}/>);

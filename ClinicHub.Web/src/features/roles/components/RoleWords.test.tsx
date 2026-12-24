@@ -276,6 +276,18 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         expect(await saved()).toEqual(["drugs.details", "drugs.list", "files.upload", "patients.list"]);
     });
 
+    test.each([
+        ["without a press", undefined, []],
+        ["after a press on a word", "files.upload", ["files.upload"]],
+    ] as const)("a key the clinic's list doesn't know is kept when the role is saved %s @ADM-192", async (_when, pressed, added) => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Viewer", permissions: ["patients.list", "rooms.open"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Viewer");
+        if (pressed) await user.click(box(say(lang, pressed)));
+        await save();
+        expect(await saved()).toEqual([...added, "patients.list", "rooms.open"]);
+    });
+
     test("a key held only because another word needs it doesn't half tick its own word @ACT-024", async () => {
         const {user} = await openTrial([aRole({name: "Writer", permissions: ["drugs.list", "prescriptions.create"]})], lang);
         const {dialog, box} = await openEditor(user, lang, "Writer");
