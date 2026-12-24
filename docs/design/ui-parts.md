@@ -135,6 +135,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Order in the page and for Tab:** «اذهب إلى المحتوى», the bar (`banner`), the destinations (`navigation`, named «القائمة الرئيسية»), the page (`main`), the panel, the phone's bottom bar.
 - **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». When it is tight the search becomes an icon.
 - **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. A MainButton takes the bottom bar's place, and so does an open panel. The bottom bar hides while the on-screen keyboard is open.
+- With no search and no call the destinations take the room they need, so that they stay in one row; else a third of the bar at most.
 - A destination without `href` has no page yet: plain text, not pressed and no stop for Tab.
 - **The person:** with `account` the name is a button that opens a menu of these items; the phone has them in «المزيد» under the name. «مشكلة أو طلب» and «اقفل أو بدّل» are there only with `onReport` and `onLock`.
 - **`ownLook`:** the open page brings its own width, sides and look, and gets the whole room under the bar (today's pages).

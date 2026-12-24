@@ -140,7 +140,7 @@ export const Frame = ({
                 <header ref={bar} style={{insetBlockStart: SCREEN_TOP}} className="sticky z-dialog shrink-0 bg-bar text-on-bar [--ring:var(--bar-focus)]">
                     <div style={{minBlockSize: isCalled && sizes.rest ? sizes.rest : undefined}} className={cx("flex min-h-bar-height items-center gap-x-2 pe-4 computer:gap-x-6 computer:px-6", !isCalled && "ps-4")}>
                         <ClinicMark {...clinic} isHidden={isCalled && !isSearchOpen}/>
-                        <Destinations destinations={destinations} current={current} onNavigate={onNavigate}/>
+                        <Destinations destinations={destinations} current={current} onNavigate={onNavigate} isAlone={!search && !isCalled}/>
                         {search && (
                             <div
                                 ref={searchBox}
