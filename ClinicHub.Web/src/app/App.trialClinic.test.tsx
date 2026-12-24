@@ -9,6 +9,7 @@ import {
     aMe,
     api,
     clinicPrintTemplateHandler,
+    contextsHandler,
     drugCategoriesHandler,
     drugsHandlers,
     drugTreeHandler,
@@ -173,7 +174,7 @@ test.each([
     const other = aClinicContext({clinicId: 2, clinicName: "Clinic 2"});
     const asked: unknown[] = [];
     const {user} = await openAs({lang, route: "/setup", contexts: [trial, other]});
-    server.use(http.post(api("/auth/context"), async ({request}) => {
+    server.use(contextsHandler([trial, other]), http.post(api("/auth/context"), async ({request}) => {
         asked.push(await request.json());
         return HttpResponse.json(sessionIn(other, [trial, other]));
     }));

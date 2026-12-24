@@ -84,9 +84,12 @@ test.describe("A message over a trial clinic's frame @area:ux", () => {
                         await expectNotCut(message, name);
                     };
                     await expectAbove(sentence, "the sentence");
-                    const kept = parseFloat(await frameEnd(page)) - (screen.height - await top());
-                    expect(kept, "the height kept is the real one").toBeGreaterThanOrEqual(-1);
-                    expect(kept, "with no more than its own margin").toBeLessThanOrEqual(EDGE);
+                    // Both read at one moment: the height may still change with the page that just came
+                    await expect.poll(async () => {
+                        const [height, start] = await Promise.all([frameEnd(page), top()]);
+                        const kept = parseFloat(height) - (screen.height - start);
+                        return kept >= -1 && kept <= EDGE ? "the real one, with no more than its own margin" : `${kept} px more`;
+                    }, {message: "the height kept"}).toBe("the real one, with no more than its own margin");
 
                     await tell({toast: w.message});
                     await expect(messageBox(page, w.message)).toBeVisible();
