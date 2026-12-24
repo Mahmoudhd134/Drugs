@@ -35,7 +35,7 @@ public sealed record SendAnswer(SendState State, FailureKind? Failure = null, st
 
 public enum SendState
 {
-    /// <summary>Not sent yet: its transaction hasn't ended. It stays so when the application stops between the commit and the sending.</summary>
+    /// <summary>Not sent yet, or being sent.</summary>
     Waiting,
     /// <summary>The carrier took it.</summary>
     Sent,
@@ -43,5 +43,9 @@ public enum SendState
     Delivered,
     NotDelivered,
     TooLate,
+    /// <summary>
+    /// It may have arrived or not: the carrier didn't answer in time (<see cref="ICarrier.Longest"/>), or the application stopped before it wrote the
+    /// answer. It isn't sent again by itself; to send it again, ask with another key.
+    /// </summary>
     Unknown,
 }

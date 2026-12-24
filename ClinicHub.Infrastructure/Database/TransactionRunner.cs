@@ -10,7 +10,7 @@ namespace ClinicHub.Infrastructure.Database;
 /// Scoped (one per request). Also the <see cref="IPostCommitActions"/> and <see cref="IAfterCommit"/> queues: only the
 /// runner knows when the outermost transaction it opened has ended, and how.
 /// </summary>
-public sealed class TransactionRunner(AppDbContext db, ILogger<TransactionRunner> logger)
+public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILogger<TransactionRunner> logger)
     : ITransactionRunner, IPostCommitActions, IAfterCommit
 {
     private readonly List<Func<CancellationToken, Task>> postCommit = [];
@@ -87,12 +87,29 @@ public sealed class TransactionRunner(AppDbContext db, ILogger<TransactionRunner
     {
         ArgumentNullException.ThrowIfNull(action);
         if (inOwnTransaction)
-            afterCommit.Add(action);
+        {
+            var clinicId = clinic.ClinicId;
+            afterCommit.Add(token => RunInClinicAsync(clinicId, action, token));
+        }
         else if (db.Database.CurrentTransaction is null)
             await RunQuietlyAsync(action);
         else
             throw new InvalidOperationException(
                 "Nothing tells when this transaction commits: open it with ITransactionRunner to queue something for after it.");
+    }
+
+    private async Task RunInClinicAsync(int? clinicId, Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        var (current, isWritingShared) = (clinic.ClinicId, clinic.WritingSharedCatalog);
+        (clinic.ClinicId, clinic.WritingSharedCatalog) = (clinicId, false);
+        try
+        {
+            await action(cancellationToken);
+        }
+        finally
+        {
+            (clinic.ClinicId, clinic.WritingSharedCatalog) = (current, isWritingShared);
+        }
     }
 
     /// <inheritdoc cref="IPostCommitActions.AddAsync" />

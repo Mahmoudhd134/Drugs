@@ -321,7 +321,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
 - **After the commit:** `IPostCommitActions` also runs after a rollback, so only for what is harmless then (clearing a cache entry). What may happen only when the data was really saved is
   queued with `IAfterCommit`. A transaction is opened with `ITransactionRunner`: `IAfterCommit` refuses one opened elsewhere.
 - **Work with nobody pressing** is an `IBackgroundWork` registered in `AddApplication`; something to do once at a time is an `ITimedWork` asked for through `ITimedRequests`. The caller of both is the
-  system (`ISystemCaller`): enter each clinic with `IClinicScope.Use`. Reading every clinic's timed tasks is the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).
+  system (`ISystemCaller`): enter each clinic with `IClinicScope.Use`. The rounds over every clinic's timed tasks and send requests are the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).
 - **Clinics** are soft deleted (`DeletedAt`); there is no query filter on `Clinics`, so every place that decides
   whether a clinic can be used checks it explicitly (admin code: `db.Clinics.NotDeleted()` / `Manageable()`;
   [platform admin](../features/platform-admin/tech.md)).
