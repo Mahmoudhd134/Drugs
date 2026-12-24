@@ -13,6 +13,8 @@ public enum FailureKind
     NoAnswer,
     /// <summary>The application stopped in the middle of it.</summary>
     Interrupted,
+    /// <summary>It took longer than its limit and was given up; what it saved is rolled back.</summary>
+    TookTooLong,
     /// <summary>A fault of ours; the log has the exception's type.</summary>
     Fault,
 }

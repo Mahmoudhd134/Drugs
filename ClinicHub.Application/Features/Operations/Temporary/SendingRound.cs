@@ -14,8 +14,6 @@ internal sealed class SendingRound(IAppDbContext db, TimeProvider clock) : IBack
     private static readonly string Waiting = StateNames.NameOf(SendState.Waiting);
     private static readonly string Unknown = StateNames.NameOf(SendState.Unknown);
 
-    public TimeSpan Every => TimeSpan.FromMinutes(1);
-
     public Task RunAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow().UtcDateTime;
