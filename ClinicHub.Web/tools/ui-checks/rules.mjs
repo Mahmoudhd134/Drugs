@@ -14,7 +14,7 @@ const COLOURS = "aliceblue antiquewhite aqua aquamarine azure beige bisque black
 const RULES = [
     ["colour by hand", /#(?!0000(?![\w-]))[0-9a-f]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(\s*[\d.]/gi],
     ["named colour", new RegExp(`(?:color|background[\\w-]*|fill|stroke|border[\\w-]*|outline|shadow|image)\\s*:\\s*[^;]*(?<![\\w-])(?:${COLOURS})(?![\\w-])`, "gi")],
-    ["size by hand", /(?<![\w-])(?!0px)\d*\.?\d+(?:px|rem|em|pt)\b/g],
+    ["size by hand", /(?<![\w-])(?!0px)\d*\.?\d+(?:px|r?em|pt|pc|[cm]m|in|r?lh|r?ex|r?cap|r?ic|cq(?:[whib]|min|max))\b/g],
     ["time by hand", /(?<![\w-])(?!0s\b)\d*\.?\d+m?s\b/g],
     ["font by hand", /font-family\s*:(?!\s*(?:var\(--font\)|inherit))[^;]+|(?<![\w-])font\s*:(?!\s*inherit)(?![^;]*var\(--font\))[^;]+/g],
     ["weight by hand", /font-weight\s*:\s*(?:\d+|bold|light)/g],
@@ -42,10 +42,23 @@ const DRAWING = [
     ["see-through by hand", /(?<![\w-])opacity\s*:\s*(?!(?:0|1|0%|100%)\s*(?:;|$))[\d.]+%?/g],
     ["line height by hand", /line-height\s*:\s*[\d.]+/g],
     ["part of the screen by hand", /(?<![\w.-])(?!100(?:[dls]?v[hw]|vmax)\b)[\d.]+[dls]?v(?:[hwib]|min|max)\b/g],
+    ["see-through by hand", /\bcolor-mix\(/g],
+    ["size by hand", /font-size\s*:\s*[\d.]+%/g],
+    ["side, not start or end", /(?<![\w-])translate(?:X|3d)?\((?!\s*0(?:px|%)?\s*[,)])[^)]*\)?/g],
     ["side, not start or end", /transform-origin\s*:\s*(?:0|100%)(?![\w.])/g],
 ];
+/** A short form that names the left and the right one: `margin: 0 var(--space-4) 0 0`. */
+const SHORT = /(?<![\w-])(margin|padding|inset|border-(?:width|style|color|radius)|scroll-(?:margin|padding))\s*:\s*([^;}]+)/g;
+const wordsOf = text => text.trim().match(/(?:[^\s(]|\((?:[^()]|\([^()]*\))*\))+/g) ?? [];
+const sidesOf = css => [...css.matchAll(SHORT)].filter(([, name, value]) => {
+    const [first, second = first, third = first, fourth = second] = wordsOf(value.split("/")[0]);
+    // Corners go round from the upper left one, sides from the top
+    return name === "border-radius" ? first !== second || third !== fourth : second !== fourth;
+}).map(match => ({what: "side, not start or end", text: match[0].trim(), at: match.index}));
+
 export const faultsOfDrawing = css => [
     ...faultsOf(css),
+    ...sidesOf(css),
     ...DRAWING.flatMap(([what, pattern]) => [...css.matchAll(pattern)].map(match => ({what, text: match[0].trim(), at: match.index}))),
 ];
 

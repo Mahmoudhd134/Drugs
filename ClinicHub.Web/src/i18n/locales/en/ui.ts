@@ -17,6 +17,7 @@ const ui = {
         working: "Working",
         stillTrying: "Still trying. Don't press again.",
         notRecorded: "Not recorded: there is no internet, and it won't be sent by itself. Press again when it is back.",
+        notRecordedText: "Not recorded: there is no internet. What you typed is on this page only.",
         loading: "Loading",
         cannotUndo: "This can't be undone.",
         nothingChanged: "Nothing has changed",

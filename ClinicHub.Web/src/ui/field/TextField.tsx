@@ -1,4 +1,5 @@
 import {useLanguage} from "../../hooks/useLanguage.ts";
+import {NotRecorded} from "../root/NotRecorded.tsx";
 import {directionOf} from "../text/direction.ts";
 import {FieldFrame, ReadOnlyField} from "./FieldFrame.tsx";
 import {useFieldIds} from "./fieldIds.ts";
@@ -6,6 +7,7 @@ import {cleanInPlace, onlyDigits, phoneDigits, phoneInGroups} from "./digits.ts"
 import {box} from "./look.ts";
 import {cx} from "../cx.ts";
 import type {TextFieldProps} from "./types.ts";
+import {useRefusal} from "./useRefusal.ts";
 
 const INPUT = {
     text: {type: "text"},
@@ -13,9 +15,15 @@ const INPUT = {
     pin: {type: "password", inputMode: "numeric", clean: onlyDigits},
 } as const;
 
-export const TextField = ({value, onChange, kind = "text", long, short, maxLength, readOnly, ...texts}: TextFieldProps) => {
+export const TextField = ({value, onChange: give, kind = "text", long, short, maxLength, readOnly, records, ...texts}: TextFieldProps) => {
     const {dir: page} = useLanguage();
     const ids = useFieldIds(texts);
+    const {isRefusing, tell, reason, describedBy} = useRefusal(records, ids.describedBy);
+    const onChange = (next: string) => {
+        // Said once: read out at every letter it would be in the way. What is typed is never taken away
+        if (isRefusing && reason?.told === 0) tell();
+        give(next);
+    };
     if (readOnly) return <ReadOnlyField {...texts} ltr={kind === "phone"}>{kind === "pin" ? value.replace(/./g, "•") : kind === "phone" ? phoneInGroups(value) : value}</ReadOnlyField>;
 
     const {type, ...how} = INPUT[kind];
@@ -24,7 +32,7 @@ export const TextField = ({value, onChange, kind = "text", long, short, maxLengt
     const own = clean ? "ltr" : directionOf(value, page);
     const isTurned = own !== page;
     // Patients' names and numbers are never offered from what was typed on this device before
-    const shared = {id: ids.control, value, dir: clean || isTurned ? own : undefined, autoComplete: "off", "aria-describedby": ids.describedBy, "aria-invalid": texts.error ? true : undefined};
+    const shared = {id: ids.control, value, dir: clean || isTurned ? own : undefined, autoComplete: "off", "aria-describedby": describedBy, "aria-invalid": texts.error ? true : undefined};
     return (
         <FieldFrame ids={ids} {...texts}>
             {long && kind === "text"
@@ -41,6 +49,7 @@ export const TextField = ({value, onChange, kind = "text", long, short, maxLengt
                              if (next !== value) onChange(next);
                          }}
                          className={cx(box, clean && "tabular", isTurned && "text-end", short && "max-w-field-short")}/>}
+            {reason && <NotRecorded {...reason} typed/>}
         </FieldFrame>
     );
 };

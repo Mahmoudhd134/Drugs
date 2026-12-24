@@ -2,6 +2,7 @@ import {useState} from "react";
 import {TextField} from "../../../../../src/ui/field/TextField.tsx";
 import type {TextFieldProps} from "../../../../../src/ui/field/types.ts";
 import {Button} from "../../../../../src/ui/button/Button.tsx";
+import {OfflineContext} from "../../../../../src/ui/root/offline.ts";
 import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
@@ -59,6 +60,7 @@ export const textExamples: Example[] = [
         start={"السطر الأول من الملاحظة.\nالسطر الثاني، وهو أطول من الأول حتى يلتف على الشاشات الصغيرة ويكبر معه الحقل من غير أن يختفي منه شيء.\nالثالث.\nالرابع."}/>},
     {title: "Text read-only", show: ({log}) => <Text log={log} ar="الاسم" en="Name" start="عبد الرحمن محمد عبد العزيز الشرقاوي" readOnly/>},
     {title: "Text read-only and empty", show: ({log}) => <Text log={log} ar="العنوان" en="Address" readOnly/>},
+    {title: "Text, offline", show: ({log}) => <OfflineContext value><Text log={log} ar="ملاحظة" en="Note" long records/></OfflineContext>},
     {title: "Phone", show: ({log}) => <PhoneChecked log={log}/>},
     {title: "Phone read-only", show: ({log}) => <Text log={log} ar="الموبايل" en="Mobile" kind="phone" start="+201000000184" readOnly/>},
     {title: "Pin", show: ({log}) => <Text log={log} ar="الرقم السري" en="PIN" kind="pin" short maxLength={4}/>},
