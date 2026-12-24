@@ -37,6 +37,18 @@ internal sealed class TemporarySending(
     public async Task<SendAnswer> SendAsync(MessageToSend message, CancellationToken cancellationToken = default) =>
         (await SendAsync(message.Key, message.Phone, message.Text, message.UsefulUntil, isCode: false, cancellationToken)).Answer;
 
+    public async Task<SendAnswer> GetAsync(RequestKey key, CancellationToken cancellationToken = default)
+    {
+        RequestKeyGuard.Check(key);
+        var row = await RowOf(key).Select(r => new { r.State, r.Failure, r.IsTrialAnswer }).SingleOrDefaultAsync(cancellationToken);
+        if (row is null)
+            return null;
+        // Asked when this was a trial copy: a real one never says that it was sent
+        if (row.IsTrialAnswer && !deployment.IsTrialCopy)
+            return NotAvailable;
+        return new SendAnswer(StateNames.Read<SendState>(row.State), StateNames.ReadOrNull<FailureKind>(row.Failure));
+    }
+
     private async Task<(SendAnswer Answer, bool IsNew)> SendAsync(RequestKey key, string phone, string text, DateTime usefulUntil, bool isCode,
         CancellationToken cancellationToken)
     {
@@ -52,7 +64,7 @@ internal sealed class TemporarySending(
         // Of two at the same moment the second waits for the end of the first one's transaction, then reads its state. Behind a
         // savepoint: a write that fails doesn't take the caller's transaction down with it
         if (!await transaction.RunAsync(token => rows.AddAsync(request, token), _ => true, cancellationToken))
-            return (await StateOfAsync(key, cancellationToken), false);
+            return (await GetAsync(key, cancellationToken), false);
         // The row is committed before the carrier hears of it: whatever happens then, the same key never sends again
         if (!afterCommit.IsInTransaction)
             return (await CarryAndKeepAsync(key, phone, text, usefulUntil), true);
@@ -64,14 +76,6 @@ internal sealed class TemporarySending(
     private IQueryable<SendRequest> RowOf(RequestKey key) =>
         db.SendRequests.AsNoTracking().Where(r => r.Module == key.Module && r.Key == key.Key);
 
-    private async Task<SendAnswer> StateOfAsync(RequestKey key, CancellationToken cancellationToken)
-    {
-        var row = await RowOf(key).Select(r => new { r.State, r.Failure, r.IsTrialAnswer }).SingleAsync(cancellationToken);
-        // Asked when this was a trial copy: a real one never says that it was sent
-        if (row.IsTrialAnswer && !deployment.IsTrialCopy)
-            return NotAvailable;
-        return new SendAnswer(StateNames.Read<SendState>(row.State), StateNames.ReadOrNull<FailureKind>(row.Failure));
-    }
 
     /// <summary>No token of the caller: once it is carried, its state is written, also when the caller has gone.</summary>
     private async Task<SendAnswer> CarryAndKeepAsync(RequestKey key, string phone, string text, DateTime usefulUntil)

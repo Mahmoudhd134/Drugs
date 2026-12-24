@@ -32,6 +32,7 @@ A copy without this section starts, and is a real copy. How to set up each: [DEP
   being carried.
 - **Inside a transaction**, so in every command, the row is saved with it, the answer is `Waiting`, and the carrier is called after the commit (`IAfterCommit`); rolled back, nothing is sent and no row is left. The number and the text wait in memory only. In a trial copy without a carrier the code comes back beside `Waiting`, since
   the screen hears no other answer: the caller hands it out only with its own success. With no transaction open the answer says how it went.
+- **What became of it:** `ISending.GetAsync(key)`, in the clinic that asked: the state and the failure, never a number, a text or a code; null when nobody asked. It sends nothing.
 - **`Unknown`:** a carrier has 30 seconds (`ICarrier.Longest`); one that takes longer, or gives up by itself for time, may still have delivered. When the application stops after the commit and before the answer is written, the row stays `Waiting` until the next round (`SendingRound`, every minute) finds it older than those 30 seconds or past
   `UsefulUntil`, and makes it `Unknown`. It isn't sent again by itself: a module that wants that asks with another key. A real answer that comes after the round takes the place of `Unknown`; the round never changes any other state.
 - Only the request that made the row gets
