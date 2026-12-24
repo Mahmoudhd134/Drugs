@@ -6,7 +6,7 @@ namespace ClinicHub.Application.Features.Foundation.Contract;
 public interface IWaitingForYou
 {
     Task<Result> AddAsync(WaitingItem item, CancellationToken cancellationToken = default);
-    /// <summary>It is dealt with, whoever did it.</summary>
+    /// <summary>It is dealt with, whoever did it: kept, and marked settled. Nothing happens when nothing waits about it.</summary>
     Task<Result> SettleAsync(string subject, CancellationToken cancellationToken = default);
 }
 

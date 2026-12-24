@@ -24,6 +24,6 @@ internal sealed class TemporaryApprovals(ICurrentClinic clinic, IAppDbContext db
             return FoundationErrors.NotReleased;
         var asked = await db.FoundationEntries
             .AnyAsync(e => e.Kind == FoundationEntryKind.Approval && e.Subject == subject, cancellationToken);
-        return asked ? ApprovalState.Waiting : CommonErrors.NotFound;
+        return asked ? ApprovalState.Waiting : ApprovalState.None;
     }
 }

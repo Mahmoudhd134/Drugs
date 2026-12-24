@@ -6,6 +6,7 @@ namespace ClinicHub.Application.Features.Foundation.Contract;
 public interface IApprovals
 {
     Task<Result<ApprovalState>> AskAsync(ApprovalRequest request, CancellationToken cancellationToken = default);
+    /// <summary><see cref="ApprovalState.None"/> when nobody asked about it.</summary>
     Task<Result<ApprovalState>> GetAsync(string subject, CancellationToken cancellationToken = default);
 }
 
@@ -14,6 +15,7 @@ public sealed record ApprovalRequest(string Subject, Sentence What, string From,
 
 public enum ApprovalState
 {
+    None,
     Waiting,
     Approved,
     Refused,

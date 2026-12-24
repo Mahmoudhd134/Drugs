@@ -104,12 +104,12 @@ trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is save
 What is saved is a row of `FoundationEntries`, written by `IFoundationEntryWriter` (the drafts and versions by `TemporaryVersions` itself), saved at once in the
 caller's transaction when one is open. A row that can't be saved throws, so whoever writes an access line before opening the data never opens it.
 
-- **Waiting:** one row per subject: adding it again replaces the row, and settling it deletes the row. Settling what isn't there is a success.
-- **Approvals:** `GetAsync` for a subject nobody asked about is `notFound`.
+- **Waiting:** one row per subject: adding it again replaces the row that still waits. Settling keeps the row and turns its `Kind` from `waiting` to `settled`; when nothing waits about the subject, nothing happens and it is a success.
+- **Approvals:** `GetAsync` for a subject nobody asked about is `None`, a success.
 - **Drafts:** `SaveDraftAsync` takes what the person had open (`SeenVersion`): the draft's `ChangedAt`, or with no draft the newest published number (null = nothing published). Anything else than what is there now is `changedByOther`: also a
   draft that was started or published in the meantime, and a first save made on an older number. Each save's `ChangedAt` is later than the one before, to the microsecond.
 - **Publishing** turns the draft's own row into the version, so no draft is left, and the next one starts from its number. Without a draft it is `changedByOther`:
-  someone published it first.
+  someone published it first. Of two people at once one gets the next number and the other `changedByOther`: one draft never becomes two versions.
 - **Two people at once:** the change and the publishing are single updates that expect the draft as it was read, and the unique indexes stop two first drafts. The second
   person gets `changedByOther`, and a transaction they had open goes on.
 - **The content** is kept as text inside `Data`, so it reads back letter for letter (`jsonb` would reorder it). It isn't checked.
@@ -131,7 +131,7 @@ Migration `AddCoreFoundation`: adds only, existing rows keep their data.
 
 | Table | Columns |
 |---|---|
-| `FoundationEntries` (a clinic's) | `Kind` (`change`, `access`, `waiting`, `approval`, `draft`, `version`), `StaffId` (null = the system or the platform team), `At`, `Subject`, `Number` (versions only), `Data` jsonb. One draft per clinic and subject, one version per clinic, subject and number: unique indexes, so two people at once can't get the same. `Subject` of a versioned thing is `<kind>:<id>` |
+| `FoundationEntries` (a clinic's) | `Kind` (`change`, `access`, `waiting`, `settled`, `approval`, `draft`, `version`), `StaffId` (null = the system or the platform team), `At`, `Subject`, `Number` (versions only), `Data` jsonb. One draft per clinic and subject, one version per clinic, subject and number: unique indexes, so two people at once can't get the same. `Subject` of a versioned thing is `<kind>:<id>` |
 | `ClinicLooks` (one per clinic at most) | `Theme`, `Color` (`#RRGGBB` or null), `LogoId` (an attachment of the module `clinicLogo`): the choice, never worked-out shades. No row = ours. No screen writes it yet |
 
 ## Errors
