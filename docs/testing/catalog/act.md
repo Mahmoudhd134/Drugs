@@ -26,6 +26,7 @@ suggestions stand in `tests/fixtures/permissions.json`. The modules and commands
 | ACT-013 | Given the super admin in the template clinic, then `/me` gives the 11 | P0 | api | [access tech § Backend](../../features/access/tech.md#backend) |
 | ACT-014 | Given an ordinary clinic, when a role is created or changed with a newer key, alone or beside known ones, then 400 `unknownPermission` on `permissions` as for an invented key, and nothing is saved | P0 | api | [access tech § Backend](../../features/access/tech.md#backend), [platform-admin tech](../../features/platform-admin/tech.md#roles-and-staff-m153) |
 | ACT-015 | Given a newer key written into a role's row of an ordinary clinic by SQL, then nobody gets it and the role doesn't show it | P1 | api | [access tech § Backend](../../features/access/tech.md#backend) |
+| ACT-055 | Given an ordinary clinic, when a role is created or changed with an empty name and a newer key, then 400 names both, `nameRequired` and `unknownPermission`, as with an invented key | P1 | api | [access tech § Backend](../../features/access/tech.md#backend), [platform-admin tech](../../features/platform-admin/tech.md#roles-and-staff-m153) |
 
 ## A trial clinic
 

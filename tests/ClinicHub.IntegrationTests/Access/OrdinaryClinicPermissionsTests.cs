@@ -96,6 +96,22 @@ public class OrdinaryClinicPermissionsTests(AppFixture app) : IntegrationTest(ap
         (await TableRows.SnapshotAsync(App)).ShouldBe(before);
     }
 
+    [Theory]
+    [Trait("Case", "ACT-055")]
+    [InlineData(Permissions.Patients.List)]
+    [InlineData("nope.x")]
+    public async Task An_empty_name_and_a_newer_key_are_both_named_as_with_an_invented_key(string key)
+    {
+        var clinic = await Data.Clinic();
+        var role = await Data.Role(clinic).WithPermissions(Permissions.Drugs.List);
+        var admin = await Login.SuperAdminAsync();
+        var body = new { name = "", permissions = new[] { key } };
+
+        foreach (var response in new[] { await admin.PostAsync(AdminRoutes.Roles(clinic.Id), body), await admin.PutAsync(AdminRoutes.Role(clinic.Id, role.Id), body) })
+            (await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "nameRequired")).Errors.Select(e => (e.Code, e.Field))
+                .ShouldBe([("nameRequired", "name"), ("unknownPermission", "permissions")]);
+    }
+
     [Fact]
     [Trait("Case", "ACT-015")]
     public async Task A_newer_key_written_into_a_role_by_hand_reaches_nobody_and_is_not_shown()

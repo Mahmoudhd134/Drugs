@@ -120,6 +120,21 @@ public class LoginAndAttemptsTests(OperationsAppFixture app) : IntegrationTest(a
     }
 
     [Fact]
+    [Trait("Case", "REQ-047")]
+    public async Task Without_a_code_or_with_an_expired_one_a_try_is_not_blocked()
+    {
+        await using var copy = app.CreateCopy();
+        var phone = Unique.Phone();
+        (await MayTryAsync(copy, phone, AttemptKind.WrongCode)).ShouldBe(new AttemptAnswer(true), "no code was ever asked for");
+
+        var code = await CodeAsync(copy, phone);
+        await new ApiClient(copy).VerifyOtpAsync(phone, AuthKit.WrongCode(code));
+        copy.Clock.Advance(TimeSpan.FromHours(1));
+        await (await new ApiClient(copy).VerifyOtpAsync(phone, code)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "codeExpired");
+        (await MayTryAsync(copy, phone, AttemptKind.WrongCode)).ShouldBe(new AttemptAnswer(true), "it has expired");
+    }
+
+    [Fact]
     [Trait("Case", "REQ-044")]
     public async Task After_five_codes_and_five_wrong_tries_the_time_is_when_the_oldest_code_is_an_hour_old()
     {

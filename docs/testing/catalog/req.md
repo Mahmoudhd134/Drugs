@@ -60,6 +60,7 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-046 | Given several records and one whose files can't be hidden, then none are and the answer isn't `Erased` | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-043 | Given the last backup is asked for, then there is none yet, in either copy | P1 | unit | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-044 | Given whether an attempt is allowed, then the answer is today's login's for that number at that moment: yes up to its limits, then no with the time to try again; after the wrong tries of a code, the time when a new one may be asked for; asking uses nothing up; the same in either copy | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-047 | Given a number without a code, or whose code has expired, then another try is allowed: only used-up tries block | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 
 ## After a commit
 
