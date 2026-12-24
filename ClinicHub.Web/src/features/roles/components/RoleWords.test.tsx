@@ -101,9 +101,113 @@ describe.each(["ar", "en"] as const)("a role in the words of a trial clinic (%s)
         await user.click(box(list));
         expect(box(list), "locked").toBeChecked();
         await user.click(box(books));
-        await user.click(box(list));
-        expect(box(list), "no longer needed").not.toBeChecked();
+        expect(box(list), "it came with the other alone").not.toBeChecked();
         expect(dialog).toHaveTextContent(PICKED[lang](0, 35));
+    });
+
+    test("a word ticked by hand, or that another ticked word needs, stays when the one beside it goes @ACT-066", async () => {
+        const {user} = await openTrial([], lang);
+        const {box} = await openEditor(user, lang);
+        const [books, moves, list] = [say(lang, "bookings.edit"), say(lang, "bookings.queue"), say(lang, "bookings.dayList")];
+        await user.click(box(list));
+        await user.click(box(books));
+        await user.click(box(books));
+        expect(box(list), "ticked by hand").toBeChecked();
+
+        await user.click(box(list));
+        expect(box(list)).not.toBeChecked();
+        await user.click(box(books));
+        await user.click(box(moves));
+        await user.click(box(books));
+        expect(box(list), "still needed").toBeChecked();
+        await user.click(box(moves));
+        expect(box(list), "needed by nobody").not.toBeChecked();
+    });
+
+    test("ticked and unticked again, a word leaves nothing behind, and no word half ticked @ACT-066", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Viewer", permissions: ["patients.list"]})], lang);
+        const {dialog, boxes, box, save} = await openEditor(user, lang, "Viewer");
+        const writes = say(lang, "prescriptions.create");
+        await user.click(box(writes));
+        expect(box(writes)).toBeChecked();
+        await user.click(box(writes));
+        for (const one of boxes) expect(one).not.toBePartiallyChecked();
+        expect(dialog).toHaveTextContent(PICKED[lang](1, 35));
+        await save();
+        expect(await saved()).toEqual(["patients.list"]);
+    });
+
+    test("a word whose keys were ticked for themselves keeps them all when the word that needs one goes @ACT-066", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Viewer", permissions: ["patients.list"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Viewer");
+        const [writes, drugs] = [say(lang, "prescriptions.create"), say(lang, "drugs.list")];
+        await user.click(box(writes));
+        await user.click(box(drugs));
+        await user.click(box(writes));
+        expect(box(drugs)).toBeChecked();
+        await save();
+        expect(await saved()).toEqual([...DRUG_KEYS, "patients.list"].sort());
+    });
+
+    test("unticked while another word needs one of its keys, a word keeps that key alone, stands empty and names the other; a press gives it whole @ACT-067", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Writer", permissions: [...DRUG_KEYS, "prescriptions.create"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Writer");
+        const [writes, drugs] = [say(lang, "prescriptions.create"), say(lang, "drugs.list")];
+        expect(box(drugs)).toBeChecked();
+        const shouldBeEmpty = () => {
+            expect(box(drugs)).not.toBeChecked();
+            expect(box(drugs)).not.toBePartiallyChecked();
+            expect(box(drugs)).toHaveAccessibleDescription(expect.stringContaining(writes));
+        };
+        await user.click(box(drugs));
+        shouldBeEmpty();
+        expect(box(writes)).toBeChecked();
+        await user.click(box(drugs));
+        expect(box(drugs), "a press gives it whole").toBeChecked();
+        await user.click(box(drugs));
+        shouldBeEmpty();
+        await save();
+        expect(await saved()).toEqual(["drugs.list", "prescriptions.create"]);
+    });
+
+    test("in a role saved earlier the same keys look the same, and a press gives the whole word @ACT-067", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Writer", permissions: ["drugs.list", "prescriptions.create"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Writer");
+        const [writes, drugs] = [say(lang, "prescriptions.create"), say(lang, "drugs.list")];
+        expect(box(drugs)).not.toBeChecked();
+        expect(box(drugs)).not.toBePartiallyChecked();
+        expect(box(drugs)).toHaveAccessibleDescription(expect.stringContaining(writes));
+        await user.click(box(drugs));
+        expect(box(drugs)).toBeChecked();
+        await save();
+        expect(await saved()).toEqual([...DRUG_KEYS, "prescriptions.create"].sort());
+    });
+
+    test("a word is half ticked for a key nobody else needs, beside one that is needed @ACT-067", async () => {
+        const {user} = await openTrial([aRole({name: "Writer", permissions: ["drugs.list", "drugs.details", "prescriptions.create"]})], lang);
+        const {box} = await openEditor(user, lang, "Writer");
+        const drugs = say(lang, "drugs.list");
+        expect(box(drugs)).toBePartiallyChecked();
+        await user.click(box(drugs));
+        expect(box(drugs)).toBeChecked();
+    });
+
+    test("in a role saved earlier a word held whole was chosen: locked while another needs it all, and it stays when that one goes @ACT-067", async () => {
+        const saved = recordSaves();
+        const {user} = await openTrial([aRole({name: "Desk", permissions: ["bookings.dayList", "bookings.edit"]})], lang);
+        const {box, save} = await openEditor(user, lang, "Desk");
+        const [books, list] = [say(lang, "bookings.edit"), say(lang, "bookings.dayList")];
+        await user.click(box(list));
+        expect(box(list), "locked").toBeChecked();
+        expect(box(list)).toHaveAccessibleDescription(expect.stringContaining(books));
+        await user.click(box(books));
+        expect(box(list), "chosen").toBeChecked();
+        await save();
+        expect(await saved()).toEqual(["bookings.dayList"]);
     });
 
     test("a word that stands for five keys gives all of them @ACT-024", async () => {
