@@ -3,7 +3,7 @@ import {createContext} from "react";
 export const PLACE_TIME = 3000;
 export const KEYS_TIME = 1000;
 /** The second press of a double press has come by then. */
-const DOUBLE_PRESS = 500;
+export const DOUBLE_PRESS = 500;
 /** From letting go to the click. */
 const PRESS_ENDS = 50;
 
@@ -161,15 +161,17 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
         },
         /**
          * What was pressed has an act: its place is kept until the answer. The answer is called with whether it stays longer, as
-         * when nothing was done and what the page says of it moves other buttons here.
+         * when nothing was done and what the page says of it moves other buttons here, and with whether the act was done: the page may
+         * go on by it, so the half second begins again.
          */
         hold: (own: Element | null = last) => {
             const kept = own && held.get(own);
             if (!kept) return () => undefined;
             clearTimeout(kept.timer);
             if (kept.key) kept.key.until = Infinity;
-            return (staysDeaf = kept.time > DOUBLE_PRESS) => {
-                const rest = staysDeaf ? (kept.key ? KEYS_TIME : PLACE_TIME) : Math.max(0, kept.since + DOUBLE_PRESS - performance.now());
+            return (staysDeaf = kept.time > DOUBLE_PRESS, isWell = false) => {
+                const since = isWell ? performance.now() : kept.since;
+                const rest = staysDeaf ? (kept.key ? KEYS_TIME : PLACE_TIME) : Math.max(0, since + DOUBLE_PRESS - performance.now());
                 if (kept.key) kept.key.until = performance.now() + rest;
                 kept.timer = setTimeout(kept.end, rest);
             };
