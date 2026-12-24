@@ -17,7 +17,7 @@ internal sealed class ClinicProvisioner(IAppDbContext db, IClinicScope clinicSco
         db.Clinics.Add(clinic);
         await db.SaveChangesAsync(cancellationToken);
 
-        var context = new ClinicSeedContext(clinic.Id, ownerPhone, ownerName);
+        var context = new ClinicSeedContext(clinic.Id, ownerPhone, ownerName, isTrial);
         using (clinicScope.Use(clinic.Id))
         {
             foreach (var seeder in seeders.OrderBy(s => s.Order))

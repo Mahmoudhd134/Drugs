@@ -1,7 +1,7 @@
 # Foundation: technical
 
-> **Being built.** The declarations, tables, errors, keys and texts below are in the code. Everything marked *stub* compiles and throws until it is
-> written. This file is the contract both the code and its tests follow.
+> **Being built.** The declarations, tables, errors, keys and texts below are in the code. The server side is built; what is marked *to write* is the
+> SPA's. This file is the contract both the code and its tests follow.
 
 ## Summary
 What every module stands on: which features and permissions exist, how a command says who may run it, the fixed pieces of the clinic's screens,
@@ -22,8 +22,8 @@ works in **trial clinics** (`Clinics.IsTrial`). An ordinary clinic, the template
 
 **In a trial clinic**
 - The ready roles are Owner, Manager, Doctor, Secretary and Assistant. Each but the Owner gets the keys of its suggested words and nothing else. The Owner
-  holds every registered key, those outside its suggestion included. `DefaultRoles` holds this second list, built from `PermissionWords`; `DefaultRolesSeeder`
-  picks a list by the clinic's mark (`ClinicSeedContext`). *To write.*
+  holds every registered key, those outside its suggestion included. `DefaultRoles.TrialTemplates` is this second list, built from `PermissionWords`; `DefaultRolesSeeder`
+  picks a list by the clinic's mark (`ClinicSeedContext.IsTrial`). A trial clinic that existed before keeps the roles it has.
 - A role may hold any registered key. The list a role screen shows is the one its clinic has: it is `permissions` of the Owner's role in the roles answer,
   so that answer keeps its shape. `GET /permissions` stays the 11.
 
@@ -38,19 +38,24 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
 | `Own` | `OwnOnly(liftedBy)`: without that key, only the person's own |
 | `OpensPatientData` | Never with `LinkHolder` |
 
-- `ActBehavior` (built) checks before validation, wherever the command is sent from. A command without an act passes.
-- `IActCheck` (*stub* `ActCheck`) answers `Yes`, `YesOwnOnly` or `No` with the **first** reason in this order:
+- `ActBehavior` checks before validation, wherever the command is sent from. A command without an act passes.
+- `IActCheck` (`ActCheck`) answers `Yes`, `YesOwnOnly` or `No` with the **first** reason in this order:
 
 | Reason | Asked | 403 code |
 |---|---|---|
 | `Clinic` | the clinic is suspended | `clinicSuspended` |
 | `Account` | the staff member is stopped or gone, or the clinic is deleted | `noAccess` |
 | `Release` | `IReleases`: only a trial clinic for now | `notReleased` |
-| `Feature` | every feature is open for now | `featureClosed` |
+| `Feature` | `IOpenFeatures` (`Access/Authorization`): every feature is open for now | `featureClosed` |
 | `Permission` | the caller's permissions | `forbidden` |
 
-  `OwnerAsOwner` needs the Owner role, not its permissions. `PlatformTeam`: the super admin is both levels for now. `LinkHolder`: no for now.
-  `YesOwnOnly` needs the act's own permission; holding only the lifting key is `No`.
+  - A closed feature stops only a `New` act: never one of `Base`, `ReadOld`, `FinishBegun` or `OwnerAsOwner`.
+  - `OwnerAsOwner` needs the Owner role, not its permissions.
+  - `PlatformTeam`: the super admin with a platform token, both levels for now. They work from outside the clinic, so its state, releases and features
+    aren't asked. Anyone else goes through the five reasons and gets `No`.
+  - `LinkHolder`: `No` for now.
+  - A caller in no clinic gets `Release`, since nothing is released there; an act without a `Part` too.
+  - `YesOwnOnly` needs the act's own permission; holding only the lifting key is `No`.
 - **Refused by a unit test over the assemblies**, naming the act or key and what is missing: a key registered twice or without a feature; an act
   without `Who`, `Feature` or `Part`; a sold feature's act without `WhenClosed`; `OwnOnly` without its lifting key; a key or feature nobody registered; a link holder's act that
   opens patient data; a new command or query without an act. Those of before are a written list next to the test that only shrinks. Today's endpoints keep
@@ -71,18 +76,18 @@ SPA (*to write*, on the parts of `src/ui`):
 A place is an interface of the foundation that other modules implement and register (`Features/Foundation/Contract/Places.cs`): `ISetupLine`, `ISetupLeft`, `IDownloadPart`,
 `IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup`. The screen that gathers names no module.
 
-`IPlaceReader.ReadAsync` (*stub* `PlaceReader`):
+`IPlaceReader.ReadAsync` (`PlaceReader`):
 - asks one after another (they share a `DbContext`), in the order of `Part`, whatever the order of registration;
 - an announcer that throws gives `Failed` at its own line and the others stay. The log names the announcer; the answer never carries the exception's text;
-- each is asked through `ITransactionRunner.ReadAsync` (built): inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down;
+- each is asked through `ITransactionRunner.ReadAsync`: inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down;
 - a cancelled request goes up, never becomes `Failed`;
 - nobody announces: an empty list. `only` asks one line again.
 
 A line that isn't a setup line, or two modules on one line, is refused by a unit test.
 
 ## Mechanisms and their temporary answers
-Each is an interface in `Features/Foundation/Contract` with a `Temporary…` class (*stub*). Replacing one is its line in `AddApplication`. In a clinic that isn't a
-trial one, each `Result` is `notReleased`.
+Each is an interface in `Features/Foundation/Contract` with a `Temporary…` class (`Features/Foundation/Temporary`). Replacing one is its line in `AddApplication`. In a clinic that isn't a
+trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is saved.
 
 | Interface | Temporary answer in a trial clinic |
 |---|---|
@@ -94,7 +99,20 @@ trial one, each `Result` is `notReleased`.
 | `IWaysOfWorking` | The point's suggested way. A point nobody declared (`IWorkingPoint`) throws and names it |
 | `IStopping` | May stop, may not delete, no uses |
 | `IChangeLog`, `IWaitingForYou`, `IApprovals`, `IAccessLog` | Saved in the caller's transaction and shown nowhere; an approval stays `Waiting`. When an access line can't be saved, the data isn't opened |
-| `IVersions` | One draft per thing; publishing gives numbers from 1 up; an earlier number still reads the same; a draft is never given as published. A draft changed since it was read: `changedByOther` |
+| `IVersions` | One draft per thing; publishing gives numbers from 1 up; an earlier number still reads the same; a draft is never given as published. What someone else changed or published since it was read: `changedByOther` |
+
+What is saved is a row of `FoundationEntries`, written by `IFoundationEntryWriter` (the drafts and versions by `TemporaryVersions` itself), saved at once in the
+caller's transaction when one is open. A row that can't be saved throws, so whoever writes an access line before opening the data never opens it.
+
+- **Waiting:** one row per subject: adding it again replaces the row that still waits. Settling keeps the row and turns its `Kind` from `waiting` to `settled`; when nothing waits about the subject, nothing happens and it is a success.
+- **Approvals:** `GetAsync` for a subject nobody asked about is `None`, a success.
+- **Drafts:** `SaveDraftAsync` takes what the person had open (`SeenVersion`): the draft's `ChangedAt`, or with no draft the newest published number (null = nothing published). Anything else than what is there now is `changedByOther`: also a
+  draft that was started or published in the meantime, and a first save made on an older number. Each save's `ChangedAt` is later than the one before, to the microsecond.
+- **Publishing** turns the draft's own row into the version, so no draft is left, and the next one starts from its number. Without a draft it is `changedByOther`:
+  someone published it first. Of two people at once one gets the next number and the other `changedByOther`: one draft never becomes two versions.
+- **Two people at once:** the change and the publishing are single updates that expect the draft as it was read, and the unique indexes stop two first drafts. The second
+  person gets `changedByOther`, and a transaction they had open goes on.
+- **The content** is kept as text inside `Data`, so it reads back letter for letter (`jsonb` would reorder it). It isn't checked.
 
 In the SPA (`features/foundation/contract`, *to write*):
 
@@ -113,7 +131,7 @@ Migration `AddCoreFoundation`: adds only, existing rows keep their data.
 
 | Table | Columns |
 |---|---|
-| `FoundationEntries` (a clinic's) | `Kind` (`change`, `access`, `waiting`, `approval`, `draft`, `version`), `StaffId` (null = the system or the platform team), `At`, `Subject`, `Number` (versions only), `Data` jsonb. One draft per clinic and subject, one version per clinic, subject and number: unique indexes, so two people at once can't get the same. `Subject` of a versioned thing is `<kind>:<id>` |
+| `FoundationEntries` (a clinic's) | `Kind` (`change`, `access`, `waiting`, `settled`, `approval`, `draft`, `version`), `StaffId` (null = the system or the platform team), `At`, `Subject`, `Number` (versions only), `Data` jsonb. One draft per clinic and subject, one version per clinic, subject and number: unique indexes, so two people at once can't get the same. `Subject` of a versioned thing is `<kind>:<id>` |
 | `ClinicLooks` (one per clinic at most) | `Theme`, `Color` (`#RRGGBB` or null), `LogoId` (an attachment of the module `clinicLogo`): the choice, never worked-out shades. No row = ours. No screen writes it yet |
 
 ## Errors
