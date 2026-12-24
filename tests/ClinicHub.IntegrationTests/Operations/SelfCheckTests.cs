@@ -22,10 +22,11 @@ public class SelfCheckTests(SelfCheckAppFixture app) : IntegrationTest(app)
 {
     private const string Address = "/api/v1/self-check";
 
-    protected override Task SetUpAsync()
+    /// <summary>At the end, not in the set-up: the reset before the next test already needs the database.</summary>
+    public override Task DisposeAsync()
     {
         app.Line.State = LineState.Open;
-        return Task.CompletedTask;
+        return base.DisposeAsync();
     }
 
     private static Task CheckAsync(ClinicHubFactory copy) => copy.Services.Get<ISelfCheck>().RunAsync(CancellationToken.None);
@@ -119,7 +120,7 @@ public class SelfCheckTests(SelfCheckAppFixture app) : IntegrationTest(app)
 
     [Fact]
     [Trait("Case", "RUN-008")]
-    public async Task A_day_of_checks_leaves_one_row_and_at_most_one_file_and_changes_nothing_else()
+    public async Task A_day_of_checks_leaves_one_row_and_one_file_and_changes_nothing_else()
     {
         await Data.Clinic();
         var disk = new AttachmentDisk(App.Factory.AttachmentRoot);
