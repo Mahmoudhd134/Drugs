@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:harness": "vite build --config e2e/harness/attachments/vite.config.ts && vite build --config e2e/harness/ui/vite.config.ts",
+    "build:harness": "vite build --config e2e/harness/attachments/vite.config.ts && vite build --config e2e/harness/ui/vite.config.ts && vite build --config e2e/harness/foundation/vite.config.ts",
     "build:theme": "node src/ui/theme/build.mjs",
     "check:theme": "node src/ui/theme/check.mjs",
     "check:ui": "node src/ui/theme/build.mjs --check && node tools/ui-checks/values.mjs",

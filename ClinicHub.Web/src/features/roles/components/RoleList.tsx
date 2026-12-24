@@ -30,6 +30,8 @@ import {useSingleFlight} from "../../../hooks/useSingleFlight.ts";
 import {usePermissionCatalog} from "../../access/api.ts";
 import {useDeleteRole, useRoles} from "../useRoles.ts";
 import {usePermissionLabels} from "../usePermissionLabels.ts";
+import {useWordLabels} from "../useWordLabels.ts";
+import {definitionsOfClinic, groupWords, stateOfWord, wordsOfClinic} from "../wordChoice.ts";
 import {useRoleLabel} from "../roleLabel.ts";
 import type {Role, RolesAdapter} from "../types.ts";
 import {RoleEditorDialog} from "./RoleEditorDialog.tsx";
@@ -41,6 +43,7 @@ import {RoleEditorDialog} from "./RoleEditorDialog.tsx";
 export const RoleList = ({adapter}: { adapter: RolesAdapter }) => {
     const {t} = useTranslation();
     const labels = usePermissionLabels();
+    const wordLabels = useWordLabels();
     const roleLabel = useRoleLabel();
     const roles = useRoles(adapter);
     const catalog = usePermissionCatalog();
@@ -68,11 +71,25 @@ export const RoleList = ({adapter}: { adapter: RolesAdapter }) => {
         }
     });
 
+    /** This clinic's permissions are those of its Owner */
+    const clinicPermissions = roles.data?.find(role => role.isOwner)?.permissions;
+
     /** What a role grants, in one line: "all", "none", or how many and on what (once the catalog is loaded). */
     const summary = (role: Role) => {
         if (role.isOwner) return t("roles.ownerSummary");
         if (role.permissions.length === 0) return t("roles.noPermissions");
         if (!catalog.data) return " ";
+        const words = wordsOfClinic(catalog.data, clinicPermissions ?? []);
+        if (words) {
+            const definitions = definitionsOfClinic(catalog.data, clinicPermissions ?? []);
+            const held = new Set(role.permissions);
+            if (words.every(word => stateOfWord(definitions, held, word) === "ticked")) return t("roles.allPermissions");
+            const given = words.filter(word => stateOfWord(definitions, held, word) !== "empty");
+            return t("roles.permissionSummary", {
+                count: given.length,
+                resources: groupWords(given).map(({group}) => wordLabels.group(group)).join(t("common.listSeparator")),
+            });
+        }
         if (role.permissions.length >= catalog.data.length) return t("roles.allPermissions");
         const resources = [...new Set(catalog.data.filter(p => role.permissions.includes(p.key)).map(p => p.resource))];
         return t("roles.permissionSummary", {
@@ -174,6 +191,7 @@ export const RoleList = ({adapter}: { adapter: RolesAdapter }) => {
                 open={editor.open}
                 role={editor.role}
                 adapter={adapter}
+                clinicPermissions={clinicPermissions}
                 onClose={() => setEditor(e => ({...e, open: false}))}
             />
             {confirmDialog}
