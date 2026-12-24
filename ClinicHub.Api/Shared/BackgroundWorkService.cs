@@ -23,6 +23,7 @@ public sealed class BackgroundWorkService<TWork>(
 
         // The application doesn't wait for the first round to start answering
         await Task.Yield();
+        BackgroundLogs.EnterRound();
         using var timer = new PeriodicTimer(EveryOfWork(), clock);
         try
         {
