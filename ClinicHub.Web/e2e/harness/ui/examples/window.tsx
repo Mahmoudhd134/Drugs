@@ -45,7 +45,7 @@ const Opener = ({tools: {log, answer}, label, window: {act, children, ...texts},
     };
     return (
         <>
-            {!isGone && <Button onPress={() => setOpen(true)}>{label}</Button>}
+            {!isGone && <Button onPress={() => { setOpen(true); return "opened"; }}>{label}</Button>}
             <InLanguage>{say => <Window {...texts} error={error && (error === "notDone" ? say("لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again.") : say("لا نعرف هل حُفظ. تأكد قبل أن تكرر.", "We don't know if it was saved. Check before you repeat it."))} open={open} onClose={() => { log("close"); setOpen(false); }} act={{...act, onPress: press}}>
                 {children}
             </Window>}</InLanguage>

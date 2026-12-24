@@ -34,13 +34,14 @@ export const DateField = ({value: givenValue, onChange, near: givenNear, min: gi
     const {t} = useTranslation();
     const {language} = useLanguage();
     const ids = useFieldIds(texts);
-    const [Picker, setPicker] = useState<Picker | "failed" | undefined>(() => fetched);
+    const [Picker, setPicker] = useState<Picker | undefined>(() => fetched);
+    const [failures, setFailures] = useState(0);
     const isFar = (day: Day | null) => day !== null && !near.includes(day);
     const [other, setOther] = useState(() => isFar(value));
     const give = useGiven(value, onChange, day => setOther(isFar(day)));
 
     const load = () => fetchPicker().then((picker): Outcome => setPicker(() => picker), (): Outcome => {
-        setPicker("failed");
+        setFailures(count => count + 1);
         return "notDone";
     });
     useEffect(() => {
@@ -63,9 +64,14 @@ export const DateField = ({value: givenValue, onChange, near: givenNear, min: gi
                          }}/>
             )}
             {(other || near.length === 0) && (
-                Picker === "failed" ? <div><Button onPress={load}>{t("ui.tryAgain")}</Button></div>
-                    : Picker ? <Picker ids={ids} named={near.length === 0} invalid={Boolean(texts.error)} value={value} onChange={give} min={min} max={max} today={today}/>
-                        : <DayPickerPlace hasMonth={value === null}/>
+                Picker ? <Picker ids={ids} named={near.length === 0} invalid={Boolean(texts.error)} value={value} onChange={give} min={min} max={max} today={today}/>
+                    : failures === 0 ? <DayPickerPlace hasMonth={value === null}/> : (
+                        <div className="flex flex-col items-start gap-2">
+                            {/* Written anew at each failure, so that it is read out again */}
+                            <p role="alert"><span key={failures}>{t("ui.noCalendar")}</span></p>
+                            <Button onPress={load}>{t("ui.tryAgain")}</Button>
+                        </div>
+                    )
             )}
         </FieldFrame>
     );

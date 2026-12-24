@@ -14,7 +14,7 @@ const Opener = ({log, label, ...panel}: { log: ExampleTools["log"]; label: strin
     const [open, setOpen] = useState(false);
     return (
         <>
-            <Button onPress={() => setOpen(true)}>{label}</Button>
+            <Button onPress={() => { setOpen(true); return "opened"; }}>{label}</Button>
             <Panel {...panel} subject={1} open={open} onClose={() => { log("close"); setOpen(false); }}/>
         </>
     );

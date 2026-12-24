@@ -10,14 +10,27 @@ import {InLanguage, type Say} from "../InLanguage.tsx";
 const PEOPLE = [["علي حسن", "Ali Hassan"], ["منى سعيد", "Mona Said"], ["كريم فؤاد", "Karim Fouad"], ["هدى سالم", "Hoda Salem"]] as const;
 
 /** Whoever is sent in leaves the list, so the next line takes the place. */
-const Queue = ({say, log, answer}: ExampleTools & { say: Say }) => {
+const Queue = ({say, log, answer, hasDetails}: ExampleTools & { say: Say; hasDetails?: boolean }) => {
+    const [open, setOpen] = useState<number | null>(null);
     const [gone, setGone] = useState<number[]>([]);
     return (
         <PressGuard>
             <ul className="line-between rounded-surface bg-surface shadow-raised">
                 {PEOPLE.map(([ar, en], index) => ({name: say(ar, en), number: index + 1})).filter(({number}) => !gone.includes(number)).map(({name, number}) => (
                     <li key={number} data-line className="flex min-h-row-list items-center justify-between gap-3 px-4 py-1">
-                        <span>{number} · <bdi>{name}</bdi></span>
+                        <span className="flex-1">{number} · <bdi>{name}</bdi>{open === number && <span className="block text-support text-ink-soft">{say("كشف، 6:30 م", "First visit, 6:30 PM")}</span>}</span>
+                        {hasDetails && (
+                            <Button
+                                size="line" kind="quiet" name={say(`تفاصيل ${name}`, `Details of ${name}`)}
+                                onPress={() => {
+                                    log(`details ${number}`);
+                                    setOpen(number);
+                                    return "opened";
+                                }}
+                            >
+                                {say("تفاصيل", "Details")}
+                            </Button>
+                        )}
                         <Button
                             size="line"
                             name={say(`أدخل ${name}، رقم ${number}`, `Send in ${name}, number ${number}`)}
@@ -139,4 +152,5 @@ export const examples: Example[] = [
         )}</InLanguage>,
     },
     {title: "Press guard", show: tools => <InLanguage>{say => <Queue say={say} {...tools}/>}</InLanguage>},
+    {title: "Press guard, with details", show: tools => <InLanguage>{say => <Queue hasDetails say={say} {...tools}/>}</InLanguage>},
 ];

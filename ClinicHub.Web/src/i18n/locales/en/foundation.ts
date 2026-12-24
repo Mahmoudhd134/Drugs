@@ -62,6 +62,7 @@ const foundation = {
         saving: "Saving…",
         saved: "Saved",
         failed: "Not saved yet",
+        offline: "Not recorded: there is no internet. It will be saved when the internet is back, if you stay on this page.",
         unknown: "We don't know if it was saved",
         tryAgain: "Try again",
     },
