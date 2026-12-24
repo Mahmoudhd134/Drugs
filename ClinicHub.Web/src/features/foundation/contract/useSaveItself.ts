@@ -1,9 +1,13 @@
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useContext, useEffect, useRef, useState} from "react";
+import {OfflineContext} from "../../../ui/root/offline.ts";
 import {runPress} from "../../../ui/root/runPress.ts";
 import type {Done} from "../../../ui/types.ts";
 
-/** `saving` also while the person types: what is on the screen isn't kept yet. `unknown`: the answer never came. */
-export type SaveState = "rest" | "saving" | "saved" | "failed" | "unknown";
+/**
+ * `saving` also while the person types: what is on the screen isn't kept yet. `unknown`: the answer never came. `offline`: there is no
+ * internet, so nothing was tried; it is saved when it is back.
+ */
+export type SaveState = "rest" | "saving" | "saved" | "failed" | "unknown" | "offline";
 
 export type SaveItself<T> = {
     state: SaveState;
@@ -19,7 +23,7 @@ const STOPPED_AFTER = 800;
 /**
  * Long writing saves itself when typing stops, and at once when the screen is left. One save at a time, always the newest
  * text; `saved` only when what is on the screen was saved. `save` answers like every act; what wasn't surely saved stays for
- * `tryAgain` and the next change.
+ * `tryAgain` and the next change. With no internet nothing is tried: the text waits for it, as long as the screen is there.
  */
 export const useSaveItself = <T>(save: (value: T) => Done | Promise<Done>): SaveItself<T> => {
     const [state, setState] = useState<SaveState>("rest");
@@ -27,6 +31,8 @@ export const useSaveItself = <T>(save: (value: T) => Done | Promise<Done>): Save
     useEffect(() => {
         latestSave.current = save;
     });
+    const isOffline = useContext(OfflineContext);
+    const latestOffline = useRef(isOffline);
     const waiting = useRef<{ value: T } | null>(null);
     const timer = useRef<number | undefined>(undefined);
     const isSaving = useRef(false);
@@ -36,6 +42,10 @@ export const useSaveItself = <T>(save: (value: T) => Done | Promise<Done>): Save
         timer.current = undefined;
         if (isSaving.current) return;
         while (waiting.current && timer.current === undefined) {
+            if (latestOffline.current) {
+                setState("offline");
+                return "notDone";
+            }
             const taken: { value: T } = waiting.current;
             waiting.current = null;
             isSaving.current = true;
@@ -52,10 +62,16 @@ export const useSaveItself = <T>(save: (value: T) => Done | Promise<Done>): Save
 
     const change = useCallback((value: T) => {
         waiting.current = {value};
-        setState("saving");
+        setState(latestOffline.current ? "offline" : "saving");
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => void saveNow(), STOPPED_AFTER);
     }, [saveNow]);
+
+    useEffect(() => {
+        latestOffline.current = isOffline;
+        // The internet is back: what waited for it goes now, unless the person is still typing
+        if (!isOffline && state === "offline" && timer.current === undefined) void saveNow();
+    }, [isOffline, state, saveNow]);
 
     // Leaving the screen, or the tab: what was typed isn't lost
     useEffect(() => {
