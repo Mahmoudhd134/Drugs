@@ -550,7 +550,8 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         var clinic = await Data.Clinic();
         var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
         var protocol = await Data.Protocol(clinic).With(first);
-        var subCategory = await App.QueryDbAsync(db => db.SubCategories.AsNoTracking().FirstAsync());
+        var own = (await SavedDrugAsync(first.Id)).SubCategoryId;
+        var subCategory = await App.QueryDbAsync(db => db.SubCategories.AsNoTracking().FirstAsync(s => s.Id != own));
         var name = NewName();
 
         await InOneCommandAsync(clinic.Id, async outer =>
@@ -559,7 +560,7 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
             var loaded = await ProtocolAsync(Db(outer), protocol.Id);
             var other = await Db(outer).SubCategories.SingleAsync(s => s.Id == subCategory.Id);
             var drug = loaded.Items.Single().Drug;
-            drug.SubCategory.ShouldBeNull();
+            drug.SubCategory.ShouldBeNull("its own one isn't loaded");
             await FailInsideAsync(outer, isRead, saves: false, _ =>
             {
                 tracker.AutoDetectChangesEnabled = false;
@@ -576,7 +577,7 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         var saved = await SavedProtocolAsync(protocol.Id);
         saved.Name.ShouldBe(protocol.Name);
         DrugIdsOf(saved).ShouldBe([first.Id]);
-        (await SavedDrugAsync(first.Id)).SubCategoryId.ShouldBeNull();
+        (await SavedDrugAsync(first.Id)).SubCategoryId.ShouldBe(own);
     }
 
     public enum Fault { AnotherValue, MarkedAsChanged, RowGone, RowMore }
@@ -624,6 +625,12 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
                     else if (!disturbed)
                         db.Add(new Protocol { Name = left });
                     disturbed = true;
+                };
+                // Put in again it is a new entry to the context, and says so here
+                db.ChangeTracker.Tracked += (_, tracked) =>
+                {
+                    if (tracked.Entry.Entity == loaded && fault == Fault.RowGone)
+                        tracked.Entry.State = EntityState.Detached;
                 };
             });
             disturbed.ShouldBeTrue("the test did disturb it");
