@@ -80,8 +80,10 @@ suggestions stand in `tests/fixtures/permissions.json`. The modules and commands
 | ACT-075 | Given a trial clinic's role editor, then the words of sold features stand after the six groups, under their feature's name, and count; an ordinary clinic's editor doesn't have them | P0 | ui | [foundation tech](../../features/foundation/tech.md) |
 | ACT-076 | Given a permission that needs one nobody registered ("flies"), then it is refused, naming the module and what is missing | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | ACT-077 | Given a permission that doesn't say whether it reads medical content, then it is refused: there is no answer by default | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
-| ACT-078 | Given a sold feature without its sentence, its "without it", what stops, what stays, its closing sentence or its suggestion per job, or one that needs a feature nobody registered, then each is refused, naming the module and the gap | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
+| ACT-078 | Given a sold feature without its sentence, its "without it", what stops, what stays, its closing sentence or its suggestion per job (nothing for any job is one only of a feature without keys), or one that needs a feature nobody registered, then each is refused, naming the module and the gap | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | ACT-079 | Given every key of a sold feature that is registered, then nothing is refused; the three staff keys show staff, and none reads medical content | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
+| ACT-081 | Given a declaration of a feature that isn't sold, one that needs itself or one that isn't sold, one that suggests a key nobody registered or of another feature, or a feature declared twice, then it is refused, naming the module and what is wrong | P0 | unit | [access tech](../../features/access/tech.md) |
+| ACT-082 | Given the closing sentence of the staff's feature, then it has this clinic's numbers of active members and of jobs; numbers that fail make it fail | P1 | unit+api | [access tech](../../features/access/tech.md) |
 
 ## The check
 

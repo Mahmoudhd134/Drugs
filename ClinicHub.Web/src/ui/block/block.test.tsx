@@ -52,8 +52,8 @@ describe("EmptyBlock @area:ux", () => {
         expect(onPress.mock.calls).toEqual([[searched]]);
     });
 
-    test("all is done: one calm line, no button, and nothing that alarms @PART-297", async () => {
-        await show(<div data-testid="place"><EmptyBlock kind="allDone" text="لا أحد ينتظر."/></div>);
+    test.each([["", undefined], [", also when the page gives an act", {label: "أضف", onPress: nothing}]])("all is done: one calm line, no button%s, and nothing that alarms @PART-297", async (_also, act) => {
+        await show(<div data-testid="place"><EmptyBlock kind="allDone" text="لا أحد ينتظر." act={act}/></div>);
         expect(plain(place().textContent)).toBe("لا أحد ينتظر.");
         expect(screen.queryByRole("button")).not.toBeInTheDocument();
         expect(alerts()).toEqual([]);
@@ -122,6 +122,31 @@ describe("ErrorBlock @area:ux", () => {
         expect(again()).toHaveFocus();
         expect(alerts()).toEqual([t.part]);
         expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    });
+
+    /** What the alert is given to read out from now on; its text of before isn't read again. */
+    const readOut = () => {
+        const heard: string[] = [];
+        new MutationObserver(records => {
+            const changed = new Set(records.map(({target}) => (target instanceof Element ? target : target.parentElement)?.closest("[role=alert]")));
+            for (const alert of changed) if (alert) heard.push(plain(alert.textContent));
+        }).observe(document.body, {subtree: true, childList: true, characterData: true});
+        return heard;
+    };
+
+    test("each time it fails again its sentence is read out anew @PART-298", async () => {
+        const {user, answers, tryAgain} = await showFailed();
+        const heard = readOut();
+        await user.click(again());
+        await waitFor(() => expect(tryAgain).toHaveBeenCalledTimes(1));
+        expect(heard, "while it asks nothing is said").toEqual([]);
+        await answers[0].come("notDone");
+        await waitFor(() => expect(heard).toEqual([t.part]));
+        nextPress();
+        await user.click(again());
+        await answers[1].come("notDone");
+        await waitFor(() => expect(heard).toEqual([t.part, t.part]));
+        expect(alerts(), "it stands there once").toEqual([t.part]);
     });
 
     test("it comes back: the focus is on the heading above @PART-298", async () => {

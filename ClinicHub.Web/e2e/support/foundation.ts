@@ -41,6 +41,15 @@ export const setupLines = (page: Page) => page.getByRole("main").getByRole("list
 export const setupNames = async (page: Page) =>
     (await setupLines(page).evaluateAll(lines => lines.map(line => line.querySelector("a, span")?.textContent ?? ""))).map(read);
 
+/** What stands on a line after its name, by the names of the lines that have something there. */
+export const besideSetupNames = async (page: Page) => {
+    const lines = await setupLines(page).evaluateAll(all => all.map(line => {
+        const name = line.querySelector("a, span")?.textContent ?? "";
+        return [name, (line.textContent ?? "").replace(name, "")];
+    }));
+    return Object.fromEntries(lines.map(([name, rest]) => [read(name), read(rest)]).filter(([, rest]) => rest));
+};
+
 export const openMoreOptions = async (page: Page, f: FoundationTexts) => {
     const more = page.getByRole("button", {name: f.moreOptions, exact: true});
     await more.click();

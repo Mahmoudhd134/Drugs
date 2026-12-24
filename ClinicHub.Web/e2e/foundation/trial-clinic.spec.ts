@@ -1,7 +1,7 @@
 import type {Page} from "@playwright/test";
 import {expect, loginViaUi, settled, signIn, test} from "../support/fixtures.ts";
 import {drugRow} from "../support/catalog.ts";
-import {namesOf, openMoreOptions, readFrame, setupNames, shownMenu} from "../support/foundation.ts";
+import {besideSetupNames, namesOf, openMoreOptions, readFrame, setupNames, shownMenu} from "../support/foundation.ts";
 import {unique} from "../support/phones.ts";
 import {FOUNDATION_TEXTS} from "../support/texts-foundation.ts";
 import {LANGUAGE_NAMES, UX_TEXTS} from "../support/texts-ux.ts";
@@ -16,7 +16,7 @@ import {addDrugToRx, protocolCard, shownName} from "../support/ux.ts";
 const newRoot = (page: Page) => page.locator("[data-clinic-ui]");
 
 test.describe("A trial clinic's screens @area:access", () => {
-    test("whatever their role, a member gets the same five names and the setup page; the first screen follows what they may open @PLACE-020 @PLACE-021 @PLACE-031 @smoke",
+    test("whatever their role, a member gets the same five names and the setup page, where the clinic's details alone say something, to who may edit them; the first screen follows what they may open @PLACE-020 @PLACE-021 @PLACE-031 @PLACE-077 @CLIN-030 @smoke",
         async ({page, t, lang, data, healthy}) => {
             const f = FOUNDATION_TEXTS[lang];
             const clinic = await trialClinic(data);
@@ -46,8 +46,12 @@ test.describe("A trial clinic's screens @area:access", () => {
                     const pages = role === "Owner" ? [t.navPrescription, t.navProtocols, t.navDrugs] : [];
                     await expect(page.getByRole("heading", {name: f.currentPages})).toHaveCount(pages.length ? 1 : 0);
                     expect(await setupNames(page)).toEqual([...f.lines, ...pages]);
+                    // No other line has a page yet, so none says anything
+                    const beside = role === "Owner" ? {[f.lines[4]]: f.profile.lineOfNothing} : {};
+                    expect(await besideSetupNames(page)).toEqual(beside);
                     await openMoreOptions(page, f);
                     expect(await setupNames(page)).toEqual([...f.lines, ...f.moreLines, ...pages]);
+                    expect(await besideSetupNames(page)).toEqual(beside);
                     await healthy();
                 });
             }

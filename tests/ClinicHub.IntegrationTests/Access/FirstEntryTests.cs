@@ -3,6 +3,8 @@ using ClinicHub.IntegrationTests.Foundation;
 using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;
+using ClinicHub.IntegrationTests.Harness.Clients;
+using ClinicHub.IntegrationTests.Harness.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 
@@ -73,6 +75,63 @@ public class FirstEntryTests(FoundationAppFixture app) : FoundationTest(app)
         Clock.Advance(TimeSpan.FromMinutes(5));
         await person.EnterClinicAsync(here.ClinicId);
         (await FirstAsync(here)).ShouldBe(first);
+    }
+
+    // ---- Once it is kept ----
+
+    /// <summary>An app that logs every statement it sends to the database.</summary>
+    private ClinicHubFactory AppThatLogsItsStatements(CapturedLogs logs) =>
+        App.CreateVariant(new Dictionary<string, string> { [$"Logging:LogLevel:{Statements}"] = "Information" }, logs.Register);
+
+    private const string Statements = "Microsoft.EntityFrameworkCore.Database.Command";
+
+    /// <summary>The changes of "Staff" that <paramref name="entry"/> sends.</summary>
+    private static async Task<List<string>> ChangesOfStaffAsync(CapturedLogs logs, Func<Task> entry)
+    {
+        logs.Clear();
+        await entry();
+        var statements = logs.All.Where(e => e.Category == Statements).Select(e => e.Message).ToList();
+        statements.ShouldNotBeEmpty("they are logged");
+        return statements.Where(s => s.Contains("UPDATE \"Staff\"")).ToList();
+    }
+
+    [Theory]
+    [Trait("Case", "STF-024")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Once_the_first_entry_is_kept_no_login_and_no_refresh_writes_to_the_staff(bool isTrial)
+    {
+        var logs = new CapturedLogs();
+        await using var variant = AppThatLogsItsStatements(logs);
+        var staff = await Data.Staff(await Clinic(isTrial));
+        ApiClient person = null;
+
+        (await ChangesOfStaffAsync(logs, async () => person = await Login.On(variant).StaffAsync(staff))).ShouldHaveSingleItem("the first one writes the moment");
+
+        foreach (var time in new[] { "second", "third" })
+        {
+            (await ChangesOfStaffAsync(logs, async () => await (await person.RefreshAsync()).ShouldBeOkAsync())).ShouldBeEmpty($"{time} token by a refresh");
+            (await ChangesOfStaffAsync(logs, async () => person = await Login.On(variant).StaffAsync(staff))).ShouldBeEmpty($"{time} login");
+        }
+    }
+
+    [Theory]
+    [Trait("Case", "STF-024")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Once_the_first_entry_is_kept_no_switch_writes_to_the_staff(bool isTrial)
+    {
+        var logs = new CapturedLogs();
+        await using var variant = AppThatLogsItsStatements(logs);
+        var here = await Data.Staff(await Clinic(isTrial));
+        var there = await Data.Staff(await Clinic(isTrial)).WithPhone(here.Phone);
+        var person = await Login.On(variant).AsAsync(here.Phone);
+
+        foreach (var clinicId in new[] { here.ClinicId, there.ClinicId })
+            (await ChangesOfStaffAsync(logs, () => person.EnterClinicAsync(clinicId))).ShouldHaveSingleItem("the first entry of each clinic");
+
+        foreach (var clinicId in new[] { here.ClinicId, there.ClinicId })
+            (await ChangesOfStaffAsync(logs, () => person.EnterClinicAsync(clinicId))).ShouldBeEmpty();
     }
 
     [Theory]

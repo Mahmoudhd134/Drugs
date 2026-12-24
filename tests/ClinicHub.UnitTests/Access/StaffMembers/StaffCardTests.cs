@@ -1,8 +1,10 @@
+using ClinicHub.Application;
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.UnitTests.TestSupport;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -69,5 +71,22 @@ public class StaffCardTests
         foreach (var seenBy in new[] { null, new Act { Feature = Feature.Base, Part = Part.Staff } })
             Should.Throw<InvalidOperationException>(() => new ServiceCollection().AddAnnouncer<IStaffCard, ExampleHours>("booking", seenBy)).Message.ShouldContain("booking");
         Should.NotThrow(() => new ServiceCollection().AddAnnouncer<IStaffCard, ExampleHours>("booking", Seen));
+    }
+
+    public static TheoryData<string> HalfSaid => HalfSaidActs.Names;
+
+    [Theory]
+    [Trait("Case", "PLACE-075")]
+    [MemberData(nameof(HalfSaid))]
+    public void A_button_that_says_by_half_who_sees_it_keeps_the_application_from_starting_and_the_module_and_the_gap_are_named(string half)
+    {
+        static void Start(Act seenBy) =>
+            new ServiceCollection().AddAnnouncer<IStaffCard, ExampleHours>("booking", seenBy).AddApplication(new ConfigurationBuilder().Build());
+        var (act, gap) = HalfSaidActs.Of(half);
+
+        Should.NotThrow(() => Start(HalfSaidActs.Whole));
+        var message = Should.Throw<InvalidOperationException>(() => Start(act)).Message;
+        message.ShouldContain("booking");
+        message.ShouldMatch($"(?i){gap}");
     }
 }

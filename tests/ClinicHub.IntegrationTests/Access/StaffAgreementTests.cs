@@ -333,6 +333,73 @@ public class StaffAgreementTests(FoundationAppFixture app) : FoundationTest(app)
         check.Asked.Distinct().ShouldBe([staff.Id], "they were given another job");
     }
 
+    /// <summary>What <paramref name="change"/> does in an app whose check only listens, and whom it asked about.</summary>
+    private async Task<List<int>> AskedAboutAsync(Func<ClinicHubFactory, Task> change)
+    {
+        var check = new AsksWhoBegan();
+        await using var variant = AppWith(services => services.Replace(ServiceDescriptor.Singleton<IBeganToReadVisits>(check)));
+        await change(variant);
+        return check.Asked.Distinct().ToList();
+    }
+
+    [Fact]
+    [Trait("Case", "STF-022")]
+    public async Task Who_began_to_read_visits_is_asked_of_a_person_who_is_added()
+    {
+        var trial = await Data.Clinic().Trial();
+        var addedId = 0;
+
+        var asked = await AskedAboutAsync(async variant =>
+        {
+            var answer = await (await Login.On(variant).SuperAdminAsync()).AddStaffAsync(trial.Id, Unique.Phone(), "Mona", trial.RoleId("Doctor"));
+            await answer.ShouldBeAsync(HttpStatusCode.Created);
+            addedId = (int)(await answer.ReadNodeAsync())["id"];
+        });
+
+        asked.ShouldBe([addedId]);
+    }
+
+    [Fact]
+    [Trait("Case", "STF-022")]
+    public async Task Who_began_to_read_visits_is_asked_of_a_person_whom_a_module_adds()
+    {
+        var trial = await Data.Clinic().Trial();
+        StaffJoined joined = null;
+
+        var asked = await AskedAboutAsync(async variant => joined = (await InAsync(variant, Caller.Of(trial.Owner), services => services.GetRequiredService<ITransactionRunner>()
+            .RunAsync(token => services.GetRequiredService<IStaffJoining>().AddAsync(new NewStaffMember("Laila", Unique.Phone(), [trial.RoleId("Doctor")], SeesPatients: true), token),
+                _ => true))).ShouldSucceed());
+
+        joined.Answer.ShouldBe(StaffJoining.Added);
+        asked.ShouldBe([joined.StaffId.Value]);
+    }
+
+    private async Task<List<int>> AskedAfterSavingAsync(ClinicHandle clinic, StaffHandle staff, string fullName, bool isActive, string job) =>
+        await AskedAboutAsync(async variant => await (await (await Login.On(variant).SuperAdminAsync()).PutAsync(AdminRoutes.StaffMember(clinic.Id, staff.Id),
+            new { fullName, isActive, roleIds = new[] { clinic.RoleId(job) } })).ShouldBeOkAsync());
+
+    [Fact]
+    [Trait("Case", "STF-022")]
+    public async Task Who_began_to_read_visits_is_asked_of_a_stopped_person_who_is_started_again()
+    {
+        var trial = await Data.Clinic().Trial();
+        var stopped = await Data.Staff(trial).WithRole("Doctor").Inactive();
+
+        (await AskedAfterSavingAsync(trial, stopped, stopped.FullName, isActive: true, "Doctor")).ShouldBe([stopped.Id]);
+    }
+
+    [Fact]
+    [Trait("Case", "STF-022")]
+    public async Task A_new_name_alone_asks_nobody_whether_they_began_to_read_visits()
+    {
+        var trial = await Data.Clinic().Trial();
+        var staff = await Data.Staff(trial).WithRole("Doctor");
+
+        (await AskedAfterSavingAsync(trial, staff, "Another name", isActive: true, "Doctor")).ShouldBeEmpty();
+
+        (await AskedAfterSavingAsync(trial, staff, "Another name", isActive: true, "Manager")).ShouldBe([staff.Id], "another job does");
+    }
+
     // ---- The setup line ----
 
     private sealed class NobodySeesPatients : ISeesPatients
@@ -376,6 +443,7 @@ public class StaffAgreementTests(FoundationAppFixture app) : FoundationTest(app)
         var one = left.ShouldHaveSingleItem();
         (one.What.Key, one.BlocksHandover).ShouldBe(("staffing.line.neverEntered", false));
         one.What.Values["names"].ToString().ShouldBe("د. هدى");
+        one.Opens.ShouldBe("/staff");
 
         await Login.StaffAsync(hoda);
         (line, left) = await ReadAsync();
@@ -396,6 +464,32 @@ public class StaffAgreementTests(FoundationAppFixture app) : FoundationTest(app)
 
         ShouldCount(line, 1);
         line.Missing.Key.ShouldBe("staffing.line.nobodySeesPatients");
-        left.Select(l => (l.What.Key, l.BlocksHandover)).ShouldBe([("staffing.line.nobodySeesPatients", true)]);
+        left.Select(l => (l.What.Key, l.Opens, l.BlocksHandover)).ShouldBe([("staffing.line.nobodySeesPatients", "/staff", true)]);
+    }
+
+    // ---- What closing the feature would leave ----
+
+    [Fact]
+    [Trait("Case", "ACT-082")]
+    public async Task The_closing_sentence_of_the_staffs_feature_has_the_active_members_and_the_jobs_of_this_clinic()
+    {
+        var trial = await Data.Clinic().Trial();
+        await Data.Staff(trial);
+        await Data.Staff(trial);
+        await Data.Staff(trial).Inactive();
+        await Data.Role(trial).Named("Night shift");
+        var other = await Data.Clinic().Trial();
+        await Data.Staff(other);
+
+        async Task<(string, int, int)> ClosingAsync(ClinicHandle clinic)
+        {
+            var closing = (await Host.AsAsync<ISoldFeatures, Result<Sentence>>(Caller.Of(clinic.Owner), sold => sold.ClosingAsync(Feature.StaffAndPermissions))).ShouldSucceed();
+            // The names the text has them by: "Active staff: {{staff}}. Jobs: {{jobs}}."
+            closing.Values.Keys.ShouldBe(["staff", "jobs"], ignoreOrder: true);
+            return (closing.Key, Convert.ToInt32(closing.Values["staff"]), Convert.ToInt32(closing.Values["jobs"]));
+        }
+
+        (await ClosingAsync(trial)).ShouldBe(("access.soldFeatures.staffAndPermissions.closing", 3, 6), "the owner and two; the five ready jobs and one");
+        (await ClosingAsync(other)).ShouldBe(("access.soldFeatures.staffAndPermissions.closing", 2, 5));
     }
 }

@@ -40,6 +40,8 @@ const ar = {
         effect: "تظهر في كل رسالة تُفتح بعد الآن. ما أُرسل لا يتغير.",
         change: "غيّر بيانات العيادة",
         saved: "حُفظت بيانات العيادة.",
+        /** Beside the name on the setup page, as long as nothing is written */
+        lineOfNothing: "الاسم المختصر والهاتف والعنوان · الاسم المختصر ناقص. بدونه لا تُرسل رسائل للمرضى. رقم العيادة ناقص",
         /** How the sentences begin. */
         unknown: "لا نعرف هل حُفظ",
         notSaved: "لم يُحفظ",
@@ -80,6 +82,7 @@ const en: FoundationTexts = {
         effect: "Appears in every message opened from now on. Sent messages don't change.",
         change: "Change the clinic's details",
         saved: "The clinic's details are saved.",
+        lineOfNothing: "Short name, phone and address · The short name is missing. Without it, no messages go to patients. The clinic's phone number is missing",
         unknown: "We don't know if it was saved",
         notSaved: "Not saved",
     },

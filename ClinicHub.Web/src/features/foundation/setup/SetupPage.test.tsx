@@ -16,7 +16,7 @@ import {
 import {PageTop} from "../../../ui/frame/PageTop.tsx";
 import {AnnouncedLines} from "../contract/AnnouncedLines.tsx";
 import type {PartPage} from "../contract/partPage.ts";
-import type {ReadPlace, SetupLineState} from "../contract/places.ts";
+import type {Announced, ReadPlace, SetupLineState} from "../contract/places.ts";
 import {useBackToSetup} from "../contract/useBackToSetup.ts";
 import i18n from "../../../i18n";
 
@@ -202,6 +202,38 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
         expect(within(lineOf(printouts)).getByText(t.failed)).toBeInTheDocument();
         await waitFor(() => expect(within(lineOf(printouts)).getByRole("button")).toHaveFocus());
         expect(read(lineOf(services).textContent)).toBe(services + said.services);
+    });
+});
+
+const STAFF: Record<"ar" | "en", { people: [number, string][]; nobody: string; neverEntered: string }> = {
+    ar: {people: [[1, "موظف واحد"], [2, "موظفان"], [5, "5 موظفين"], [11, "11 موظفًا"], [100, "100 موظف"]], nobody: "لا أحد يستقبل مرضى", neverEntered: "لا دخول بعد: د. هدى سالم"},
+    en: {
+        people: [[1, "1 staff member"], [2, "2 staff members"], [5, "5 staff members"], [11, "11 staff members"], [100, "100 staff members"]],
+        nobody: "Nobody sees patients", neverEntered: "Not signed in yet: د. هدى سالم",
+    },
+};
+
+// The application shows this line once it has a page (App.trialClinic.test.tsx)
+describe.each(["ar", "en"] as const)("what the staff's line says (%s) @area:access", lang => {
+    const [name] = SETUP_TEXTS[lang].lines;
+    const said = STAFF[lang];
+    const saysStaff = (count: number, isMissing = false): Announced<SetupLineState> => ({
+        line: "staff", failed: false,
+        answers: [{state: {key: "staffing.line.staff", values: {count}}, missing: isMissing ? {key: "staffing.line.nobodySeesPatients"} : null}],
+    });
+
+    test.each(said.people)("%d: «%s» @STF-020", async (count, sentence) => {
+        await renderFoundation({lang, readLines: aPlace(saysStaff(count)).ask});
+        await waitFor(() => expect(read(items()[0].textContent)).toBe(name + sentence));
+    });
+
+    test("nobody sees patients: said after the number @STF-020", async () => {
+        await renderFoundation({lang, readLines: aPlace(saysStaff(5, true)).ask});
+        await waitFor(() => expect(read(items()[0].textContent)).toBe(`${name}${said.people[2][1]} · ${said.nobody}`));
+    });
+
+    test("who never entered is named @STF-020", () => {
+        expect(read(i18n.getFixedT(lang)("staffing.line.neverEntered", {names: "د. هدى سالم"}))).toBe(said.neverEntered);
     });
 });
 
