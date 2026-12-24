@@ -27,7 +27,7 @@ export const ActItem = ({item: {id: key, label, icon: Icon, opensWindow, danger,
             aria-busy={isRunning || undefined}
             aria-labelledby={`${id}-label`}
             aria-describedby={told > 0 ? `${id}-reason` : undefined}
-            className={cx(ITEM, isOff ? "text-ink-soft data-highlighted:bg-sunk" : danger ? "text-danger-ink data-highlighted:bg-danger-soft" : ITEM_TINT)}
+            className={cx(ITEM, isOff ? "text-ink-soft data-highlighted:bg-sunk" : danger ? "text-danger-ink data-highlighted:bg-danger-soft active:scale-98" : ITEM_TINT)}
         >
             {isRunning ? <WorkingMark sizeClassName="size-icon"/> : Icon && <Icon className={cx("size-icon", !danger && !isOff && "text-main-ink")} aria-hidden/>}
             <span className="min-w-0 wrap-break-word">
