@@ -69,6 +69,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - An item that `records`, while offline, keeps the menu open and says why under its words.
 - A line's menu is for the computer. On the phone the line shows its one act, and the rarer ones are in its panel (A2).
 - `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
+- `lang` is the language of an item's words when it isn't the page's: «English» in an Arabic menu has `en`.
 - With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
 - It is whole on the screen, whichever side its button is on.
 
