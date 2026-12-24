@@ -14,6 +14,7 @@ import {PageTop} from "./frame/PageTop.tsx";
 import {Menu} from "./menu/Menu.tsx";
 import {ResultMessage} from "./result/ResultMessage.tsx";
 import {Strip} from "./strip/Strip.tsx";
+import {Strips} from "./strip/Strips.tsx";
 import {anAnswer, holdKey, leaveWithMouse, listen, plain, show, stopClock} from "../test/testUi.tsx";
 import type {Outcome, Press} from "./types.ts";
 import {Window} from "./window/Window.tsx";
@@ -55,7 +56,7 @@ describe("What an act answers @area:ux", () => {
         expect(onPress).toHaveBeenCalledTimes(2);
     });
 
-    const OUTCOMES = [["not done", "notDone", 2], ["nobody knows", "unknown", 1], ["done", undefined, 1]] as const;
+    const OUTCOMES = [["not done", "notDone", 2], ["nobody knows", "unknown", 1], ["done", undefined, 1], ["it only opened something", "opened", 2]] as const;
     test.each(OUTCOMES.flatMap(([what, outcome, soon]) => (["at once", "later"] as const).map(when => ({what, outcome, soon, when}))))("in a guard, $what, said $when: Enter right after it, and a second later @PART-186", async ({outcome, soon, when}) => {
         const onPress = vi.fn((): Outcome | Promise<Outcome> => when === "later" ? Promise.resolve(outcome) : outcome);
         const clock = stopClock();
@@ -104,6 +105,141 @@ const inFrame = (page: ReactNode, offline: boolean) => (
         {page}
     </Frame>
 );
+
+describe("An act that only opened something @area:ux", () => {
+    type When = "at once" | "later";
+    const answers = (outcome: Outcome, when: When): Press => () => when === "later" ? Promise.resolve(outcome) : outcome;
+    const enter = () => button("أدخل علي حسن");
+    /** A line with two ways to open something, and its own act. */
+    const drawLine = (open: Press, onEnter: Press, inMenu?: { opensWindow?: boolean }) => (
+        <PressGuard>
+            <ul>
+                <li data-line="">
+                    {inMenu
+                        ? <Menu of="علي حسن" items={[{id: "details", label: "تفاصيل", onPress: open, ...inMenu}]}/>
+                        : <Button name="تفاصيل علي حسن" onPress={open}>تفاصيل</Button>}
+                    <Button name="أدخل علي حسن" onPress={onEnter}>أدخل</Button>
+                </li>
+            </ul>
+        </PressGuard>
+    );
+    const WHENS = ["at once", "later"] as const;
+    // Every element is at the same place here: a guarded place would be every place
+    const WAYS: [way: string, enterBy: (user: UserEvent) => Promise<void>][] = [
+        ["the mouse", user => user.click(enter())],
+        ["a finger", user => user.pointer({keys: "[TouchA]", target: enter()})],
+        ["Enter", async user => {
+            act(() => enter().focus());
+            await user.keyboard("{Enter}");
+        }],
+        ["Space", async user => {
+            act(() => enter().focus());
+            await user.keyboard(" ");
+        }],
+    ];
+
+    test.each(WHENS.flatMap(when => WAYS.flatMap(([way, enterBy]) => [0, 1_000].map(wait => ({when, way, enterBy, wait})))))(
+        "said $when: the line's other button acts $wait ms later by $way, and nothing is said @PART-246", async ({when, enterBy, wait}) => {
+            const clock = stopClock();
+            const onEnter = vi.fn();
+            const {user} = await show(drawLine(answers("opened", when), onEnter));
+            const heard = listen();
+            await user.click(button("تفاصيل علي حسن"));
+            await clock.pass(wait);
+            await enterBy(user);
+            expect(onEnter).toHaveBeenCalledTimes(1);
+            expect(heard).toEqual([]);
+        });
+
+    test.each(WHENS.flatMap(when => ([["done", undefined], ["nobody knows", "unknown"]] as const).map(([what, outcome]) => ({when, what, outcome}))))(
+        "$what, said $when: the line's other button does nothing for 3 seconds by mouse @PART-246", async ({when, outcome}) => {
+            const clock = stopClock();
+            const onEnter = vi.fn();
+            const {user} = await show(drawLine(answers(outcome, when), onEnter));
+            await user.click(button("تفاصيل علي حسن"));
+            for (const wait of [1_000, 1_900]) {
+                await clock.pass(wait);
+                await user.click(enter());
+                expect(onEnter).not.toHaveBeenCalled();
+            }
+            await clock.pass(100);
+            await user.click(enter());
+            expect(onEnter).toHaveBeenCalledTimes(1);
+        });
+
+    test.each(PARTS)("%s, in a guard: it only opened something: it acts again at once @PART-246", async (_part, drawn, press) => {
+        const onPress = vi.fn(async (): Promise<Outcome> => "opened");
+        const {user} = await show(<PressGuard>{drawn({onPress})}</PressGuard>);
+        await press(user);
+        await press(user);
+        expect(onPress).toHaveBeenCalledTimes(2);
+    });
+
+    // One is for the phone and one for the computer: the sheet that hides the other isn't here
+    test.each([0, 1])("the button of the strips that are hidden (%d) only opens them: what stands beside it acts at once @PART-248", async index => {
+        const clock = stopClock();
+        const [onEnter, onOpenRest] = [vi.fn(), vi.fn()];
+        const {user} = await show(
+            <PressGuard>
+                <div data-line="">
+                    <Strips items={[{id: "1", text: "حجز لم يكتمل: علي"}, {id: "2", text: "حجز لم يكتمل: منى"}]} most={1} rest={count => `${count} آخر`} onOpenRest={onOpenRest}/>
+                    <Button name="أدخل علي حسن" onPress={onEnter}>أدخل</Button>
+                </div>
+            </PressGuard>,
+        );
+        await user.click(screen.getAllByRole("button", {name: "1 آخر"})[index]);
+        await clock.pass(0);
+        await user.click(enter());
+        expect(onOpenRest).toHaveBeenCalledTimes(1);
+        expect(onEnter).toHaveBeenCalledTimes(1);
+    });
+
+    const chooseDetails = async (user: UserEvent, byMouse: boolean) => {
+        const opener = screen.getByRole("button", {name: (name: string) => plain(name) === "خيارات أكثر: علي حسن"});
+        act(() => opener.focus());
+        await (byMouse ? user.click(opener) : user.keyboard("{Enter}"));
+        const details = await screen.findByRole("menuitem", {name: /^تفاصيل/});
+        await waitFor(() => expect(details).toHaveFocus());
+        await (byMouse ? user.click(details) : user.keyboard("{Enter}"));
+    };
+    const OPENS = [
+        ["an item with `opensWindow` that answers nothing", undefined, true],
+        ["an item that answers `opened`", "opened", false],
+    ] as const;
+    test.each(OPENS.flatMap(([what, outcome, opensWindow]) => WHENS.map(when => ({what, outcome, opensWindow, when}))))(
+        "$what, $when: Enter acts on the line at once, the mouse after the half second of a double press @PART-247", async ({outcome, opensWindow, when}) => {
+            const clock = stopClock();
+            const onEnter = vi.fn();
+            const {user} = await show(drawLine(answers(outcome, when), onEnter, {opensWindow}));
+            await chooseDetails(user, false);
+            act(() => enter().focus());
+            await user.keyboard("{Enter}");
+            expect(onEnter, "by Enter").toHaveBeenCalledTimes(1);
+            // What Enter did there is over
+            await clock.pass(3_000);
+            await chooseDetails(user, true);
+            await clock.pass(400);
+            await user.click(enter());
+            expect(onEnter, "a double press").toHaveBeenCalledTimes(1);
+            await clock.pass(200);
+            await user.click(enter());
+            expect(onEnter, "by mouse").toHaveBeenCalledTimes(2);
+        });
+
+    test.each([
+        ["an item with `opensWindow` that answers `unknown`", "unknown", true], ["an item that answers nothing", undefined, false],
+    ] as const)("%s: the line is guarded @PART-247", async (_what, outcome, opensWindow) => {
+        const clock = stopClock();
+        const onEnter = vi.fn();
+        const {user} = await show(drawLine(answers(outcome, "at once"), onEnter, {opensWindow}));
+        await chooseDetails(user, false);
+        await clock.pass(900);
+        act(() => enter().focus());
+        await user.keyboard("{Enter}");
+        await user.click(enter());
+        expect(onEnter).not.toHaveBeenCalled();
+    });
+});
 
 describe("A key held down on an act @area:ux", () => {
     // The menu's own cases are in Menu.test.tsx

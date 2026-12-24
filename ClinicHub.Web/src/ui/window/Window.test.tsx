@@ -7,7 +7,7 @@ import {ChoiceField} from "../field/ChoiceField.tsx";
 import {TextField} from "../field/TextField.tsx";
 import {Held} from "../testHeld.tsx";
 import {alerts, anAnswer, expectInOrder, pressBeside, show, stopClock} from "../../test/testUi.tsx";
-import type {Outcome, Press} from "../types.ts";
+import type {Done, Press} from "../types.ts";
 import type {WindowProps} from "./types.ts";
 import {Window} from "./Window.tsx";
 
@@ -161,12 +161,12 @@ describe("An act of a window that wasn't done @area:ux", () => {
     const SENTENCES = {notDone: "لم يُحفظ. حاول مرة أخرى.", unknown: "لا نعرف هل حُفظ. تأكد قبل أن تكرر."};
 
     test.each(["notDone", "unknown"] as const)("%s: its sentence stands above the buttons and is read out, and the window stays until the page takes it away @PART-199", async outcome => {
-        const answers = [anAnswer(), anAnswer()];
+        const answers = [anAnswer<Done>(), anAnswer<Done>()];
         const onClose = vi.fn();
         const onPress = vi.fn();
         const Page = () => {
             const [error, setError] = useState<string>();
-            const stop = async (): Promise<Outcome> => {
+            const stop = async (): Promise<Done> => {
                 onPress();
                 setError(undefined);
                 const ended = await answers[onPress.mock.calls.length - 1].promise;

@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {colorOf, logOf, onlyOnce, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
+import {colorOf, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
 
 const START = new Date("2026-12-23T18:00:00");
 const ANSWER = 600;
@@ -26,8 +26,30 @@ const answered = async (page: Page, sign: string) => {
     await expect(page.getByRole("button", {name: sign, exact: true}), "the act ended well").toBeVisible();
 };
 
+type Way = (page: Page, spot: readonly [number, number]) => Promise<void>;
+/** «تفاصيل» only shows something: a second later the line's own act works, and after that one the place is deaf as always. */
+const detailsThenEnter = (press: Way) => async ({page}: { page: Page }) => {
+    await page.clock.install({time: START});
+    await page.clock.pauseAt(new Date(START.getTime() + 1_000));
+    await openExample(page, "button", "Press guard, with details", {wait: ANSWER});
+    await press(page, await middleOf(page, "تفاصيل منى سعيد"));
+    await expect(page.getByText("كشف، 6:30 م")).toBeVisible();
+    await page.clock.runFor(1_000);
+    const place = await middleOf(page, "أدخل منى سعيد، رقم 2");
+    await press(page, place);
+    await expect.poll(() => logOf(page), {message: "the line's act works"}).toEqual(["details 2", "send in 2"]);
+    await page.clock.runFor(ANSWER);
+    await expect(page.getByRole("button", {name: "أدخل منى سعيد، رقم 2", exact: true}), "the line is gone").toHaveCount(0);
+    await page.clock.runFor(1_000);
+    await press(page, place);
+    expect(await logOf(page), "after a done act the place is deaf").toEqual(["details 2", "send in 2"]);
+    await page.clock.resume();
+};
+
 test.describe("Parts: buttons @area:ux", () => {
     onlyOnce();
+
+    test("by mouse, a line's button that only shows something leaves its other button free @PART-246", detailsThenEnter(press));
 
     for (const colorScheme of ["light", "dark"] as const) {
         test(`each kind has its fill, text and edge at rest, under the pointer and pressed, ${colorScheme} @PART-021`, async ({page}) => {
@@ -235,6 +257,8 @@ test.describe("Parts: buttons @area:ux", () => {
 
 test.describe("Parts: buttons by touch @area:ux", () => {
     onlyOnce("ar-phone");
+
+    test("by touch, a line's button that only shows something leaves its other button free @PART-246", detailsThenEnter((page, spot) => page.touchscreen.tap(...spot)));
 
     test("by touch the line's next step never acts before 3 seconds @PART-033", async ({page}) => {
         await openStopped(page, "Guarded list");

@@ -1,9 +1,9 @@
-import {type ReactNode, useState} from "react";
+import {type ComponentProps, type ReactNode, useState} from "react";
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {holdTimers, installLayout, renderWithProviders} from "../../../test";
 import {read, reads, renderFoundation, SETUP_TEXTS} from "../../../test/pages/foundation.tsx";
-import type {Outcome} from "../../../ui/types.ts";
+import type {Done} from "../../../ui/types.ts";
 import {ConfirmChange} from "./ConfirmChange.tsx";
 import {LeftOpen} from "./LeftOpen.tsx";
 import {ReadyMessage} from "./ReadyMessage.tsx";
@@ -16,11 +16,11 @@ import {useSaveItself} from "./useSaveItself.ts";
 
 /** An answer that comes when the test says so. */
 const anAnswer = () => {
-    let settle!: (outcome: Outcome) => void;
-    const promise = new Promise<Outcome>(resolve => {
+    let settle!: (outcome: Done) => void;
+    const promise = new Promise<Done>(resolve => {
         settle = resolve;
     });
-    return {promise, come: (outcome?: Outcome) => act(async () => settle(outcome))};
+    return {promise, come: (outcome?: Done) => act(async () => settle(outcome))};
 };
 
 const TEXTS = {
@@ -46,11 +46,21 @@ const onAScreen = (lang: "ar" | "en", element: ReactNode) =>
 // A window closed by its act leaves its place deaf for a moment, and without a layout every place is the same one: the mouse leaves it
 afterEach(() => void window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000})));
 
+describe("what saves @area:access", () => {
+    test("it can't answer that it only opened something: the types refuse it @PART-249", () => {
+        // @ts-expect-error a change was made or it wasn't
+        const act: ComponentProps<typeof ConfirmChange>["act"] = {label: "Change it", onPress: () => "opened"};
+        // @ts-expect-error a text was saved or it wasn't
+        const save: Parameters<typeof useSaveItself<string>>[0] = () => "opened";
+        expect([act.onPress(), save("a")]).toEqual(["opened", "opened"]);
+    });
+});
+
 describe.each(["ar", "en"] as const)("confirming a change (%s) @area:access", lang => {
     const t = TEXTS[lang];
 
     /** A price of 300 whose change to 350 answers with `change`. */
-    const openPrice = async (change: () => Outcome | Promise<Outcome>, problem?: string) => {
+    const openPrice = async (change: () => Done | Promise<Done>, problem?: string) => {
         const Price = () => {
             const [price, setPrice] = useState("300");
             const [isAsking, setIsAsking] = useState(false);
@@ -128,7 +138,7 @@ describe.each(["ar", "en"] as const)("a screen that saves itself (%s) @area:acce
         installLayout();
         const answers = [anAnswer(), anAnswer(), anAnswer()];
         let next = 0;
-        const save = vi.fn<(text: string) => Promise<Outcome>>(() => answers[next++].promise);
+        const save = vi.fn<(text: string) => Promise<Done>>(() => answers[next++].promise);
         const Note = () => {
             const {state, change, tryAgain} = useSaveItself(save);
             return <><input aria-label="note" onChange={event => change(event.target.value)}/><SavedMark state={state} tryAgain={tryAgain}/></>;

@@ -88,17 +88,17 @@ afterEach(async () => {
 });
 
 /** An answer that comes when the test says so; `fail` is an error nobody expected. */
-export const anAnswer = () => {
-    let come!: (outcome: Outcome) => void;
+export const anAnswer = <T extends Outcome = Outcome>() => {
+    let come!: (outcome: T | undefined) => void;
     let fail!: (error: Error) => void;
-    const promise = new Promise<Outcome>((resolve, reject) => {
+    const promise = new Promise<T | undefined>((resolve, reject) => {
         come = resolve;
         fail = reject;
     });
     return {
         promise,
         /** Done, unless said. */
-        come: (outcome?: Outcome) => act(async () => come(outcome)),
+        come: (outcome?: T) => act(async () => come(outcome)),
         fail: () => act(async () => fail(new Error("no answer"))),
     };
 };
