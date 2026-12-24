@@ -85,7 +85,8 @@ From the solution root (`D:\ClinicHub`):
 ```
 
 This builds the frontend into `ClinicHub.Api\wwwroot`, publishes the backend, and
-produces a ready-to-copy folder: **`D:\ClinicHub\publish`**.
+produces a ready-to-copy folder: **`D:\ClinicHub\publish`**. When the web app's dependencies
+changed since the last build it installs them first, so stop a running Vite dev server before it.
 
 > The build is **self-contained** (the .NET runtime is bundled), so the old
 > laptop does not need a matching .NET 9 runtime installed — only the IIS module

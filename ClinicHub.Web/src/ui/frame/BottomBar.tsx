@@ -1,4 +1,4 @@
-import type {Ref} from "react";
+import {type Ref, useRef} from "react";
 import {Menu as Base} from "@base-ui/react/menu";
 import {Flag, Lock, Menu as MenuIcon} from "lucide-react";
 import {useTranslation} from "react-i18next";
@@ -6,16 +6,37 @@ import {cx} from "../cx.ts";
 import {MENU_ITEM} from "../menu/look.ts";
 import {MenuItems} from "../menu/MenuItems.tsx";
 import {OpenMenu} from "../menu/OpenMenu.tsx";
+import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Words} from "../text/Words.tsx";
 import {PRESSED_IN_BAR} from "./look.ts";
 import {followInside, isPlainPress} from "./pressed.ts";
-import type {FrameProps} from "./types.ts";
+import type {Destination, FrameProps} from "./types.ts";
 
 const MOST = 4;
 /** Icons on one line, whether the words under them take one row or two. */
 const SPOT = cx("flex min-h-bottom-bar w-full flex-col items-center justify-start gap-1 px-1 py-2 text-center text-support");
 const PLACE = cx(PRESSED_IN_BAR, SPOT);
 const OPEN = cx("bg-bar-lift font-strong text-on-bar-lift");
+
+type PlaceLinkProps = { destination: Destination & { href: string }; isCurrent: boolean; onNavigate: FrameProps["onNavigate"] };
+
+const PlaceLink = ({destination: {label, icon: Icon, href}, isCurrent, onNavigate}: PlaceLinkProps) => {
+    const own = useRef<HTMLAnchorElement>(null);
+    // A page with a main button takes the bar away
+    useTakenPlace(own);
+    return (
+        <a
+            ref={own}
+            href={href}
+            aria-current={isCurrent ? "page" : undefined}
+            onClick={event => followInside(event, href, onNavigate)}
+            className={cx(PLACE, isCurrent ? OPEN : "font-label")}
+        >
+            <Icon className="size-icon" aria-hidden/>
+            <span className="max-w-full"><Words>{label}</Words></span>
+        </a>
+    );
+};
 
 type BottomBarProps = Pick<FrameProps, "destinations" | "current" | "onNavigate" | "person" | "account" | "onLock" | "onReport"> & {
     /** The on-screen keyboard is open. The place stays, so the page doesn't change its height. */
@@ -44,17 +65,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, account = 
                                     <Icon className="size-icon" aria-hidden/>
                                     <span className="max-w-full"><Words>{label}</Words></span>
                                 </div>
-                            ) : (
-                                <a
-                                    href={href}
-                                    aria-current={id === current ? "page" : undefined}
-                                    onClick={event => followInside(event, href, onNavigate)}
-                                    className={cx(PLACE, id === current ? OPEN : "font-label")}
-                                >
-                                    <Icon className="size-icon" aria-hidden/>
-                                    <span className="max-w-full"><Words>{label}</Words></span>
-                                </a>
-                            )}
+                            ) : <PlaceLink destination={{id, label, icon: Icon, href}} isCurrent={id === current} onNavigate={onNavigate}/>}
                         </li>
                     ))}
                     <li className="flex min-w-min flex-1">
