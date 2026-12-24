@@ -113,6 +113,20 @@ test.describe("Parts: the doctor's call @area:ux", () => {
         }
     });
 
+    for (const [what, change] of [["a call", {call: "person"}], ["a result", {result: true}]] as const)
+        test(`on a phone ${what} over a panel doesn't hide its back button from the keyboard @PART-159`, async ({page}) => {
+            await page.setViewportSize(SIZES.phone);
+            await openScene(page, "Page with a panel");
+            const back = page.getByRole("button", {name: "رجوع", exact: true});
+            await page.getByRole("textbox", {name: "سؤال 1", exact: true}).focus();
+            await tell(page, change);
+            await settle(page);
+            for (let press = 0; press < 3 && !await back.evaluate(e => e === document.activeElement); press++) await page.keyboard.press("Shift+Tab");
+            await expect(back).toBeFocused();
+            await settle(page);
+            await expectOnTop(back, "the back button");
+        });
+
     test("on the computer the search shrinks to its icon, unless someone is typing in it; the destinations stay @PART-157", async ({page}) => {
         await page.setViewportSize(SIZES.computer);
         await openScene(page, "Page");

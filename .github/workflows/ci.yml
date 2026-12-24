@@ -73,10 +73,10 @@ jobs:
           AREAS: ${{ inputs.areas }}
         run: |
           seed=$(( (RANDOM * 32768 + RANDOM) % 1000000 + 1 ))
-          # e2e: the smoke tests in one job (step), or the three main projects in 6 shards + the template edits alone +
+          # e2e: the smoke tests in one job (step), or the three main projects in 7 shards + the template edits alone +
           # the shared catalog edits alone (they depend on the others in playwright.config.ts, so Playwright would keep
           # the whole chain in one shard)
-          parts='["1/6","2/6","3/6","4/6","5/6","6/6","template","shared-catalog"]'
+          parts='["1/7","2/7","3/7","4/7","5/7","6/7","7/7","template","shared-catalog"]'
           [ "$TIER" = step ] && parts='["smoke"]'
           # Mutation on release: every critical file, or on a pull request into main the ones it touched
           mutants='[]'; frontend='[]'; note=''
@@ -384,7 +384,7 @@ jobs:
             # Shards of about the same time, not the same number of tests (the phone skips many, the last ones are long):
             # the tests per shard that a measured run asks for. Off by a new test here and there does no harm: together
             # the shards always hold every test, and Gates counts them
-            *) export PWTEST_SHARD_WEIGHTS=285:308:262:248:522:403
+            *) export PWTEST_SHARD_WEIGHTS=205:268:192:300:372:360:331
                args=(--project=ar-desktop --project=en-desktop --project=ar-phone "--shard=$PART") ;;
           esac
           npx playwright test "${args[@]}" --reporter=list,blob

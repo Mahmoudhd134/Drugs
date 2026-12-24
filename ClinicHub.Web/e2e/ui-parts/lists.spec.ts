@@ -1,6 +1,41 @@
+import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {colorOf, expectInside, expectOnTop, logOf, onlyOnce, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
+import {colorOf, expectInside, expectOnTop, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
+
+type Press = (x: number, y: number) => Promise<void>;
+const middleOf = async (locator: Parameters<typeof rectOf>[0]) => {
+    const {left, right, top, bottom} = await rectOf(locator);
+    return [(left + right) / 2, (top + bottom) / 2] as const;
+};
+const openWindowWithAList = async (page: Page) => {
+    await openExample(page, "window", "With a list, a day and a menu");
+    await page.getByRole("button", {name: "انقل الحجز", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "نقل حجز منى"});
+    await expect(dialog).toBeVisible();
+    await settle(page);
+    return {dialog, act: dialog.getByRole("button", {name: "انقل الحجز", exact: true})};
+};
+/** In a window: on its button, and beside the window, where a press would close it. */
+const expectListOnlyCloses = async (page: Page, press: Press) => {
+    const {dialog, act} = await openWindowWithAList(page);
+    const beside = [(await rectOf(dialog)).left + 20, (await rectOf(dialog)).top / 2] as const;
+    for (const [x, y] of [await middleOf(act), beside]) {
+        await press(...await middleOf(dialog.getByRole("combobox", {name: /^السبب/})));
+        const list = page.getByRole("listbox");
+        await expect(list).toBeVisible();
+        await settle(page);
+        const {left, right, top, bottom} = await rectOf(list);
+        expect(x > left && x < right && y > top && y < bottom, "the press isn't on the list").toBe(false);
+        await press(x, y);
+        await expect(list, "the list closes").toBeHidden();
+        await settle(page);
+        await expect(dialog, "the window stays").toBeVisible();
+        expect(await logOf(page), "and nothing is pressed").toEqual([]);
+    }
+    await press(...await middleOf(act));
+    await expect.poll(() => logOf(page), {message: "the next press acts"}).toEqual(["act", "done"]);
+};
 
 test.describe("Parts: choices, menus and calendars @area:ux", () => {
     onlyOnce();
@@ -95,6 +130,36 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
         await expect.poll(() => logOf(page), {message: "the next press acts"}).toEqual(["new"]);
     });
 
+    test("a press outside a list in a window only closes the list @PART-088", async ({page}) => {
+        await page.setViewportSize(SIZES.computer);
+        await expectListOnlyCloses(page, (x, y) => page.mouse.click(x, y));
+    });
+
+    test("a press outside the results of a search closes them and does what it was meant to @PART-089", async ({page}) => {
+        await page.setViewportSize(SIZES.computer);
+        await openScene(page, "Page");
+        await page.getByRole("combobox", {name: "ابحث عن مريض", exact: true}).click();
+        await page.keyboard.type("علي");
+        await expect(page.getByRole("listbox")).toBeVisible();
+        await settle(page);
+        await page.mouse.click(...await middleOf(page.getByRole("link", {name: "المرضى", exact: true}).first()));
+        await expect.poll(() => logOf(page)).toEqual(["patients"]);
+        await expect(page.getByRole("listbox")).toBeHidden();
+    });
+
+    test("a press outside the month leaves it open and does what it was meant to @PART-089", async ({page}) => {
+        await page.setViewportSize(SIZES.computer);
+        const {dialog, act} = await openWindowWithAList(page);
+        await dialog.getByText("يوم آخر", {exact: true}).click();
+        await expect(dialog.getByRole("grid")).toBeVisible();
+        await settle(page);
+        await page.mouse.click(...await middleOf(dialog.getByRole("heading", {name: "نقل حجز منى"})));
+        await settle(page);
+        await expect(dialog.getByRole("grid"), "it is part of the page").toBeVisible();
+        await act.click();
+        await expect.poll(() => logOf(page)).toEqual(["act", "done"]);
+    });
+
     test("a menu taller than the screen scrolls inside, and the arrows reach its last item @PART-081", async ({page}) => {
         for (const size of ["computer", "small"] as const) {
             await page.setViewportSize(SIZES[size]);
@@ -114,8 +179,25 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
     });
 });
 
-test.describe("Parts: a tall menu by touch @area:ux", () => {
+test.describe("Parts: menus and lists by touch @area:ux", () => {
     onlyOnce("ar-phone");
+
+    test("a touch outside a list in a window only closes the list @PART-088", async ({page}) => {
+        await expectListOnlyCloses(page, (x, y) => page.touchscreen.tap(x, y));
+    });
+
+    test("a touch outside a menu only closes it @PART-083", async ({page}) => {
+        await openScene(page, "Page with a menu");
+        const button = page.getByRole("button", {name: "حجز جديد", exact: true});
+        await page.locator("main [aria-haspopup=menu]").tap();
+        await expect(page.getByRole("menu")).toBeVisible();
+        await settle(page);
+        await page.touchscreen.tap(...await middleOf(button));
+        await expect(page.getByRole("menu")).toHaveCount(0);
+        expect(await logOf(page)).toEqual([]);
+        await button.tap();
+        await expect.poll(() => logOf(page), {message: "the next touch acts"}).toEqual(["new"]);
+    });
 
     test("a finger scrolls a menu taller than the screen to its last item @PART-081", async ({page}) => {
         await openScene(page, "Tall menu");

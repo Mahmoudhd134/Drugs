@@ -102,6 +102,8 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-085 | Given items that open a window and a dangerous one, then the first end in «…», and the dangerous one is last, after a separator, wherever it was given | P1 | ui | [ui-parts](../../design/ui-parts.md#menu), P21, A9 |
 | PART-086 | Given the menu of a line, then its button is «⋯», named «خيارات أكثر» with whose it is | P1 | ui | [ui-parts](../../design/ui-parts.md#menu) |
 | PART-087 | Given an item whose act removes the menu's button, then the focus goes to what took its place | P0 | ui | [ui-parts](../../design/ui-parts.md#menu), X7, decision 9 |
+| PART-088 | Given an open list of a field in a window, when the window's button or the place beside the window is pressed, by mouse and by touch, then only the list closes; the next press acts | P0 | e2e | [ui-parts](../../design/ui-parts.md) (A press outside) |
+| PART-089 | Given the results of a search or a date field's open month, when something outside is pressed, then it is pressed; the results close and the month stays | P1 | e2e | [ui-parts](../../design/ui-parts.md) (A press outside) |
 
 ## Window
 
@@ -173,6 +175,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-156 | Given day and night, then the call has the same colours; it breathes four times and is still | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), P13 |
 | PART-157 | Given a call on the computer, then the search shrinks to its icon, unless someone is typing in it; the destinations keep their places | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b |
 | PART-158 | Given a name of 60 letters at 320 px, then the number and both buttons are whole | P1 | e2e | [ui-parts](../../design/ui-parts.md#the-doctors-call), L4b, decision 8 |
+| PART-159 | Given a panel on a phone with a call or a result over its top, when its back button gets the focus by keyboard, then it is not covered | P1 | e2e | [ui-parts](../../design/ui-parts.md#panel), X7 |
 
 ## Frame
 
