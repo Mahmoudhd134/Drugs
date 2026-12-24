@@ -58,11 +58,18 @@ curl.exe -i https://<address>/api/v1/self-check
 ```
 
 - **200** and `"works": true`: all is well.
-- **503** and `"works": false`: `stopped` names what doesn't work, `data` (the database) or `files` (the folder: missing, full, or without the Modify permission).
+- **503** and `"works": false`: `stopped` names what doesn't work, `data` (the database) or `files` (the folder: missing, or without the Modify permission).
 - **503** with an empty `stopped`: there is no fresh result. The application started a moment ago, or its checks stopped; the last one is in `checkedAt`. Ask again after a minute.
 
-`version` is the build that runs, with its commit. Asking never starts a check, so a monitoring tool may ask as often as it likes. IIS stops an app pool nobody uses (20 minutes by default) and the checks stop with it: set the pool's *Start Mode*
-to **AlwaysRunning** and its *Idle Time-out* to **0**.
+`version` is the build that runs, with its commit. Asking never starts a check, so a monitoring tool may ask as often as it likes.
+
+**Under IIS** the checks, and all other work without a user, run only while the application runs. IIS starts it at the first request and stops a pool nobody uses (20 minutes by default). To keep it running (from Microsoft's documentation, **not tried on a server yet**):
+
+1. The Windows feature **Application Initialization** (*Turn Windows features on or off* → *Internet Information Services* → *World Wide Web Services* → *Application Development Features*).
+2. The app pool's *Advanced Settings*: *Start Mode* **AlwaysRunning** and *Idle Time-out* **0**. Alone this starts only the worker process, not the application in it.
+3. The site's *Advanced Settings*: *Preload Enabled* **True**.
+
+After it, restart the pool, open nothing, wait two minutes, and ask the self-check: a 200 at the first question says that it works.
 
 ---
 
@@ -125,7 +132,7 @@ produces a ready-to-copy folder: **`D:\ClinicHub\publish`**.
 5. **Browse** to `http://localhost` (on the laptop) or `http://<laptop-ip>` from
    another device on the network.
 
-**Database:** PostgreSQL 15 or newer (older ones refuse a table the app creates at startup). Set the connection string on the server, e.g. an environment variable
+**Database:** PostgreSQL 15 or newer (`SELECT version();` shows it). On an older one the app stops at startup, says so and changes nothing. Set the connection string on the server, e.g. an environment variable
 `ConnectionStrings__DefaultConnection` (in `web.config` under `<environmentVariables>`).
 
 **Attached files — the app won't start without this:** files live on the server's disk, in a folder of their own. Set
