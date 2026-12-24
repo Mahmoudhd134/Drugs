@@ -95,6 +95,11 @@ export type SwitchFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
     onChange: (on: boolean) => Outcome | Promise<Outcome>;
     /** The state in words beside the switch («مفتوح», «مقفول»). */
     words?: { on: string; off: string };
+    /**
+     * The id of whose value it is, when the switch stays on the page while that changes. An act that still runs belongs to the one it
+     * was pressed for: the next one shows its own state, and a second press right after the first doesn't turn it.
+     */
+    subject?: string | number;
 } & Records;
 
 export type CheckboxFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
