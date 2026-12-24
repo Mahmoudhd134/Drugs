@@ -1,7 +1,7 @@
 # Foundation: technical
 
-> **Being built.** The declarations, tables, errors, keys and texts below are in the code. The server side is built; what is marked *to write* is the
-> SPA's. This file is the contract both the code and its tests follow.
+> **Being built.** The declarations, tables, errors, keys and texts below are in the code, and so are the server side and the SPA, but for what is marked
+> *to write*. This file is the contract both the code and its tests follow.
 
 ## Summary
 What every module stands on: which features and permissions exist, how a command says who may run it, the fixed pieces of the clinic's screens,
@@ -65,12 +65,38 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
 `Part` (`Common/Access`; SPA copy `features/foundation/contract/parts.ts`): five menu items, seven setup lines, eight more behind "More options", in
 this order. A module never adds one: it hangs its screen on one.
 
-SPA (*to write*, on the parts of `src/ui`):
-- A trial clinic gets the clinic frame with the five menu items and the setup page: names and order only. A piece without a page is plain text. A module
-  hangs a page with `{part, path, element}`; the list is put together in `src/app`.
-- At the end of the setup page, "Current pages": links to prescription, protocols and drugs, those the person's permissions open; none: no block. The three keep their addresses.
-- First screen: the prescription page for whoever may open it; everyone else the setup page.
-- Every other clinic, the template and the platform: today's menu and look. There the setup page's address is "page not found".
+### In the SPA
+On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial one (`context.isTrial`).
+
+| Piece | Does |
+|---|---|
+| `app/ClinicLayout.tsx` | The layout of every clinic page: `TrialClinicLayout` in a trial clinic, else today's `AppLayout`. `OnlyInTrialClinic` guards the routes only a trial clinic has: elsewhere their address goes where every unknown one goes |
+| `app/TrialClinicLayout.tsx` | Gives `ClinicFrame` the clinic, the person and what the name opens (the other language, "Switch clinic" with several, "Log out"), and wraps one of today's pages in the look and margins it has under `AppShell` |
+| `app/partPages.ts` | `PART_PAGES`, the modules' pages: `{part, path, element}`. Empty for now. A module adds its line here; the route (`path` and below it), the menu item or the setup line follow |
+| `app/SetupRoute.tsx` | The setup page with `PART_PAGES` and today's pages (`NAV_ITEMS`) the person's permissions open |
+| `features/foundation/frame/ClinicFrame.tsx` | The Frame with the five menu items. An item without a page is plain text. A page on a setup line marks "Clinic setup" as the open one |
+| `features/foundation/setup/SetupPage.tsx` | `/setup`: seven lines, "More options" (a button with `aria-expanded`) with eight, then "Current pages" |
+
+- **Names and order only.** A line or an item without a page is plain text: not pressable, no stop for Tab, read as text. `readLines` lets the modules' sentences stand on their lines;
+  the app passes none, since no route reads the place yet.
+- **Current pages:** links to prescription, protocols and drugs, those the person's permissions open; none: no block, heading included. When `/me` failed, the block says so with "Try again".
+  The three keep their addresses, their own look (also at night) and their work.
+- **First screen** (`/`): the prescription page for whoever may open it; everyone else `/setup`, never the "no permission" page.
+- **Back to the same place:** the setup page remembers, for each history entry, how far it was scrolled, whether "More options" was open and the line pressed, which gets the focus back.
+  A page on a line takes `useBackToSetup()` for its `PageTop`: it goes back in the history when it was opened from there, else opens `/setup`. From the menu the page starts at its top.
+- **Changing clinic:** the routes are mounted anew for each context, so nothing of one frame stays in the other.
+- **Every other clinic, the template and the platform:** today's menu, look and css. There `/setup` and the modules' addresses are unknown ones, which go to `/` as before.
+- **The styles:** `src/index.css` leaves out the files of the new pages and `src/ui/ui.css` reads them, so a class of a new page never reaches today's css.
+
+### The role editor of a trial clinic
+`RoleList` and `RoleEditorDialog` (`features/roles`) take the clinic's permissions from the Owner's role. When it holds more than `GET /permissions` has, the clinic reads words: `WordPicker` shows
+the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in the list names the groups. An ordinary clinic's editor is as it was.
+
+- `features/access/contract/permissionWords.ts` is a written copy of `PermissionWords` and of `[Requires]`. Texts: `permissions.<key>`, `permissionWords.<name>` for the three older words, `permissionGroups.<group>`.
+- The rules are in `features/roles/wordChoice.ts`. A word is ticked when the role holds all of its keys, and a press gives or takes all of them. A word another one needs is locked and says by whom, as in the other editor.
+- A role that holds only some keys of a word has it half ticked, with "The role has a part of this"; saving without a press leaves it so. Keys held only because another word needs them
+  (`drugs.list` for writing prescriptions) don't show it as half ticked.
+- A key without a word is shown last, under "Other permissions".
 
 ## Places
 A place is an interface of the foundation that other modules implement and register (`Features/Foundation/Contract/Places.cs`): `ISetupLine`, `ISetupLeft`, `IDownloadPart`,
@@ -114,17 +140,22 @@ caller's transaction when one is open. A row that can't be saved throws, so whoe
   person gets `changedByOther`, and a transaction they had open goes on.
 - **The content** is kept as text inside `Data`, so it reads back letter for letter (`jsonb` would reorder it). It isn't checked.
 
-In the SPA (`features/foundation/contract`, *to write*):
+In the SPA (`features/foundation/contract`):
 
 | Name | Temporary answer |
 |---|---|
-| `useClinicLook()` | Nasim's colours and the first letter of the clinic's name |
-| `formatAmount(300)` | «300 ج», "EGP 300" |
-| `<ConfirmChange>` | A window with both values, starting now; giving up changes nothing |
-| `useSaveItself(save)` | Saves when typing stops; says "saved" only after it was |
-| `<LeftOpen>` | On the module's own screens only |
-| `<StartFrom>` | "Start empty" only |
-| `<ReadyMessage>` | "Copy the text" |
+| `useClinicLook()` (*to write*) | Nasim's colours and the first letter of the clinic's name |
+| `formatAmount(300)` | «300 ج», "EGP 300"; piastres only when there are any: "EGP 1,250.50" |
+| `<ConfirmChange open onClose title from to act>` | A window with both values, starting now; giving up changes nothing. It closes when the change was made. When it wasn't, it stays and says why; without an answer it says that we don't know |
+| `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `saved` only after it was; `failed` keeps the text for `tryAgain`. `<SavedMark>` says it |
+| `<LeftOpen items>` | One strip with what was left open, on the module's own screens only |
+| `<StartFrom onStartEmpty>` | "Start empty" only |
+| `<ReadyMessage text>` | The text and "Copy the text", letter for letter |
+| `<AnnouncedLines read show>`, `useAnnounced(read)` | A place on a screen: its lines in the fixed order. One that failed has "We couldn't show this part" and "Try again", which asks that line only; the button's accessible name ends with the line's. Nobody announces: nothing, heading included |
+| `useBackToSetup()` | The back button of a page on a setup line |
+
+**The example modules** (`e2e/harness/foundation`, `npm run build:harness`): "Services and prices" with "8 services", its page, and a screen with every answer above, in the same frame and setup page. They are outside
+the application's build; the browser tests' API serves them at `/__harness/foundation/index.html`. What the address takes is at the top of `main.tsx`.
 
 ## Data model
 Migration `AddCoreFoundation`: adds only, existing rows keep their data.

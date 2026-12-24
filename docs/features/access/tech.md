@@ -221,7 +221,7 @@ whatever its `Status`.
   `Me.permissions` is the expanded key list.
 - Routes: `CLINIC_ROUTES` in `app/App.tsx` (`path`, `page`, permission rule, optional `denied`), each
   wrapped in `RequirePermission`. `/` (prescription) uses `denied: <FirstAllowedPage/>`
-  (`app/FirstAllowedPage.tsx`): the first `NAV_ITEMS` page the user may open, or the no-permission page without its home link (`/` would loop).
+  (`app/FirstAllowedPage.tsx`): the first `NAV_ITEMS` page the user may open, or the no-permission page without its home link (`/` would loop). In a trial clinic: the setup page.
 - `NAV_ITEMS` moved to `app/navigation.tsx` with a `permission`; the sidebar hides the rest.
 - Query hooks take `{enabled}` (`QueryOptions` in `api/types.ts`): `useDrugs`, `useDrugTree` (its `useDrugBucket`s
   run only under an open tree), `useProtocols`, `useProtocolPicker`, `useProtocol`; `DrugTree` / `ProtocolPicker` take

@@ -145,7 +145,8 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
   Program.cs                   settings, DI, middleware, migrate-on-startup, seeding (IStartupSeeder)
 ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwroot. Also holds a stub
                                ClinicHub.Web.csproj (in the solution; its Program.cs "Hello World" is unused)
-  src/app/                     App (routes), AppProviders, theme, chunkReload (reload once after a new deployment)
+  src/app/                     App (routes), AppProviders, theme, chunkReload (reload once after a new deployment), ClinicLayout (today's frame or a trial
+                               clinic's), partPages.ts (the modules' pages in a trial clinic)
   src/api/                     axios client, error → message, shared API types
   src/components/common/       reusable UI (PageHeader, BackButton, ListPagination, PageBoundary, SearchField, …)
   src/components/layout/       AppShell (app bar + sidebar + page), navButtonSx, AppLayout (clinic app), SimpleLayout
@@ -163,6 +164,8 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
                                AttachmentList, AttachmentPreview, attachmentRequests, functions.ts
   src/ui/                      the parts of new pages (docs/design/ui-parts.md), in force only under a UiRoot; theme/: the values, the looks, the
                                calculation of a clinic's colours and the script that writes the css. Today's pages don't use them
+  src/features/foundation/     contract/ (what the modules share: parts.ts, the places, the temporary answers), frame/, setup/: a trial clinic's frame and
+                               setup page ([foundation](../features/foundation/tech.md))
   src/features/operations/     TrialStrip (the strip of a trial copy, mounted by App above every page)
   src/hooks/                   useLanguage, useDebouncedValue, useFormatDate, useSingleFlight, useDialogSave, useOpeningKey
   src/i18n/                    languages.ts, locales/en/ and locales/ar/ (one file per module, joined by index.ts)
@@ -629,6 +632,7 @@ Swagger UI is available in Development at `/swagger`.
 | `/groups`, `/groups/new`, `/groups/:id` | redirect (replace) to the same `/protocols…` route, id, query and hash kept (M1.7a) |
 | `/drugs` | `DrugsPage` (`drugs.list`) |
 | `/manage` | redirects to `/drugs` (old URL) |
+| `/setup` | `SetupPage`, in a trial clinic only; elsewhere an unknown address, as below |
 | `*` | redirects to `/` |
 
 - `AppShell` (`components/layout`): fixed app bar (logo + app name, a link to the context's home; a context label;
@@ -637,6 +641,8 @@ Swagger UI is available in Development at `/swagger`.
   the entries (the sidebar is a `<nav>` landmark), an optional banner, the page in a `PageBoundary` (`Suspense` + an
   error boundary: "Couldn't load — Reload" instead of a blank app when a page's chunk fails; `SimpleLayout` and the
   clinic page's tabs use it too).
+- `ClinicLayout` (`app/`) chooses the frame of a clinic: `AppLayout`, or in a trial clinic the frame and setup page of [foundation](../features/foundation/tech.md#in-the-spa), loaded only there with their styles.
+  Today's pages work in both.
 - `AppLayout` (clinic app) = `AppShell` with the clinic name (the template as "Template clinic", translated:
   `useContextLabel`), a warning banner in the template clinic (with "Back to platform admin" for the super admin), and `NAV_ITEMS`
   (`app/navigation.tsx`, each with its `permission`; items the user can't open are hidden). Add new modules to

@@ -714,6 +714,10 @@ No real page mounts the attachment components yet, so their e2e cases (`e2e/atta
 - **Drops** are `dropFiles` and `dropOutside` (`attachmentsDrop.ts`). A script's drop never navigates, so a drop outside is proved by the cancelled events, not by staying on the page.
 - **A PDF** needs real mode with a download served as `text/html`, because memory mode's blob is already a PDF, so a removed `asPdf` would pass there. Headless Chromium has no viewer: force `navigator.pdfViewerEnabled` in `addInitScript`, read the iframe's blob in the page, and ignore the download the frame fires. A PDF really opening in a viewer is ATT-258, in the [dress rehearsal](dress-rehearsal.md).
 
+### The example modules' page
+
+`e2e/harness/foundation/`, built and served like the attachments harness, at `/__harness/foundation/index.html`: the frame and setup page of a trial clinic with example modules and no session ([foundation](../features/foundation/tech.md)). The page after `#`: `/setup`, `/services`, `/example`, `/changes`. `<html data-asked>` lists what the page asked the modules: `all`, or the line asked again.
+
 ## Known bugs
 
 A test that fails because the app contradicts a **clear** doc is never weakened to pass. From the end of M1.6, a bug a

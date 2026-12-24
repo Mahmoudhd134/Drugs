@@ -80,7 +80,7 @@ Shapes (`Application/Features/Identity/Sessions/AuthResult.cs`, `ContextDto.cs`,
 `ClinicHub.Web/src/features/auth/types.ts`) follow HLD 8.1:
 `AuthResult { accessToken, expiresAt, context | null, contexts[] }`;
 `Context` = `{ type: "clinic", clinicId, clinicName, isTemplate, roles: string[] }` or `{ type: "platform" }`; a trial clinic
-also has `isTrial: true`, and the field is left out for every other context (the web app doesn't read it);
+also has `isTrial: true`, and the field is left out for every other context (the web app gives it the frame of [foundation](../foundation/tech.md#in-the-spa));
 `Me { user: { id, phone, isSuperAdmin }, context, staff: { id, fullName } | null, permissions }`.
 `roles` lists the user's role names in that clinic and `permissions` the expanded permission keys in a
 clinic context (`[]` otherwise), both since M1.3 ([access](../access/tech.md)).
