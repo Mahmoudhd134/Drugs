@@ -47,14 +47,14 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
         // The menu is still seen for a moment after a choice
         if (isChosen.current || running.current.has(id)) return;
         isChosen.current = true;
-        const uncover = isPointed.current && popup.current ? underMenu.cover(popup.current) : undefined;
+        const uncover = isPointed.current && popup.current ? underMenu.cover(popup.current, button.current) : undefined;
         tell(false);
         flushSync(() => setIsOpen(false));
         button.current?.focus({preventScroll: true});
         // Its line, or what it stands in, is guarded like for a button there
         const endLine = button.current ? begin?.(button.current) : undefined;
         const end = (outcome: Outcome) => {
-            // Not done, the page says so and may move the lines: trying again goes through the menu, which is spared
+            // Not done, the page says so and may move the lines: trying again goes through the menu and its button, which are spared
             uncover?.(outcome !== "opened");
             endLine?.(isActed(outcome));
         };
