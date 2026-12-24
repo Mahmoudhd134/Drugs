@@ -11,8 +11,27 @@ public interface IAccessLog
     Task<Result> AddAsync(PatientAccess access, CancellationToken cancellationToken = default);
 }
 
-/// <param name="PatientId">Null = the whole clinic (the data download).</param>
-public sealed record PatientAccess(int? PatientId, string Part, PatientAccessKind Kind);
+/// <param name="PatientId">Null = no single patient: the whole clinic (the data download).</param>
+/// <param name="Part">What of the patient's data.</param>
+public sealed record PatientAccess(int? PatientId, PatientPart Part, PatientAccessKind Kind);
+
+/// <summary>
+/// A part of a patient's data (their file, a visit's notes), as the access log names it. Made only from a value written in the code, so nothing
+/// about the patient fits in: the module declares its parts as an enum of its own, named after the module:
+/// <c>PatientPart.Of(VisitPart.Notes)</c>.
+/// </summary>
+public sealed record PatientPart
+{
+    private PatientPart(string name) => Name = name;
+
+    /// <summary>The enum's name and the value's (<c>VisitPart.Notes</c>). It stays in the rows: neither is renamed later.</summary>
+    public string Name { get; }
+
+    public static PatientPart Of<TPart>(TPart part) where TPart : struct, Enum =>
+        Enum.IsDefined(part)
+            ? new PatientPart($"{typeof(TPart).Name}.{part}")
+            : throw new ArgumentException($"{part} is no value of {typeof(TPart).Name}.", nameof(part));
+}
 
 public enum PatientAccessKind
 {

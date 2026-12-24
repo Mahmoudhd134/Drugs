@@ -158,7 +158,7 @@ trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is save
 What is saved is a row of `FoundationEntries`, written by `IFoundationEntryWriter` (the drafts and versions by `TemporaryVersions` itself), saved at once in the
 caller's transaction when one is open. A row that can't be saved throws, so whoever writes an access line before opening the data never opens it.
 
-- **What a row is about** is a `Subject(Module, Id)`, kept as `module:id`: waiting items, approvals, drafts and versions, and the question of `IStopping`. Two modules never meet on one. A blank or too long part, or a colon in the module, throws.
+- **What a row is about** is a `Subject(Module, Id)`, kept as `module:id`: the history of changes, waiting items, approvals, drafts and versions, and the question of `IStopping`. Two modules never meet on one. A blank or too long part, or a colon in the module, throws.
 - **Waiting:** one open row per subject (a unique index). Adding it again gives that row the new content, person and time, in one statement, also when two add at once. Settling keeps the row, turns its `Kind` from `waiting` to `settled` and writes
   who and when; when nothing waits about the subject, nothing happens and it is a success. `IsForInformation`: nothing to do about it, only to know it.
 - **Approvals:** one waiting request per subject (a unique index).
@@ -168,6 +168,7 @@ caller's transaction when one is open. A row that can't be saved throws, so whoe
   - `WithdrawAsync(id)` withdraws it only while it waits, and gives it as it stands: an answer that came first stays.
   - `ApprovalEnded(Id, Subject)`, a MediatR notification, is published once a request doesn't wait any more. Nobody answers in the temporary answer, so only a withdrawal raises it, its own or that of a changed request. It is published after the commit (`IAfterCommit`), so never for what was rolled back, in the scope and with the caller of whoever ended it.
     The module looks at the subject's module and **reads the approval again**. It isn't kept: when the application stops between the commit and the publishing, or a handler before it throws, a module hears nothing, so it also reads the approval before it acts on it.
+- **An access line** names what was opened with a `PatientPart`, made only from a value of the module's own enum (`PatientPart.Of(VisitPart.Notes)`, kept as `VisitPart.Notes`), so no text about a patient can get into it.
 - **Mistakes of the code throw** where they are written, before anything else: a permission nobody registered, an item or a request for nobody.
 - **`Sentence.Values`** never hold a patient's name, phone or anything written about them: a sentence stays in rows and is shown to people who may not open the patient.
 - **Drafts:** `SaveDraftAsync` takes what the person had open (`SeenVersion`): the draft's `ChangedAt`, or with no draft the newest published number (null = nothing published). Anything else than what is there now is `changedByOther`: also a
