@@ -29,14 +29,14 @@ const TEXTS = {
         unknown: "لا نعرف هل حُفظ. تأكد قبل أن تكرر.",
         saved: "محفوظ", failed: "لم يُحفظ بعد", unknownSave: "لا نعرف هل حُفظ", tryAgain: "حاول مرة أخرى",
         startEmpty: "ابدأ فارغًا", copy: "انسخ النص", copied: "نُسخ النص", notCopied: "لم يُنسخ النص. حدّده وانسخه بنفسك.",
-        twoOthers: "اثنان آخران ينتظران", allLeft: "كل ما بقي مفتوحًا",
+        oneOther: "واحد آخر ينتظر", twoOthers: "اثنان آخران ينتظران", allLeft: "كل ما بقي مفتوحًا",
     },
     en: {
         now: "Now", after: "After the change", startsNow: "It starts now.", notNow: "Not now", notDone: "Not saved. Try again.",
         unknown: "We don't know if it was saved. Check before you repeat.",
         saved: "Saved", failed: "Not saved yet", unknownSave: "We don't know if it was saved", tryAgain: "Try again",
         startEmpty: "Start empty", copy: "Copy the text", copied: "The text is copied", notCopied: "The text wasn't copied. Select it and copy it yourself.",
-        twoOthers: "2 others wait", allLeft: "Everything left open",
+        oneOther: "1 other waiting", twoOthers: "2 others waiting", allLeft: "Everything left open",
     },
 };
 
@@ -238,6 +238,12 @@ describe.each(["ar", "en"] as const)("start from, a ready message and what was l
         await user.click(screen.getByRole("button", {name: t.copy}));
         expect(await screen.findByText(t.notCopied)).toBeInTheDocument();
         expect(screen.queryByText(t.copied)).not.toBeInTheDocument();
+    });
+
+    test("one more than fits is counted in the singular @ANS-023", async () => {
+        const items = [1, 2, 3, 4].map(number => ({id: String(number), text: `Form ${number}`}));
+        await onAScreen(lang, <LeftOpen items={items}/>);
+        expect(await screen.findByRole("button", {name: reads(t.oneOther)})).toBeInTheDocument();
     });
 
     test("what was left open stands on the module's screen, all of it when asked, and on no other @ANS-023", async () => {
