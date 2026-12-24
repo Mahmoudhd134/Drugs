@@ -137,6 +137,47 @@ describe("SearchField @area:ux", () => {
         expect(onAdd).toHaveBeenCalledTimes(1);
     });
 
+    const FAILED = {ar: ["لم ينجح البحث.", "حاول مرة أخرى"], en: ["The search didn't work.", "Try again"]} as const;
+    test.each([["ar", undefined], ["ar", []], ["ar", [ALI]], ["en", undefined]] as const)("%s, a search that failed (results: %j): it says so, not that there is nothing, and offers to try again @PART-203", async (lang, results) => {
+        const onSearchAgain = vi.fn();
+        const drawn = (failed: boolean, found: readonly Person[] | undefined) => (
+            <Held start="">{(text, set) => (
+                <SearchField label="ابحث عن مريض" text={text} onTextChange={set} results={found} keyOf={person => person.id} nameOf={person => person.name}
+                             show={person => person.name} onChoose={vi.fn()} onSearchAgain={failed ? onSearchAgain : undefined}/>
+            )}</Held>
+        );
+        const {user, again} = await show(drawn(true, results), {lang});
+        const heard = listen();
+        const [sentence, words] = FAILED[lang];
+        await user.type(field(), "علي");
+        const button = await screen.findByRole("button", {name: words});
+        expect(screen.getAllByText(sentence).length).toBeGreaterThan(0);
+        await waitFor(() => expect(heard[heard.length - 1]).toBe(sentence));
+        for (const other of ["لا نتائج", "Nothing found", "جارٍ التحميل", "Loading"]) expect(screen.queryByText(other), other).not.toBeInTheDocument();
+        expect(options()).toEqual([]);
+        await user.click(button);
+        expect(onSearchAgain).toHaveBeenCalledTimes(1);
+        expect(field()).toHaveValue("علي");
+
+        // The page searches again, and finds someone
+        again(drawn(false, undefined));
+        await waitFor(() => expect(screen.queryByText(sentence)).not.toBeInTheDocument());
+        again(drawn(false, [ALI]));
+        await waitFor(() => expect(options()).toEqual(["علي حسن"]));
+    });
+
+    test.each(["{Tab}", "{ArrowDown}"])("a search that failed: %s goes to «حاول مرة أخرى» @PART-203", async key => {
+        const onSearchAgain = vi.fn();
+        const {user} = await showField({onSearchAgain});
+        await user.type(field(), "علي");
+        const button = await screen.findByRole("button", {name: "حاول مرة أخرى"});
+        await user.keyboard(key);
+        await waitFor(() => expect(button).toHaveFocus());
+        await user.keyboard("{Enter}");
+        expect(onSearchAgain).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    });
+
     test("Enter that ends a word being composed chooses and sends nothing @PART-056", async () => {
         const {user, onChoose, onSubmit} = await showField();
         await user.type(field(), "عل");

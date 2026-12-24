@@ -32,6 +32,11 @@ const saysDay = (text: string, day: string) => {
     const words = text.split(/[^\p{L}\p{N}]+/u);
     return day.split(" ").every(word => words.includes(word));
 };
+/** Opens the month behind «اعرض الشهر», where a field that has its day keeps it. */
+const openMonth = async (user: Awaited<ReturnType<typeof show>>["user"], lang: "ar" | "en" = "ar") => {
+    await user.click(await screen.findByRole("button", {name: lang === "ar" ? "اعرض الشهر" : "Show the month"}));
+    return month();
+};
 const dayIn = (grid: HTMLElement, day: string) =>
     [...within(grid).queryAllByRole("button"), ...within(grid).queryAllByRole("gridcell")]
         .find(cell => saysDay(plain(cell.getAttribute("aria-label")), day))!;
@@ -79,9 +84,44 @@ describe("DateField: the near days @area:ux", () => {
 });
 
 describe("DateField: the month @area:ux", () => {
+    test.each([["ar", "اعرض الشهر"], ["en", "Show the month"]] as const)("%s: with a day already there the month waits behind «%s» @PART-208", async (lang, words) => {
+        const {user, onChange} = await showField("2026-12-24", {lang, near: ["2026-12-22", "2026-12-23"]});
+        expect(await screen.findAllByRole("spinbutton")).toHaveLength(3);
+        expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+        await user.click(screen.getByRole("button", {name: words}));
+        expect(await month()).toBeInTheDocument();
+        expect(screen.queryByRole("button", {name: words})).not.toBeInTheDocument();
+        // The button went with its press
+        await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test("without a day the month is open at once @PART-208", async () => {
+        await showField(null);
+        expect(await month()).toBeInTheDocument();
+        expect(screen.queryByRole("button", {name: "اعرض الشهر"})).not.toBeInTheDocument();
+    });
+
+    test("in the month too «اليوم» is the page's day, not the device's @PART-065", async () => {
+        vi.useFakeTimers({toFake: ["Date"], now: new Date("2026-12-24T09:00:00Z")});
+        await showField(null, {today: "2026-12-23"});
+        const grid = await month();
+        expect(plain(dayIn(grid, "23 ديسمبر").getAttribute("aria-label"))).toContain("اليوم");
+        expect(plain(dayIn(grid, "24 ديسمبر").getAttribute("aria-label"))).not.toContain("اليوم");
+    });
+
+    test.each([["ar", "19 ديسمبر", "25 ديسمبر"], ["en", "December 19", "December 25"]] as const)("%s: a week goes from Saturday %s to Friday %s @PART-063", async (lang, saturday, friday) => {
+        await showField(null, {lang});
+        const grid = await month();
+        const [first, last] = [saturday, friday].map(day => dayIn(grid, day));
+        const week = first.closest("tr")!;
+        expect(week).toContainElement(last);
+        expect([...week.cells].map(cell => [first, last].findIndex(day => cell.contains(day)))).toEqual([0, -1, -1, -1, -1, -1, 1]);
+    });
+
     const onDay24 = async (options: Options = {}) => {
         const shown = await showField("2026-12-24", options);
-        const grid = await month();
+        const grid = await openMonth(shown.user, options.lang);
         const start = dayIn(grid, options.lang === "en" ? "December 24" : "24 ديسمبر");
         act(() => start.focus());
         return {...shown, grid};
@@ -94,7 +134,7 @@ describe("DateField: the month @area:ux", () => {
 
     test("Tab reaches the chosen day @PART-063", async () => {
         const {user} = await showField("2026-12-24");
-        const grid = await month();
+        const grid = await openMonth(user);
         await tabInto(user, grid);
         expect(saysDay(focusedDay(), "24 ديسمبر"), focusedDay()).toBe(true);
     });
@@ -103,7 +143,7 @@ describe("DateField: the month @area:ux", () => {
         ["ar", "{ArrowLeft}", "25 ديسمبر"], ["ar", "{ArrowRight}", "23 ديسمبر"], ["ar", "{ArrowDown}", "31 ديسمبر"], ["ar", "{ArrowUp}", "17 ديسمبر"],
         ["ar", "{PageUp}", "24 نوفمبر"], ["ar", "{PageDown}", "24 يناير 2027"], ["ar", "{Home}", "السبت 19 ديسمبر"], ["ar", "{End}", "الجمعة 25 ديسمبر"],
         ["en", "{ArrowRight}", "December 25"], ["en", "{ArrowLeft}", "December 23"], ["en", "{ArrowDown}", "December 31"],
-        ["en", "{Home}", "Sunday December 20"], ["en", "{End}", "Saturday December 26"],
+        ["en", "{Home}", "Saturday December 19"], ["en", "{End}", "Friday December 25"],
     ] as const)("%s: %s goes to %s @PART-063", async (lang, key, day) => {
         const {user, onChange} = await onDay24({lang});
         await user.keyboard(key);
@@ -158,6 +198,35 @@ describe("DateField: typed @area:ux", () => {
         await user.click(screen.getByText("بعد الموعد"));
         expect(onChange).toHaveBeenLastCalledWith(null);
         expect(await screen.findByText(/^اختر يومًا من .*22 ديسمبر.* إلى .*30 ديسمبر/)).toBeVisible();
+    });
+
+    test.each([
+        ["ar", "اكتب السنة بأربعة أرقام، مثل 2026."], ["en", "Write the year in four digits, such as 2026."],
+    ] as const)("%s: a year of two digits is wrong, with its own sentence, and is no day until it is whole @PART-200", async (lang, sentence) => {
+        const {user, onChange} = await showField(null, {lang});
+        await typeDay(user, ["24", "12", "26"], lang);
+        expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+        await user.click(screen.getByText("بعد الموعد"));
+        expect(await screen.findByText(sentence)).toBeVisible();
+        expect(document.querySelector("[aria-invalid=true]"), "the field is wrong").not.toBeNull();
+        expect(plain(screen.getByRole("spinbutton", {name: PIECES[lang][2]}).textContent)).toMatch(/^0*26$/);
+        expect(onChange.mock.calls.filter(([value]) => value !== null)).toEqual([]);
+
+        await user.click(screen.getByRole("spinbutton", {name: PIECES[lang][2]}));
+        await user.keyboard("2026");
+        await user.click(screen.getByText("بعد الموعد"));
+        expect(onChange).toHaveBeenLastCalledWith("2026-12-24");
+        expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+        expect(document.querySelector("[aria-invalid=true]")).toBeNull();
+    });
+
+    test("a good day whose year becomes two digits is no day any more @PART-200", async () => {
+        const {user, onChange} = await showField("2026-12-24");
+        await user.click(await screen.findByRole("spinbutton", {name: PIECES.ar[2]}));
+        await user.keyboard("26");
+        await user.click(screen.getByText("بعد الموعد"));
+        expect(onChange).toHaveBeenLastCalledWith(null);
+        expect(await screen.findByText("اكتب السنة بأربعة أرقام، مثل 2026.")).toBeVisible();
     });
 
     test("a day half typed is no day yet @PART-064", async () => {

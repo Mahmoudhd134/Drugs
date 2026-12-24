@@ -55,9 +55,9 @@ describe("Bell @area:ux", () => {
         ["ar", 0, "التنبيهات: لا شيء ينتظر ردًا"], ["ar", 1, "التنبيهات: واحد ينتظر ردًا"], ["ar", 2, "التنبيهات: اثنان ينتظران ردًا"],
         ["ar", 3, "التنبيهات: 3 تنتظر ردًا"], ["ar", 10, "التنبيهات: 10 تنتظر ردًا"], ["ar", 11, "التنبيهات: 11 تنتظر ردًا"],
         ["ar", 99, "التنبيهات: 99 تنتظر ردًا"], ["ar", 100, "التنبيهات: 100 تنتظر ردًا"],
-        ["en", 0, "Notifications: nothing waits for a reply"], ["en", 1, "Notifications: 1 waits for a reply"], ["en", 2, "Notifications: 2 wait for a reply"],
-        ["en", 3, "Notifications: 3 wait for a reply"], ["en", 10, "Notifications: 10 wait for a reply"], ["en", 11, "Notifications: 11 wait for a reply"],
-        ["en", 99, "Notifications: 99 wait for a reply"], ["en", 100, "Notifications: 100 wait for a reply"],
+        ["en", 0, "Notifications: nothing waiting for a reply"], ["en", 1, "Notifications: 1 waiting for a reply"], ["en", 2, "Notifications: 2 waiting for a reply"],
+        ["en", 3, "Notifications: 3 waiting for a reply"], ["en", 10, "Notifications: 10 waiting for a reply"], ["en", 11, "Notifications: 11 waiting for a reply"],
+        ["en", 99, "Notifications: 99 waiting for a reply"], ["en", 100, "Notifications: 100 waiting for a reply"],
     ] as const)("%s, %d waiting: «%s» @PART-071", async (lang, count, name) => {
         await show(<Bell count={count} onPress={nothing}/>, {lang});
         expect(screen.getByRole("button", {name})).toBeInTheDocument();
@@ -97,6 +97,30 @@ describe("Frame @area:ux", () => {
                 <PageTop title="المرضى"/>
             </Frame>);
         expectInOrder(place.skip(), place.bar(), place.page(), phoneMenu());
+    });
+
+    test.each([
+        ["ar", "مشكلة أو طلب", "اقفل أو بدّل", "المزيد"], ["en", "Problem or request", "Lock or switch user", "More"],
+    ] as const)("%s: the frame's own words: «%s», «%s», «%s» @PART-209", async (lang, report, lock, more) => {
+        setViewportWidth(1366);
+        await show(
+            <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={DESTINATIONS.slice(0, 3)} onNavigate={nothing} person="سارة" onLock={nothing} onReport={nothing}>
+                <PageTop title="المرضى"/>
+            </Frame>, {lang});
+        for (const name of [report, lock, more]) expect(screen.getAllByRole("button", {name}).length, name).toBeGreaterThan(0);
+    });
+
+    test("the bar's empty search says what can be searched for, and has it as its name too @PART-210", async () => {
+        setViewportWidth(1366);
+        const label = "الاسم أو الموبايل أو رقم الملف";
+        await show(
+            <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={DESTINATIONS.slice(0, 3)} onNavigate={nothing} person="سارة"
+                   search={<BarSearch label={label} text="" onTextChange={nothing} results={[]} keyOf={String} nameOf={String} show={String} onChoose={nothing}/>}>
+                <PageTop title="المرضى"/>
+            </Frame>);
+        const search = screen.getByRole("combobox", {name: label, hidden: true});
+        expect(search).toHaveAttribute("placeholder", label);
+        expect((search as HTMLInputElement).labels?.[0]).toHaveTextContent(label);
     });
 
     test("destinations are links, the open one is the current page @PART-160", async () => {

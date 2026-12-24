@@ -343,6 +343,31 @@ test.describe("Parts: every part in every state @area:ux", () => {
         });
     }
 
+    test("a phone number stays on one line in every part, wherever the line ends @PART-211", async ({page}) => {
+        const PHONE = "0100 000 0184";
+        const LEADS = {ar: ["رقم", "رقم الموبايل", "رقم موبايل المريض", "رقم موبايل المريض الجديد", "رقم موبايل المريض الجديد هو"], en: ["Call", "Call him on", "Call the patient on", "Call the new patient on", "Call the new patient today on"]};
+        const broken: string[] = [];
+        await page.setViewportSize(SIZES.small);
+        for (const lang of LANGS) {
+            await openScene(page, "Mixed text", {lang});
+            for (const lead of LEADS[lang]) {
+                await tell(page, {text: `${lead} ${PHONE}`});
+                await expect(page.locator("[data-takes=BackButton]")).toContainText(lead);
+                const lines = await page.locator("[data-takes]").evaluateAll((all, phone) => all.flatMap(part => window.gallery.texts(part).flatMap(node => {
+                    const at = node.data.indexOf(phone);
+                    if (at < 0) return [];
+                    const range = document.createRange();
+                    range.setStart(node, at);
+                    range.setEnd(node, at + phone.length);
+                    return [{part: part.getAttribute("data-takes")!, lines: new Set([...range.getClientRects()].filter(({width}) => width > 0).map(({top}) => Math.round(top))).size}];
+                })), PHONE);
+                expect(lines.length, `${lead}: the parts with the number`).toBeGreaterThanOrEqual(15);
+                broken.push(...lines.filter(({lines}) => lines !== 1).map(({part}) => `${part}: ${lead} ${PHONE}`));
+            }
+        }
+        expect(broken, "broken over lines").toEqual([]);
+    });
+
     test("with reduced motion windows, panels, menus, results, calls and the working mark don't move @PART-011", async ({page}) => {
         await page.emulateMedia({reducedMotion: "reduce"});
         for (const size of ["computer", "phone"] as const) {

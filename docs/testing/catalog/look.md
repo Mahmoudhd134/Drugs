@@ -20,6 +20,8 @@ Source: [the parts' contract § For all parts](../../design/ui-parts.md#for-all-
 | LOOK-012 | Given the parts' root, when the device goes to night or crosses 1099 and 767 px, then the names take the night, tablet and phone values inside the root; the call's colours stay | P0 | e2e | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md), K2, P13 |
 | LOOK-013 | Given either look, then the part's words are drawn in that look's own font, Arabic and Latin, from the application's own files, with no request to another host | P1 | e2e | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md), K2 |
 | LOOK-014 | Given each font in the repository, then its licence lies beside it | P2 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
+| LOOK-039 | Given a look's colour that isn't `#RRGGBB` (none, a name, three digits, no sign, see-through), then the calculation refuses it by saying how a colour is written | P1 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
+| LOOK-046 | Given a look with an unknown font, one that no sheet brings, one that is brought and gone, a missing font file or a fixed colour that is none, then the check of the looks fails and names it | P1 | unit | [theme README](../../../ClinicHub.Web/src/ui/theme/README.md) |
 
 ## Lint
 
@@ -36,12 +38,19 @@ Source: [the parts' contract § For all parts](../../design/ui-parts.md#for-all-
 | LOOK-028 | Given a new page's folder, then the rule applies to it without being told; a folder is out only by the written list | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-029 | Given the written list of older folders, when one is added, or one stays that is gone, then the check fails: the list only shrinks | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-030 | Given the real `src/ui` and the gallery, then nothing is found | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-033 | Given an older page that is named only in the lint's list or only in today's css, then the lint stops and names it | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-034 | Given a new page or a part that brings a library with a look of its own (components, styles, icons, fonts), however it is imported, then it fails and names it; `lucide-react` and the parts pass, and so do the older pages and the written list | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-035 | Given classes in a plain map or constant, from a function, joined from a list, spread into an element or into `cx()`, then they fail; `cx()`, constants and maps of `cx()`, and properties named `className` or `…ClassName` pass | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-036 | Given a `.ts` file of a new page, or a css file outside `src/ui`, with a value by hand, then it fails; the older pages' files are left out | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-037 | Given a layer, a see-through, a line height, a part of the screen, a move or origin to one side, or an icon's size by hand, also in a style kept apart from its element, then it fails; the names pass, and a move with its `rtl:` twin | P1 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts), X11 |
+| LOOK-038 | Given what only looks like a value (a table's `size`, "Order #1234", an address or a sentence with 12px, `lineClamp`, both upper corners alike, no shadow), then it passes | P1 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 
 ## Today's pages
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
 | LOOK-040 | Given the css the application is built with, then nothing in it comes from `src/ui`, the gallery, the tests or the scripts: no name, rule or class of theirs reaches a page of today | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
+| LOOK-032 | Given a new page in any new folder with classes that no part uses, then the parts' css makes each of them with our value and today's css none; today's css has those of the older pages | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-041 | Given the parts' built css, then every rule stands under the parts' attribute, none of its layers comes before the application's own, and its keyframes, registered properties and font families have names that today's css doesn't use | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-042 | Given the css of today's pages, then it has no `color-scheme`, no night rule and no font face | P0 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |
 | LOOK-043 | Given the application's build, then it holds no gallery and no booking panel | P1 | unit | [ui-parts § For all parts](../../design/ui-parts.md#for-all-parts) |

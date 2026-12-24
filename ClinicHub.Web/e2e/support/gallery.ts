@@ -16,7 +16,7 @@ export const UI_TEXTS = {
     },
     en: {
         back: "Back", close: "Close", undo: "Undo", notNow: "Not now", more: "More", today: "Today", tomorrow: "Tomorrow", anotherDay: "Another day",
-        calledNow: "Called now", noReply: "No reply", skip: "Go to the content", menu: "Main menu", bell: /^Notifications/,
+        calledNow: "Patient called now", noReply: "No reply", skip: "Go to the content", menu: "Main menu", bell: /^Notifications/,
     },
 } as const;
 

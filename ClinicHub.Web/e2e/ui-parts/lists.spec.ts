@@ -138,6 +138,42 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
         await expect(page.locator("[aria-haspopup=menu]")).toBeFocused();
     });
 
+    test("an item under the pointer has its own tint: the dangerous one that of danger; a pressed one shows it @PART-204", async ({page}) => {
+        await openExample(page, "menu", "With words");
+        await page.locator("[aria-haspopup=menu]").click();
+        const colourOf = (name: RegExp) => page.getByRole("menuitem", {name}).evaluate(e => getComputedStyle(e).backgroundColor);
+        const [tint, danger] = [await colorOf(page, "main-soft"), await colorOf(page, "danger-soft")];
+        await page.getByRole("menuitem", {name: /^ألغِ الحجز/}).hover();
+        await expect.poll(() => colourOf(/^ألغِ الحجز/), {message: "the dangerous one"}).toBe(danger);
+        await page.getByRole("menuitem", {name: /^اطبع الموعد/}).hover();
+        await expect.poll(() => colourOf(/^اطبع الموعد/), {message: "another"}).toBe(tint);
+        await expect.poll(() => colourOf(/^ألغِ الحجز/), {message: "the dangerous one when the pointer left it"}).not.toBe(danger);
+        await page.mouse.down();
+        await expect.poll(() => colourOf(/^اطبع الموعد/), {message: "while it is pressed"}).not.toBe(tint);
+        await page.mouse.up();
+        await expect.poll(() => logOf(page)).toEqual(["print"]);
+    });
+
+    test("with the system's own colours the chosen option and the state of a switch are seen @PART-205", async ({page}) => {
+        await page.emulateMedia({forcedColors: "active"});
+        const fillOf = (role: "radio" | "switch", name: string) => page.getByRole(role, {name, exact: true}).evaluate(e => {
+            const [box, inside] = [getComputedStyle(e), e.firstElementChild && getComputedStyle(e.firstElementChild)];
+            return {box: box.backgroundColor, inside: inside?.backgroundColor};
+        });
+        await openScene(page, "Choice");
+        await page.getByText("إعادة", {exact: true}).click();
+        await page.mouse.move(0, 0);
+        await expect.poll(async () => (await fillOf("radio", "إعادة")).box !== (await fillOf("radio", "كشف")).box, {message: "the chosen option's mark is filled"}).toBe(true);
+        const states = [];
+        for (const example of ["Switch", "Switch on"]) {
+            await openExample(page, "field", example);
+            const state = await fillOf("switch", "الحجز بالتليفون");
+            expect(state.inside, `${example}: its thumb isn't lost in it`).not.toBe(state.box);
+            states.push(state);
+        }
+        expect(states[1].box, "on and off differ").not.toBe(states[0].box);
+    });
+
     test("a press outside a menu closes it and does nothing to what lies under the pointer @PART-083", async ({page}) => {
         await page.setViewportSize(SIZES.computer);
         await openScene(page, "Page with a menu");

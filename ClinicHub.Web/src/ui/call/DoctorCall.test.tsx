@@ -29,6 +29,11 @@ describe("DoctorCall @area:ux", () => {
         expect(heard[1]).toContain("منى سعيد");
     });
 
+    test.each([["ar", "مطلوب الآن"], ["en", "Patient called now"]] as const)("%s: «%s» @PART-209", async (lang, words) => {
+        await show(drawn(ALI), {lang});
+        expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+    });
+
     test("two calls: the older with «+1» @PART-155", async () => {
         await show(drawn(ALI, 1));
         const enter = screen.getByRole("button", {name: "أدخل علي"});

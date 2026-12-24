@@ -61,7 +61,8 @@ test.describe("Parts: the panel @area:ux", () => {
         await page.setViewportSize(SIZES.tablet);
         await openScene(page, "Page");
         // At the start side, where the panel leaves the page to be seen
-        await tell(page, {menu: true});
+        await tell(page, {menu: true, finds: true});
+        await expect(page.getByRole("combobox", {name: "ابحث في القائمة"})).toBeVisible();
         const behind = page.locator("main [aria-haspopup=menu]");
         const {left, right, top, bottom} = await rectOf(behind);
         await tell(page, {panel: "fields"});
@@ -145,6 +146,25 @@ test.describe("Parts: the panel @area:ux", () => {
         await expectOnTop(first, "the first field");
         await expectOnTop(page.getByRole("complementary").getByRole("heading").first(), "the new name");
         expect(await page.evaluate(() => scrollY)).toBe(pageAt);
+    });
+
+    test("with no internet its sentence stands at the top of a panel that fills the phone; beside a panel the page's own shows @PART-201", async ({page}) => {
+        const sentence = page.getByText("لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل.", {exact: true}).filter({visible: true});
+        for (const size of ["phone", "tablet", "computer"] as const) {
+            await page.setViewportSize(SIZES[size]);
+            await openScene(page, "Page with a panel");
+            await tell(page, {offline: true});
+            await settle(page);
+            await expect(sentence, `${size}: once on the screen`).toHaveCount(1);
+            // On the tablet the panel may lie over the end of the strip
+            if (size !== "tablet") await expectOnTop(sentence, `${size}: the sentence`);
+            expect(await sentence.evaluate(e => e.closest("aside,[role=complementary]") !== null), `${size}: in the panel`).toBe(size === "phone");
+            if (size !== "phone") continue;
+            const [strip, title, bar] = [await rectOf(sentence), await rectOf(panelOf(page).getByRole("heading", {name: "علي حسن"})), await rectOf(page.getByRole("banner"))];
+            expect(strip.top, "under the bar").toBeGreaterThanOrEqual(bar.bottom - 1);
+            expect(strip.bottom, "over the panel's title").toBeLessThanOrEqual(title.top);
+            await expectOnTop(panelOf(page).getByRole("button", {name: "رجوع", exact: true}), "the back button under it");
+        }
     });
 
     test("on a tablet the page's result can still be read and pressed behind the panel @PART-118", async ({page}) => {

@@ -118,6 +118,14 @@ describe("ResultMessage @area:ux", () => {
         expect(heard).toEqual([]);
     });
 
+    test.each([["ar", "حاول مرة أخرى", "تراجع"], ["en", "Try again", "Undo"]] as const)("%s: an act that failed offers «%s», never «%s» @PART-140", async (lang, again, undone) => {
+        const onAgain = vi.fn();
+        const {user} = await show(message({...FAILED, act: {onPress: onAgain}}), {lang});
+        expect(screen.queryByRole("button", {name: undone})).not.toBeInTheDocument();
+        await user.click(button(again));
+        expect(onAgain).toHaveBeenCalledTimes(1);
+    });
+
     test("done is no alert @PART-140", async () => {
         await show(message(ENTERED));
         expect(undo()).toBeInTheDocument();

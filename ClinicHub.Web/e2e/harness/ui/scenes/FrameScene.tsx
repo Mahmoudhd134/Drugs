@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {CalendarDays, ChartColumn, FileText, List, Settings2, Users} from "lucide-react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
+import {SearchField} from "../../../../src/ui/field/SearchField.tsx";
 import {TextField} from "../../../../src/ui/field/TextField.tsx";
 import {BarSearch} from "../../../../src/ui/frame/BarSearch.tsx";
 import {Frame} from "../../../../src/ui/frame/Frame.tsx";
@@ -25,6 +26,8 @@ export type FrameStage = {
     follows: boolean;
     result: boolean;
     menu: boolean;
+    /** A search in the page, with no button or link beside it. */
+    finds: boolean;
 };
 
 const Field = ({label}: { label: string }) => {
@@ -34,7 +37,7 @@ const Field = ({label}: { label: string }) => {
 
 export const FrameScene = ({log, first}: ExampleTools & { first?: Partial<FrameStage> }) => {
     const [stage, change] = useStage<FrameStage>({
-        clinic: "عيادة النور", destinations: 3, waiting: 3, offline: false, call: "", panel: "", person: "علي حسن", follows: false, result: false, menu: false, ...first,
+        clinic: "عيادة النور", destinations: 3, waiting: 3, offline: false, call: "", panel: "", person: "علي حسن", follows: false, result: false, menu: false, finds: false, ...first,
     });
     const [search, setSearch] = useState("");
     const answered = (how: string) => () => {
@@ -59,6 +62,7 @@ export const FrameScene = ({log, first}: ExampleTools & { first?: Partial<FrameS
                          onClose: () => change({result: false}),
                      }}/>
             {stage.menu && <Menu items={[{id: "print", label: "اطبع القائمة", onPress: () => log("print")}]}/>}
+            {stage.finds && <div><SearchField label="ابحث في القائمة" text="" onTextChange={() => {}} results={[]} keyOf={String} nameOf={String} show={String} onChoose={() => {}}/></div>}
             {stage.panel && (
                 <Panel open subject={stage.person} title={stage.person} hasFields={stage.panel === "fields"} onClose={() => change({panel: ""})}
                        buttons={<Button kind="main" onPress={() => log("saved")}>احفظ التعديل</Button>}>

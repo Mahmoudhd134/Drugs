@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectOnTop, fromStart, onlyOnce, openExample, openScene, rectOf, setKeyboard, settle, SIZES, tell, type Rect, UI_TEXTS} from "../support/gallery.ts";
+import {expectOnTop, fromStart, logOf, onlyOnce, openExample, openScene, rectOf, setKeyboard, settle, SIZES, tell, type Rect, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const bar = (page: Page) => page.getByRole("banner");
@@ -74,6 +74,95 @@ test.describe("Parts: the frame @area:ux", () => {
                 shrunk ||= !field;
             }
             expect(shrunk, "at 1100 px the search is an icon").toBe(true);
+        });
+
+        test(`with five destinations the bar stays one row: the search becomes an icon first, and opens from it, ${lang} @PART-198`, async ({page}) => {
+            const [search, icon, person] = lang === "ar" ? ["الاسم أو الموبايل أو رقم الملف", "ابحث", "علي حسن"] : ["Name, mobile or file number", "Search", "Ali Hassan"];
+            const widths = [1440, 1366, 1280, 1180, 1140, 1100];
+            const links = bar(page).getByRole("navigation").getByRole("link");
+            const field = bar(page).getByRole("combobox", {name: search});
+            const button = bar(page).getByRole("button", {name: icon, exact: true});
+            const linesOf = (all: Element[]) => all.map(e => Math.max(...window.gallery.texts(e).map(node => window.gallery.linesOf(node))));
+            const expectOneRow = async (where: string) => {
+                await expect(links, `${where}: every destination`).toHaveCount(5);
+                await expect.poll(async () => new Set(await links.evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().top)))).size, {message: `${where}: the destinations in one row`}).toBe(1);
+                expect(await links.evaluateAll(linesOf), `${where}: each on one line`).toEqual([1, 1, 1, 1, 1]);
+                for (const link of await links.all()) await expectOnTop(link, `${where}: a destination`);
+                expect((await rectOf(bar(page))).height, `${where}: the bar is as high as ever`).toBe(60);
+            };
+            await page.setViewportSize({width: 1440, height: 650});
+            await openExample(page, "frame", "Five destinations", {lang});
+            for (const width of widths) {
+                await page.setViewportSize({width, height: 650});
+                await expect.poll(() => page.evaluate(() => window.gallery.layoutFaults()), {message: `${width} px: nothing is cut`}).toEqual([]);
+                await expectOneRow(`${width} px`);
+                // An icon has no words that are seen
+                expect((await bar(page).getByRole("button").filter({visible: true}).evaluateAll(linesOf)).filter(lines => lines > 1), `${width} px: no words of a button wrap`).toEqual([]);
+                if (!await field.isVisible()) await expectOnTop(button, `${width} px: the search's icon`);
+            }
+            await expect(field, "at 1100 px it is an icon").toBeHidden();
+            await button.click();
+            await expect(field, "which opens the search").toBeFocused();
+            await expectOnTop(field, "the search");
+            await page.keyboard.type(person.slice(0, 3));
+            await page.getByRole("option").filter({hasText: person}).click();
+            await expect.poll(() => logOf(page), {message: "and finds a person"}).toEqual(["choose 1"]);
+
+            // The call takes the end of the bar, or lies under it
+            for (const width of widths) {
+                await page.setViewportSize({width, height: 650});
+                await openExample(page, "frame", "Five destinations, called", {lang});
+                await settle(page);
+                await expectOneRow(`${width} px, called`);
+                for (const name of lang === "ar" ? ["أدخل علي", "لا رد"] : ["Send Ali in", "No reply"])
+                    await expectOnTop(page.getByRole("button", {name, exact: true}), `${width} px: «${name}» of the call`);
+            }
+        });
+
+        test(`the search gives way first, then the buttons at the bar's end, which keep their names and say them in a tooltip, ${lang} @PART-213`, async ({page}) => {
+            const [search, report, lock] = lang === "ar" ? ["الاسم أو الموبايل أو رقم الملف", "مشكلة أو طلب", "اقفل أو بدّل"] : ["Name, mobile or file number", "Problem or request", "Lock or switch user"];
+            const field = bar(page).getByRole("combobox", {name: search});
+            const button = (name: string) => bar(page).getByRole("button", {name, exact: true});
+            const hasWords = (name: string) => button(name).evaluate(e => window.gallery.texts(e).length > 0);
+            await page.setViewportSize({width: 1440, height: 650});
+            await openExample(page, "frame", "Five destinations", {lang});
+            const early: number[] = [];
+            for (let width = 1440; width >= 1100; width -= 20) {
+                await page.setViewportSize({width, height: 650});
+                await expect.poll(() => page.evaluate(() => window.gallery.layoutFaults()), {message: `${width} px: nothing is cut`}).toEqual([]);
+                for (const name of [report, lock]) {
+                    await expectOnTop(button(name), `${width} px: «${name}» by its whole name`);
+                    if (await field.isVisible() && !await hasWords(name)) early.push(width);
+                }
+            }
+            expect(early, "an end button lost its words while the search was still a field").toEqual([]);
+            // The English words don't fit beside five destinations at 1100 px
+            if (lang === "ar") return;
+            for (const name of [report, lock]) {
+                expect(await hasWords(name), `«${name}» is an icon`).toBe(false);
+                await expect(button(name).locator("svg"), `«${name}» has its icon`).toBeVisible();
+                await button(name).hover();
+                await expect(page.getByText(name, {exact: true}).filter({visible: true}), `the tooltip of «${name}»`).toHaveCount(1);
+                await page.mouse.move(400, 500);
+            }
+            await button(lock).click();
+            await expect.poll(() => logOf(page), {message: "it does the same"}).toEqual(["lock"]);
+        });
+
+        test(`in the phone's bottom bar the icons stand on one line, whatever the words under them take, ${lang} @PART-207`, async ({page}) => {
+            const navigation = page.getByRole("navigation", {name: UI_TEXTS[lang].menu, exact: true}).filter({visible: true});
+            const more = page.getByRole("button", {name: UI_TEXTS[lang].more, exact: true}).filter({visible: true});
+            const spots = navigation.getByRole("link").filter({visible: true}).or(more);
+            const lines = new Set<number>();
+            for (const size of ["phone", "small"] as const) {
+                await page.setViewportSize(SIZES[size]);
+                await openExample(page, "frame", "Five destinations", {lang});
+                await expect(spots, `${size}: four destinations and «${UI_TEXTS[lang].more}»`).toHaveCount(5);
+                const tops = await spots.evaluateAll(all => all.map(e => e.querySelector("svg")!.getBoundingClientRect().top));
+                expect(Math.max(...tops) - Math.min(...tops), `${size}: the icons`).toBeLessThanOrEqual(1);
+                for (const count of await spots.evaluateAll(all => all.map(e => Math.max(...window.gallery.texts(e).map(node => window.gallery.linesOf(node)))))) lines.add(count);
+            }
+            expect([...lines].sort(), "some words took one line and some two").toEqual([1, 2]);
         });
 
         test(`with a clinic's name of 60 letters at 320 px the search and the bell are whole, ${lang} @PART-167`, async ({page}) => {
@@ -158,7 +247,7 @@ test.describe("Parts: the frame @area:ux", () => {
         }
     });
 
-    test("without a logo, or with one that fails, the clinic's letter stands in its place and nothing moves @PART-166", async ({page}) => {
+    test("without a logo the clinic's letter stands beside its name; with one that fails too, and nothing moves when it does @PART-166", async ({page}) => {
         let fail = () => {};
         const asked = new Promise<void>(resolve => { fail = resolve; });
         await page.route("**/logo.png", async route => {
@@ -170,18 +259,26 @@ test.describe("Parts: the frame @area:ux", () => {
         await openScene(page, "Page");
         const letter = bar(page).getByText("ن", {exact: true});
         const name = bar(page).getByText("عيادة النور", {exact: true});
-        await expect(letter, "no logo: the letter").toBeVisible();
-        const [place, words] = [await rectOf(letter), await rectOf(name)];
+        const expectLetterBesideName = async (what: string) => {
+            await expect(letter, `${what}: the letter`).toBeVisible();
+            const [mark, words] = [await rectOf(letter), await rectOf(name)];
+            expect(mark.left, `${what}: before the name`).toBeGreaterThanOrEqual(words.right);
+            expect(mark.left - words.right, `${what}: right beside it`).toBeLessThanOrEqual(24);
+        };
+        await expectLetterBesideName("no logo");
+        const outer = (await rectOf(letter)).right;
 
         const [request, response] = [page.waitForRequest("**/logo.png"), page.waitForResponse("**/logo.png")];
         await tell(page, {logo: "/__harness/ui/logo.png"});
         await request;
-        expect(await rectOf(name), "while it is on its way the name stays").toEqual(words);
+        // Its place is kept from the start, as wide for every logo
+        await expect(letter, "while it is on its way its place is empty").toBeHidden();
+        const words = await rectOf(name);
+        expect(outer - words.right, "and wide enough for any").toBeGreaterThanOrEqual(96);
         await page.evaluate(() => window.gallery.watchStill("main *, header *, [role=banner] *"));
         fail();
         await (await response).finished();
-        await expect(letter, "it failed: the letter").toBeVisible();
-        expect(await rectOf(letter), "in the same place").toEqual(place);
+        await expectLetterBesideName("it failed");
         expect(await rectOf(name), "and the name didn't move").toEqual(words);
         expect(await page.evaluate(() => window.gallery.movedSince()), "nor did the page").toEqual([]);
     });

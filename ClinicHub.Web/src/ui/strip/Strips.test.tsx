@@ -47,6 +47,16 @@ describe("Strips @area:ux", () => {
         expect(screen.queryByText(/^0 آخرون/)).not.toBeInTheDocument();
     });
 
+    test("the same words on two lines: each button's name says which @PART-206", async () => {
+        const pressed = vi.fn();
+        const items = ["علي", "منى"].map(name => ({id: name, text: `حجز لم يكتمل: ${name}`, act: {label: "أكمل", name: `أكمل حجز ${name}`, onPress: () => pressed(name)}}));
+        const {user} = await show(<Strips items={items} rest={String} onOpenRest={vi.fn()}/>);
+        const button = screen.getByRole("button", {name: "أكمل حجز منى"});
+        expect(button).toHaveTextContent(/^أكمل$/);
+        await user.click(button);
+        expect(pressed.mock.calls).toEqual([["منى"]]);
+    });
+
     test("nothing waiting: no strip @PART-122", async () => {
         await showStrips(0);
         expect(screen.getByTestId("place")).toBeEmptyDOMElement();

@@ -6,8 +6,8 @@ import {Button} from "../button/Button.tsx";
 import {ChoiceField} from "../field/ChoiceField.tsx";
 import {TextField} from "../field/TextField.tsx";
 import {Held} from "../testHeld.tsx";
-import {anAnswer, expectInOrder, pressBeside, show, stopClock} from "../../test/testUi.tsx";
-import type {Press} from "../types.ts";
+import {alerts, anAnswer, expectInOrder, pressBeside, show, stopClock} from "../../test/testUi.tsx";
+import type {Outcome, Press} from "../types.ts";
 import type {WindowProps} from "./types.ts";
 import {Window} from "./Window.tsx";
 
@@ -154,6 +154,47 @@ describe("Window @area:ux", () => {
         expectInOrder(within(dialog).getByText("لم يُستعمل الحساب."), within(dialog).getByText(words), button("احذف الحساب"));
         again(drawn(false));
         expect(screen.queryByText(words)).not.toBeInTheDocument();
+    });
+});
+
+describe("An act of a window that wasn't done @area:ux", () => {
+    const SENTENCES = {notDone: "لم يُحفظ. حاول مرة أخرى.", unknown: "لا نعرف هل حُفظ. تأكد قبل أن تكرر."};
+
+    test.each(["notDone", "unknown"] as const)("%s: its sentence stands above the buttons and is read out, and the window stays until the page takes it away @PART-199", async outcome => {
+        const answers = [anAnswer(), anAnswer()];
+        const onClose = vi.fn();
+        const onPress = vi.fn();
+        const Page = () => {
+            const [error, setError] = useState<string>();
+            const stop = async (): Promise<Outcome> => {
+                onPress();
+                setError(undefined);
+                const ended = await answers[onPress.mock.calls.length - 1].promise;
+                if (ended) setError(SENTENCES[ended]);
+                return ended;
+            };
+            return <Window open onClose={onClose} title={TITLE} error={error} act={{label: "أوقف الدخول", onPress: stop}}><p>كل ما سُجّل باسم منى يبقى.</p></Window>;
+        };
+        const {user} = await show(<Page/>);
+        const dialog = await theWindow();
+        expect(alerts()).toEqual([]);
+        await user.click(button("أوقف الدخول"));
+        expect(alerts()).toEqual([]);
+        await answers[0].come(outcome);
+
+        await waitFor(() => expect(alerts()).toEqual([SENTENCES[outcome]]));
+        const sentence = within(dialog).getByText(SENTENCES[outcome]);
+        expect(sentence).toBeVisible();
+        expectInOrder(within(dialog).getByText("كل ما سُجّل باسم منى يبقى."), sentence, button("أوقف الدخول"), button("ليس الآن"));
+        expect(onClose).not.toHaveBeenCalled();
+        // What nobody knows isn't done again at once (A15)
+        if (outcome === "unknown") return;
+
+        await user.click(button("أوقف الدخول"));
+        expect(onPress).toHaveBeenCalledTimes(2);
+        expect(screen.queryByText(SENTENCES[outcome])).not.toBeInTheDocument();
+        expect(alerts()).toEqual([]);
+        expect(await theWindow()).toBe(dialog);
     });
 });
 
