@@ -40,3 +40,6 @@ export const usePermissions = (): Permissions => {
         };
     }, [keys, meReady, meFailed, retryMe]);
 };
+
+/** The signed-in person as a staff member of the current clinic; null for the platform team, and until `/me` answered. */
+export const useSignedInStaffId = (): number | null => useAuth().me?.staff?.id ?? null;
