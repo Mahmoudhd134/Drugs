@@ -156,7 +156,10 @@ in `permissions.ts` changed):
   Fine while nothing it seeds is cached; don't rely on post-commit ordering there.
 - `TransactionRunner`: a nested command that fails rolls back to its savepoint, and the change tracker goes back too: what it
   added or loaded is forgotten, and the outer unit's rows are the same objects with the values they had before it, so the outer
-  handler goes on with them. Only fields that aren't columns keep what the nested one wrote. A nested
+  handler goes on with them. A row that is still tracked gets its values back in place, so what hangs on it stays; only a
+  deleted one is taken out and put in. Where it can't be done (the nested one emptied the context itself, or changed a key),
+  every later save of the outer one throws. Only fields that aren't columns keep what the nested one wrote. What the outer
+  one had waiting is saved first, and refused when a new row was added in another clinic than the current one. A nested
   `ICommitOnFailure` command releases its savepoint; the outer command still decides the commit.
 - An unknown `/api` route with a non-GET method answers **405** (not 404): the SPA fallback's route matches the
   path for the method check before its constraint rules it out. Harmless; revisit if the fallback changes.
