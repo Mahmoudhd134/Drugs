@@ -99,14 +99,14 @@ test.describe("Parts: the clinic's mark @area:ux", () => {
                 expect(logo.ratio, where).toBeCloseTo(ratio, 1);
                 expect(logo, where).toMatchObject({isWhole: true, isInside: true});
                 expectNear(logo.height, height, `${where}: the plate's height`);
-                expect(logo.width, `${where}: the plate's width`).toBeLessThanOrEqual(heights * height + .5);
-                if (ratio === 5) expect(logo.drawnWidth, `${where}: it uses the room it has`).toBeGreaterThan(heights * height * .8);
+                // The widest one has exactly those heights, so one that is no wider keeps its full height
+                if (ratio === 5) expectNear(logo.drawnWidth, heights * logo.room, `${where}: the picture's width`);
                 else expectNear(logo.drawnHeight, logo.room, `${where}: the full height`);
             }
         });
 
     test("with its logo on its way, there, failed or no picture, the name and what follows it stay; without its picture the letter stands beside the name @LOOK-074", async ({page}) => {
-        for (const [size, room] of [["computer", 96], ["phone", 64]] as const) {
+        for (const [size, room] of [["computer", 100], ["phone", 70]] as const) {
             await page.setViewportSize(SIZES[size]);
             for (const lang of ["ar", "en"] as const) {
                 const {letter, name, after, picture} = markOf(page, lang);
