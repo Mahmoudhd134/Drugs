@@ -162,6 +162,28 @@ describe.each([
         });
 });
 
+test.each([
+    ["ar", "تبديل العيادة", "اختر العيادة"],
+    ["en", "Switch clinic", "Choose a clinic"],
+] as const)("a clinic chosen soon after the menu brought the choice, where the menu stood, opens (%s) @area:access @PLACE-043", async (lang, switchClinic, choose) => {
+    const other = aClinicContext({clinicId: 2, clinicName: "Clinic 2"});
+    const asked: unknown[] = [];
+    const {user} = await openAs({lang, route: "/setup", contexts: [trial, other]});
+    server.use(http.post(api("/auth/context"), async ({request}) => {
+        asked.push(await request.json());
+        return HttpResponse.json(sessionIn(other, [trial, other]));
+    }));
+    await user.click(await screen.findByRole("button", {name: "Dr. Sara"}));
+    await user.click(await screen.findByRole("menuitem", {name: switchClinic}));
+    expect(await screen.findByRole("heading", {level: 1, name: choose})).toBeInTheDocument();
+    // Longer than a double press. Without a layout the clinic lies where the item was
+    await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 700));
+    });
+    await user.click(screen.getByRole("button", {name: /Clinic 2/}));
+    await waitFor(() => expect(asked).toHaveLength(1));
+});
+
 describe.each(["ar", "en"] as const)("the template clinic and the platform (%s) @area:access", lang => {
     const t = SETUP_TEXTS[lang];
     const template = aClinicContext({clinicId: 9, clinicName: "Template", isTemplate: true, roles: []});

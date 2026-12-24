@@ -78,6 +78,8 @@ export const logout = async (page: Page, t: Texts, person?: string) => {
 export const openSwitchClinic = async (page: Page, t: Texts, person?: string) => {
     await openAccountMenu(page, t, person);
     await page.getByRole("menuitem", {name: t.switchContext}).click();
+    // On to something else, as a hand goes: a second press where the item stood would count as a double one
+    await page.mouse.move(0, 0);
     await expect(page).toHaveURL(/\/select-clinic$/);
 };
 
