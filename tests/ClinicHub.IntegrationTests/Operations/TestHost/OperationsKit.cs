@@ -37,7 +37,8 @@ internal static class OperationsKit
         });
 
     /// <summary>One round of the background work, as its hosted services do it (off in the tests): each work in a new scope, with no clinic.</summary>
-    public static Task RunBackgroundRoundAsync(this ClinicHubFactory app) => app.ForEachBackgroundWorkAsync(work => work.RunAsync(CancellationToken.None));
+    /// <param name="stopping">The application stops.</param>
+    public static Task RunBackgroundRoundAsync(this ClinicHubFactory app, CancellationToken stopping = default) => app.ForEachBackgroundWorkAsync(work => work.RunAsync(stopping));
 
     /// <summary>What the hosted services do once, before their first round: the application has started.</summary>
     public static Task StartBackgroundWorkAsync(this ClinicHubFactory app) => app.ForEachBackgroundWorkAsync(work => work.StartAsync(CancellationToken.None));
@@ -48,6 +49,18 @@ internal static class OperationsKit
         count.ShouldBeGreaterThan(0, $"no {nameof(IBackgroundWork)} is registered: nothing does the timed work");
         for (var i = 0; i < count; i++)
             await app.InScopeAsync(null, services => act(services.GetServices<IBackgroundWork>().ElementAt(i)));
+    }
+
+    /// <summary>Moves the clock second by second until <paramref name="call"/> ends: whatever it waits for by the clock may begin a moment after the test looks.</summary>
+    public static async Task PassUntilAsync(this ClinicHubFactory app, Task call, string what)
+    {
+        for (var tries = 0; !call.IsCompleted; tries++)
+        {
+            tries.ShouldBeLessThan(300, what);
+            app.Clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.WhenAny(call, Task.Delay(20));
+        }
+        await call;
     }
 
     /// <summary>Waits for <paramref name="moment"/> inside <paramref name="call"/>; a call that ends before it shows its own error.</summary>

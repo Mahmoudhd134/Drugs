@@ -198,8 +198,8 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
         (await App.OutsideTheApp.ExecuteAsync("""UPDATE "TimedTasks" SET "State" = 'working' WHERE "Key" = @p0""", request.Key.Key)).ShouldBe(1);
 
         await using var again = app.CreateCopy();
-        await again.StartBackgroundWorkAsync();
         MoveTo(again, request.DueAt);
+        await again.StartBackgroundWorkAsync();
         await again.RunBackgroundRoundAsync();
 
         app.Works.RunsOf(request.Subject).ShouldBe(0);
