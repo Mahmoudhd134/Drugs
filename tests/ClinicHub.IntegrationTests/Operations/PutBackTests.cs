@@ -488,13 +488,15 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         (await SavedDrugAsync(drug.Id)).Description.ShouldBe(own);
     }
 
-    public enum Waiting { Drug, Line }
+    /// <summary>What waits, and what the read loads of it: a drug its category, a line its drug or its protocol alone.</summary>
+    public enum Waiting { Drug, Line, LineByItsProtocol }
 
     /// <summary>Outside a transaction nothing saves the row before the read. What the read loaded goes away again, and with it the waiting row's tie to it.</summary>
     [Theory]
     [Trait("Case", "REQ-111")]
     [InlineData(Waiting.Drug, true)]
-    [InlineData(Waiting.Line, false)]
+    [InlineData(Waiting.Line, true)]
+    [InlineData(Waiting.LineByItsProtocol, false)]
     public async Task A_row_that_waits_and_points_to_what_a_failed_read_loaded_is_never_lost_in_silence(Waiting waiting, bool isCutOff)
     {
         await WithARowThatWaitsAsync(waiting, async (services, loadAsync, isSavedAsync) =>
@@ -522,6 +524,7 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
     [InlineData(Waiting.Drug, true)]
     [InlineData(Waiting.Line, false)]
     [InlineData(Waiting.Line, true)]
+    [InlineData(Waiting.LineByItsProtocol, false)]
     public async Task A_row_that_waits_is_saved_after_a_read_that_goes_well_or_that_fails_with_nothing_loaded(Waiting waiting, bool fails)
     {
         await WithARowThatWaitsAsync(waiting, async (services, loadAsync, isSavedAsync) =>
@@ -540,7 +543,7 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         });
     }
 
-    /// <summary>A new drug whose category, or a new line whose protocol, isn't loaded yet; in no command, so nothing has saved it.</summary>
+    /// <summary>A new drug or a new line that points to rows not loaded yet; in no command, so nothing has saved it.</summary>
     private async Task WithARowThatWaitsAsync(Waiting waiting, Func<IServiceProvider, Func<Task>, Func<Task<bool>>, Task> work)
     {
         var clinic = await Data.Clinic();
@@ -559,7 +562,7 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
                 return;
             }
             db.ProtocolItems.Add(new ProtocolItem { ProtocolId = protocol.Id, DrugId = second.Id, Order = 5 });
-            await work(services, () => db.Protocols.SingleAsync(p => p.Id == protocol.Id),
+            await work(services, () => waiting == Waiting.Line ? db.Drugs.SingleAsync(d => d.Id == second.Id) : db.Protocols.SingleAsync(p => p.Id == protocol.Id),
                 () => App.QueryDbAsync(other => other.ProtocolItems.IgnoreQueryFilters().AnyAsync(i => i.ProtocolId == protocol.Id && i.DrugId == second.Id)));
         });
     }
