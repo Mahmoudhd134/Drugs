@@ -211,26 +211,37 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         DrugIdsOf(await SavedProtocolAsync(protocol.Id)).ShouldBe([first.Id, second.Id]);
     }
 
-    /// <summary>The drug's own category was never loaded, so only its number says which it was; the other one is met inside.</summary>
+    /// <summary>
+    /// The drug's own category was never loaded, so only its number says which it was; the other one is met inside. By the category, or by
+    /// its number once all are loaded.
+    /// </summary>
     [Theory]
     [Trait("Case", "REQ-104")]
-    [MemberData(nameof(Insides))]
-    public async Task A_drug_moved_to_another_category_inside_is_in_its_own_again_and_still_its_lines_drug(bool isRead, bool saves)
+    [MemberData(nameof(Pointings))]
+    public async Task A_drug_moved_to_another_category_inside_is_in_its_own_again_and_still_its_lines_drug(bool byReference, bool isRead, bool saves)
     {
         var clinic = await Data.Clinic();
-        var drug = await Data.Drug(clinic);
-        var protocol = await Data.Protocol(clinic).With(drug);
+        var (drug, second) = (await Data.Drug(clinic).WithDosing(Dosings.Taper("both", 4, 2)), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(drug, Dosings.Drops(2)).With(second);
         var other = await App.QueryDbAsync(db => db.Categories.Where(c => c.Id != CategoryIds.Eye).Select(c => c.Id).FirstAsync());
         var description = NewName();
 
         await InOneCommandAsync(clinic.Id, async outer =>
         {
-            var line = (await ProtocolAsync(Db(outer), protocol.Id)).Items.Single();
+            var line = (await ProtocolAsync(Db(outer), protocol.Id)).Items.Single(i => i.DrugId == drug.Id);
             var loaded = line.Drug;
             await FailInsideAsync(outer, isRead, saves, db =>
             {
-                loaded.Category = db.Categories.Single(c => c.Id == other);
-                loaded.SubCategory = null;
+                if (byReference)
+                {
+                    loaded.Category = db.Categories.Single(c => c.Id == other);
+                    loaded.SubCategory = null;
+                }
+                else
+                {
+                    _ = db.Categories.Include(c => c.SubCategories).ToList();
+                    loaded.CategoryId = other;
+                }
                 loaded.SubCategoryId = null;
             });
             loaded.CategoryId.ShouldBe(CategoryIds.Eye);
@@ -243,6 +254,7 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
 
         var saved = await SavedDrugAsync(drug.Id);
         (saved.CategoryId, saved.SubCategoryId, saved.Description).ShouldBe((CategoryIds.Eye, SubCategoryIds.Glaucoma, description));
+        saved.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", 4, 2));
     }
 
     public enum DosingChange { OneValue, AnotherOne, Emptied }

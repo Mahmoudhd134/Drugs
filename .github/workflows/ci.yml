@@ -388,7 +388,7 @@ jobs:
             # Shards of about the same time, not the same number of tests (the phone skips many, the last ones are long):
             # the tests per shard that a measured run asks for. Off by a new test here and there does no harm: together
             # the shards always hold every test, and Gates counts them
-            *) export PWTEST_SHARD_WEIGHTS=244:173:240:152:305:459:401:402
+            *) export PWTEST_SHARD_WEIGHTS=265:225:324:278:215:518:351:509
                args=(--project=ar-desktop --project=en-desktop --project=ar-phone "--shard=$PART") ;;
           esac
           npx playwright test "${args[@]}" --reporter=list,blob
