@@ -110,7 +110,7 @@ public class ActTests(FoundationAppFixture app) : FoundationTest(app)
     private static int? LimitOf(IServiceProvider services) => services.GetRequiredService<IRunningAct>().LimitedTo();
 
     private static async Task<Result> LogAsync(IServiceProvider services) =>
-        await services.GetRequiredService<IAccessLog>().AddAsync(new PatientAccess(1, "file", PatientAccessKind.Opened));
+        await services.GetRequiredService<IAccessLog>().AddAsync(new PatientAccess(1, PatientPart.Of(ExamplePart.File), PatientAccessKind.Opened));
 
     [Fact]
     [Trait("Case", "ACT-058")]

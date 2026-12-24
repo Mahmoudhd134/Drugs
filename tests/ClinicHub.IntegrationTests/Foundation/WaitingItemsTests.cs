@@ -118,6 +118,44 @@ public class WaitingItemsTests(FoundationAppFixture app) : FoundationTest(app)
         (await Host.EntriesAsync(trial.Id)).ShouldBeEmpty();
     }
 
+    [Theory]
+    [Trait("Case", "ANS-052")]
+    [MemberData(nameof(NoSubjects))]
+    public async Task A_change_of_the_settings_about_no_proper_subject_throws(string module, string id)
+    {
+        var trial = await Data.Clinic().Trial();
+        var change = new SettingChange(Application.Common.Access.Part.Services, new Subject(module, id), new Sentence("example.priceChanged"), "300", "350");
+
+        await Should.ThrowAsync<Exception>(() => Host.AsAsync<IChangeLog, Result>(Caller.Of(trial.Owner), changes => changes.AddAsync(change)));
+
+        (await Host.EntriesAsync(trial.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-052")]
+    public async Task The_same_id_of_two_modules_is_two_things_in_the_history_of_changes()
+    {
+        var trial = await Data.Clinic().Trial();
+        foreach (var module in new[] { "examples", "printouts" })
+            (await Host.AsAsync<IChangeLog, Result>(Caller.Of(trial.Owner), changes => changes.AddAsync(
+                new SettingChange(Application.Common.Access.Part.Services, new Subject(module, "service:8"), new Sentence("example.priceChanged"), "300", "350")))).ShouldSucceed();
+
+        (await Host.EntriesAsync(trial.Id)).Select(e => e.Subject).ShouldBe(["examples:service:8", "printouts:service:8"]);
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-053")]
+    public async Task An_access_line_names_what_was_opened_by_a_value_of_the_code_alone()
+    {
+        PatientPart.Of(ExamplePart.Notes).Name.ShouldBe("ExamplePart.Notes");
+        Should.Throw<ArgumentException>(() => PatientPart.Of((ExamplePart)99));
+        typeof(PatientPart).GetConstructors().ShouldBeEmpty("nobody makes one of a text");
+
+        var trial = await Data.Clinic().Trial();
+        (await Host.AsAsync<IAccessLog, Result>(Caller.Of(trial.Owner), log => log.AddAsync(new PatientAccess(7, PatientPart.Of(ExamplePart.Notes), PatientAccessKind.Opened)))).ShouldSucceed();
+        (await Host.EntriesAsync(trial.Id)).ShouldHaveSingleItem().Data.ShouldContain("ExamplePart.Notes");
+    }
+
     [Fact]
     [Trait("Case", "ANS-049")]
     public async Task The_longest_module_and_id_are_taken()

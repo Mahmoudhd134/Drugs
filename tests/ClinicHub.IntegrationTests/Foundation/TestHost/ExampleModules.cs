@@ -279,8 +279,8 @@ public sealed class ExampleChangePriceHandler(IAppDbContext db, TimeProvider clo
         await db.SaveChangesAsync(cancellationToken);
         Result[] told =
         [
-            await changes.AddAsync(new SettingChange(Part.Services, request.Subject, new Sentence("example.priceChanged"), "300", "350"), cancellationToken),
-            await accesses.AddAsync(new PatientAccess(null, "example", PatientAccessKind.Opened), cancellationToken),
+            await changes.AddAsync(new SettingChange(Part.Services, Of(request.Subject), new Sentence("example.priceChanged"), "300", "350"), cancellationToken),
+            await accesses.AddAsync(new PatientAccess(null, PatientPart.Of(ExamplePart.Notes), PatientAccessKind.Opened), cancellationToken),
             await waiting.AddAsync(Waiting(request.Subject), cancellationToken),
             await approvals.AskAsync(Approval(request.Subject), cancellationToken),
         ];
@@ -313,6 +313,13 @@ public sealed class ExampleHearsApprovals(ExampleEndedApprovals heard, IApproval
         heard.Add(notification, (await approvals.GetAsync(notification.Id, cancellationToken)).Data.State);
 }
 
+/// <summary>What the example module may open of a patient.</summary>
+public enum ExamplePart
+{
+    File,
+    Notes,
+}
+
 /// <summary>Opens a patient's data: writes its access line first, as every such act must.</summary>
 public sealed record ExampleOpenFile(int PatientId) : IQuery<string>, IHasAct
 {
@@ -325,7 +332,7 @@ public sealed class ExampleOpenFileHandler(IAccessLog log) : IQueryHandler<Examp
 {
     public async Task<Result<string>> Handle(ExampleOpenFile request, CancellationToken cancellationToken)
     {
-        var logged = await log.AddAsync(new PatientAccess(request.PatientId, "file", PatientAccessKind.Opened), cancellationToken);
+        var logged = await log.AddAsync(new PatientAccess(request.PatientId, PatientPart.Of(ExamplePart.File), PatientAccessKind.Opened), cancellationToken);
         return logged.IsSuccess ? ExampleOpenFile.Contents : logged.Error;
     }
 }
