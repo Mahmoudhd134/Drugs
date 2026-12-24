@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {type ReactNode, useState} from "react";
 import {cx} from "../cx.ts";
 import type {MarkProps} from "./types.ts";
 import {type Plate, plateFor} from "./plate.ts";
@@ -10,33 +10,34 @@ export const ClinicLetter = ({children}: { children: string }) => (
     </span>
 );
 
-/**
- * The logo whole and in its own proportion, centred on its plate. The place has one size for every logo, before it comes,
- * after it and when it fails, so nothing beside it ever moves.
- */
+/** One size for every logo, before it comes, after it and when it fails, so nothing beside it moves. What is left over is on the outer side. */
+const Place = ({children}: { children: ReactNode }) => <span className="flex h-letter w-logo-width shrink-0 justify-end">{children}</span>;
+
+/** The logo whole and in its own proportion, on a plate as wide as it needs, beside the name. */
 export const ClinicLogo = ({logo, letter}: { logo: NonNullable<MarkProps["logo"]>; letter: string }) => {
     const {url, failed} = logo;
     // Of this picture: another one is judged anew
     const [seen, setSeen] = useState<{ url: string; as: Plate | "broken" }>();
     const state = seen?.url === url ? seen?.as : undefined;
-    if (failed || state === "broken") return <span className="flex h-letter w-logo-width shrink-0"><ClinicLetter>{letter}</ClinicLetter></span>;
+    if (failed || state === "broken") return <Place><ClinicLetter>{letter}</ClinicLetter></Place>;
     return (
-        <span
-            aria-hidden
-            className={cx(
-                "outlined flex h-letter w-logo-width shrink-0 items-center justify-center rounded-mark px-1",
-                !state ? "border-transparent" : "border-on-bar-soft",
-                state === "light" && "bg-logo-plate", state === "dark" && "bg-logo-plate-dark",
-            )}
-        >
+        <Place>
             {url && (
-                <img
-                    key={url} src={url} alt=""
-                    onLoad={({currentTarget}) => setSeen({url, as: plateFor(currentTarget)})}
-                    onError={() => setSeen({url, as: "broken"})}
-                    className={cx("h-full w-auto max-w-full object-contain", !state && "invisible")}
-                />
+                <span
+                    aria-hidden
+                    className={cx(
+                        "outlined flex h-letter max-w-full items-center justify-center rounded-mark border-on-bar-soft px-1",
+                        !state && "invisible", state === "light" && "bg-logo-plate", state === "dark" && "bg-logo-plate-dark",
+                    )}
+                >
+                    <img
+                        key={url} src={url} alt=""
+                        onLoad={({currentTarget}) => setSeen({url, as: plateFor(currentTarget)})}
+                        onError={() => setSeen({url, as: "broken"})}
+                        className="h-full w-auto max-w-full object-contain"
+                    />
+                </span>
             )}
-        </span>
+        </Place>
     );
 };
