@@ -95,7 +95,9 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
                                clinic id anywhere: the current clinic's template
   Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
   Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
-                               Places/, Looks/ (what a clinic chose for its look, its logo), Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+                               Places/, Days/ (the clinic's day), Profiles/ (its details and place), Saving/ (changes saved in pieces), Setup/ (the setup page's lines),
+                               Looks/ (what a clinic chose for its look, its logo), Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+  Common/Amounts, Common/Text  Money.Split, Digits.Latin
   Features/Operations/         Contract/ (the six requests), Requests/, SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
@@ -112,7 +114,7 @@ ClinicHub.Infrastructure/      → Application, Domain. EF Core + PostgreSQL
   Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints),
                                                IPostCommitActions and IAfterCommit (their queues run when its outermost transaction ends)
   Database/DatabaseVersion.cs  stops the start on a PostgreSQL older than 15, before migrating
-  Foundation/                  FoundationRows (IFoundationRows: one-statement writes)
+  Foundation/                  FoundationRows, SavedChangeRows (IFoundationRows, ISavedChangeRows: one-statement writes)
   Operations/                  RequestRows (IRequestRows: the requests' one-statement writes), CheckedData, CheckedFiles (the self-check's parts)
   Migrations/                  EF Core migrations (applied automatically on startup)
   Identity/                    TokenService (JWT; ITokenService) + AuthClaims, JwtValidation, DisplayOtpSender, OtpLock
@@ -131,7 +133,8 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
                                net, 500 handler
   Features/Drugs, Protocols/   thin controllers (+ their request records)
   Features/Prescriptions/      PrescriptionTemplateController (the clinic's own read, /prescription-template)
-  Features/Foundation/         ClinicLookController (the clinic's logo, /clinic-look)
+  Features/Foundation/         ClinicLookController (the clinic's logo, /clinic-look), ClinicProfileController, ClinicDayController,
+                               ClinicSetupController, SavedChangesController
   Features/Identity/           AuthController (+ the refresh cookie), MeController, CurrentUser (ICurrentUser
                                from the claims), IdentitySetup (JWT bearer, AuthPolicies, clinic middleware)
   Features/Platform/           AdminClinicsController (api/v1/admin/clinics, PlatformAdmin policy),
@@ -154,7 +157,7 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
                                font the build itself says went into it. One without a licence text stops the build and says
                                where to put the text (notices.ts)
   src/app/                     App (routes), AppProviders, theme, chunkReload (reload once after a new deployment), ClinicLayout (today's frame or a trial
-                               clinic's), partPages.ts (the modules' pages in a trial clinic)
+                               clinic's), partPages.tsx (the modules' pages in a trial clinic)
   src/api/                     axios client, error → message, shared API types
   src/components/common/       reusable UI (PageHeader, BackButton, ListPagination, PageBoundary, SearchField, …)
   src/components/layout/       AppShell (app bar + sidebar + page), navButtonSx, AppLayout (clinic app), SimpleLayout
@@ -315,6 +318,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   with `FirstOrDefaultAsync(x => x.Id == id)`, never `FindAsync` (it can skip the filter). Never
   take a `clinicId` from the client in clinic routes. Only Platform code (and the Access module's
   membership queries and access-cache loads by id, read-only, and the attachment cleanup's one lookup by ID, read-only) may `IgnoreQueryFilters()`.
+- **Two people on one record, and a press that arrives twice:** a new module's commands save in pieces through `ISavedChanges`: the page sends back the number of each piece it had open, and a uuid for each press ([foundation](../features/foundation/tech.md#saving-in-pieces)).
 - **Attachments:** a feature stores files only through `IAttachmentService`, from its own commands and queries, and exposes its own routes with its own permission: there is no
   generic route. Mark the upload action `[AttachmentUpload(module)]`, pass `file.ToAttachmentUpload()`, answer a download with `ToFile()`, and call `DeleteAllAsync` when the owning
   record is deleted. A new module with its own limits is a constant in `AttachmentModules` plus a `Modules` entry in config. With no clinic, the feature's handler opens
@@ -438,7 +442,7 @@ Attachments (Attachments)
 ```
 
 Details: [login tech](../features/auth/tech.md), [access tech](../features/access/tech.md),
-[print templates tech](../features/prescription-templates/tech.md), [foundation](../features/foundation/tech.md#data-model) (`FoundationEntries`, `ClinicLooks`), [operations](../features/operations/tech.md#data-model) (`SendRequests`, `TimedTasks`, `OutcomeReports`, `SelfCheck`), [attachments tech](../features/attachments/tech.md).
+[print templates tech](../features/prescription-templates/tech.md), [foundation](../features/foundation/tech.md#data-model) (`FoundationEntries`, `ClinicLooks`, `ClinicPlaces`, `ClinicProfiles`, `SavedChanges`), [operations](../features/operations/tech.md#data-model) (`SendRequests`, `TimedTasks`, `OutcomeReports`, `SelfCheck`), [attachments tech](../features/attachments/tech.md).
 
 Every table except the join tables `RolePermissions` and `StaffRoles` has `CreatedAt`/`UpdatedAt`
 (`timestamptz`, UTC, set on save). `Drugs`, `Protocols`
@@ -491,6 +495,11 @@ Drugs                       Protocols
 | POST | `/auth/logout` | Revokes the session, clears the cookie → 204 |
 | GET | `/me` | User, context, staff, permissions (expanded keys in a clinic context) |
 | GET | `/clinic-look/logo/{id}` | The current clinic's logo file, for all its staff; 404 for any other id and in a clinic that isn't a trial one ([foundation](../features/foundation/tech.md#the-look)) |
+| GET | `/clinic-profile` | The clinic's name, short name, phone and address, with the number of each. This and the next four: every staff member of a trial clinic, elsewhere 403 `notReleased` ([foundation](../features/foundation/tech.md#the-clinics-details)) |
+| PUT | `/clinic-profile` | `{ operation, shortName?, phone?, address? }`, each `{ value, seen }`: saves what changed (`clinic.details`); 409 `changedByOther` |
+| GET | `/clinic-setup/lines?only=` | What the modules say at the lines of the setup page, those the caller may see |
+| GET | `/clinic-day` | `{ today, now }`: the clinic's day and the server's time |
+| GET | `/saved-changes/{operation}` | `{ saved }`: was this press saved? |
 | GET | `/deployment` | `{ isTrialCopy }`, no login ([operations](../features/operations/tech.md)) |
 | GET | `/self-check` | Does it work? 200 or 503, no login ([operations](../features/operations/tech.md)) |
 | GET | `/permissions` | The permissions of an ordinary clinic `[{ key, module, resource, action, requires }]` (any access token) |
@@ -587,7 +596,8 @@ Swagger UI is available in Development at `/swagger`.
   (print templates, step 1: one new empty table, no existing row touched; down drops it) → `AddAttachments` (one new
   empty table, no existing row touched; down drops it) → `AddCoreFoundation` (`Clinics.IsTrial`, false for existing rows, and the check
   constraint `CK_Clinics_TemplateNotTrial`; and six new empty tables: `FoundationEntries`, `ClinicLooks`, `OutcomeReports`, `SelfCheck`,
-  `SendRequests` and `TimedTasks`; four partial unique indexes keep one draft, one open item, one waiting approval and one version per number for a subject; down drops all of it; tested up → down → up with data).
+  `SendRequests` and `TimedTasks`; four partial unique indexes keep one draft, one open item, one waiting approval and one version per number for a subject; down drops all of it; tested up → down → up with data) → `AddClinicDetails` (three new tables, `ClinicPlaces`, `ClinicProfiles` and `SavedChanges`, with one
+  place for every clinic there is; `Roles.Like` and `Staff.FirstEnteredAt`, filled for existing rows; down drops all of it).
 - **`AddCoreFoundation` had earlier versions** under the same id: with the mark and the check only, and without `State`, `EndedBy`, `EndedAt` and the last two unique indexes of `FoundationEntries` or `SendRequests.IsTrialAnswer`. A development database that ran one
   starts and then fails at the first use of what is missing: drop it, or take it down to `AddAttachments` with the code that made it, first.
 - **PostgreSQL 15 or newer**: `SendRequests` has a unique index with `NULLS NOT DISTINCT`. On an older one the application stops at startup with a sentence that says so, before migrating.
