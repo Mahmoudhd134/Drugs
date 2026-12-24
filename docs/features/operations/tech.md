@@ -77,7 +77,7 @@ In a trial copy, on every page of both frames, sign-in, clinic choice, the platf
 320 px, scrolled or not, also with a window, a menu or the phone's bottom bar open. A part of the page of its own for a screen reader, read once. It follows the deployment, not the clinic. Until the answer comes, or when it fails: no strip, and sign-in works.
 
 `features/operations/components/TrialStrip.tsx`, mounted once in `App.tsx` above every route; it asks `/deployment` once. An `<aside>` in the page's flow, stuck to the top. While it shows, and only then, it sets `--trial-strip-height` on the page and
-moves down by it what MUI fixes to the top of the screen: the app bar, the drawer, windows and menus. Anything else fixed or stuck to the top, or as high as the screen, uses `var(--trial-strip-height, 0px)` itself (the two layouts, the protocol
+moves down by it what MUI fixes to the top of the screen: the app bar, the drawer, windows and menus. It also keeps what gets the focus on today's pages from stopping under it (`scroll-padding-top` of the page; the new frame does it for its own pages). Anything else fixed or stuck to the top, or as high as the screen, uses `var(--trial-strip-height, 0px)` itself (the two layouts, the protocol
 editor's side panel). The variable doesn't exist on paper.
 
 ## API

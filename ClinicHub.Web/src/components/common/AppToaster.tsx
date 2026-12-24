@@ -109,7 +109,8 @@ export const AppToaster = () => {
     return (
         <div
             data-rht-toaster=""
-            style={{position: "fixed", zIndex: 9999, inset: EDGE, pointerEvents: "none"}}
+            // Above the bottom bar of a trial clinic's frame, which sets the variable (ui/frame/useFrameEnd.ts)
+            style={{position: "fixed", zIndex: 9999, inset: `${EDGE}px ${EDGE}px calc(${EDGE}px + var(--frame-end-height, 0px))`, pointerEvents: "none"}}
             onPointerEnter={e => {
                 if (e.pointerType === "mouse") startPause();
             }}
