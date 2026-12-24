@@ -1,8 +1,9 @@
-import {useId} from "react";
+import {useId, useImperativeHandle, useRef} from "react";
 import {TriangleAlert} from "lucide-react";
 import {cx} from "../cx.ts";
 import {NotRecorded} from "../root/NotRecorded.tsx";
 import {useCannotRecord} from "../root/offline.ts";
+import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Words} from "../text/Words.tsx";
 import type {ButtonKind, ButtonProps, ButtonSize} from "./types.ts";
 import {StillTrying} from "./StillTrying.tsx";
@@ -40,6 +41,9 @@ const MARKS: Record<ButtonSize, string> = {line: cx("size-3"), normal: cx("size-
 export const Button = ({
     children, onPress, kind = "normal", size = "normal", icon, filled = false, working = false, disabledReason, records, name, wide = false, ref,
 }: ButtonProps) => {
+    const own = useRef<HTMLButtonElement>(null);
+    useImperativeHandle(ref, () => own.current!, []);
+    useTakenPlace(own);
     const reasonId = useId();
     const isDisabled = Boolean(disabledReason);
     const {cannotRecord, told, tell} = useCannotRecord(records);
@@ -58,7 +62,7 @@ export const Button = ({
     return (
         <span className={cx("inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1", wide && "w-full")}>
             <button
-                ref={ref}
+                ref={own}
                 type="button"
                 aria-label={name}
                 aria-busy={isWorking || undefined}

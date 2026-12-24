@@ -1,13 +1,18 @@
 import {type ReactNode, useState} from "react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
 import {DateField} from "../../../../src/ui/field/DateField.tsx";
+import {dayOf} from "../../../../src/ui/field/days.ts";
 import {SelectField} from "../../../../src/ui/field/SelectField.tsx";
 import {TextField} from "../../../../src/ui/field/TextField.tsx";
+import type {Day} from "../../../../src/ui/field/types.ts";
 import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Window} from "../../../../src/ui/window/Window.tsx";
 import type {WindowProps} from "../../../../src/ui/window/types.ts";
 import type {Example, ExampleTools} from "../Example.ts";
 import {InLanguage, type Say} from "../InLanguage.tsx";
+
+const TODAY = dayOf("2026-12-24")!;
+const TOMORROW = dayOf("2026-12-25")!;
 
 type OpenerProps = {
     tools: ExampleTools;
@@ -86,7 +91,7 @@ const Fields = ({tools, say}: { tools: ExampleTools; say: Say }) => {
 
 const Openings = ({tools, say}: { tools: ExampleTools; say: Say }) => {
     const [reason, setReason] = useState("");
-    const [day, setDay] = useState<string | null>(null);
+    const [day, setDay] = useState<Day | null>(null);
     return (
         <Opener
             tools={tools}
@@ -98,7 +103,7 @@ const Openings = ({tools, say}: { tools: ExampleTools; say: Say }) => {
                     <Lines>
                         <SelectField label={say("السبب", "Reason")} value={reason} onChange={setReason}
                                      options={[{value: "doctor", label: say("اعتذار الدكتور", "The doctor can't come")}, {value: "patient", label: say("طلب المريض", "The patient asked")}]}/>
-                        <DateField label={say("اليوم", "Day")} value={day} onChange={setDay} today="2026-12-24" near={["2026-12-24", "2026-12-25"]}/>
+                        <DateField label={say("اليوم", "Day")} value={day} onChange={setDay} today={TODAY} near={[TODAY, TOMORROW]}/>
                         <Menu items={[{id: "print", label: say("اطبع", "Print"), onPress: () => tools.log("print")}, {id: "copy", label: say("انسخ", "Copy"), onPress: () => tools.log("copy")}]}/>
                     </Lines>
                 ),

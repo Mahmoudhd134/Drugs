@@ -4,6 +4,7 @@ const ui: typeof en = {
     ui: {
         back: "رجوع",
         clear: "امسح",
+        clearOf: "امسح: \u2068{{name}}\u2069",
         close: "إغلاق",
         undo: "تراجع",
         notNow: "ليس الآن",
@@ -50,6 +51,7 @@ const ui: typeof en = {
         results_few: "{{count, count}} نتائج",
         results_many: "{{count, count}} نتيجة",
         results_other: "{{count, count}} نتيجة",
+        noSuchDay: "لا يوجد يوم بهذا التاريخ. راجع اليوم والشهر.",
         dayFrom: "اختر {{first}} أو يومًا بعده.",
         dayUntil: "اختر {{last}} أو يومًا قبله.",
         dayBetween: "اختر يومًا من {{first}} إلى {{last}}.",

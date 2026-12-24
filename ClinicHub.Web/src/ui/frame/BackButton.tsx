@@ -1,15 +1,20 @@
+import {useRef} from "react";
 import {ArrowLeft, ArrowRight} from "lucide-react";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {cx} from "../cx.ts";
+import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Words} from "../text/Words.tsx";
 import {followInside} from "./pressed.ts";
 import type {BackButtonProps} from "./types.ts";
 
 export const BackButton = ({children, href, onNavigate}: BackButtonProps) => {
     const {dir} = useLanguage();
+    const own = useRef<HTMLAnchorElement>(null);
+    useTakenPlace(own);
     const Arrow = dir === "rtl" ? ArrowRight : ArrowLeft;
     return (
         <a
+            ref={own}
             href={href}
             onClick={event => followInside(event, href, onNavigate)}
             className={cx(

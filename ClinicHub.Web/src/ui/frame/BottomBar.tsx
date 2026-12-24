@@ -50,8 +50,8 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                     <li className="flex min-w-min flex-1">
                         <OpenMenu
                             side="top"
-                            trigger={(
-                                <button type="button" className={cx(PLACE, rest.some(({id}) => id === current) ? OPEN : "font-label")}>
+                            trigger={isWorking => (
+                                <button type="button" aria-busy={isWorking || undefined} className={cx(PLACE, rest.some(({id}) => id === current) ? OPEN : "font-label")}>
                                     <MenuIcon className="size-icon" aria-hidden/>
                                     <span className="max-w-full">{t("ui.more")}</span>
                                 </button>
@@ -67,7 +67,7 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                                             onClick={event => {
                                                 if (!isPlainPress(event)) return;
                                                 event.preventDefault();
-                                                choose(() => onNavigate(href));
+                                                choose(id, () => onNavigate(href));
                                             }}
                                             className={cx(MENU_ITEM, id === current && "font-strong")}
                                         >
@@ -75,14 +75,14 @@ export const BottomBar = ({destinations, current, onNavigate, person, onLock, on
                                             <span className="min-w-0 wrap-break-word"><Words>{label}</Words></span>
                                         </Base.LinkItem>
                                     ))}
-                                    <Base.Item closeOnClick={false} onClick={() => choose(onReport)} className={MENU_ITEM}>
+                                    <Base.Item closeOnClick={false} onClick={() => choose("report", onReport)} className={MENU_ITEM}>
                                         <Flag className="size-icon text-main-ink" aria-hidden/>
                                         {t("ui.problemOrRequest")}
                                     </Base.Item>
                                     <Base.Separator className="mx-3 my-1 h-edge-width bg-line"/>
                                     <Base.Group>
                                         <Base.GroupLabel className="px-3 pt-1 text-support text-ink-soft"><Words>{person}</Words></Base.GroupLabel>
-                                        <Base.Item closeOnClick={false} onClick={() => choose(onLock)} className={MENU_ITEM}>
+                                        <Base.Item closeOnClick={false} onClick={() => choose("lock", onLock)} className={MENU_ITEM}>
                                             <Lock className="size-icon text-main-ink" aria-hidden/>
                                             {t("ui.lockOrSwitch")}
                                         </Base.Item>

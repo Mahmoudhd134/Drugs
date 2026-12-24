@@ -1,4 +1,4 @@
-import {type KeyboardEvent, useContext, useEffect, useRef, useState} from "react";
+import {type KeyboardEvent, useContext, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {type CalendarDate, parseDate} from "@internationalized/date";
 import {Button} from "react-aria-components/Button";
@@ -8,7 +8,8 @@ import {I18nProvider} from "react-aria-components/I18nProvider";
 import {ChevronLeft, ChevronRight} from "lucide-react";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {cx} from "../cx.ts";
-import {dayInWords, isWithin, weekEdge} from "./days.ts";
+import {whenReleased} from "../root/whenReleased.ts";
+import {dayInWords, dayOf, isWithin, weekEdge} from "./days.ts";
 import {latinDigits} from "./digits.ts";
 import {FieldError} from "./FieldFrame.tsx";
 import type {FieldIds} from "./fieldIds.ts";
@@ -17,15 +18,27 @@ import type {DateFieldProps, Day} from "./types.ts";
 
 const arrow = cx("focus-ring grid size-control place-items-center rounded-control text-main-ink transition-colors duration-press hover:bg-main-soft disabled:invisible");
 
-/** Tells when one of the three stops becomes empty or full: the library says nothing then, and keeps the last whole date. */
-const Holes = ({onHole}: { onHole: (hole: boolean) => void }) => {
+/** What the three stops hold: a day, less than one, or one that doesn't exist (31 November). */
+type Typed = "whole" | "partial" | "unreal";
+
+/**
+ * Tells when it changes: the library says nothing of a date that isn't one, and keeps the last whole one. When the field is
+ * left it would make 31 November into 30 November; it isn't let, so what was typed stays as it was typed.
+ */
+const TypedDate = ({onTyped}: { onTyped: (typed: Typed) => void }) => {
     const state = useContext(DateFieldStateContext);
-    const hole = state?.segments.some(segment => segment.isEditable && segment.isPlaceholder) ?? false;
-    const last = useRef(hole);
+    const stops = state?.segments.filter(segment => segment.isEditable) ?? [];
+    const digits = (type: string, length: number) => String(stops.find(stop => stop.type === type)?.value ?? "").padStart(length, "0");
+    const typed: Typed = stops.some(stop => stop.isPlaceholder) ? "partial"
+        : stops.length > 0 && dayOf(`${digits("year", 4)}-${digits("month", 2)}-${digits("day", 2)}`) === null ? "unreal" : "whole";
+    const last = useRef(typed);
+    useLayoutEffect(() => {
+        if (state) Object.assign(state, {confirmPlaceholder: () => undefined});
+    }, [state]);
     useEffect(() => {
-        if (last.current === hole) return;
-        last.current = hole;
-        onHole(hole);
+        if (last.current === typed) return;
+        last.current = typed;
+        onTyped(typed);
     });
     return null;
 };
@@ -50,7 +63,9 @@ const useLatinDigits = () => {
 
 /** The typed date over the month. Apart from DateField, so that the library comes only when a date is asked for. */
 export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today}:
-    Pick<DateFieldProps, "value" | "onChange" | "min" | "max" | "today"> & {
+    Pick<DateFieldProps, "value" | "onChange" | "min" | "max"> & {
+    /** `null`: the page gave none that is a day. */
+    today: Day | null;
     ids: FieldIds;
     /** The field's label is this group's name; else the near days have it. */
     named: boolean;
@@ -61,7 +76,9 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
     const [date, setDate] = useState<CalendarDate | null>(() => value === null ? null : parseDate(value));
     const typedDate = useLatinDigits();
     const [typing, setTyping] = useState(false);
-    const [shown, setShown] = useState<CalendarDate>(() => parseDate(value ?? (min && min > today ? min : max && max < today ? max : today)));
+    const [typed, setTyped] = useState<Typed>("whole");
+    const start = today ?? min ?? max ?? "2000-01-01";
+    const [shown, setShown] = useState<CalendarDate>(() => parseDate(value ?? (min && min > start ? min : max && max < start ? max : start)));
     const show = (next: CalendarDate | null) => {
         setDate(next);
         if (next && next.year > 999) setShown(next);
@@ -69,17 +86,22 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
     const give = useGiven(value, onChange, day => show(day === null ? null : parseDate(day)));
 
     // Below the year 1000 the year is still being typed
-    const whole = date && date.year > 999 ? date.toString() : null;
+    const whole = typed === "whole" && date && date.year > 999 ? dayOf(date.toString()) : null;
     const isOut = whole !== null && !isWithin(whole, min, max);
     /** The day to give the page: none while it is half typed or out of the limits. */
-    const dayOf = (next: CalendarDate | null): Day | null => next && next.year > 999 && isWithin(next.toString(), min, max) ? next.toString() : null;
+    const allowed = (next: CalendarDate | null): Day | null => {
+        const day = next && next.year > 999 ? dayOf(next.toString()) : null;
+        return day && isWithin(day, min, max) ? day : null;
+    };
 
     // The library goes to the ends of the month
     const goInWeek = (event: KeyboardEvent) => {
         if (event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
         event.stopPropagation();
-        const day = weekEdge(shown.toString(), event.key === "Home" ? "first" : "last", language === "ar" ? 6 : 0);
+        const from = dayOf(shown.toString());
+        if (!from) return;
+        const day = weekEdge(from, event.key === "Home" ? "first" : "last", language === "ar" ? 6 : 0);
         setShown(parseDate(min && day < min ? min : max && day > max ? max : day));
     };
 
@@ -87,22 +109,22 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
     const limits = min && max ? t("ui.dayBetween", {first: words(min), last: words(max)})
         : min ? t("ui.dayFrom", {first: words(min)}) : max ? t("ui.dayUntil", {last: words(max)}) : null;
     const name = named ? {"aria-labelledby": ids.label} : {"aria-label": t("ui.chooseDay")};
-    const wrong = isOut && !typing;
+    const wrong = (isOut || typed === "unreal") && !typing;
     const limitsId = `${ids.control}-limits`;
     const [Previous, Next] = dir === "rtl" ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
 
     return (
         <I18nProvider locale={language === "ar" ? "ar-EG-u-nu-latn-ca-gregory" : "en-GB"}>
             <div ref={typedDate} className="flex max-w-panel flex-col gap-2">
-                <DateField {...name} value={date} placeholderValue={parseDate(today)} isInvalid={invalid || wrong}
+                <DateField {...name} value={date} placeholderValue={parseDate(start)} isInvalid={invalid || wrong}
                            aria-describedby={[wrong && limitsId, ids.describedBy].filter(Boolean).join(" ") || undefined}
                            onChange={next => {
-                               const typed = next && parseDate(next.toString());
+                               const day = next && parseDate(next.toString());
                                setTyping(true);
-                               show(typed);
-                               give(dayOf(typed));
+                               show(day);
+                               give(allowed(day));
                            }}
-                           onBlur={() => setTyping(false)}>
+                           onBlur={() => whenReleased(() => setTyping(false))}>
                     <DateInput className={cx("outlined flex min-h-control w-full items-center rounded-field bg-surface px-2 tabular", invalid || wrong ? "border-danger" : "border-edge")}>
                         {segment => (
                             <DateSegment segment={segment}
@@ -110,15 +132,19 @@ export const DayPicker = ({ids, named, invalid, value, onChange, min, max, today
                                              segment.type === "literal" ? "text-ink-soft" : "flex min-h-target min-w-target items-center justify-center px-1")}/>
                         )}
                     </DateInput>
-                    <Holes onHole={hole => give(hole ? null : dayOf(date))}/>
+                    <TypedDate onTyped={next => {
+                        if (next === "unreal") setTyping(true);
+                        setTyped(next);
+                        give(next === "whole" ? allowed(date) : null);
+                    }}/>
                 </DateField>
-                {wrong && <FieldError id={limitsId}>{limits}</FieldError>}
-                <Calendar {...name} value={dayOf(date) === null ? null : date} focusedValue={shown} onFocusChange={next => setShown(parseDate(next.toString()))}
+                {wrong && <FieldError id={limitsId}>{typed === "unreal" ? t("ui.noSuchDay") : limits}</FieldError>}
+                <Calendar {...name} value={typed !== "whole" || allowed(date) === null ? null : date} focusedValue={shown} onFocusChange={next => setShown(parseDate(next.toString()))}
                           minValue={min ? parseDate(min) : undefined} maxValue={max ? parseDate(max) : undefined} firstDayOfWeek={language === "ar" ? "sat" : "sun"}
                           onChange={next => {
                               const chosen = parseDate(next.toString());
                               show(chosen);
-                              give(dayOf(chosen));
+                              give(allowed(chosen));
                           }}>
                     <div className="flex items-center justify-between gap-2">
                         <Button slot="previous" aria-label={t("ui.previousMonth")} className={arrow}><Previous aria-hidden className="size-icon"/></Button>

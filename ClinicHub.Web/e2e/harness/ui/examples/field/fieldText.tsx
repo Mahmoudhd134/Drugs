@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {TextField} from "../../../../../src/ui/field/TextField.tsx";
 import type {TextFieldProps} from "../../../../../src/ui/field/types.ts";
+import {Button} from "../../../../../src/ui/button/Button.tsx";
 import type {Example, ExampleTools} from "../../Example.ts";
 import {useWords} from "./useWords.ts";
 
@@ -34,6 +35,20 @@ const PhoneChecked = ({log}: Pick<ExampleTools, "log">) => {
                       }}/>;
 };
 
+/** The error comes and goes when the field is left, above the button that may be the reason for leaving. */
+const CheckedWhenLeft = ({log}: { log: ExampleTools["log"] }) => {
+    const w = useWords();
+    const [value, setValue] = useState("");
+    const [error, setError] = useState<string>();
+    return (
+        <div className="flex flex-col items-start gap-4">
+            <TextField label={w("الاسم", "Name")} value={value} onChange={setValue} error={error}
+                       onLeave={() => setError(value === "" ? w("اكتب الاسم.", "Write the name.") : undefined)}/>
+            <Button kind="main" onPress={() => log("save")}>{w("احفظ", "Save")}</Button>
+        </div>
+    );
+};
+
 export const textExamples: Example[] = [
     {title: "Text", show: ({log}) => <Text log={log} ar="الاسم" en="Name"/>},
     {title: "Text with help", show: ({log}) => <Text log={log} ar="الاسم" en="Name" start="منى سمير" help={["كما في البطاقة.", "As on the identity card."]}/>},
@@ -50,4 +65,5 @@ export const textExamples: Example[] = [
     {title: "Long text", show: ({log}) => <Text log={log} ar="ما الذي يحب المريض أن يعرفه الطبيب قبل أن تبدأ الزيارة القادمة في العيادة؟" en="What would the patient like the doctor to know before the next visit at the clinic starts?"
         start="عبد الرحمن محمد عبد العزيز الشرقاوي المنصوري" help={["جملة طويلة تشرح ما يُكتب هنا حتى تلتف على سطرين على شاشة الموبايل الصغيرة.", "A long sentence that says what to write here, so that it wraps on a small phone."]}
         error={["هذا النص أطول من المسموح، ولم يُحفظ شيء. اختصره إلى جملة واحدة ثم احفظ.", "This text is longer than allowed and nothing was saved. Shorten it to one sentence, then save."]}/>},
+    {title: "Checked when left", show: ({log}) => <CheckedWhenLeft log={log}/>},
 ];

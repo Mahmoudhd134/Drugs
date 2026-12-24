@@ -3,7 +3,7 @@ import {useTranslation} from "react-i18next";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import {Button} from "../button/Button.tsx";
 import {Choices} from "./Choices.tsx";
-import {dayAfter, dayInWords} from "./days.ts";
+import {dayAfter, dayInWords, dayOf} from "./days.ts";
 import {DayPickerPlace} from "./DayPickerPlace.tsx";
 import {FieldFrame, ReadOnlyField} from "./FieldFrame.tsx";
 import {useFieldIds} from "./fieldIds.ts";
@@ -15,9 +15,21 @@ type Picker = typeof import("./DayPicker.tsx").DayPicker;
 let fetched: Picker | undefined;
 const fetchPicker = async () => (fetched ??= (await import("./DayPicker.tsx")).DayPicker);
 
+/** What the page gave, if it is a day. At run time it may be anything: nothing is shown for it then, and it is reported. */
+const useDays = ({value, near = [], min, max, today}: Pick<DateFieldProps, "value" | "near" | "min" | "max" | "today">) => {
+    const wrong = Object.entries({value, min, max, today, near})
+        .filter(([, days]) => [days].flat().some(day => day !== null && day !== undefined && dayOf(day) === null)).map(([name]) => name).join(", ");
+    useEffect(() => {
+        if (wrong) reportError(new Error(`DateField: not a day in ${wrong}`));
+    }, [wrong]);
+    const known = (day: Day | null | undefined) => day ? dayOf(day) : null;
+    return {value: known(value), near: near.filter(known), min: known(min) ?? undefined, max: known(max) ?? undefined, today: known(today)};
+};
+
 const OTHER = "other";
 
-export const DateField = ({value, onChange, near = [], min, max, today, readOnly, onLeave, ...texts}: DateFieldProps) => {
+export const DateField = ({value: givenValue, onChange, near: givenNear, min: givenMin, max: givenMax, today: givenToday, readOnly, onLeave, ...texts}: DateFieldProps) => {
+    const {value, near, min, max, today} = useDays({value: givenValue, near: givenNear, min: givenMin, max: givenMax, today: givenToday});
     const {t} = useTranslation();
     const {language} = useLanguage();
     const ids = useFieldIds(texts);
@@ -33,7 +45,7 @@ export const DateField = ({value, onChange, near = [], min, max, today, readOnly
 
     if (readOnly) return <ReadOnlyField {...texts}>{value && dayInWords(value, today, language)}</ReadOnlyField>;
 
-    const nameOf = (day: Day) => day === today ? t("ui.today") : day === dayAfter(today) ? t("ui.tomorrow") : dayInWords(day, today, language);
+    const nameOf = (day: Day) => day === today ? t("ui.today") : today && day === dayAfter(today) ? t("ui.tomorrow") : dayInWords(day, today, language);
     return (
         <FieldFrame ids={ids} group {...texts} onLeave={onLeave}>
             {near.length > 0 && (
