@@ -10,6 +10,7 @@ import {confirmLeave} from "../features/printTemplates/unsavedGuard.ts";
 import {useLanguage} from "../hooks/useLanguage.ts";
 import {LANGUAGES} from "../i18n/languages.ts";
 import type {MenuItem} from "../ui/menu/types.ts";
+import type {Outcome} from "../ui/types.ts";
 import {PART_PAGES} from "./partPages.ts";
 
 const OWN_PATHS = [SETUP_PATH, ...PART_PAGES.map(({path}) => path)];
@@ -24,13 +25,20 @@ export const TrialClinicLayout = () => {
     const clinic = useClinic();
     const isNew = OWN_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`));
 
+    // Each of them shows another page, or this one in the other language: what comes under the finger can be pressed at once
     const account: MenuItem[] = [
-        ...LANGUAGES.filter(({code}) => code !== language).map(({code, label}) =>
-            ({id: code, label, lang: code, icon: Languages, onPress: () => void setLanguage(code)})),
-        ...contexts.length > 1 ? [{id: "switch", label: t("auth.switchContext"), icon: ArrowLeftRight, onPress: () => navigate("/select-clinic")}] : [],
+        ...LANGUAGES.filter(({code}) => code !== language).map(({code, label}): MenuItem => ({id: code, label, lang: code, icon: Languages, onPress: () => {
+            void setLanguage(code);
+            return "opened";
+        }})),
+        ...contexts.length > 1 ? [{id: "switch", label: t("auth.switchContext"), icon: ArrowLeftRight, onPress: (): Outcome => {
+            navigate("/select-clinic");
+            return "opened";
+        }}] : [],
         // A logout changes the session first, which nothing blocks: unsaved changes ask here, as in UserMenu
-        {id: "logout", label: t("auth.logout"), icon: LogOut, onPress: async () => {
+        {id: "logout", label: t("auth.logout"), icon: LogOut, onPress: async (): Promise<Outcome> => {
             if (await confirmLeave()) await logout();
+            return "opened";
         }},
     ];
 

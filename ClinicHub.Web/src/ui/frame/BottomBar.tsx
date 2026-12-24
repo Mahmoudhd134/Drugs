@@ -93,7 +93,10 @@ export const BottomBar = ({destinations, current, onNavigate, person, account = 
                                             onClick={event => {
                                                 if (!isPlainPress(event)) return;
                                                 event.preventDefault();
-                                                choose(id, () => onNavigate(href));
+                                                choose(id, () => {
+                                                    onNavigate(href);
+                                                    return "opened";
+                                                });
                                             }}
                                             className={cx(MENU_ITEM, id === current && "font-strong")}
                                         >
