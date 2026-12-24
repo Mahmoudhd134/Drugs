@@ -7,7 +7,11 @@ import {Button} from "./button/Button.tsx";
 import {IconButton} from "./button/IconButton.tsx";
 import {PressGuard} from "./button/PressGuard.tsx";
 import {DoctorCall} from "./call/DoctorCall.tsx";
+import {CheckboxField} from "./field/CheckboxField.tsx";
+import {ChoiceField} from "./field/ChoiceField.tsx";
+import {SelectField} from "./field/SelectField.tsx";
 import {SwitchField} from "./field/SwitchField.tsx";
+import {TextField} from "./field/TextField.tsx";
 import {Frame} from "./frame/Frame.tsx";
 import {MainButton} from "./frame/MainButton.tsx";
 import {PageTop} from "./frame/PageTop.tsx";
@@ -16,6 +20,7 @@ import {ResultMessage} from "./result/ResultMessage.tsx";
 import {Strip} from "./strip/Strip.tsx";
 import {Strips} from "./strip/Strips.tsx";
 import {anAnswer, holdKey, leaveWithMouse, listen, plain, show, stopClock} from "../test/testUi.tsx";
+import {Held} from "./testHeld.tsx";
 import type {Outcome, Press} from "./types.ts";
 import {Window} from "./window/Window.tsx";
 
@@ -343,5 +348,156 @@ describe("What records something, with no internet @area:ux", () => {
         await press(user);
         expect(onPress).toHaveBeenCalledTimes(1);
         expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
+    });
+});
+
+describe("A field that saves by itself, with no internet @area:ux", () => {
+    const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء"].map(name => ({value: name, label: name}));
+    const CLEAR = "امسح: يوم الراحة";
+    type Told = { onChange: (value: unknown) => void; onClear: () => void; records?: boolean };
+    /** The fields hold their value like a page does: one that took the change would show it. */
+    const FIELDS = {
+        checkbox: ({onChange, records}: Told) => <Held start={false}>{(checked, set) => (
+            <CheckboxField label="بلّغ المريض" checked={checked} records={records} onChange={next => { onChange(next); set(next); }}/>
+        )}</Held>,
+        choice: ({onChange, onClear, records}: Told) => <Held<string | null> start="الأحد">{(value, set) => (
+            <ChoiceField label="يوم الراحة" options={DAYS} value={value} records={records} onClear={() => { onClear(); set(null); }} onChange={next => { onChange(next); set(next); }}/>
+        )}</Held>,
+        select: ({onChange, onClear, records}: Told) => <Held<string | null> start="الأحد">{(value, set) => (
+            <SelectField label="يوم الراحة" options={DAYS} value={value} records={records} onClear={() => { onClear(); set(null); }} onChange={next => { onChange(next); set(next); }}/>
+        )}</Held>,
+    };
+    type Kind = keyof typeof FIELDS;
+    const checkbox = () => screen.getByRole("checkbox", {name: "بلّغ المريض"});
+    const group = () => screen.getByRole("radiogroup", {name: "يوم الراحة"});
+    const select = () => screen.getByRole("combobox", {name: "يوم الراحة"});
+    /** What carries the reason, and what says that it can't be changed. */
+    const CONTROLS: Record<Kind, { tied: () => HTMLElement; disabled: () => HTMLElement[] }> = {
+        checkbox: {tied: checkbox, disabled: () => [checkbox()]},
+        choice: {tied: group, disabled: () => screen.getAllByRole("radio")},
+        select: {tied: select, disabled: () => [select()]},
+    };
+    const expectStart = (kind: Kind) => {
+        if (kind === "checkbox") expect(checkbox()).not.toBeChecked();
+        else if (kind === "choice") expect(screen.getAllByRole("radio").map(radio => radio.getAttribute("aria-checked"))).toEqual(["true", "false", "false", "false"]);
+        else expect(select()).toHaveTextContent("الأحد");
+    };
+    const onFocused = (at: () => HTMLElement, key: string) => async (user: UserEvent) => {
+        act(() => at().focus());
+        await user.keyboard(key);
+    };
+    const pickFromList = async (user: UserEvent) => {
+        await user.click(select());
+        await user.click(await screen.findByRole("option", {name: "الثلاثاء"}));
+    };
+    /** `press`: what is tried while there is no internet; `change`: what changes the field once it is back. */
+    const WAYS: { kind: Kind; way: string; press: (user: UserEvent) => Promise<void>; change?: (user: UserEvent) => Promise<void>; value: unknown }[] = [
+        {kind: "checkbox", way: "the mouse", press: user => user.click(checkbox()), value: true},
+        {kind: "checkbox", way: "its words", press: user => user.click(screen.getByText("بلّغ المريض")), value: true},
+        {kind: "checkbox", way: "Space", press: onFocused(checkbox, " "), value: true},
+        {kind: "choice", way: "the mouse", press: user => user.click(screen.getByRole("radio", {name: "الثلاثاء"})), value: "الثلاثاء"},
+        {kind: "choice", way: "an option's words", press: user => user.click(screen.getByText("الثلاثاء")), value: "الثلاثاء"},
+        {kind: "choice", way: "an arrow", press: onFocused(() => screen.getAllByRole("radio")[0], "{ArrowDown}"), value: "الاثنين"},
+        {kind: "select", way: "the mouse", press: user => user.click(select()), change: pickFromList, value: "الثلاثاء"},
+        {kind: "select", way: "Enter", press: onFocused(select, "{Enter}"), change: pickFromList, value: "الثلاثاء"},
+        {kind: "select", way: "Space", press: onFocused(select, " "), change: pickFromList, value: "الثلاثاء"},
+    ];
+
+    test.each(WAYS)("$kind, by $way: looks disabled, keeps its value and says why at each press; with the internet back it changes @PART-250", async ({kind, press, change = press, value}) => {
+        const [onChange, onClear] = [vi.fn(), vi.fn()];
+        const field = FIELDS[kind]({onChange, onClear, records: true});
+        const {user, again} = await show(inFrame(field, true));
+        const heard = listen();
+        for (const element of CONTROLS[kind].disabled()) expect(element).toHaveAttribute("aria-disabled", "true");
+        expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
+        await press(user);
+        await press(user);
+        expect(onChange).not.toHaveBeenCalled();
+        expectStart(kind);
+        expect(screen.queryByRole("listbox"), "no list opens").not.toBeInTheDocument();
+        expect(CONTROLS[kind].tied()).toHaveAccessibleDescription(NOT_RECORDED.ar);
+        await waitFor(() => expect(heard.filter(text => text.includes(NOT_RECORDED.ar)), "read out at each press").toHaveLength(2));
+
+        again(inFrame(field, false));
+        await waitFor(() => expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument());
+        for (const element of CONTROLS[kind].disabled()) expect(element).not.toHaveAttribute("aria-disabled", "true");
+        await change(user);
+        expect(onChange.mock.calls).toEqual([[value]]);
+    });
+
+    test.each(["choice", "select"] as const)("%s: its button that empties it is refused in the same way @PART-250", async kind => {
+        const [onChange, onClear] = [vi.fn(), vi.fn()];
+        const field = FIELDS[kind]({onChange, onClear, records: true});
+        const {user, again} = await show(inFrame(field, true));
+        await user.click(button(CLEAR));
+        expect(onClear).not.toHaveBeenCalled();
+        expectStart(kind);
+        expect(screen.getAllByText(NOT_RECORDED.ar)).toHaveLength(1);
+        again(inFrame(field, false));
+        await user.click(button(CLEAR));
+        expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    test("the internet goes while the list is open: an option pressed there changes nothing, and it says why @PART-250", async () => {
+        const [onChange, onClear] = [vi.fn(), vi.fn()];
+        const field = FIELDS.select({onChange, onClear, records: true});
+        const {user, again} = await show(inFrame(field, false));
+        await user.click(select());
+        const option = await screen.findByRole("option", {name: "الثلاثاء"});
+        again(inFrame(field, true));
+        await user.click(option);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByText(NOT_RECORDED.ar)).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+        expectStart("select");
+    });
+
+    test.each([
+        ["checkbox", true, (user: UserEvent) => user.click(checkbox())],
+        ["choice", "الثلاثاء", (user: UserEvent) => user.click(screen.getByRole("radio", {name: "الثلاثاء"}))],
+        ["select", "الثلاثاء", pickFromList],
+    ] as const)("%s in a form, without the mark, works on @PART-250", async (kind, value, change) => {
+        const [onChange, onClear] = [vi.fn(), vi.fn()];
+        const {user} = await show(inFrame(FIELDS[kind]({onChange, onClear}), true));
+        await change(user);
+        expect(onChange.mock.calls).toEqual([[value]]);
+        expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
+    });
+
+    // How the sentence goes on for a text isn't written down, only that it says why
+    const WHY = {ar: "لم يُسجَّل: لا يوجد إنترنت", en: "Not recorded: there is no internet"};
+    const drawText = (onChange: (value: string) => void, {long, records}: { long: boolean; records?: boolean }) => <Held start="">{(value, set) => (
+        <TextField label="ملاحظة" long={long} value={value} records={records} onChange={next => { onChange(next); set(next); }}/>
+    )}</Held>;
+    const note = () => screen.getByRole("textbox", {name: "ملاحظة"});
+    const LANGUAGES = ["ar", "en"] as const;
+    test.each(LANGUAGES.flatMap(lang => [false, true].map(long => ({lang, long}))))("$lang, a text, of several lines: $long: what is typed stays, and the first letter brings the sentence, once @PART-251", async ({lang, long}) => {
+        const onChange = vi.fn();
+        const {user, again} = await show(inFrame(drawText(onChange, {long, records: true}), true), {lang});
+        const heard = listen();
+        const said = () => heard.filter(text => text.includes(WHY[lang]));
+        act(() => note().focus());
+        expect(screen.queryByText(WHY[lang], {exact: false})).not.toBeInTheDocument();
+        await user.keyboard("a");
+        expect(screen.getByText(WHY[lang], {exact: false})).toBeInTheDocument();
+        expect(note()).toHaveAccessibleDescription(expect.stringContaining(WHY[lang]));
+        await user.keyboard("bc");
+        expect(note()).toHaveValue("abc");
+        expect(onChange.mock.calls).toEqual([["a"], ["ab"], ["abc"]]);
+        await waitFor(() => expect(said()).toHaveLength(1));
+        again(inFrame(drawText(onChange, {long, records: true}), false));
+        await waitFor(() => expect(screen.queryByText(WHY[lang], {exact: false})).not.toBeInTheDocument());
+        expect(note()).toHaveValue("abc");
+        await user.keyboard("d");
+        expect(onChange).toHaveBeenLastCalledWith("abcd");
+        expect(said(), "with the internet back nothing is said").toHaveLength(1);
+    });
+
+    test("a text without the mark says nothing @PART-251", async () => {
+        const onChange = vi.fn();
+        const {user} = await show(inFrame(drawText(onChange, {long: false}), true));
+        await user.type(note(), "a");
+        expect(onChange.mock.calls).toEqual([["a"]]);
+        expect(screen.queryByText(WHY.ar, {exact: false})).not.toBeInTheDocument();
     });
 });
