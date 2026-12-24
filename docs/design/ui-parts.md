@@ -39,7 +39,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 `field/`: `TextField`, `NumberField`, `MoneyField`, `ChoiceField`, `SelectField`, `SearchField`, `SwitchField`, `CheckboxField`, `DateField`
 
-- **For all.** The label is above and tied; `help` and `error` are tied by `aria-describedby`; an error sets `aria-invalid="true"` and has an icon. The help stays with the error. `readOnly` shows the value as text, with «—» for none. No placeholder text acts as a label.
+- **For all.** The label is above and tied; `help` and `error` are tied by `aria-describedby`; an error sets `aria-invalid="true"` and has an icon. The help stays with the error. `readOnly` shows the value as text, with «—» for none; SwitchField and CheckboxField have none, nor `optional` and `onLeave`: a page that only shows such a value writes it in words. No placeholder text acts as a label.
 - **Leaving a field** calls `onLeave`. When a press takes the focus away, `onLeave` waits until that press has ended: an error that comes or goes then moves the button after it was pressed, and the press counts.
 - **`focusFirstWrong()`** (`field/focusFirstWrong.ts`, L27): the act that finds something wrong sets the errors, calls it, and returns `"notDone"`. The focus goes to the first field with an `error` in the window, the panel or the page of the pressed button, and the field is brought clear of what lies over the page. It takes another part of the page as an argument.
 - **TextField**, **SearchField**: what is typed has the direction of its letters («Panadol (500)» from left to right in Arabic) and always stands at the start side.
