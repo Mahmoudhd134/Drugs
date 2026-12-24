@@ -54,7 +54,10 @@ public sealed class ExampleWorks
     /// <summary>The runs of these subjects, in order.</summary>
     public List<string> RunsAmong(params string[] subjects) => runs.Where(subjects.Contains).ToList();
 
-    public bool IsNeeded(string subject) => !notNeeded.ContainsKey(subject);
+    /// <summary>Asked whether it is still needed, it throws.</summary>
+    public void CannotSayIfNeeded(string subject) => notNeeded[subject] = false;
+
+    public bool IsNeeded(string subject) => !notNeeded.TryGetValue(subject, out var says) || (says ? false : throw new InvalidOperationException("example fault"));
 
     public Task<Result> RunAsync(string subject, IServiceProvider services)
     {

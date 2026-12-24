@@ -316,6 +316,53 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
         (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.NoLongerNeeded));
     }
 
+    [Fact]
+    [Trait("Case", "REQ-075")]
+    public async Task Asked_twice_with_one_key_the_first_stays_as_it_was_also_after_it_is_done()
+    {
+        var (clinic, request) = await AskedAsync();
+        var again = Later(request);
+        (await AskAsync(Trial, clinic, again)).ShouldBe(Waits);
+
+        MoveTo(Trial, request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        (await AskAsync(Trial, clinic, again)).ShouldBe(new TimedAnswer(TimedState.Done));
+        MoveTo(Trial, again.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong(request.Subject, again.Subject).ShouldBe([request.Subject]);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-076")]
+    public async Task Of_the_tasks_that_are_due_the_oldest_is_done_first()
+    {
+        var clinic = await Data.Clinic();
+        var requests = new[] { 30, 10, 20 }.Select(minutes => NewRequest(Trial) with { DueAt = Trial.Now().AddMinutes(minutes) }).ToList();
+        foreach (var request in requests) await AskAsync(Trial, clinic, request);
+        MoveTo(Trial, requests[0].DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong([.. requests.Select(r => r.Subject)]).ShouldBe([requests[1].Subject, requests[2].Subject, requests[0].Subject]);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-077")]
+    public async Task A_task_that_throws_when_it_is_asked_whether_it_is_needed_has_failed_and_the_others_run()
+    {
+        var (clinic, request) = await AskedAsync();
+        app.Works.CannotSayIfNeeded(request.Subject);
+        var after = NewRequest(Trial) with { DueAt = request.DueAt.AddSeconds(1) };
+        await AskAsync(Trial, clinic, after);
+        MoveTo(Trial, after.DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong(request.Subject, after.Subject).ShouldBe([after.Subject]);
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.Fault));
+    }
+
     // ---- What it came to, and as whom ----
 
     [Fact]

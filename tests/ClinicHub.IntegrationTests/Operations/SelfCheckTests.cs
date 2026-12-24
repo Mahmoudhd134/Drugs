@@ -262,11 +262,12 @@ public class SelfCheckTests(SelfCheckAppFixture app) : IntegrationTest(app)
     {
         var clinic = await Data.Clinic();
         var due = App.Factory.Now().AddMinutes(-1);
-        await App.QueryDbAsync(async db =>
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
         {
+            var db = services.Get<IAppDbContext>();
             db.TimedTasks.Add(new TimedTask
             {
-                ClinicId = clinic.Id, Module = "examples", Key = "example:round", Work = "examples.none", Subject = "1",
+                Module = "examples", Key = "example:round", Work = "examples.none", Subject = "1",
                 DueAt = due, UsefulUntil = due.AddHours(1), State = "waitingForItsTime",
             });
             return await db.SaveChangesAsync();

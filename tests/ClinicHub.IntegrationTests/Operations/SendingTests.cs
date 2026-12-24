@@ -104,7 +104,7 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
         logs.All.ShouldContain(e => e.Level <= LogLevel.Debug && e.Category.StartsWith("Microsoft.EntityFrameworkCore.Database.Command"));
         foreach (var secret in new[] { code, text, phone })
             (await tables.HoldingAsync(secret)).ShouldBeEmpty();
-        foreach (var secret in new[] { code, text })
+        foreach (var secret in new[] { code, text, phone })
             logs.All.Where(e => e.Message.Contains(secret) || e.Exception?.Contains(secret) == true).ShouldBeEmpty();
     }
 

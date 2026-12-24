@@ -2,6 +2,7 @@ using System.Net;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Catalog.Categories;
 using ClinicHub.Domain.Catalog;
+using ClinicHub.Domain.Operations;
 using ClinicHub.Infrastructure.Database;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;
@@ -43,6 +44,77 @@ public class ClinicGuardTests(AppFixture app) : IntegrationTest(app)
             (await db.StaffRoles.CountAsync()).ShouldBe(0);
         });
         await InClinicAsync(clinic.Id, async db => (await db.Drugs.CountAsync(d => d.ClinicId != null)).ShouldBeGreaterThan(0));
+    }
+
+    // ---- Rows of a clinic or of none ----
+
+    private static SendRequest Sending(string key, int? clinicId = null) =>
+        new() { ClinicId = clinicId, Module = "examples", Key = key, State = "waiting", UsefulUntil = new DateTime(2027, 1, 3, 0, 0, 0, DateTimeKind.Utc) };
+
+    [Fact]
+    [Trait("Case", "ISO-048")]
+    public async Task A_row_of_a_clinic_or_of_none_is_stamped_with_where_it_is_added_and_seen_only_from_there()
+    {
+        var (a, b) = (await Data.Clinic(), await Data.Clinic());
+        var key = $"example:{Unique.Next()}";
+        foreach (int? place in new int?[] { a.Id, b.Id, null })
+            await InClinicAsync(place, async db =>
+            {
+                db.SendRequests.Add(Sending(key));
+                await db.SaveChangesAsync();
+            });
+
+        foreach (int? place in new int?[] { a.Id, b.Id, null })
+            await InClinicAsync(place, async db => (await db.SendRequests.SingleAsync(r => r.Key == key)).ClinicId.ShouldBe(place));
+    }
+
+    [Fact]
+    [Trait("Case", "ISO-049")]
+    public async Task A_row_of_another_clinic_or_of_none_is_never_added_changed_deleted_or_moved()
+    {
+        var (a, b) = (await Data.Clinic(), await Data.Clinic());
+        var keys = new Dictionary<int, string>();
+        foreach (int? owner in new int?[] { a.Id, null })
+        {
+            var key = keys[owner ?? 0] = $"example:{Unique.Next()}";
+            await InClinicAsync(owner, async db =>
+            {
+                db.SendRequests.Add(Sending(key));
+                await db.SaveChangesAsync();
+            });
+        }
+
+        // Whose row, and from where: another clinic, no clinic, and a clinic for the row of none
+        foreach (var (owner, from) in new (int?, int?)[] { (a.Id, b.Id), (a.Id, null), (null, a.Id) })
+        {
+            var message = $"Cannot save SendRequest of clinic {owner?.ToString() ?? "(none)"} in clinic {from?.ToString() ?? "(none)"}.";
+            Task<SendRequest> LoadAsync(AppDbContext db) => db.SendRequests.IgnoreQueryFilters().SingleAsync(r => r.Key == keys[owner ?? 0]);
+            await InClinicAsync(from, async db =>
+            {
+                (await LoadAsync(db)).State = "sent";
+                await ShouldRefuseAsync(db, message);
+            });
+            await InClinicAsync(from, async db =>
+            {
+                db.SendRequests.Remove(await LoadAsync(db));
+                await ShouldRefuseAsync(db, message);
+            });
+            await InClinicAsync(from, async db =>
+            {
+                // Moved here: it says so, and it was another's
+                (await LoadAsync(db)).ClinicId = from;
+                await Should.ThrowAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+            });
+        }
+        foreach (int? from in new int?[] { b.Id, null })
+            await InClinicAsync(from, async db =>
+            {
+                db.SendRequests.Add(Sending($"example:{Unique.Next()}", a.Id));
+                await ShouldRefuseAsync(db, $"Cannot save SendRequest of clinic {a.Id} in clinic {from?.ToString() ?? "(none)"}.");
+            });
+
+        (await App.QueryDbAsync(db => db.SendRequests.IgnoreQueryFilters().Where(r => keys.Values.Contains(r.Key)).OrderBy(r => r.Id).Select(r => new { r.ClinicId, r.State }).ToListAsync()))
+            .Select(r => (r.ClinicId, r.State)).ShouldBe([(a.Id, "waiting"), (null, "waiting")]);
     }
 
     [Fact]
