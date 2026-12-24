@@ -3,6 +3,7 @@ import {Switch} from "@base-ui/react/switch";
 import {StillTrying} from "../button/StillTrying.tsx";
 import {WorkingMark} from "../button/WorkingMark.tsx";
 import {cx} from "../cx.ts";
+import {pressedPlaces} from "../root/everyPress.ts";
 import {runPress} from "../root/runPress.ts";
 import {ToggleFrame} from "./ToggleFrame.tsx";
 import type {SwitchFieldProps} from "./types.ts";
@@ -17,7 +18,9 @@ export const SwitchField = ({on, onChange, words, records, ...texts}: SwitchFiel
         if (!(answer instanceof Promise)) return;
         isBusy.current = true;
         setIsWorking(true);
+        const release = pressedPlaces.hold();
         await answer;
+        release();
         isBusy.current = false;
         setIsWorking(false);
     };
