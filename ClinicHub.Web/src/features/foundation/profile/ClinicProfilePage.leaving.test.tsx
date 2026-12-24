@@ -52,6 +52,29 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
+    test("the browser's Back with the window open closes the window alone; while it saves it closes nothing @CLIN-024", async () => {
+        const {user, t, answers, askToSave, router, location} = await open();
+        await write(user, t.phone, NEW_PHONE);
+        await askToSave();
+        await act(() => router!.navigate(-1));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(location().pathname).toBe("/clinic-profile");
+        expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
+        expect(answers.puts).toEqual([]);
+
+        const release = answers.holdSaves();
+        await press(user, within(await askToSave()).getByRole("button", {name: t.change}));
+        await waitFor(() => expect(answers.puts).toHaveLength(1));
+        await act(() => router!.navigate(-1));
+        expect(screen.getByRole("dialog", {name: t.confirm})).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", {name: t.leave})).not.toBeInTheDocument();
+        expect(location().pathname).toBe("/clinic-profile");
+        release();
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(answers.profile().phone).toBe(NEW_PHONE);
+        expect(location().pathname).toBe("/clinic-profile");
+    });
+
     test("a tab that closes is held only while there is text that isn't saved @CLIN-024", async () => {
         const {user, t, askToSave} = await open();
         expect(holdsTheTab()).toBe(false);

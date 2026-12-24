@@ -76,12 +76,12 @@ type SaveEnd = "saves" | "fails" | "lostUnsaved" | "lostSaved" | "notAllowed" | 
 
 /**
  * A server that keeps the details and the number of each, and every save it was sent. `read` and `save` say how the next answers end,
- * until they are set again, `check` those to "was it saved?"; `hold` and `holdChecks` keep every answer to a read or to that question
+ * until they are set again, `check` those to "was it saved?"; `hold`, `holdSaves` and `holdChecks` keep every answer to a read, a save or that question
  * until their function is called.
  */
 export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
     let profile = aClinicProfile(start);
-    const held: { read?: Promise<void>; check?: Promise<void> } = {};
+    const held: { read?: Promise<void>; save?: Promise<void>; check?: Promise<void> } = {};
     const puts: Put[] = [];
     const checks: string[] = [];
     let reads = 0;
@@ -124,6 +124,7 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
         http.put(api("/clinic-profile"), async ({request}) => {
             const put = await request.json() as Put;
             puts.push(put);
+            await held.save;
             if (typeof how.save === "object") return problem(400, how.save.refuses[0].code, {errors: how.save.refuses});
             switch (how.save) {
                 case "fails": return problem(500, "unexpected");
@@ -158,6 +159,7 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
             profile = {...profile, name};
         },
         hold: () => hold("read"),
+        holdSaves: () => hold("save"),
         holdChecks: () => hold("check"),
     };
 };
