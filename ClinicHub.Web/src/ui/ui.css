@@ -223,3 +223,29 @@
   max-inline-size: var(--available-width);
   max-block-size: var(--available-height);
 }
+
+/* With the system's own colours a fill is gone: what is chosen, and where a switch stands, is drawn in those colours */
+@media (forced-colors: active) {
+  [data-clinic-ui] :is([role="radio"], [role="checkbox"], [role="switch"]) {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: Canvas;
+    color: HighlightText;
+  }
+
+  [data-clinic-ui] :is([role="radio"], [role="checkbox"], [role="switch"])[data-checked] {
+    background: Highlight;
+  }
+
+  [data-clinic-ui] :is([role="radio"], [role="switch"]) > span {
+    background: ButtonText;
+  }
+
+  [data-clinic-ui] :is([role="radio"], [role="switch"])[data-checked] > span {
+    background: HighlightText;
+  }
+
+  [data-clinic-ui] label:has([role="radio"][data-checked]) {
+    border-color: Highlight;
+  }
+}

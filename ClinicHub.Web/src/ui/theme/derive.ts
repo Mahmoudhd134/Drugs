@@ -370,6 +370,8 @@ const nearestMeaning = (given: Hex, fixed: FixedValues): Meaning | null => {
 
 export const derive = (choices: ThemeChoices, fixed: FixedValues): DerivedTheme => {
     const given = choices.colour.toLowerCase();
+    // Anything else would be worked on without end
+    if (!/^#[0-9a-f]{6}$/.test(given)) throw new Error(`A look's colour is written #RRGGBB, not "${choices.colour}"`);
     const [L, strength, hue] = lch(given);
     const grey = strength < GREY_BELOW;
     const clinic: Clinic = {
@@ -423,6 +425,7 @@ export const PAIRS: readonly Pair[] = [
     ...mark("on-bar-soft", "bar"),
     ...mark("edge", "surface", "surface-quiet", "ground", "ground-top"),
     ...mark("main-edge", "surface", "surface-quiet", "ground", ...CHOSEN),
+    // A radio's ring while its choice is under the pointer: `main-edge`, above
     ...mark("focus", ...PAGE, ...CHOSEN, "caller-soft"),
     ...mark("call-edge", "call"),
     ...mark("call-line", "surface", "surface-quiet", "ground"),

@@ -23,10 +23,10 @@ export const Choices = <T extends string | number>({ids, invalid, options, value
 const Choice = <T extends string | number>({option, invalid}: { option: Option<T>; invalid: boolean }) => {
     const id = useId();
     return (
-        <label className={cx("outlined focus-ring-within flex min-h-control min-w-0 cursor-pointer items-center gap-2 rounded-control bg-surface px-3 py-1 transition-colors duration-press has-data-checked:border-main has-data-checked:bg-main-soft-strong not-has-data-checked:hover:bg-main-soft",
+        <label className={cx("group/choice outlined focus-ring-within flex min-h-control min-w-0 cursor-pointer items-center gap-2 rounded-control bg-surface px-3 py-1 transition-colors duration-press has-data-checked:border-main has-data-checked:bg-main-soft-strong not-has-data-checked:hover:bg-main-soft",
             invalid ? "border-danger" : "border-edge")}>
             <Radio.Root value={option.value} aria-labelledby={id} aria-describedby={option.note ? `${id}-note` : undefined}
-                        className="fully-round outlined grid size-4 shrink-0 place-items-center border-edge outline-none data-checked:border-main data-checked:bg-main">
+                        className="fully-round outlined grid size-4 shrink-0 place-items-center border-edge outline-none group-hover/choice:not-data-checked:border-main-edge data-checked:border-main data-checked:bg-main">
                 <Radio.Indicator className="fully-round size-2 bg-on-main"/>
             </Radio.Root>
             <span className="min-w-0 wrap-anywhere">

@@ -18,6 +18,8 @@ export type Press = () => Outcome | Promise<Outcome>;
 /** A press with its words: a verb and its object. */
 export type Act = {
     label: string;
+    /** The accessible name where the label stands more than once on a page: it contains the label («أكمل حجز علي حسن»). */
+    name?: string;
     onPress: Press;
     /** It records something: with no internet it looks disabled, and a press says why instead of acting. */
     records?: boolean;

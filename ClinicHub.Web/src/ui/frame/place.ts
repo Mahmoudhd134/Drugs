@@ -26,6 +26,8 @@ export type FramePlace = {
     places: Record<PlaceName, HTMLElement | null> | null;
     /** Something came to a place, or left it. */
     setStanding: (name: PlaceName, change: 1 | -1) => void;
+    /** The sentence of being offline: on the phone an open panel hides the page's own strip. */
+    offline?: string;
     /** No room for the search field: its icon alone. */
     isSearchTight: boolean;
     setIsSearchOpen: (isOpen: boolean) => void;

@@ -55,7 +55,7 @@ export const examples: Example[] = [
         title: "Sizes",
         show: ({log}) => <InLanguage>{say => (
             <div className="flex flex-wrap items-center gap-3">
-                <Button size="line" onPress={() => log("line")}>{say("وصل", "Arrived")}</Button>
+                <Button size="line" onPress={() => log("line")}>{say("وصل", "Mark as arrived")}</Button>
                 <Button onPress={() => log("normal")}>{say("حجز جديد", "New booking")}</Button>
                 <Button size="big" kind="main" onPress={() => log("big")}>{say("احجز الموعد", "Book the time")}</Button>
             </div>
@@ -75,7 +75,7 @@ export const examples: Example[] = [
         show: ({log, answer}) => <InLanguage>{say => (
             <div className="flex flex-wrap items-center gap-3">
                 <Button kind="main" onPress={() => { log("save"); return answer(); }}>{say("احفظ السعر", "Save the price")}</Button>
-                <Button size="line" onPress={() => { log("arrived"); return answer(); }}>{say("وصل", "Arrived")}</Button>
+                <Button size="line" onPress={() => { log("arrived"); return answer(); }}>{say("وصل", "Mark as arrived")}</Button>
                 <Button size="big" kind="main" onPress={() => { log("book"); return answer(); }}>{say("احجز الموعد", "Book the time")}</Button>
             </div>
         )}</InLanguage>,
@@ -101,7 +101,7 @@ export const examples: Example[] = [
             <OfflineContext value>
                 <div className="flex flex-col items-start gap-3">
                     <Button kind="main" records onPress={() => log("recorded")}>{say("احفظ السعر", "Save the price")}</Button>
-                    <Button size="line" records onPress={() => log("recorded")}>{say("وصل", "Arrived")}</Button>
+                    <Button size="line" records onPress={() => log("recorded")}>{say("وصل", "Mark as arrived")}</Button>
                     <Button onPress={() => log("opened")}>{say("افتح الملف", "Open the file")}</Button>
                 </div>
             </OfflineContext>

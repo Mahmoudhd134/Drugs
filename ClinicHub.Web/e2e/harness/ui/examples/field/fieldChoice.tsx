@@ -45,15 +45,19 @@ const Chosen = ({log, label, choices, start, select, clears, help, error, layout
     return select ? <SelectField {...shared}/> : <ChoiceField {...shared} layout={layout}/>;
 };
 
-const OnOff = ({log, label, start = false, box, words, help, error}: { log: ExampleTools["log"]; label: Words; start?: boolean; box?: boolean; words?: [Words, Words]; help?: Words; error?: Words }) => {
+const OnOff = ({log, answer, label, start = false, box, words, help, error}: { log: ExampleTools["log"]; answer?: ExampleTools["answer"]; label: Words; start?: boolean; box?: boolean; words?: [Words, Words]; help?: Words; error?: Words }) => {
     const w = useWords();
     const [on, setOn] = useState(start);
     const change = (next: boolean) => {
-        setOn(next);
         log(`value: ${next}`);
+        if (!answer) return setOn(next);
+        return answer().then(outcome => {
+            if (!outcome) setOn(next);
+            return outcome;
+        });
     };
     const texts = {label: w(...label), help: help && w(...help), error: error && w(...error)};
-    return box ? <CheckboxField {...texts} checked={on} onChange={change}/>
+    return box ? <CheckboxField {...texts} checked={on} onChange={next => void change(next)}/>
         : <SwitchField {...texts} on={on} onChange={change} words={words && {on: w(...words[0]), off: w(...words[1])}}/>;
 };
 
@@ -73,6 +77,7 @@ export const choiceExamples: Example[] = [
     {title: "Select read-only", show: ({log}) => <Chosen log={log} label={["المحافظة", "City"]} choices={CITIES} select readOnly/>},
     {title: "Switch", show: ({log}) => <OnOff log={log} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN}/>},
     {title: "Switch on", show: ({log}) => <OnOff log={log} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN} start help={["يحجز المريض وهو على الخط.", "The patient books while on the line."]}/>},
+    {title: "Switch that works", show: ({log, answer}) => <OnOff log={log} answer={answer} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN}/>},
     {title: "Switch without words", show: ({log}) => <OnOff log={log} label={["صوت عند النداء", "Sound with a call"]} start/>},
     {title: "Switch with error", show: ({log}) => <OnOff log={log} label={["الحجز بالتليفون", "Booking by phone"]} words={OPEN} error={["لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again."]}/>},
     {title: "Checkbox", show: ({log}) => <OnOff log={log} box label={["أبلغ المريض", "Tell the patient"]}/>},

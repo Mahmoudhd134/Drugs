@@ -4,7 +4,8 @@ import type {Direction} from "../../i18n/languages.ts";
 const ARABIC = /[\p{Script=Arabic}،؛؟]/u;
 export const hasArabic = (text: string) => ARABIC.test(text);
 
-export type Run = { text: string; dir?: Direction };
+/** `isWhole`: a phone number, never broken over two lines. */
+export type Run = { text: string; dir?: Direction; isWhole?: boolean };
 
 /** The direction a whole text is read in. With letters of both kinds it is a sentence of the page, whatever word comes first. */
 export const directionOf = (text: string, page: Direction): Direction => {
@@ -32,15 +33,23 @@ const wordsOf = (script: "Arabic" | "Latin") => {
 };
 const runsOf = (script: "Arabic" | "Latin") =>
     new RegExp(String.raw`(?<![\d\p{L}])(?:${GROUPS}|${TIME}|${SIGNED}|${MEASURED})|${wordsOf(script)}`, "gu");
+const WHOLE = new RegExp(`^(?:${GROUPS})$`, "u");
+const NUMBERS = new RegExp(String.raw`(?<![\d\p{L}])${GROUPS}`, "gu");
 const RUNS = {rtl: runsOf("Latin"), ltr: runsOf("Arabic")};
 
+/** A text with nothing in it that is read the other way: only its phone numbers stand apart. */
+export const cutAtNumbers = (text: string): Run[] => cut(text, NUMBERS, () => ({isWhole: true}));
+
 /** A text cut where it has something that is read the other way, or would be torn apart by what stands beside it. */
-export const cutInRuns = (text: string, dir: Direction): Run[] => {
+export const cutInRuns = (text: string, dir: Direction): Run[] =>
+    cut(text, RUNS[dir], run => ({dir: directionOf(run, "ltr"), isWhole: WHOLE.test(run)}));
+
+const cut = (text: string, pattern: RegExp, own: (run: string) => Partial<Run>): Run[] => {
     const runs: Run[] = [];
     let end = 0;
-    for (const {0: run, index} of text.matchAll(RUNS[dir])) {
+    for (const {0: run, index} of text.matchAll(pattern)) {
         if (index > end) runs.push({text: text.slice(end, index)});
-        runs.push({text: run, dir: directionOf(run, "ltr")});
+        runs.push({text: run, ...own(run)});
         end = index + run.length;
     }
     if (end < text.length) runs.push({text: text.slice(end)});

@@ -1,13 +1,14 @@
 import {Children, type ReactNode} from "react";
 import {useLanguage} from "../../hooks/useLanguage.ts";
 import type {Direction} from "../../i18n/languages.ts";
-import {cutInRuns, directionOf, hasArabic} from "./direction.ts";
+import {cx} from "../cx.ts";
+import {cutAtNumbers, cutInRuns, directionOf, hasArabic} from "./direction.ts";
 
 const inOrder = (text: string, page: Direction) => {
     const dir = directionOf(text, page);
     // Without Arabic letters nothing in it can turn around
-    const runs = hasArabic(text) ? cutInRuns(text, dir) : [{text}];
-    const words = runs.map((run, index) => run.dir ? <bdi key={index} dir={run.dir}>{run.text}</bdi> : run.text);
+    const runs = hasArabic(text) ? cutInRuns(text, dir) : cutAtNumbers(text);
+    const words = runs.map((run, index) => run.dir || run.isWhole ? <bdi key={index} dir={run.dir} className={cx(run.isWhole && "whitespace-nowrap") || undefined}>{run.text}</bdi> : run.text);
     // Read the other way it has letters of one kind, or none: `bdi` finds its direction
     return dir === page ? words : <bdi>{words}</bdi>;
 };

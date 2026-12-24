@@ -2,7 +2,7 @@ import {type RefObject, useLayoutEffect} from "react";
 
 /**
  * While `isBehind`, nothing on the page takes a press, the focus or a screen reader, except what stays on the screen: the
- * result (`data-stays`) and a strip that only tells something. The things are marked one by one, since nothing inside an
+ * result and the strip of no internet (`data-stays`). The things are marked one by one, since nothing inside an
  * inert element can be taken out of it.
  */
 export const useBehind = (page: RefObject<HTMLElement | null>, isBehind: boolean) => {
@@ -13,7 +13,7 @@ export const useBehind = (page: RefObject<HTMLElement | null>, isBehind: boolean
         const mark = () => {
             const things = [...element.children].flatMap(child => child.matches("[data-kept-clear]") ? [...child.children] : [child]);
             for (const thing of things) {
-                if (marked.has(thing) || thing.matches("[data-stays], [inert]") || (thing.querySelector("[role=status]") && !thing.querySelector("button, a"))) continue;
+                if (marked.has(thing) || thing.matches("[data-stays], [inert]")) continue;
                 thing.toggleAttribute("inert", true);
                 marked.add(thing);
             }

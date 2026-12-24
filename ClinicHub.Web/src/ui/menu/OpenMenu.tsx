@@ -25,7 +25,7 @@ type OpenMenuProps = {
 export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenuProps) => {
     const place = usePortalPlace();
     const [isOpen, setIsOpen] = useState(false);
-    const {layer, tell} = usePressOutside();
+    const {layerClassName, tell} = usePressOutside();
     const button = useRef<HTMLButtonElement>(null);
     const isChosen = useRef(false);
     /** Opened by mouse the menu itself has the focus first, and again each time the mouse leaves an item. */
@@ -63,7 +63,7 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
         >
             {tooltip ? <Tooltip text={tooltip}>{opener}</Tooltip> : opener}
             <Base.Portal container={place}>
-                <Base.Backdrop className={layer}/>
+                <Base.Backdrop className={layerClassName}/>
                 <Base.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-dialog outline-none">
                     <Base.Popup
                         finalFocus={() => !isChosen.current}

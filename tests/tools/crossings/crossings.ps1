@@ -2,8 +2,9 @@
 .SYNOPSIS
   The lists of what is older than a rule may only shrink: compares each with the same list on the base branch and
   refuses an added entry, naming it. The lists: the uses between modules, ModuleCrossings.cs (backend) and
-  moduleCrossings.js (web), docs/design/architecture.md, 3.7; and the commands and queries that declare no act,
-  RequestsWithoutAct.cs, docs/features/foundation/tech.md.
+  moduleCrossings.js (web), docs/design/architecture.md, 3.7; the commands and queries that declare no act,
+  RequestsWithoutAct.cs, docs/features/foundation/tech.md; and the web pages older than src/ui, oldPages.js, with the new
+  files that draw with their library, oldLibraryUses.js, docs/design/ui-parts.md.
 
 .DESCRIPTION
   - The base is the commit where this branch left <Base>, so entries removed on the base branch since then don't count
@@ -29,6 +30,8 @@ $lists = @(
     @{ Path = 'tests/ClinicHub.UnitTests/Architecture/ModuleCrossings.cs'; Start = 'public static readonly string\[\] All =\s*\['; End = '^\];\s*\}\s*$' }
     @{ Path = 'ClinicHub.Web/eslint/moduleCrossings.js'; Start = '(?m)^export default\s*\['; End = '^\];?\s*$' }
     @{ Path = 'tests/ClinicHub.UnitTests/Architecture/RequestsWithoutAct.cs'; Start = 'public static readonly string\[\] All =\s*\['; End = '^\];\s*\}\s*$'; Names = $true }
+    @{ Path = 'ClinicHub.Web/eslint/oldPages.js'; Start = '(?m)^export default\s*\['; End = '^\];?\s*$'; Names = $true }
+    @{ Path = 'ClinicHub.Web/eslint/oldLibraryUses.js'; Start = '(?m)^export default\s*\['; End = '^\];?\s*$'; Names = $true }
 )
 
 function Invoke-Git([string[]] $arguments) {
@@ -46,7 +49,7 @@ function Read-Entries([string[]] $lines, $list, [string] $where) {
     if (-not $open.Success -or $close -lt $first -or $text.Substring($close) -notmatch $list.End) {
         throw "$($where): the list is not written as one plain array"
     }
-    $entry = if ($list.Names) { '[\w.+]+' } else { '[^''"]+ -> [^''"]+' }
+    $entry = if ($list.Names) { '[\w.+/-]+' } else { '[^''"]+ -> [^''"]+' }
     foreach ($line in $text.Substring($first, $close - $first).Split("`n")) {
         if (-not $line.Trim()) { continue }
         if ($line -cnotmatch "^\s*(['`"])($entry)\1,?\s*`$") { throw "$($where): not a plain entry: $($line.Trim())" }
@@ -71,6 +74,11 @@ function Find-Replaced([string] $entry, $seen) {
 $start = @(Invoke-Git @('merge-base', $Base, 'HEAD'))[0]
 $refused = 0
 foreach ($list in $lists) {
+    # Neither here nor at the base: a repository without this list (the self-test's). A deleted one is still an error
+    if (-not (Test-Path -LiteralPath (Join-Path $Root $list.Path)) -and -not (Invoke-Git @('ls-tree', '--name-only', $start, '--', $list.Path))) {
+        Write-Host "$($list.Path): not there"
+        continue
+    }
     $now = @(Read-Entries (Get-Content -LiteralPath (Join-Path $Root $list.Path) -Encoding UTF8) $list $list.Path)
     if (-not (Invoke-Git @('ls-tree', '--name-only', $start, '--', $list.Path))) {
         Write-Host "$($list.Path): new, $($now.Count) entries"
@@ -92,6 +100,7 @@ foreach ($list in $lists) {
 }
 if ($refused -gt 0) {
     Write-Host "The lists may only shrink: use the other module through its contract (docs/design/architecture.md, 3.7), and"
-    Write-Host "declare the act of a command or query (docs/features/foundation/tech.md)."
+    Write-Host "declare the act of a command or query (docs/features/foundation/tech.md). A new page is no old one, and is"
+    Write-Host "built from src/ui (docs/design/ui-parts.md)."
     exit 1
 }

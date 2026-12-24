@@ -16,16 +16,20 @@ export const dayAfter = (day: Day): Day => {
     return date.toISOString().slice(0, 10) as Day;
 };
 
-/** The first or the last day of its week; `firstDay` is 0 for Sunday, 6 for Saturday. */
-export const weekEdge = (day: Day, edge: "first" | "last", firstDay: 0 | 6): Day => {
+/** The first or the last day of its week, which starts on Saturday in both languages. */
+export const weekEdge = (day: Day, edge: "first" | "last"): Day => {
     const date = asDate(day);
-    const after = (date.getUTCDay() - firstDay + 7) % 7;
+    const after = (date.getUTCDay() + 1) % 7;
     date.setUTCDate(date.getUTCDate() + (edge === "first" ? -after : 6 - after));
     return date.toISOString().slice(0, 10) as Day;
 };
 
 /** Days are written alike, so their order is the order of their texts. */
 export const isWithin = (day: Day, min?: Day, max?: Day) => (!min || day >= min) && (!max || day <= max);
+
+/** «الخميس 24 ديسمبر 2026»: a day of the month, for a screen reader. */
+export const dayInFull = (day: Day, language: string) =>
+    new Intl.DateTimeFormat(language === "ar" ? "ar-EG-u-nu-latn-ca-gregory" : "en-GB", {weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC"}).format(asDate(day));
 
 /** «الخميس 24 ديسمبر», with the year when it isn't this one, or this one isn't known. */
 export const dayInWords = (day: Day, today: Day | null, language: string) => {

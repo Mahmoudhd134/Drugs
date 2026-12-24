@@ -10,6 +10,9 @@ import type {Result, ResultMessageProps} from "./types.ts";
 
 const MARKS: Record<Result["kind"], Icon> = {done: Check, failed: X, unknown: CircleQuestionMark};
 
+/** What its act is, when the page gives no words. A failed act left nothing to take back. */
+const OWN_ACTS = {done: "ui.undo", failed: "ui.tryAgain", unknown: "ui.checkNow"} as const;
+
 export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
     const {t} = useTranslation();
     const box = useRef<HTMLDivElement>(null);
@@ -52,12 +55,12 @@ export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
                     {hasActs && (
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                             {result.act && (
-                                <Button size="line" kind={result.kind === "unknown" ? "main" : "normal"} records={result.act.records} onPress={result.act.onPress}>
-                                    {result.act.label ?? t(result.kind === "unknown" ? "ui.checkNow" : "ui.undo")}
+                                <Button size="line" kind={result.kind === "unknown" ? "main" : "normal"} name={result.act.name} records={result.act.records} onPress={result.act.onPress}>
+                                    {result.act.label ?? t(OWN_ACTS[result.kind])}
                                 </Button>
                             )}
-                            {result.next?.slice(0, 2).map(({label, onPress, records}) =>
-                                <Button key={label} size="line" kind="quiet" records={records} onPress={onPress}>{label}</Button>)}
+                            {result.next?.slice(0, 2).map(({label, name, onPress, records}) =>
+                                <Button key={label} name={name} size="line" kind="quiet" records={records} onPress={onPress}>{label}</Button>)}
                         </div>
                     )}
                     <IconButton icon={X} name={t("ui.close")} size="line" onPress={onClose}/>
