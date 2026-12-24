@@ -10,6 +10,62 @@ runs on one origin — no CORS, no second site, no port juggling in production.
 
 ---
 
+## A server from nothing, in order
+
+1. Install PostgreSQL. Create an empty database and a user of its own that owns it. The app creates the tables at its first start.
+2. Prepare the server: IIS and the Hosting Bundle (section 2).
+3. Build the package (section 1), copy it, and create the app pool and the site (section 3).
+4. Create the folder for attached files, outside the site, and give the app pool **Modify** on it (section 3, "Attached files").
+5. Set the settings as environment variables in `web.config`, never in a file that goes into the repository:
+
+   | Variable | |
+   |---|---|
+   | `ConnectionStrings__DefaultConnection` | The database |
+   | `Auth__Jwt__SigningKey`, `Otp__HashKey` | Two different random secrets, at least 32 bytes each. Every copy has its own |
+   | `Otp__Mode` | `Display`, the only one that works for now (section 3, "Login") |
+   | `Attachments__Physical__RootPath` | The folder of step 4 |
+   | `Platform__SuperAdminPhones__0` | The first platform administrator's mobile number. A change needs a restart, and a number taken out loses the platform at that restart |
+   | `Deployment__IsTrialCopy` | `true` only for a trial copy (below). Leave it out everywhere else |
+
+6. Set up HTTPS on the site: login doesn't work without it.
+7. Start the site once: the tables, the empty template clinic and the platform administrator are created.
+8. Load the shared drug catalog, once per database, from a machine that has the repository, Python 3.10 or later and psycopg 3 (`pip install "psycopg[binary]"`):
+
+   ```powershell
+   python data\drug-catalog\tools\load_catalog.py --connection "host=<server> port=5432 dbname=<database> user=<user> password=<password>"
+   ```
+
+   It runs in one transaction; a second run fails and changes nothing.
+9. Sign in with the platform administrator's number and create the clinics.
+10. Ask the self-check (below).
+
+## A trial copy
+
+A copy for trying things, with **invented data only**. The same package and the same steps, with these differences:
+
+- `Deployment__IsTrialCopy=true`: a strip at the top of every page says that it is a trial copy, and what the server can't do yet gets a trial answer.
+- Everything of its own: database, folder of attached files, both secrets, site and app pool. Never a copy of a real clinic's database or files.
+- In `Display` mode anyone who can open the address can sign in with any number, so let only the people who try it reach the address, and use a number for the platform administrator that isn't used in a real copy.
+
+A trial **clinic** is something else: a mark of one clinic inside a copy.
+
+## Is it working? The self-check
+
+The application checks itself every minute: it writes and reads back one row in the database and one small file, `self-check.txt`, in the folder of attached files. Ask for the last result, without a login:
+
+```powershell
+curl.exe -i https://<address>/api/v1/self-check
+```
+
+- **200** and `"works": true`: all is well.
+- **503** and `"works": false`: `stopped` names what doesn't work, `data` (the database) or `files` (the folder: missing, full, or without the Modify permission).
+- **503** with an empty `stopped`: there is no fresh result. The application started a moment ago, or its checks stopped; the last one is in `checkedAt`. Ask again after a minute.
+
+`version` is the build that runs, with its commit. Asking never starts a check, so a monitoring tool may ask as often as it likes. IIS stops an app pool nobody uses (20 minutes by default) and the checks stop with it: set the pool's *Start Mode*
+to **AlwaysRunning** and its *Idle Time-out* to **0**.
+
+---
+
 IIS names below (`ClinicHub` site, `ClinicHubPool`, `C:\inetpub\ClinicHub`) are suggestions; any
 names work. A server set up before the rename (2026-10-14) may still use `Drags`/`DragsPool`.
 
@@ -121,7 +177,7 @@ are seeded only in Development).
 1. Run `.\deploy.ps1` again on your dev machine.
 2. In IIS Manager, **Stop** the `ClinicHub` site (releases the running `.exe`).
 3. Copy the new `publish` contents over the server folder (data lives in PostgreSQL and attached files in `Attachments__Physical__RootPath`, neither in this folder). **Keep the server's `web.config`** (leave the new one out of the copy) or re-apply its changes to the new one: `publish` holds a fresh default, so overwriting it silently loses the environment variables, and with them the database and the attachments folder (the app stops with 500.30), and the raised IIS limit (uploads get 404.13 again). The same goes for any setting edited in the server's `appsettings.json`.
-4. **Start** the site.
+4. **Start** the site, then ask the self-check: `version` shows the new build.
 
 ---
 

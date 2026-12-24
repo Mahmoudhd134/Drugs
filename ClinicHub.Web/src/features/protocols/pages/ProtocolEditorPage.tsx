@@ -328,7 +328,7 @@ const ProtocolEditor = ({protocolId, initial}: { protocolId: number | null; init
 
                 {canPickDrugs && (
                     <Grid size={{xs: 12, md: 5}}>
-                        <Paper variant="outlined" sx={{p: 2.5, position: {md: "sticky"}, top: {md: 88}}}>
+                        <Paper variant="outlined" sx={{p: 2.5, position: {md: "sticky"}, top: {md: "calc(88px + var(--trial-strip-height, 0px))"}}}>
                             <Typography variant="subtitle1" sx={{fontWeight: 700}}>{t("protocols.addDrugs")}</Typography>
                             <Typography variant="body2" color="text.secondary" sx={{mb: 2}}>{t("protocols.addDrugsHint")}</Typography>
                             <DrugTree onSelect={addDrug} selectedIds={selectedIds} maxHeight="55vh"/>
