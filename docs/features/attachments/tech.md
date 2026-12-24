@@ -134,7 +134,7 @@ reset before it reads the answer; the browser's check ([Frontend](#frontend)) co
 | `MaxFileSizeMb` | At least 1; 1 MB = 1,048,576 bytes |
 | `AllowedTypes` | Comma-separated type keys, ignoring spaces and case. A string, because .NET merges arrays by index and a later source replaces a string whole. Empty accepts nothing |
 | `Physical:RootPath` | Absolute, outside the content root and the web root (by whole segments, case-insensitively on Windows: `AttachmentRootRule`, a pure function). Empty: in Development `LocalApplicationData/ClinicHub/attachments`, anywhere else the app won't start. Created and proved writable at startup with a probe file, then replaced by its full path |
-| `Modules:<module>` | The key must be in `AttachmentModules.All`, in the same case. `MaxFileSizeMb` and `AllowedTypes` are each optional and can only narrow |
+| `Modules:<module>` | The key must be in `AttachmentModules.All`, in the same case. `MaxFileSizeMb` and `AllowedTypes` are each optional and can only narrow. What an entry leaves out is the module's own limit from the code (`AttachmentModules.Defaults`: `clinicLogo` 2 MB, png and jpeg), cut down to the global ones and never a reason to stop; else the global one |
 
 Any other value stops the app at startup, and the message names it. Env var: `Attachments__Physical__RootPath` ([DEPLOY.md](../../../DEPLOY.md)).
 

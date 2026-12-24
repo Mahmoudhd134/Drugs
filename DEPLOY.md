@@ -12,7 +12,7 @@ runs on one origin — no CORS, no second site, no port juggling in production.
 
 ## A server from nothing, in order
 
-1. Install PostgreSQL. Create an empty database and a user of its own that owns it. The app creates the tables at its first start.
+1. Install PostgreSQL, version 15 or newer. Create an empty database and a user of its own that owns it. The app creates the tables at its first start.
 2. Prepare the server: IIS and the Hosting Bundle (section 2).
 3. Build the package (section 1), copy it, and create the app pool and the site (section 3).
 4. Create the folder for attached files, outside the site, and give the app pool **Modify** on it (section 3, "Attached files").
@@ -125,7 +125,7 @@ produces a ready-to-copy folder: **`D:\ClinicHub\publish`**.
 5. **Browse** to `http://localhost` (on the laptop) or `http://<laptop-ip>` from
    another device on the network.
 
-**Database:** PostgreSQL. Set the connection string on the server, e.g. an environment variable
+**Database:** PostgreSQL 15 or newer (older ones refuse a table the app creates at startup). Set the connection string on the server, e.g. an environment variable
 `ConnectionStrings__DefaultConnection` (in `web.config` under `<environmentVariables>`).
 
 **Attached files — the app won't start without this:** files live on the server's disk, in a folder of their own. Set
@@ -174,7 +174,7 @@ are seeded only in Development).
 
 ## Updating later
 
-1. Run `.\deploy.ps1` again on your dev machine.
+1. Check that the server's PostgreSQL is version 15 or newer; with an older one the app doesn't start after the update. Then run `.\deploy.ps1` again on your dev machine.
 2. In IIS Manager, **Stop** the `ClinicHub` site (releases the running `.exe`).
 3. Copy the new `publish` contents over the server folder (data lives in PostgreSQL and attached files in `Attachments__Physical__RootPath`, neither in this folder). **Keep the server's `web.config`** (leave the new one out of the copy) or re-apply its changes to the new one: `publish` holds a fresh default, so overwriting it silently loses the environment variables, and with them the database and the attachments folder (the app stops with 500.30), and the raised IIS limit (uploads get 404.13 again). The same goes for any setting edited in the server's `appsettings.json`.
 4. **Start** the site, then ask the self-check: `version` shows the new build.
