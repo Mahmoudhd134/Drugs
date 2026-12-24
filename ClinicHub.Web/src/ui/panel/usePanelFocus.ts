@@ -4,6 +4,7 @@ import {usePortalPlace} from "../root/portalPlace.ts";
 
 type PanelFocusOptions = {
     open: boolean;
+    subject: string | number;
     onClose: () => void;
     hasFields: boolean;
     panel: RefObject<HTMLElement | null>;
@@ -11,7 +12,7 @@ type PanelFocusOptions = {
 };
 
 /** The focus goes in with the panel and back to what opened it; Esc closes the panel when nothing lies over it. */
-export const usePanelFocus = ({open, onClose, hasFields, panel, heading}: PanelFocusOptions) => {
+export const usePanelFocus = ({open, subject, onClose, hasFields, panel, heading}: PanelFocusOptions) => {
     const popups = usePortalPlace();
     const opener = useRef<Element | null>(null);
     const isOpen = useRef(false);
@@ -25,12 +26,13 @@ export const usePanelFocus = ({open, onClose, hasFields, panel, heading}: PanelF
         if (!open || !element) return;
         isOpen.current = true;
         if (!element.contains(document.activeElement)) opener.current = document.activeElement;
+        // Another subject: what opened it has the focus now, and is the one to return to
         ((latest.current.hasFields && firstFieldIn(element)) || heading.current)?.focus({preventScroll: true});
         return () => {
             isOpen.current = false;
             returnFocus(element, opener.current, () => isOpen.current);
         };
-    }, [open, panel, heading]);
+    }, [open, subject, panel, heading]);
 
     useEffect(() => {
         if (!open) return;

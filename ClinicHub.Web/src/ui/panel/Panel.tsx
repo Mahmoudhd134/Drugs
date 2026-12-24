@@ -1,4 +1,4 @@
-import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
+import {Fragment, useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import {ArrowLeft, ArrowRight, X} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {useLanguage} from "../../hooks/useLanguage.ts";
@@ -6,6 +6,7 @@ import {Button} from "../button/Button.tsx";
 import {IconButton} from "../button/IconButton.tsx";
 import {cx} from "../cx.ts";
 import {useFramePlace} from "../frame/place.ts";
+import {InPlace} from "../frame/InPlace.tsx";
 import {useKeptClear} from "../frame/useKeptClear.ts";
 import {useRoom} from "../frame/useRoom.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
@@ -24,10 +25,10 @@ export const Panel = (props: PanelProps) => {
         setIsLeaving(!open);
     }
     const shown = useKept(props, open);
-    return open || isLeaving ? <OpenPanel {...shown} open={open} onGone={setIsLeaving}/> : null;
+    return open || isLeaving ? <InPlace name="panel"><OpenPanel {...shown} open={open} onGone={setIsLeaving}/></InPlace> : null;
 };
 
-const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, hasFields = false, onGone}: PanelProps & { onGone: (isLeaving: false) => void }) => {
+const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, caller, hasFields = false, onGone}: PanelProps & { onGone: (isLeaving: false) => void }) => {
     const {t} = useTranslation();
     const {dir} = useLanguage();
     const {bar, call, result, setPanel} = useFramePlace();
@@ -46,7 +47,10 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
     const head = useRef<HTMLDivElement>(null);
     const behind = useRef<HTMLDivElement>(null);
 
-    usePanelFocus({open, onClose, hasFields, panel, heading});
+    useLayoutEffect(() => {
+        if (scroller.current) scroller.current.scrollTop = 0;
+    }, [subject]);
+    usePanelFocus({open, subject, onClose, hasFields, panel, heading});
 
     useLayoutEffect(() => {
         const element = panel.current;
@@ -133,13 +137,18 @@ const OpenPanel = ({open, onClose, title, children, buttons, returnTo, caller, h
                             <IconButton icon={X} name={t("ui.close")} onPress={onClose}/>
                         </div>
                     </div>
-                    <div ref={body} data-kept-clear className="flex-1 px-4 py-4 tablet:px-6">{children}</div>
+                    <div ref={body} data-kept-clear className="flex-1 px-4 py-4 tablet:px-6">
+                        {/* Nothing half done with one subject, and no button still working, passes to the next */}
+                        <Fragment key={subject}>{children}</Fragment>
+                    </div>
                 </div>
             </div>
             {(returnTo || buttons) && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3 tablet:px-6">
-                    {returnTo && <Button onPress={returnTo.onPress}>{returnTo.label}</Button>}
-                    {buttons}
+                    <Fragment key={subject}>
+                        {returnTo && <Button records={returnTo.records} onPress={returnTo.onPress}>{returnTo.label}</Button>}
+                        {buttons}
+                    </Fragment>
                 </div>
             )}
         </aside>

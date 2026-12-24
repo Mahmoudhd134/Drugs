@@ -7,6 +7,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **The root.** Everything stands under one `UiRoot` (`root/UiRoot.tsx`, `look`: `nasim` unless said, or `nabd`). It sets `data-clinic-ui`, `lang` and `dir`, and holds the place where windows, menus and lists are drawn. The values, styles and fonts are in force inside it and nowhere else; a page without it keeps the look it has. Day and night follow the device.
 - **No part knows a module, calls the API or reads the clock.** Texts and data come from the page. A part's own few words are in `i18n/locales/<language>/ui.ts`.
 - **One import for each part,** by file: `import {Button} from "../../ui/button/Button.tsx"`.
+- **What an act answers.** Every act of every part (`onPress`, `onLock`, `onNoReply`) is a `Press` from `types.ts`. It answers, at once or by a promise: nothing, when it is done; `"notDone"`, when it isn't and the page told the person: the button is ready at once and no PressGuard ignores the retry; `"unknown"`, when the answer never came (A15) and the page said so: a PressGuard keeps the place as after a done act. So a page catches the errors it knows, tells the person, and returns `"notDone"`. An error it doesn't catch counts as not done and goes to `reportError`, like any uncaught error of the page: the person sees nothing of it, so it is a fault to repair.
+- **`records`** marks what records something: a Button, a MainButton, a menu item, and every `Act` (of a Window, a strip, a result, a call). While the Frame is `offline` it looks disabled, takes the press, doesn't call `onPress`, and says why beside it, read out at each press (L4e). A button that opens or reads something doesn't have the mark, and works on.
 - **Names.** The accessible name is the visible label, unless said below.
 - **Mixed text** (X13). Every text a part takes is drawn by `text/Words.tsx`, so the page gives plain strings: a Latin name, a phone number, a time, a number with a sign and «500 mg» keep their own order inside an Arabic sentence, and an Arabic name inside an English one. A text with letters of both kinds has the direction of the page, whatever word it begins with; one with no Arabic letter reads from left to right. All stand at the start side. What a page draws itself (the content of a panel, a line of a list) it wraps in `Words`; in a `flex` row with an element of its own round it.
 - **Values.** No part and no new page writes a colour, size, time, font or weight: they come from the names in `src/ui/theme/names.md`. The lint (`ui/values`) and `npm run check:ui` refuse anything else.
@@ -21,10 +23,11 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - A `button` of `type="button"`. It never sends a form.
 - **Kinds** (P1): `main`, `money`, `normal`, `quiet`, `danger`; `filled` danger only inside its window. `danger` on a page always has an icon.
-- **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. A promise that fails ends the work; saying what happened is the page's. After 3 seconds without an answer «ما زلنا نحاول. لا تضغط مرة أخرى.» stands beside the button, read out once, until the answer comes.
+- **Working.** When `onPress` returns a promise the button works until it ends: the label stays, a turning mark joins it, the width doesn't change, `aria-busy="true"`, and presses do nothing. What it answers: above, for all parts. After 3 seconds without an answer «ما زلنا نحاول. لا تضغط مرة أخرى.» stands beside the button, read out once, until the answer comes.
 - **Disabled.** `disabledReason` sets `aria-disabled="true"`, never `disabled`: Tab reaches it, a press does nothing, the reason is written beside it and tied by `aria-describedby`.
+- **`records`** while offline: `aria-disabled="true"`; the reason stands beside it after the first press and is tied by `aria-describedby`, until the internet is back.
 - **IconButton**: an icon alone, `name` is its accessible name and its tooltip.
-- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends well, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. An act carries its own item in its `onPress`, so it can't act on the next one.
+- **PressGuard** goes round a list whose lines hold buttons (A4). From the moment an act inside it ends, unless it answered `"notDone"`, every press on the place the pressed line had is ignored for 3 seconds, or until the mouse leaves that place; on touch always 3 seconds; Enter and Space do nothing in the whole guard for 1 second. It stops the press and nothing else: the focus and scrolling go on. A line is what carries `data-line`; for a button outside one the place is its own. The place stays where it was on the screen, like the finger, when the page is scrolled or something opens over it. An act carries its own item in its `onPress`, so it can't act on the next one.
 
 ## Fields
 
@@ -54,6 +57,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 `menu/Menu.tsx`. A button (`aria-haspopup="menu"`) and a `menu` of `menuitem`s.
 
 - Enter, Space, ArrowDown or a press opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu. When its act takes the menu's button away, at once or after an answer, the focus goes to what took its place, else to the section's heading.
+- An item that `records`, while offline, keeps the menu open and says why under its words.
 - `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
 - With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
 - It is whole on the screen, whichever side its button is on.
@@ -76,9 +80,10 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## Panel
 
-`panel/Panel.tsx`. A `complementary` region named by its title; on the computer the page beside it goes on working, so it isn't modal and Tab leaves it.
+`panel/Panel.tsx`. A `complementary` region named by its title. A page puts it anywhere in itself: the Frame draws it in its place, so nothing done to the page behind touches it, and it leaves with the page. One at a time; on the computer the page beside it goes on working, so it isn't modal and Tab leaves it.
 
 - With `hasFields` the focus goes to the first field, else to the title without a ring. Closed: back to what opened it.
+- `subject` is the id of who or what it is about. Another one while it is open: the panel starts at its top, the focus goes in as when it opened, and closing returns to what opened this one. What is inside is new: a half typed date or a button still working for one person never passes to the next. What must stay is kept by the page.
 - Esc closes it, unless something over it (a list, a menu, a window) is open: that closes first.
 - Computer: `width-panel`, at the end side, under the bar; the page narrows (Frame). Tablet: over the page's end side, and the page waits: nothing on it takes a press, the focus or a screen reader, except its result; a press on it calls `onClose`, like the close button. Phone: everything under the top bar, with a back button named «رجوع» in place of the close button.
 - `buttons` stay at the bottom, above the on-screen keyboard. `returnTo` is the first button in it.
@@ -87,11 +92,12 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## Strips
 
-`strip/Strip.tsx`, `Strips.tsx`, `OfflineStrip.tsx`
+`strip/Strip.tsx`, `Strips.tsx`, `ReturnStrip.tsx`, `OfflineStrip.tsx`
 
 - **Strip**: one sentence and its button, which is never cut; the sentence wraps on the phone.
 - **Strips**: several in one strip. The computer shows `most`, the phone one, the rest are a button with their number in words. Nothing when `items` is empty.
-- **OfflineStrip**: across the page under the bar, with its icon, `role="status"`.
+- **ReturnStrip** (L4c): Strips in the Frame's place for them, from anywhere in a page: under the bar on the computer, above the bottom bar or the main button on the phone and the tablet. Nothing when `items` is empty.
+- **OfflineStrip**: across the page under the bar, with its icon, `role="status"`. The Frame draws it from `offline`; a page never does.
 
 ## Result message
 
@@ -123,16 +129,19 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## Frame
 
-`frame/Frame.tsx`, `Bell.tsx`, `BackButton.tsx`, `PageTop.tsx`, `BarSearch.tsx`. It is a part: the app's own shell stays as it is until pages move to it.
+`frame/Frame.tsx`, `MainButton.tsx`, `Bell.tsx`, `BackButton.tsx`, `PageTop.tsx`, `BarSearch.tsx`
 
+- **One Frame, in the shell, round every page.** No page builds one. The shell gives it the bar's things (the destinations, the search, the bell, the call, the person) and `offline`; its content is the open page. A page draws its PageTop and its content, and puts its Panel, MainButton and ReturnStrip anywhere in itself: they appear in the Frame's places and leave with the page. A part that stands outside a Frame is drawn where it is.
 - **Order in the page and for Tab:** «اذهب إلى المحتوى», the bar (`banner`), the destinations (`navigation`, named «القائمة الرئيسية»), the page (`main`), the panel, the phone's bottom bar.
 - **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». When it is tight the search becomes an icon.
-- **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. `mainButton` takes the bottom bar's place, and so does an open panel; on the computer `mainButton` stands at the end of the page. The bottom bar hides while the on-screen keyboard is open.
+- **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. A MainButton takes the bottom bar's place, and so does an open panel. The bottom bar hides while the on-screen keyboard is open.
 - Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
 - **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. What it replaces is hidden from the keyboard.
+- **MainButton:** the main button of a page for one piece of work, a Button of kind `main` or `money`. On the phone and the tablet it stays at the bottom as wide as the screen; on the computer it stands at the end of the page, at the start side, as wide as its words. `leave` is the button after it that changes nothing (L26).
+- **Offline:** `offline` is the sentence of the strip under the bar, which stays while scrolling. The return strip may stand at the same time, each in its own place.
 - **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its outer upper corner (on the left in Arabic), none at zero, «99+» above 99.
 - **BackButton:** a link with the arrow of its direction, named by its word.
-- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the page, not in a box of its own: its result stays as long as what holds it.
+- **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
 - **BarSearch:** a SearchField in the bar, its label hidden from sight.
 
 ## Decisions a part leaves to the page
@@ -150,11 +159,46 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 | In the address | |
 |---|---|
-| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `booking`; none: a list of links to them |
+| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `page`, `booking`; none: a list of links to them |
 | `example` | the title of one example: it stands alone, without its section and heading. The Frame's examples fill the page, so they are opened this way |
 | `lang` | `ar` unless said, or `en` |
 | `look` | `nasim` unless said, or `nabd` |
-| `answer` | what a promise does: `ok` unless said, `fail`, `never` |
+| `answer` | what a promise does: `ok` unless said, `fail` (answers `"notDone"`), `unknown`, `error` (fails as nobody expected), `never` |
 | `wait` | how long an answer takes, in milliseconds: 600 unless said |
 
-Every example is a `section` named by its `h2`: the name of its state in English, the same in both languages (`Working`, `Disabled`, `Long text`). What was pressed is added, one line each, to the element with `data-testid="log"`. `booking` is the booking panel in a Frame: search, choices, date, price and the main button.
+Every example is a `section` named by its `h2`: the name of its state in English, the same in both languages (`Working`, `Disabled`, `Long text`). What was pressed is added, one line each, to the element with `data-testid="log"`. `booking` is the booking panel in a Frame: search, choices, date, price and the main button. `page` is the example below.
+
+## A whole page
+
+A list, its panel, the strip and the main button. In the gallery: `e2e/harness/ui/examples/page.tsx`, with its shell.
+
+```tsx
+export const StaffPage = () => {
+    const {t} = useTranslation();
+    const {staff, stopAccess} = useStaff();
+    const [open, setOpen] = useState<string | null>(null);
+    const [result, setResult] = useState<Result | null>(null);
+    const person = staff.find(({id}) => id === open);
+
+    const stop = async (id: string) => {
+        const answer = await stopAccess(id); // "done", "failed" or "unknown"; an error it doesn't know passes through
+        setResult({id: crypto.randomUUID(), kind: answer, text: t(`staff.stop.${answer}`)});
+        if (answer === "failed") return "notDone";
+        if (answer === "unknown") return "unknown";
+        setOpen(null);
+    };
+
+    return (
+        <>
+            <PageTop title={t("staff.title")} result={{result, onClose: () => setResult(null)}}/>
+            <StaffList staff={staff} onOpen={setOpen}/>
+            <Panel open={person !== undefined} onClose={() => setOpen(null)} subject={person?.id ?? ""} title={person?.name ?? ""}
+                   buttons={person && <Button kind="danger" records onPress={() => stop(person.id)}>{t("staff.stopAccess", person)}</Button>}>
+                {person && <StaffDetails person={person}/>}
+            </Panel>
+            <ReturnStrip items={leftOpen} rest={count => t("staff.moreLeft", {count})} onOpenRest={openLeft}/>
+            <MainButton onPress={openNew}>{t("staff.add")}</MainButton>
+        </>
+    );
+};
+```

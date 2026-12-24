@@ -1,17 +1,19 @@
-import {type FocusEvent, type MouseEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {type FocusEvent, type MouseEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import {useTranslation} from "react-i18next";
 import {DoctorCall} from "../call/DoctorCall.tsx";
 import type {DoctorCallProps} from "../call/types.ts";
 import {cx} from "../cx.ts";
+import {OfflineContext} from "../root/offline.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
+import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Words} from "../text/Words.tsx";
 import {BarButton} from "./BarButton.tsx";
 import {Bell} from "./Bell.tsx";
 import {BottomBar} from "./BottomBar.tsx";
 import {ClinicMark} from "./ClinicMark.tsx";
 import {Destinations} from "./Destinations.tsx";
-import {FrameContext, type PanelPlace} from "./place.ts";
+import {FrameContext, type PanelPlace, type PlaceName} from "./place.ts";
 import type {FrameProps} from "./types.ts";
 import {useBehind} from "./useBehind.ts";
 import {useCallFocus} from "./useCallFocus.ts";
@@ -35,7 +37,7 @@ const LEAST_SEARCH = .6;
 const heightOf = (element: HTMLElement | null) => Math.ceil(element?.getBoundingClientRect().height ?? 0);
 
 export const Frame = ({
-    clinic, destinations, current, onNavigate, search, bell, person, onLock, onReport, call, strip, panel, mainButton, children,
+    clinic, destinations, current, onNavigate, search, bell, person, onLock, onReport, call, offline, children,
 }: FrameProps) => {
     const {t} = useTranslation();
     const contentId = useId();
@@ -47,8 +49,15 @@ export const Frame = ({
     const room = useRef<HTMLDivElement>(null);
     const page = useRef<HTMLElement>(null);
     const content = useRef<HTMLDivElement>(null);
-    const stripBox = useRef<HTMLDivElement>(null);
+    const offlineBox = useRef<HTMLDivElement>(null);
     const bottom = useRef<HTMLDivElement>(null);
+
+    // Kept as state: what stands in a place is drawn when the place is there
+    const [panelBox, setPanelBox] = useState<HTMLElement | null>(null);
+    const [mainBox, setMainBox] = useState<HTMLElement | null>(null);
+    const [stripBox, setStripBox] = useState<HTMLElement | null>(null);
+    const [standing, setStandings] = useState<Record<PlaceName, number>>({panel: 0, mainButton: 0, strip: 0});
+    const setStanding = useCallback((name: PlaceName, change: 1 | -1) => setStandings(was => ({...was, [name]: was[name] + change})), []);
 
     const [sizes, setSizes] = useState(UNKNOWN);
     const [panelPlace, setPanel] = useState<PanelPlace | null>(null);
@@ -56,7 +65,7 @@ export const Frame = ({
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isTyping, setIsTyping] = useState(false);
 
-    const [hasStrip, hasSearch, hasMainButton] = [Boolean(strip), Boolean(search), Boolean(mainButton)];
+    const [isOffline, hasSearch, hasStrip, hasMainButton] = [Boolean(offline), Boolean(search), standing.strip > 0, standing.mainButton > 0];
     const isCalled = Boolean(call?.call);
     const isSearchTight = (isCalled || sizes.isTight) && !isTyping;
 
@@ -66,17 +75,16 @@ export const Frame = ({
             if (!bar.current) return;
             const barBox = bar.current.getBoundingClientRect();
             const callEnd = isCalled ? callBox.current?.getBoundingClientRect().bottom ?? 0 : 0;
-            const stripStyle = stripBox.current && getComputedStyle(stripBox.current);
-            const isStripOnTop = stripStyle?.position === "sticky" && stripStyle.order === "0";
-            const stripHeight = heightOf(stripBox.current);
+            /** Over the page's end, except on the computer. */
+            const stuck = (element: HTMLElement | null) => element && getComputedStyle(element).position === "sticky" ? heightOf(element) : 0;
             const slot = searchBox.current;
             const next: Sizes = {
                 bar: Math.ceil(barBox.height),
                 rest: isCalled ? sizes.rest : Math.ceil(barBox.height),
                 call: isCalled ? Math.max(0, Math.ceil(callEnd - barBox.bottom)) : 0,
-                strip: isStripOnTop ? stripHeight : 0,
-                bottom: bottom.current && getComputedStyle(bottom.current).position === "sticky" ? heightOf(bottom.current) : 0,
-                returnStrip: stripStyle?.position === "sticky" && !isStripOnTop ? stripHeight : 0,
+                strip: heightOf(offlineBox.current),
+                bottom: stuck(hasMainButton ? mainBox : bottom.current),
+                returnStrip: stuck(stripBox),
                 // While called the place is as small as the icon and says nothing
                 isTight: !slot ? false : isCalled && !isTyping ? sizes.isTight
                     : slot.offsetWidth < LEAST_SEARCH * parseFloat(getComputedStyle(slot).getPropertyValue("--width-search")),
@@ -88,22 +96,23 @@ export const Frame = ({
     useEffect(() => {
         // Before the browser paints, so what depends on a size is never seen in its old place
         const observer = new ResizeObserver(() => flushSync(() => measure.current()));
-        for (const {current: element} of [bar, callBox, searchBox, stripBox, bottom]) if (element) observer.observe(element);
+        for (const element of [bar.current, callBox.current, searchBox.current, offlineBox.current, bottom.current, stripBox, mainBox]) if (element) observer.observe(element);
         return () => observer.disconnect();
-    }, [hasStrip, hasSearch, hasMainButton]);
+    }, [isOffline, hasSearch, hasMainButton, stripBox, mainBox]);
 
     useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: "100dvh", isHeld: true});
     const callFocus = useCallFocus(isCalled, callBox);
 
     useBehind(page, Boolean(panelPlace?.isOver));
 
-    const isBottomGone = keyboard.isOpen && !mainButton;
+    const isBottomGone = keyboard.isOpen && !hasMainButton;
     const below = isBottomGone ? 0 : sizes.bottom;
     useKeptClear(content, sizes.bar + Math.max(sizes.strip, sizes.call) + result, keyboard.covered + below + sizes.returnStrip);
 
     const place = useMemo(() => ({
         bar: sizes.bar || null, call: sizes.call, strip: sizes.strip, result, setResult, panel: panelPlace, setPanel, isSearchTight, setIsSearchOpen,
-    }), [sizes, result, panelPlace, isSearchTight]);
+        places: {panel: panelBox, mainButton: mainBox, strip: stripBox}, setStanding,
+    }), [sizes, result, panelPlace, isSearchTight, panelBox, mainBox, stripBox, setStanding]);
 
     const skip = (event: MouseEvent) => {
         event.preventDefault();
@@ -115,6 +124,7 @@ export const Frame = ({
 
     return (
         <FrameContext value={place}>
+            <OfflineContext value={isOffline}>
             <div ref={frame} className="group/frame flex min-h-dvh flex-col bg-ground">
                 <a
                     href={`#${contentId}`}
@@ -176,36 +186,34 @@ export const Frame = ({
                     tabIndex={-1}
                     className="flex min-w-0 flex-1 flex-col outline-none max-tablet:group-has-[[data-panel=open]]/frame:invisible computer:group-has-[[data-panel=open]]/frame:pe-[var(--width-panel)]"
                 >
-                    {strip && (
-                        <div
-                            ref={stripBox}
-                            style={{insetBlockStart: sizes.bar, insetBlockEnd: keyboard.covered + below}}
-                            className="has-[[role=status]]:sticky has-[[role=status]]:z-sticky not-has-[[role=status]]:px-4 not-has-[[role=status]]:max-computer:sticky not-has-[[role=status]]:max-computer:z-sticky not-has-[[role=status]]:max-computer:order-last not-has-[[role=status]]:max-computer:pb-2 not-has-[[role=status]]:computer:px-6 not-has-[[role=status]]:computer:pt-3"
-                        >
-                            {strip}
+                    {offline && (
+                        <div ref={offlineBox} style={{insetBlockStart: sizes.bar}} className="sticky z-sticky">
+                            <OfflineStrip>{offline}</OfflineStrip>
                         </div>
                     )}
+                    <div
+                        ref={setStripBox}
+                        style={{insetBlockEnd: keyboard.covered + below}}
+                        className={cx(!hasStrip ? "hidden" : "px-4 max-computer:sticky max-computer:z-sticky max-computer:order-last max-computer:pb-2 computer:px-6 computer:pt-3")}
+                    />
                     <div ref={content} data-kept-clear className="mx-auto w-full max-w-list flex-1 px-4 pb-8 computer:px-6">{children}</div>
-                    {mainButton && (
-                        <div
-                            ref={bottom}
-                            style={{insetBlockEnd: keyboard.covered}}
-                            className="mx-auto w-full max-w-list px-4 computer:px-6 computer:pb-8 max-computer:sticky max-computer:z-sticky max-computer:max-w-none max-computer:bg-surface max-computer:py-2 max-computer:shadow-panel"
-                        >
-                            {mainButton}
-                        </div>
-                    )}
+                    <div
+                        ref={setMainBox}
+                        style={{insetBlockEnd: keyboard.covered}}
+                        className={cx(!hasMainButton ? "hidden" : "mx-auto w-full max-w-list px-4 computer:px-6 computer:pb-8 max-computer:sticky max-computer:z-sticky max-computer:order-last max-computer:max-w-none max-computer:bg-surface max-computer:py-2 max-computer:shadow-panel")}
+                    />
                 </main>
 
-                {panel}
+                <div ref={setPanelBox} className="contents"/>
 
-                {!mainButton && (
+                {!hasMainButton && (
                     <BottomBar
                         ref={bottom} destinations={destinations} current={current} onNavigate={onNavigate} person={person} onLock={onLock} onReport={onReport}
                         isHidden={isBottomGone}
                     />
                 )}
             </div>
+            </OfflineContext>
         </FrameContext>
     );
 };

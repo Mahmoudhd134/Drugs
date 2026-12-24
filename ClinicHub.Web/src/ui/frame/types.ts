@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import type {ButtonProps} from "../button/types.ts";
 import type {Act, Icon} from "../types.ts";
 import type {DoctorCallProps} from "../call/types.ts";
 import type {SearchFieldProps} from "../field/types.ts";
@@ -22,14 +23,17 @@ export type FrameProps = {
     onReport: Act["onPress"];
     /** The doctor's call: in the bar, above everything. */
     call?: DoctorCallProps;
-    /** An OfflineStrip or the return strip. */
-    strip?: ReactNode;
-    /** The open Panel: on the computer the page narrows beside it. */
-    panel?: ReactNode;
-    /** On the phone it takes the place of the bottom bar: the main button of a page for one piece of work. */
-    mainButton?: ReactNode;
-    /** The page: a PageTop, then its content. */
+    /** There is no internet: what still works, and what a press does now. It stays under the bar; `records` buttons say why they don't act. */
+    offline?: string;
+    /** The open page: a PageTop, then its content. Its Panel, MainButton and ReturnStrip stand anywhere in it. */
     children: ReactNode;
+};
+/** The main button of a page for one piece of work. On the phone it takes the place of the bottom bar. */
+export type MainButtonProps = Omit<ButtonProps, "kind" | "size" | "filled" | "wide"> & {
+    /** `main` unless said. */
+    kind?: "main" | "money";
+    /** The button after it that changes nothing: «ليس الآن». */
+    leave?: Act;
 };
 export type BellProps = {
     /** What waits for a reply. No badge at zero. */

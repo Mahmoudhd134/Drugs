@@ -3,6 +3,7 @@ import {Bell, CalendarPlus, Printer, Search, X} from "lucide-react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
 import {IconButton} from "../../../../src/ui/button/IconButton.tsx";
 import {PressGuard} from "../../../../src/ui/button/PressGuard.tsx";
+import {OfflineContext} from "../../../../src/ui/root/offline.ts";
 import type {Example, ExampleTools} from "../Example.ts";
 import {InLanguage, type Say} from "../InLanguage.tsx";
 
@@ -22,8 +23,9 @@ const Queue = ({say, log, answer}: ExampleTools & { say: Say }) => {
                             name={say(`أدخل ${name}، رقم ${number}`, `Send in ${name}, number ${number}`)}
                             onPress={async () => {
                                 log(`send in ${number}`);
-                                await answer();
-                                setGone(before => [...before, number]);
+                                const outcome = await answer();
+                                if (!outcome) setGone(before => [...before, number]);
+                                return outcome;
                             }}
                         >
                             {say("أدخل", "Send in")}
@@ -91,6 +93,18 @@ export const examples: Example[] = [
                 <Button kind="main" disabledReason={say("لم يتغير شيء", "Nothing has changed")} onPress={() => log("disabled")}>{say("احفظ السعر", "Save the price")}</Button>
                 <Button disabledReason={say("نحسب من سيتأثر…", "Counting who is affected…")} onPress={() => log("disabled")}>{say("أوقف الخدمة", "Stop the service")}</Button>
             </div>
+        )}</InLanguage>,
+    },
+    {
+        title: "Records, offline",
+        show: ({log}) => <InLanguage>{say => (
+            <OfflineContext value>
+                <div className="flex flex-col items-start gap-3">
+                    <Button kind="main" records onPress={() => log("recorded")}>{say("احفظ السعر", "Save the price")}</Button>
+                    <Button size="line" records onPress={() => log("recorded")}>{say("وصل", "Arrived")}</Button>
+                    <Button onPress={() => log("opened")}>{say("افتح الملف", "Open the file")}</Button>
+                </div>
+            </OfflineContext>
         )}</InLanguage>,
     },
     {

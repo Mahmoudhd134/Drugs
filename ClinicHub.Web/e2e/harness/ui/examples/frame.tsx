@@ -6,13 +6,13 @@ import type {DoctorCallProps} from "../../../../src/ui/call/types.ts";
 import {TextField} from "../../../../src/ui/field/TextField.tsx";
 import {BarSearch} from "../../../../src/ui/frame/BarSearch.tsx";
 import {Frame} from "../../../../src/ui/frame/Frame.tsx";
+import {MainButton} from "../../../../src/ui/frame/MainButton.tsx";
 import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
 import type {FrameProps} from "../../../../src/ui/frame/types.ts";
 import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Panel} from "../../../../src/ui/panel/Panel.tsx";
 import type {Result} from "../../../../src/ui/result/types.ts";
-import {OfflineStrip} from "../../../../src/ui/strip/OfflineStrip.tsx";
-import {Strips} from "../../../../src/ui/strip/Strips.tsx";
+import {ReturnStrip} from "../../../../src/ui/strip/ReturnStrip.tsx";
 import type {Example, ExampleTools} from "../Example.ts";
 import {InLanguage, type Say} from "../InLanguage.tsx";
 
@@ -115,33 +115,9 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
             onLock={() => log("lock")}
             onReport={() => log("report")}
             call={call}
-            strip={options.offline
-                ? <OfflineStrip>{say("لا يوجد إنترنت. هذه القائمة كما كانت 8:31 م. ما تضغطه الآن لا يُسجَّل.", "No internet. This list is as it was at 8:31 PM. What you press now isn't recorded.")}</OfflineStrip>
-                : options.left && (
-                    <Strips
-                        items={[
-                            {id: "booking", text: say("حجز لم يكتمل: علي حسن", "Unfinished booking: Ali Hassan"), act: {label: say("أكمل", "Continue"), onPress: () => log("continue")}},
-                            {id: "visit", text: say("زيارة مفتوحة: منى سعيد", "Open visit: Mona Said"), act: {label: say("ارجع إليها", "Go back"), onPress: () => log("visit")}},
-                        ]}
-                        rest={count => say(count === 1 ? "واحد آخر ينتظر" : `${count} آخرون ينتظرون`, count === 1 ? "1 other waits" : `${count} others wait`)}
-                        onOpenRest={() => log("rest")}
-                    />
-                )}
-            panel={(
-                <Panel
-                    open={open !== null}
-                    onClose={() => { log("close panel"); setOpen(null); }}
-                    title={patient?.name ?? ""}
-                    hasFields={options.fields}
-                    buttons={<Button kind="main" onPress={() => { log("arrived"); setResult({id: Date.now(), kind: "done", number: 7, text: say("وصل المريض", "The patient arrived"), act: {onPress: () => setResult(null)}}); }}>{say("سجّل الوصول", "Mark as arrived")}</Button>}
-                >
-                    <div className="flex flex-col gap-4">
-                        {options.fields && <TextField label={say("ملاحظة", "Note")} value={note} onChange={setNote}/>}
-                        {Array.from({length: options.short ? 1 : 25}, (_, index) => <p key={index}>{say(`زيارة ${index + 1}: كشف`, `Visit ${index + 1}: seen`)}</p>)}
-                    </div>
-                </Panel>
-            )}
-            mainButton={options.work && <Button kind="main" size="big" wide onPress={() => { log("finish"); return answer(); }}>{say("أنهِ الزيارة", "Finish the visit")}</Button>}
+            offline={options.offline
+                ? say("لا يوجد إنترنت. هذه القائمة كما كانت 8:31 م. ما تضغطه الآن لا يُسجَّل.", "No internet. This list is as it was at 8:31 PM. What you press now isn't recorded.")
+                : undefined}
         >
             {options.opened ? <PageTop back={back} result={shared.result}/>
                 : <PageTop title={destinations.find(({id}) => id === current)?.label ?? ""} facts={say("الخميس 24 ديسمبر", "Thursday 24 December")} {...shared}/>}
@@ -171,6 +147,41 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
                 </ul>
                 <p className="flex items-center gap-2 text-ink-soft"><Stethoscope className="size-icon" aria-hidden/>{say("آخر القائمة", "The end of the list")}</p>
             </div>
+            {options.left && (
+                <ReturnStrip
+                    items={[
+                        {id: "booking", text: say("حجز لم يكتمل: علي حسن", "Unfinished booking: Ali Hassan"), act: {label: say("أكمل", "Continue"), onPress: () => log("continue")}},
+                        {id: "visit", text: say("زيارة مفتوحة: منى سعيد", "Open visit: Mona Said"), act: {label: say("ارجع إليها", "Go back"), onPress: () => log("visit")}},
+                    ]}
+                    rest={count => say(count === 1 ? "واحد آخر ينتظر" : `${count} آخرون ينتظرون`, count === 1 ? "1 other waits" : `${count} others wait`)}
+                    onOpenRest={() => log("rest")}
+                />
+            )}
+            {options.work && <MainButton records onPress={() => { log("finish"); return answer(); }}>{say("أنهِ الزيارة", "Finish the visit")}</MainButton>}
+            <Panel
+                open={open !== null}
+                onClose={() => { log("close panel"); setOpen(null); }}
+                subject={open ?? 0}
+                title={patient?.name ?? ""}
+                hasFields={options.fields}
+                buttons={(
+                    <Button
+                        kind="main"
+                        records
+                        onPress={() => {
+                            log("arrived");
+                            setResult({id: Date.now(), kind: "done", number: 7, text: say("وصل المريض", "The patient arrived"), act: {onPress: () => setResult(null)}});
+                        }}
+                    >
+                        {say("سجّل الوصول", "Mark as arrived")}
+                    </Button>
+                )}
+            >
+                <div className="flex flex-col gap-4">
+                    {options.fields && <TextField label={say("ملاحظة", "Note")} value={note} onChange={setNote}/>}
+                    {Array.from({length: options.short ? 1 : 25}, (_, index) => <p key={index}>{say(`زيارة ${index + 1}: كشف`, `Visit ${index + 1}: seen`)}</p>)}
+                </div>
+            </Panel>
         </Frame>
     );
 };
@@ -192,6 +203,7 @@ export const examples: Example[] = [
     page("Two calls", {called: true, more: 1}),
     page("Offline", {offline: true}),
     page("Left open", {left: true}),
+    page("Offline and left open", {offline: true, left: true}),
     page("Result", {result: "done"}),
     page("Result that failed", {result: "failed"}),
     page("Result unknown", {result: "unknown"}),
@@ -203,4 +215,5 @@ export const examples: Example[] = [
     page("Opened from another page", {opened: true}),
     page("Opened from another page, with a result", {opened: true, result: "unknown"}),
     page("One piece of work", {opened: true, work: true}),
+    page("One piece of work, offline and left open", {opened: true, work: true, offline: true, left: true}),
 ];

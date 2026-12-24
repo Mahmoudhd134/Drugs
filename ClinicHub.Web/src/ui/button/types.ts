@@ -19,6 +19,11 @@ export type ButtonProps = {
     working?: boolean;
     /** Why it can't be pressed now («لم يتغير شيء»): shown beside it and tied to it. It stays reachable. */
     disabledReason?: string;
+    /**
+     * It records something. While the Frame is offline it looks disabled, takes the press and says why, and `onPress` isn't
+     * called. A button that opens or reads something doesn't have it.
+     */
+    records?: boolean;
     /** The accessible name when the label repeats on lines: it contains the label («أدخل علي حسن، رقم 5»). */
     name?: string;
     /** Takes the width of its place. */
