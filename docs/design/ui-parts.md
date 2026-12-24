@@ -229,17 +229,20 @@ A list, its panel, the strip and the main button. In the gallery: `e2e/harness/u
 ```tsx
 export const StaffPage = () => {
     const {t} = useTranslation();
-    const {staff, stopAccess} = useStaff();
+    const {staff, stopAccess, checkAccess} = useStaff();
     const [open, setOpen] = useState<string | null>(null);
     const [result, setResult] = useState<Result | null>(null);
     const person = staff.find(({id}) => id === open);
 
     const stop = async (id: string) => {
         const answer = await stopAccess(id); // "done", "failed" or "unknown"; an error it doesn't know passes through
-        setResult({id: crypto.randomUUID(), kind: answer, text: t(`staff.stop.${answer}`)});
-        if (answer === "failed") return "notDone";
+        setResult({
+            id: crypto.randomUUID(), kind: answer, text: t(`staff.stop.${answer}`),
+            act: answer === "unknown" ? {onPress: () => checkAccess(id)} : undefined, // «تأكد الآن»
+        });
+        if (answer === "failed") return "notDone"; // the button stays, to try again
+        setOpen(null); // after "unknown" too: only the check is left to press
         if (answer === "unknown") return "unknown";
-        setOpen(null);
     };
 
     return (

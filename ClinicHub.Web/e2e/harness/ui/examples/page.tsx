@@ -32,8 +32,13 @@ const Staff = ({say, log, answer}: PageProps) => {
         const text = outcome === "notDone" ? say("لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again.")
             : outcome === "unknown" ? say("لا نعرف هل توقف الدخول. تأكد قبل أن تكرر.", "We don't know if access was stopped. Check before you repeat it.")
                 : say(`توقف دخول ${name}`, `${name}'s access was stopped`);
-        setResult({id: Date.now(), kind: outcome === "notDone" ? "failed" : outcome ?? "done", text});
-        if (!outcome) setOpen(null);
+        setResult({
+            id: Date.now(), kind: outcome === "notDone" ? "failed" : outcome ?? "done", text,
+            // Named «تأكد الآن» by the message itself
+            act: outcome === "unknown" ? {onPress: () => log(`check ${name}`)} : undefined,
+        });
+        // Not done: the button stays, to try again. Unknown: only the check is left to press, in the result
+        if (outcome !== "notDone") setOpen(null);
         return outcome;
     };
 
