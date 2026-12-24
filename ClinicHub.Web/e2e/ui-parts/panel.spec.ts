@@ -228,12 +228,13 @@ test.describe("Parts: the panel @area:ux", () => {
             const button = (name: string) => panelOf(page).getByRole("button", {name, exact: true});
             const title = panelOf(page).getByRole("heading", {name: "علي حسن"});
             for (const [first, second] of [["سجّل الوصول", "أدخله الآن"], ["حضّر الملف", "سلّم الملف"], ["اتصل به", null]] as const) {
+                // Within the half second of a double press Enter does nothing where the pressed button is gone
+                await page.clock.runFor(600);
                 await button(first).focus();
                 await page.keyboard.press("Enter");
                 await expect(button(first)).toHaveCount(0);
                 if (second) {
                     await expect(button(second), `what took the place of «${first}»`).toBeFocused();
-                    // Within the half second of a double press it would do nothing
                     await page.clock.runFor(600);
                     await page.keyboard.press("Enter");
                     await expect(button(second)).toHaveCount(0);

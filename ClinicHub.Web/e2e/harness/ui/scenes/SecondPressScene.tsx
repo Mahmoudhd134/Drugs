@@ -21,7 +21,9 @@ const SOMEONE_NEW = "دينا رضا";
  * `opens`: what a line's «تفاصيل» shows. `strip`: what is left to finish, whose act answers `done` or `opened`. `calls`: the
  * doctor's calls, one after another, whose act only opens the person's page.
  */
-export const SecondPressScene = ({log, answer, line = "goes after", opens = "panel", strip, calls = false}: ExampleTools & {
+export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = false, opens = "panel", strip, calls = false}: ExampleTools & {
+    /** A button at the other end of each line too, where no panel lies over it. */
+    hasFiles?: boolean;
     line?: "goes after" | "goes at once" | "gets one above"; opens?: "panel" | "window"; strip?: "done" | "opened"; calls?: boolean;
 }) => {
     const [names, setNames] = useState(PEOPLE.slice(0, 8));
@@ -67,6 +69,7 @@ export const SecondPressScene = ({log, answer, line = "goes after", opens = "pan
                 <ul className="flex flex-col bg-surface p-4">
                     {names.map(name => (
                         <li key={name} data-line className="flex min-h-row-list items-center gap-3">
+                            {hasFiles && <Button size="line" name={`ملف ${name}`} onPress={() => log(`file ${name}`)}>ملف</Button>}
                             <span className="grow">{name}</span>
                             <Button size="line" name={`وصل ${name}`} onPress={() => arrive(name)}>وصل</Button>
                             <Button size="line" name={`تفاصيل ${name}`} onPress={() => {

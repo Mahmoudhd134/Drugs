@@ -100,6 +100,9 @@ afterEach(async () => {
     // the next test's toasts time out as they should
     document.querySelectorAll("[data-rht-toaster]").forEach(toaster => fireEvent.pointerLeave(toaster));
     cleanup();
+    // The person has moved on by another key: else Enter and Space stay deaf for half a second after an act whose button is
+    // gone (src/ui/root/everyPress.ts), which would be the next test's first press
+    window.dispatchEvent(new KeyboardEvent("keydown", {key: "Shift"}));
     resetEmotionCaches();
     vi.useRealTimers();
     await settleRequests();

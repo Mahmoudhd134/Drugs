@@ -54,6 +54,7 @@ export const examples: Example[] = [
     {title: "Second press", show: tools => <SecondPressScene {...tools}/>},
     {title: "Second press, the line goes at once", show: tools => <SecondPressScene line="goes at once" {...tools}/>},
     {title: "Second press, a line comes above", show: tools => <SecondPressScene line="gets one above" {...tools}/>},
+    {title: "Second press, beside a panel", show: tools => <SecondPressScene hasFiles {...tools}/>},
     {title: "Second press, a window", show: tools => <SecondPressScene opens="window" {...tools}/>},
     {title: "Second press, a strip", show: tools => <SecondPressScene strip="done" {...tools}/>},
     {title: "Second press, a strip that opens", show: tools => <SecondPressScene strip="opened" {...tools}/>},

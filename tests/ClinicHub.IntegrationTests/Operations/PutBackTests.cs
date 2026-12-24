@@ -1,5 +1,6 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Results;
+using ClinicHub.Application.Features.Catalog.Categories;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;
@@ -175,6 +176,73 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         var saved = await SavedProtocolAsync(protocol.Id);
         DrugIdsOf(saved).ShouldBe([second.Id, first.Id], "the outer one's own change is saved: the first line is the last now");
         saved.Items.Single(i => i.DrugId == first.Id).Dosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    /// <summary>What the deleted drug got just before must not come back with it.</summary>
+    [Theory]
+    [Trait("Case", "REQ-102")]
+    [MemberData(nameof(Insides))]
+    public async Task A_drug_that_got_a_dosing_and_was_deleted_inside_comes_back_without_it(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic).WithDosing(Dosings.Tablets()));
+        var protocol = await Data.Protocol(clinic).With(first, Dosings.Drops(2)).With(second);
+        var description = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            var drug = loaded.Items.Single(i => i.DrugId == first.Id).Drug;
+            await FailInsideAsync(outer, isRead, saves, db =>
+            {
+                drug.DefaultDosing = Dosings.Drops(5);
+                db.Protocols.Remove(loaded);
+                db.Drugs.Remove(drug);
+            });
+            drug.DefaultDosing.ShouldBeNull();
+            DrugIdsOf(loaded).ShouldBe([first.Id, second.Id]);
+            drug.Description = description;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedDrugAsync(first.Id);
+        saved.Description.ShouldBe(description);
+        saved.DefaultDosing.ShouldBeNull();
+        DrugIdsOf(await SavedProtocolAsync(protocol.Id)).ShouldBe([first.Id, second.Id]);
+    }
+
+    /// <summary>The drug's own category was never loaded, so only its number says which it was; the other one is met inside.</summary>
+    [Theory]
+    [Trait("Case", "REQ-104")]
+    [MemberData(nameof(Insides))]
+    public async Task A_drug_moved_to_another_category_inside_is_in_its_own_again_and_still_its_lines_drug(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic);
+        var protocol = await Data.Protocol(clinic).With(drug);
+        var other = await App.QueryDbAsync(db => db.Categories.Where(c => c.Id != CategoryIds.Eye).Select(c => c.Id).FirstAsync());
+        var description = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var line = (await ProtocolAsync(Db(outer), protocol.Id)).Items.Single();
+            var loaded = line.Drug;
+            await FailInsideAsync(outer, isRead, saves, db =>
+            {
+                loaded.Category = db.Categories.Single(c => c.Id == other);
+                loaded.SubCategory = null;
+                loaded.SubCategoryId = null;
+            });
+            loaded.CategoryId.ShouldBe(CategoryIds.Eye);
+            loaded.SubCategoryId.ShouldBe(SubCategoryIds.Glaucoma);
+            line.Drug.ShouldBeSameAs(loaded);
+            loaded.ProtocolItems.ShouldBe([line]);
+            loaded.Description = description;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedDrugAsync(drug.Id);
+        (saved.CategoryId, saved.SubCategoryId, saved.Description).ShouldBe((CategoryIds.Eye, SubCategoryIds.Glaucoma, description));
     }
 
     public enum DosingChange { OneValue, AnotherOne, Emptied }

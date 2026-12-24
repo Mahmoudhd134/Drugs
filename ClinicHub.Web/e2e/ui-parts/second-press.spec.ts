@@ -249,23 +249,20 @@ const throughTheList = (press: Way, {scene, chosen, open}: (typeof LISTS)[keyof 
 /** On the tablet the page beside a panel lies under its shade: a press there closes it. */
 const besideThePanel = (press: Way) => async ({page}: { page: Page }) => {
     await page.setViewportSize(SIZES.tablet);
-    await openStopped(page, "Second press");
-    const names = ["علي حسن", "منى", "سارة محمود", "كريم عادل", "هدى سمير"];
-    const places = await Promise.all(names.flatMap(name => [spotOf(page, `وصل ${name}`), spotOf(page, `تفاصيل ${name}`)]));
+    await openStopped(page, "Second press, beside a panel");
+    const beside = await spotOf(page, "ملف سارة محمود");
     await button(page, "تفاصيل علي حسن").focus();
     await page.keyboard.press("Enter");
     await page.clock.runFor(1_000);
     await settle(page);
     const inPanel = await rectOf(page.getByRole("complementary", {name: "علي حسن"}));
-    const beside = places.find(([x]) => x < inPanel.left || x > inPanel.right);
-    expect(beside, "a line's button lies beside the panel").toBeDefined();
+    expect(beside[0] < inPanel.left || beside[0] > inPanel.right, "the line's button lies beside the panel").toBe(true);
     const first = ["details علي حسن", "close"];
-    await press(page, beside!);
+    await press(page, beside);
     await page.clock.runFor(120);
-    await expectDeaf(page, press, beside!, [120, 450], first, 120);
+    await expectDeaf(page, press, beside, [120, 450], first, 120);
     await page.clock.runFor(100);
-    await press(page, beside!);
-    await expect.poll(async () => (await logOf(page)).length, {message: "at half a second the line acts"}).toBe(3);
+    await expectActs(page, press, beside, [...first, "file سارة محمود"], "at half a second the line acts");
     await page.clock.resume();
 };
 
