@@ -6,7 +6,7 @@ import {PageBoundary} from "../components/common/PageBoundary.tsx";
 import {useAuth, useClinic} from "../features/auth/useAuth.ts";
 import {ClinicFrame} from "../features/foundation/frame/ClinicFrame.tsx";
 import {SETUP_PATH} from "../features/foundation/setup/setupPlace.ts";
-import {confirmLeave} from "../features/printTemplates/unsavedGuard.ts";
+import {confirmLeave} from "../utils/leaveCheck.ts";
 import {useLanguage} from "../hooks/useLanguage.ts";
 import {LANGUAGES} from "../i18n/languages.ts";
 import type {MenuItem} from "../ui/menu/types.ts";

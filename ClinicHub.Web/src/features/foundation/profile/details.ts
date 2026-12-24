@@ -15,7 +15,8 @@ const ADDRESS_MOST = 120;
 const PHONE_DIGITS = {least: 5, most: 15};
 
 const isPhone = (value: string) => {
-    const digits = value.replace(/\D/g, "").length;
+    if (!/^\+?\d+$/.test(value)) return false;
+    const digits = value.replace("+", "").length;
     return digits >= PHONE_DIGITS.least && digits <= PHONE_DIGITS.most;
 };
 const RULES: Record<ProfileField, { problem: Problem; isRight: (value: string) => boolean }> = {

@@ -27,6 +27,8 @@ export type TextFieldProps = FieldProps & {
     onChange: (value: string) => void;
     /** `phone` brings the phone keyboard, reads left to right, and cleans Arabic digits, spaces and dashes; `pin` hides digits. */
     kind?: "text" | "phone" | "pin";
+    /** With `phone`: a text with letters stays in the field, for a page that says what is wrong with it. Without it letters are dropped as they are typed. */
+    keepsLetters?: boolean;
     /** Several lines, growing with the text. */
     long?: boolean;
     /** For an answer of a few letters. */

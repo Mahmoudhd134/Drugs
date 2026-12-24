@@ -30,14 +30,14 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
     const changes = changesOf(profile, typed);
     const hasUnsaved = hasAny(changes);
     const leaving = useAskBeforeLeaving(hasUnsaved);
-    const isLeaving = leaving.state === "blocked";
+    const {isAsking: isLeaving, stay} = leaving;
 
     // Going back with the window open closes the window alone
     useEffect(() => {
-        if (leaving.state !== "blocked" || !asking) return;
-        leaving.reset();
+        if (!isLeaving || !asking) return;
+        stay();
         if (!isSaving) setAsking(null);
-    }, [leaving, asking, isSaving]);
+    }, [isLeaving, stay, asking, isSaving]);
 
     const say = (kind: Result["kind"], text: string, act?: Result["act"]) => onResult({id: crypto.randomUUID(), kind, text, act});
 
@@ -127,6 +127,7 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
                         label={t(`clinicProfile.${field}`)}
                         help={field === "shortName" ? t("clinicProfile.shortNameHelp") : undefined}
                         kind={field === "phone" ? "phone" : "text"}
+                        keepsLetters
                         error={problem && t(`errors.${problem}`)}
                         value={valueOf(field, profile, typed)}
                         onChange={value => type(field, value)}
@@ -150,10 +151,10 @@ export const ClinicProfileForm = ({profile, onResult, save, isSaving, check}: Pr
             </ConfirmChange>
             <Window
                 open={isLeaving && !asking}
-                onClose={() => leaving.reset?.()}
+                onClose={stay}
                 title={t("clinicProfile.leave.title")}
                 act={{label: t("clinicProfile.leave.act"), danger: true, onPress: () => {
-                    leaving.proceed?.();
+                    leaving.leave();
                     return "opened";
                 }}}
             >

@@ -88,12 +88,12 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 | `app/ClinicLayout.tsx` | The layout of every clinic page: `TrialClinicLayout` in a trial clinic, else today's `AppLayout`. `OnlyInTrialClinic` guards the routes only a trial clinic has: elsewhere their address goes where every unknown one goes |
 | `app/TrialClinicLayout.tsx` | Gives `ClinicFrame` the clinic, the person and what the name opens (the other language, "Switch clinic" with several, "Log out"), and wraps one of today's pages in the look and margins it has under `AppShell` |
 | `app/partPages.tsx` | `PART_PAGES`, the modules' pages: `{part, path, element}`. For now the clinic's details at `/clinic-profile`. A module adds its line here; the route (`path` and below it), the menu item or the setup line follow |
-| `app/SetupRoute.tsx` | The setup page with `PART_PAGES` and today's pages (`NAV_ITEMS`) the person's permissions open |
+| `app/SetupRoute.tsx` | The setup page with `PART_PAGES`, what the server says at the lines that have a page ([the route](#places)), and today's pages (`NAV_ITEMS`) the person's permissions open |
 | `features/foundation/frame/ClinicFrame.tsx` | The Frame with the five menu items. An item without a page is plain text. A page on a setup line marks "Clinic setup" as the open one |
 | `features/foundation/setup/SetupPage.tsx` | `/setup`: seven lines, "More options" (a button with `aria-expanded`) with eight, then "Current pages" |
 
 - **Names and order only.** A line or an item without a page is plain text: not pressable, no stop for Tab, read as text. `readLines` lets the modules' sentences stand on their lines;
-  the app passes none yet, though [the route](#places) is there. A line that fails says so at its own place. When the place can't be read at all, the names stay and "We couldn't show this part" with "Try again" stands once above them, which asks for all of it.
+  the app passes those of the lines that have a page: a sentence with nowhere to go isn't shown. A line that fails says so at its own place. When the place can't be read at all, the names stay and "We couldn't show this part" with "Try again" stands once above them, which asks for all of it.
 - **Current pages:** links to prescription, protocols and drugs, those the person's permissions open; none: no block, heading included. When `/me` failed, the block says so with "Try again".
   The three keep their addresses, their own look (also at night) and their work.
 - **First screen** (`/`): the prescription page for whoever may open it; everyone else `/setup`, never the "no permission" page.
@@ -205,6 +205,13 @@ Short name, phone and address (`Features/Foundation/Profiles`). A module asks `I
   of the data download. A missing address is said nowhere.
 - The print template of a clinic doesn't read these values.
 
+**The page** (`features/foundation/profile`, `/clinic-profile`): the full name to read, the three fields, and one "Save".
+- The limits are checked when a field is left and before the window opens; the server's refusals show at the same fields. The phone keeps a text with letters, so the page can say that it is no number.
+- "Save" opens `ConfirmChange` with the changed values alone, and sends only those, each with the number it was read with. With nothing changed the button says so and no window opens.
+- **One press, one operation id.** After "We don't know if it was saved" the button "Check now" asks `GET /saved-changes/{operation}`, and the same values saved again go under the same id. Someone else's change, a lost permission and an unknown answer close the window and stand in the page's result; what was typed stays.
+- **Leaving with unsaved text asks:** another page, the browser's back, switching clinic, closing the tab, and a logout, which asks through `utils/leaveCheck.ts`. A session that ends by itself asks nothing.
+- Whoever may not save and opens the address sees the fields, and the server refuses the save.
+
 ## Amounts and digits
 `Money.Split(amount, parts)` (`Common/Amounts`): the parts always add up to the amount, the larger ones first (100 over 3 = 33.34, 33.33, 33.33). A negative amount is split like the positive one, with the sign on each part. Less than one part, or less than a piastre in the amount, throws.
 `Digits.Latin(text)` (`Common/Text`): Arabic and Persian digits as 0 to 9.
@@ -254,8 +261,11 @@ What they do is a `Press` of the parts: it answers nothing, `"notDone"` or `"unk
 | Name | Temporary answer |
 |---|---|
 | `useClinicLook()` | No temporary answer: the look on the screen, as the letter, the logo, and the colours of the main button and of danger by day and at night ([the look](#the-look)). Only inside a trial clinic's frame |
-| `formatAmount(300)` | «300 ج», "EGP 300"; piastres only when there are any: "EGP 1,250.50" |
-| `<ConfirmChange open onClose title from to act problem?>` | A window with both values, starting now; giving up changes nothing. It closes when `act` answers that it is done. On `"notDone"` it stays with `problem`, or "Not saved. Try again."; on `"unknown"` it says that we don't know |
+| `formatAmount(300)` | «300 ج», "EGP 300"; piastres only when there are any: "EGP 1,250.50". `"paper"`, also for a message: «1,250 ج.م» in both languages |
+| `<Amount>{300}</Amount>` | The same on a screen; a screen reader hears «300 جنيه» |
+| `useClinicDay()` | `{today, now}` from `GET /clinic-day`, never the device's; `undefined` until it is here. Asked again every 5 minutes and when the tab comes back |
+| `formatDay(day, today)`, `formatTime(moment)`, `formatMoment(moment, day)` | «السبت 2 يناير», "Saturday 2 January": with the year only for another year than today's when the day has passed or is more than 60 days away. «12:40 ص». «يوم السبت، 12:40 ص» with the clinic's day, given by the server. In Cairo, whatever the device's zone |
+| `<ConfirmChange open onClose title changes act problem?>` | `changes: {name?, from, to}[]`, those that change alone. A window with each value now and after, starting now; giving up changes nothing. It closes when `act` answers that it is done. On `"notDone"` it stays with `problem`, or "Not saved. Try again."; on `"unknown"` it says that we don't know |
 | `useSaveItself(save)` | `{state, change, tryAgain}`: saves 800 ms after typing stops, and at once when the screen or the tab is left. One save at a time, the newest text last. `save` answers like every act: `saved` only after it was done; `failed` and `unknown` keep the text for `tryAgain`. While the Frame is offline nothing is tried: `offline`, and the text is saved when the internet is back, if the screen is still there; left before that, it is lost. `<SavedMark>` says it |
 | `<LeftOpen items>` | The return strip, on the screens the module puts it on and no other; "the others" opens the whole list in the page |
 | `<StartFrom onStartEmpty records?>` | "Start empty" only |

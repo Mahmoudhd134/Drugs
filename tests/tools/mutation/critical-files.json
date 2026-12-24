@@ -179,10 +179,6 @@
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
     ],
-    "ClinicHub.Application/Features/Foundation/Temporary/TemporaryClinicDay.cs": [
-      "tests/ClinicHub.IntegrationTests/Foundation/**",
-      "tests/ClinicHub.UnitTests/Foundation/**"
-    ],
     "ClinicHub.Application/Features/Foundation/Temporary/TemporaryStopping.cs": [
       "tests/ClinicHub.IntegrationTests/Foundation/**",
       "tests/ClinicHub.UnitTests/Foundation/**"
@@ -281,6 +277,106 @@
     "ClinicHub.Infrastructure/Operations/RequestRows.cs": [
       "tests/ClinicHub.IntegrationTests/Operations/**",
       "tests/ClinicHub.UnitTests/Operations/**"
+    ],
+    "ClinicHub.Application/Features/Foundation/Days/ClinicDay.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Foundation/Saving/SavedChanges.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Foundation/Profiles/ClinicProfileLine.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Foundation/Profiles/ProfileText.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Foundation/Profiles/Commands/SaveClinicProfile/SaveClinicProfileCommandHandler.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Foundation/Profiles/Commands/SaveClinicProfile/SaveClinicProfileCommandValidator.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Common/Amounts/Money.cs": [
+      "tests/ClinicHub.UnitTests/**"
+    ],
+    "ClinicHub.Application/Common/Text/Digits.cs": [
+      "tests/ClinicHub.UnitTests/**"
+    ],
+    "ClinicHub.Infrastructure/Foundation/SavedChangeRows.cs": [
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/Authorization/PermissionCatalog.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/Roles/ReadyJobs.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/Roles/ReadyRoles.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureList.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureRules.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/SoldFeatures/SoldFeatureSetup.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/StaffMembers/StaffEntries.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/StaffMembers/StaffLeft.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/StaffMembers/StaffNames.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/Temporary/TemporaryPinConfirmation.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
+    ],
+    "ClinicHub.Application/Features/Access/Temporary/TemporaryStaffJoining.cs": [
+      "tests/ClinicHub.IntegrationTests/Access/**",
+      "tests/ClinicHub.UnitTests/Access/**",
+      "tests/ClinicHub.IntegrationTests/Foundation/**",
+      "tests/ClinicHub.UnitTests/Foundation/**"
     ]
   },
   "frontendPartMinutes": 12,
@@ -319,6 +415,16 @@
     "src/features/foundation/look/firstPaint.ts": 0.5,
     "src/features/foundation/look/kept.ts": 0.4,
     "src/features/foundation/look/storage.ts": 0.4,
-    "src/features/foundation/contract/formatAmount.ts": 0.4
+    "src/features/foundation/contract/formatAmount.ts": 0.4,
+    "src/ui/list/lines.ts": 1,
+    "src/ui/list/useOneStop.ts": 1,
+    "src/ui/list/useNewLines.ts": 1,
+    "src/ui/block/focusAfter.ts": 1,
+    "src/features/foundation/profile/details.ts": 1,
+    "src/features/foundation/profile/useClinicProfile.ts": 1,
+    "src/features/foundation/contract/formatDay.ts": 1,
+    "src/features/staffing/contract/useOneAnswer.ts": 1,
+    "src/features/staffing/contract/neverLocks.ts": 1,
+    "src/utils/leaveCheck.ts": 1
   }
 }

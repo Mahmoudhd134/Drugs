@@ -3,7 +3,7 @@ import {NotRecorded} from "../root/NotRecorded.tsx";
 import {directionOf} from "../text/direction.ts";
 import {FieldFrame, ReadOnlyField} from "./FieldFrame.tsx";
 import {useFieldIds} from "./fieldIds.ts";
-import {cleanInPlace, onlyDigits, phoneDigits, phoneInGroups} from "./digits.ts";
+import {cleanInPlace, onlyDigits, phoneDigits, phoneInGroups, phoneOrText} from "./digits.ts";
 import {box} from "./look.ts";
 import {cx} from "../cx.ts";
 import type {TextFieldProps} from "./types.ts";
@@ -15,7 +15,7 @@ const INPUT = {
     pin: {type: "password", inputMode: "numeric", clean: onlyDigits},
 } as const;
 
-export const TextField = ({value, onChange: give, kind = "text", long, short, maxLength, readOnly, records, ...texts}: TextFieldProps) => {
+export const TextField = ({value, onChange: give, kind = "text", keepsLetters, long, short, maxLength, readOnly, records, ...texts}: TextFieldProps) => {
     const {dir: page} = useLanguage();
     const ids = useFieldIds(texts);
     const {isRefusing, tell, reason, describedBy} = useRefusal(records, ids.describedBy);
@@ -27,7 +27,8 @@ export const TextField = ({value, onChange: give, kind = "text", long, short, ma
     if (readOnly) return <ReadOnlyField {...texts} ltr={kind === "phone"}>{kind === "pin" ? value.replace(/./g, "•") : kind === "phone" ? phoneInGroups(value) : value}</ReadOnlyField>;
 
     const {type, ...how} = INPUT[kind];
-    const clean = "clean" in how ? (text: string) => how.clean(text).slice(0, maxLength) : null;
+    const cleaned = "clean" in how ? kind === "phone" && keepsLetters ? phoneOrText : how.clean : null;
+    const clean = cleaned && ((text: string) => cleaned(text).slice(0, maxLength));
     // «Panadol (500)» is written from left to right, and still stands at the start side
     const own = clean ? "ltr" : directionOf(value, page);
     const isTurned = own !== page;
