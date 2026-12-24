@@ -11,6 +11,8 @@
 @import "./theme/names.css";
 
 @source "./**/*.{ts,tsx}";
+/* The new pages: named here for a build that starts from another folder (the harness) */
+@source "../features/foundation/**/*.{ts,tsx}";
 
 @utility outlined {
   border-width: var(--edge-width);

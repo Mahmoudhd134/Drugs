@@ -655,6 +655,8 @@ Swagger UI is available in Development at `/swagger`.
 - **Prescription output is Arabic in every UI language.** Its wording lives in
   `locales/rxTextAr.ts`, plugged into both locales as `rxText`, and is rendered with
   `i18n.getFixedT("ar")` using Arabic plural suffixes (`_zero/_one/_two/_few/_many/_other`).
+- `index.html` gets one small script at build time and in development (`tools/firstPaint.ts`): the first paint of a trial clinic's look, before the application is loaded. Everywhere else it draws
+  nothing ([foundation](../features/foundation/tech.md#the-look)).
 - The chosen language persists in `localStorage["language"]`; `<html lang/dir>` follows it.
 - `useLanguage()` returns `{ language, dir, setLanguage }`.
 - RTL: use logical properties in `sx` (`marginInlineStart`, `paddingInlineEnd`, `borderInlineStart`…)
@@ -765,6 +767,11 @@ Those rules exist only with the root, so Ctrl+P elsewhere prints the app as it d
 | `prescription.lines` | Legacy (before login): moved to the first clinic opened, then removed |
 | `prescription.selection` | Legacy (pre-dosing) list of drugs; migrated the same way, then removed |
 | `clinichub:chunkReloadAt` (`sessionStorage`) | When the app last reloaded itself after a failed chunk (`app/chunkReload.ts`: at most once per 30 s, and only when the server answers `/` with a success: unreachable, or an answer that isn't ok (e.g. 5xx), means no reload, and the page shows "Couldn't load — Reload"; without `sessionStorage` it never reloads by itself) |
+| `clinichub.clinicLook.<clinicId>` | A trial clinic's last look here, for the first paint: `{v, theme, color}`. Never its name, letter or logo |
+| `clinichub.clinicLook.<clinicId>.seenBy.<userId>` | The look this person last saw there, the same shape: whether to say that it changed |
+| `clinichub.clinicLook.last` | The id of the trial clinic this device is in; removed in any other context and at logout |
+
+A look that can't be read, or a browser that keeps nothing, is a new device ([the look](../features/foundation/tech.md#the-look)).
 
 Not in storage: the access token (memory only). The refresh token is an `HttpOnly` cookie
 (`clinichub_refresh`, path `/api/v1/auth`) that scripts cannot read.

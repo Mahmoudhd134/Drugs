@@ -4,7 +4,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## For all parts
 
-- **The root.** Everything stands under one `UiRoot` (`root/UiRoot.tsx`, `look`: `nasim` unless said, or `nabd`). It sets `data-clinic-ui`, `lang` and `dir`, and holds the place where windows, menus and lists are drawn. The values, styles and fonts are in force inside it and nowhere else; a page without it keeps the look it has. Day and night follow the device.
+- **The root.** Everything stands under one `UiRoot` (`root/UiRoot.tsx`, `look`: `nasim` unless said, `nabd`, or one of them with a clinic's own colour, `{theme, colour}`). It sets `data-clinic-ui`, `lang` and `dir`, and holds the place where windows, menus and lists are drawn. The values, styles and fonts are in force inside it and nowhere else; a page without it keeps the look it has. Day and night follow the device; `held` gives a preview one time of day and one screen, whatever the device is.
 - **No part knows a module, calls the API or reads the clock.** Texts and data come from the page. A part's own few words are in `i18n/locales/<language>/ui.ts`.
 - **One import for each part,** by file: `import {Button} from "../../ui/button/Button.tsx"`.
 - **Names.** The accessible name is the visible label, unless said below.
@@ -135,6 +135,19 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the page, not in a box of its own: its result stays as long as what holds it.
 - **BarSearch:** a SearchField in the bar, its label hidden from sight.
 
+## The clinic's mark
+
+`logo/MarkAndName.tsx`: the logo or the letter, and the clinic's name, which is always there. The Frame's bar (`frame/ClinicMark.tsx`) and the preview of a look draw the same one. The logo and the letter are hidden from a screen reader: the name says it.
+
+- **Letter:** black or white, the clearer one, on the clinic's exact colour (`brand`), in a square with the edge `on-bar-soft`.
+- **Logo:** whole and in its own proportion, `letter` high, centred on a plate `logo-width` wide: 3 heights on the computer and the tablet, 2 on the phone. A wider one shrinks whole.
+- **The plate** is white day and night. A logo with a see-through ground of which less than a fifth can be seen on white gets the dark plate. The browser decides it when the picture has loaded (`logo/plate.ts`).
+- **The place has one size** for every logo: empty while `url` is null or the picture loads, and the letter stands at its start when it `failed` or is no picture. Nothing beside it moves.
+
+## The preview of a look
+
+`features/foundation/look/LookPreview.tsx`, not a part of `src/ui`: it takes a look and a clinic's name and logo. The sentence about the colour, three choices (day or night, computer or phone, the language), and under them a small drawing of its own, not a Frame: the bar with the mark in its real size, a day list with an alert, a call, a paid and an owed one, and the main button beside a dangerous one. The drawing is `inert`.
+
 ## Decisions a part leaves to the page
 
 | [Decision](clinic-ui/reference/build-decisions.md) | How the parts allow it |
@@ -150,10 +163,11 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 | In the address | |
 |---|---|
-| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `booking`; none: a list of links to them |
+| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `booking`, `look` (the clinic's mark and the preview); none: a list of links to them |
 | `example` | the title of one example: it stands alone, without its section and heading. The Frame's examples fill the page, so they are opened this way |
 | `lang` | `ar` unless said, or `en` |
 | `look` | `nasim` unless said, or `nabd` |
+| `colour` | a clinic's own colour, six digits without the sign: `1565C0` |
 | `answer` | what a promise does: `ok` unless said, `fail`, `never` |
 | `wait` | how long an answer takes, in milliseconds: 600 unless said |
 

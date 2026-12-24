@@ -8,6 +8,8 @@ A theme is a clinic's choices, nothing else. The shades are calculated from them
 | `looks/<id>.json` | a ready-made look. Edit here |
 | `theme.schema.json` | the shape of a theme |
 | `derive.ts` | from the choices to the shades |
+| `look.ts` | the same at run time, for a clinic's own colour: the shades and the css of a root |
+| `css.ts` | how values become css, for both |
 | `build.mjs` | writes `fixed.css`, `looks/<id>.css` and `names.css` (the names a class may use): `npm run build:theme` |
 | `check.mjs` | proves the calculation: `npm run check:theme` |
 | `names.md` | what each name is for |

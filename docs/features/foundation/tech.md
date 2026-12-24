@@ -118,7 +118,7 @@ In the SPA (`features/foundation/contract`, *to write*):
 
 | Name | Temporary answer |
 |---|---|
-| `useClinicLook()` | Nasim's colours and the first letter of the clinic's name |
+| `useClinicLook()` | No temporary answer: the look on the screen, as the letter, the logo, and the colours of the main button and of danger by day and at night ([the look](#the-look)). Only inside a trial clinic's frame |
 | `formatAmount(300)` | «300 ج», "EGP 300" |
 | `<ConfirmChange>` | A window with both values, starting now; giving up changes nothing |
 | `useSaveItself(save)` | Saves when typing stops; says "saved" only after it was |
@@ -136,6 +136,26 @@ A trial clinic's own look: a theme, a colour and a logo (`Features/Foundation/Lo
   `EveryStaffMember`, `Part.ClinicLook`). Only the id the clinic's own row names opens. Another clinic's, a former logo, no logo and a clinic that isn't a trial one get the same 404
   `notFound`: the controller turns the act's `notReleased` into it. The headers are those of every file: `attachment`, `nosniff`, `private, no-store`.
 - **Whose file:** an attachment of the module `clinicLogo` whose ref ID is the clinic's id (`ClinicLogo.OwnerOf`). Whoever stores a logo uses the same owner.
+
+**In the SPA** (`features/foundation/look`). The look is in force inside a trial clinic's `UiRoot` and nowhere else: sign-in, the choice of a clinic and the platform have ours, every other clinic today's `theme.ts`.
+
+- **Shades** are worked out in the browser from the theme and the colour (`src/ui/theme/look.ts`). A clinic with its own colour gets a `<style>` inside its root, by day and at night, so it goes with the root. A theme this version doesn't know is ours with the clinic's colour; the theme's own colour counts as no colour chosen.
+- **`useAppliedLook`** gives the look of this screen, the name, the letter and the logo, and **`ClinicLookRoot`** is the UiRoot that has them. `answers` are the session's context and `/me`'s: the one that changed last is right. The hook is mounted anew for each clinic (`RequireAuth`), so name, logo and colours change in one drawing.
+- **A look that comes while someone works** changes nothing on the open screen. It applies with the next address (a redirect is the same screen), its logo with it.
+- **The sentence** `clinicLook.changed` (`LookChanged`) then lies over the page once, is read out politely, takes no press and no focus, and goes after 10 seconds or with the next screen. It is for whoever saw another theme or colour of this clinic on this device; a new logo alone says nothing. Where the browser keeps nothing it is never shown.
+- **The first paint** (`firstPaint.entry.ts`): a script that `tools/firstPaint.ts` puts into `index.html`. It draws the frame's bars and ground behind the page before the application is loaded:
+
+  | The device | It draws |
+  |---|---|
+  | Was last in a trial clinic whose look it kept | That look |
+  | Was last in a trial clinic, and what it kept can't be read; or the address is one that only a trial clinic has (`/setup`) | Greys, and ours when the clinic isn't known after 2 seconds |
+  | Anything else, and always at sign-in, the choice of a clinic and the platform | Nothing |
+
+  It stays until the clinic's frame is drawn. `main.tsx` takes it away when the session turns out to be anywhere else, can't be read, or a part of the application can't be loaded. What it drew in colour stays on the first screen, also when the answer brings another look: that one is for the next screen.
+- **The logo** is read with the person's token and shown from an object URL (`useClinicLogo`), as the paper image is. How it is drawn: [ui-parts](../../design/ui-parts.md#the-clinics-mark).
+- **The letter** (`letter.ts`): the first letter after «عيادة», «مركز», «مجمع», «د.», «ال» and "Clinic", "Center", "Complex", "Dr.", "The", "Al", "El"; nothing left: the first letter of the name. A digit or an emoji stands for itself.
+- **`LookPreview`**: a look from outside on a day list of invented people, with the sentence about the colour. It turns between day and night, computer and phone, and the two languages; the page round it doesn't change, and nothing in it can be pressed.
+- What the browser keeps: [browser storage](../../tech/overview.md#browser-storage).
 
 ## Data model
 Migration `AddCoreFoundation`: adds only, existing rows keep their data.

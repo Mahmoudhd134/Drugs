@@ -49,6 +49,22 @@ const foundation = {
     },
     clinicLook: {
         changed: "The look of “\u2068{{clinic}}\u2069” has changed. Every button is where it was.",
+        preview: {
+            name: "Preview of the look",
+            time: "Time",
+            day: "Day",
+            night: "Night",
+            screen: "Screen",
+            computer: "Computer",
+            phone: "Phone",
+            language: "Language",
+            alert: {name: "Salma Farouk", state: "Allergy: penicillin"},
+            called: {name: "Youssef Hamdy"},
+            paid: {name: "Hoda Kamel", state: "Paid EGP 300"},
+            owed: {name: "Tarek Adel", state: "Owes EGP 150"},
+            mainButton: "Mark as arrived",
+            dangerButton: "Cancel the booking",
+        },
     },
 };
 

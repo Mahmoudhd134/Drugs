@@ -4,3 +4,4 @@
 @source not "./test";
 /* The parts of src/ui have their own names and their own sheet (ui/ui.css) */
 @source not "./ui";
+@source not "./features/foundation";
