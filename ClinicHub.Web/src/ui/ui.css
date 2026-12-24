@@ -10,7 +10,10 @@
 @import "./theme/looks/nabd.css";
 @import "./theme/names.css";
 
-@source "./**/*.{ts,tsx}";
+/* The parts and every page, so a new folder needs no line here. A class exists only when its name is one of ours */
+@source "../**/*.{ts,tsx}";
+@source not "../**/*.test.{ts,tsx}";
+@source not "../test";
 
 @utility outlined {
   border-width: var(--edge-width);

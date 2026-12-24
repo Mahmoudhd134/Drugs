@@ -1,10 +1,9 @@
-import {Menu as Base} from "@base-ui/react/menu";
 import {Ellipsis} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {WorkingMark} from "../button/WorkingMark.tsx";
 import {cx} from "../cx.ts";
 import {Words} from "../text/Words.tsx";
-import {ActItem} from "./ActItem.tsx";
+import {MenuItems} from "./MenuItems.tsx";
 import {OpenMenu} from "./OpenMenu.tsx";
 import type {MenuProps} from "./types.ts";
 
@@ -15,7 +14,6 @@ const TRIGGER = cx(
 
 export const Menu = ({items, label, of}: MenuProps) => {
     const {t} = useTranslation();
-    const ordered = [...items.filter(item => !item.danger), ...items.filter(item => item.danger)];
     const name = of === undefined ? undefined : t("ui.moreOptionsOf", {name: of});
 
     const trigger = (isWorking: boolean) => {
@@ -32,9 +30,7 @@ export const Menu = ({items, label, of}: MenuProps) => {
 
     return (
         <OpenMenu trigger={trigger} tooltip={name}>
-            {(choose, isRunning) => ordered.map((item, index) => item.danger && index > 0
-                ? [<Base.Separator key="line" className="mx-3 my-1 h-edge-width bg-line"/>, <ActItem key={item.id} item={item} choose={choose} isRunning={isRunning(item.id)}/>]
-                : <ActItem key={item.id} item={item} choose={choose} isRunning={isRunning(item.id)}/>)}
+            {(choose, isRunning) => <MenuItems items={items} choose={choose} isRunning={isRunning}/>}
         </OpenMenu>
     );
 };

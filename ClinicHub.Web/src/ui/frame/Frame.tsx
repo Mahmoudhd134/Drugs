@@ -5,6 +5,7 @@ import {DoctorCall} from "../call/DoctorCall.tsx";
 import type {DoctorCallProps} from "../call/types.ts";
 import {cx} from "../cx.ts";
 import {OfflineContext} from "../root/offline.ts";
+import {SCREEN_TOP, underScreenTop} from "../root/screenTop.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Words} from "../text/Words.tsx";
@@ -13,6 +14,7 @@ import {Bell} from "./Bell.tsx";
 import {BottomBar} from "./BottomBar.tsx";
 import {ClinicMark} from "./ClinicMark.tsx";
 import {Destinations} from "./Destinations.tsx";
+import {PersonMenu} from "./PersonMenu.tsx";
 import {FrameContext, type PanelPlace, type PlaceName} from "./place.ts";
 import type {FrameProps} from "./types.ts";
 import {useBehind} from "./useBehind.ts";
@@ -37,7 +39,7 @@ const LEAST_SEARCH = .6;
 const heightOf = (element: HTMLElement | null) => Math.ceil(element?.getBoundingClientRect().height ?? 0);
 
 export const Frame = ({
-    clinic, destinations, current, onNavigate, search, bell, person, onLock, onReport, call, offline, children,
+    clinic, destinations, current, onNavigate, search, bell, person, account, onLock, onReport, call, offline, ownLook, children,
 }: FrameProps) => {
     const {t} = useTranslation();
     const contentId = useId();
@@ -100,14 +102,14 @@ export const Frame = ({
         return () => observer.disconnect();
     }, [isOffline, hasSearch, hasMainButton, stripBox, mainBox]);
 
-    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: "100dvh", isHeld: true});
+    useRoom(room, sizes.bar ? sizes.call : null, {filled: frame, whole: `calc(100dvh - ${SCREEN_TOP})`, isHeld: true});
     const callFocus = useCallFocus(isCalled, callBox);
 
     useBehind(page, Boolean(panelPlace?.isOver));
 
     const isBottomGone = keyboard.isOpen && !hasMainButton;
     const below = isBottomGone ? 0 : sizes.bottom;
-    useKeptClear(content, sizes.bar + Math.max(sizes.strip, sizes.call) + result, keyboard.covered + below + sizes.returnStrip);
+    useKeptClear(content, underScreenTop(sizes.bar + Math.max(sizes.strip, sizes.call) + result), keyboard.covered + below + sizes.returnStrip);
 
     const place = useMemo(() => ({
         bar: sizes.bar || null, call: sizes.call, strip: sizes.strip, result, setResult, panel: panelPlace, setPanel, isSearchTight, setIsSearchOpen,
@@ -125,19 +127,20 @@ export const Frame = ({
     return (
         <FrameContext value={place}>
             <OfflineContext value={isOffline}>
-            <div ref={frame} className="group/frame flex min-h-dvh flex-col bg-ground">
+            <div ref={frame} className="group/frame flex min-h-[calc(100dvh-var(--trial-strip-height,0px))] flex-col bg-ground">
                 <a
                     href={`#${contentId}`}
                     onClick={skip}
-                    className="focus-ring pointer-events-none fixed start-4 top-2 z-message inline-flex min-h-control items-center rounded-control bg-surface px-4 font-label text-main-ink opacity-0 shadow-panel [--ring:var(--bar-focus)] focus:pointer-events-auto focus:opacity-100"
+                    style={{insetBlockStart: `calc(var(--space-2) + ${SCREEN_TOP})`}}
+                    className="focus-ring pointer-events-none fixed start-4 z-message inline-flex min-h-control items-center rounded-control bg-surface px-4 font-label text-main-ink opacity-0 shadow-panel [--ring:var(--bar-focus)] focus:pointer-events-auto focus:opacity-100"
                 >
                     {t("ui.skipToContent")}
                 </a>
 
-                <header ref={bar} className="sticky top-0 z-dialog shrink-0 bg-bar text-on-bar [--ring:var(--bar-focus)]">
+                <header ref={bar} style={{insetBlockStart: SCREEN_TOP}} className="sticky z-dialog shrink-0 bg-bar text-on-bar [--ring:var(--bar-focus)]">
                     <div style={{minBlockSize: isCalled && sizes.rest ? sizes.rest : undefined}} className={cx("flex min-h-bar-height items-center gap-x-2 pe-4 computer:gap-x-6 computer:px-6", !isCalled && "ps-4")}>
                         <ClinicMark {...clinic} isHidden={isCalled && !isSearchOpen}/>
-                        <Destinations destinations={destinations} current={current} onNavigate={onNavigate}/>
+                        <Destinations destinations={destinations} current={current} onNavigate={onNavigate} isAlone={!search && !isCalled}/>
                         {search && (
                             <div
                                 ref={searchBox}
@@ -168,12 +171,14 @@ export const Frame = ({
                         <div className={cx("items-center gap-x-2", isCalled ? "hidden computer:flex" : "flex computer:ms-auto")}>
                             {!isCalled && (
                                 <>
-                                    <span className="hidden computer:block"><BarButton onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>
+                                    {onReport && <span className="hidden computer:block"><BarButton onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>}
                                     {bell && <Bell {...bell}/>}
-                                    <span className="hidden px-2 computer:block"><Words>{person}</Words></span>
+                                    {account?.length
+                                        ? <span className="hidden computer:block"><PersonMenu person={person} items={account}/></span>
+                                        : <span className="hidden px-2 computer:block"><Words>{person}</Words></span>}
                                 </>
                             )}
-                            <span className="hidden whitespace-nowrap computer:block"><BarButton onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>
+                            {onLock && <span className="hidden whitespace-nowrap computer:block"><BarButton onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>}
                         </div>
                     </div>
                 </header>
@@ -187,7 +192,7 @@ export const Frame = ({
                     className="flex min-w-0 flex-1 flex-col outline-none max-tablet:group-has-[[data-panel=open]]/frame:invisible computer:group-has-[[data-panel=open]]/frame:pe-[var(--width-panel)]"
                 >
                     {offline && (
-                        <div ref={offlineBox} style={{insetBlockStart: sizes.bar}} className="sticky z-sticky">
+                        <div ref={offlineBox} style={{insetBlockStart: underScreenTop(sizes.bar)}} className="sticky z-sticky">
                             <OfflineStrip>{offline}</OfflineStrip>
                         </div>
                     )}
@@ -196,7 +201,7 @@ export const Frame = ({
                         style={{insetBlockEnd: keyboard.covered + below}}
                         className={cx(!hasStrip ? "hidden" : "px-4 max-computer:sticky max-computer:z-sticky max-computer:order-last max-computer:pb-2 computer:px-6 computer:pt-3")}
                     />
-                    <div ref={content} data-kept-clear className="mx-auto w-full max-w-list flex-1 px-4 pb-8 computer:px-6">{children}</div>
+                    <div ref={content} data-kept-clear className={cx("flex-1", ownLook ? "flex flex-col" : "mx-auto w-full max-w-list px-4 pb-8 computer:px-6")}>{children}</div>
                     <div
                         ref={setMainBox}
                         style={{insetBlockEnd: keyboard.covered}}
@@ -208,8 +213,8 @@ export const Frame = ({
 
                 {!hasMainButton && (
                     <BottomBar
-                        ref={bottom} destinations={destinations} current={current} onNavigate={onNavigate} person={person} onLock={onLock} onReport={onReport}
-                        isHidden={isBottomGone}
+                        ref={bottom} destinations={destinations} current={current} onNavigate={onNavigate} person={person} account={account}
+                        onLock={onLock} onReport={onReport} isHidden={isBottomGone}
                     />
                 )}
             </div>

@@ -11,6 +11,7 @@ import {useFramePlace} from "../frame/place.ts";
 import {InPlace} from "../frame/InPlace.tsx";
 import {useKeptClear} from "../frame/useKeptClear.ts";
 import {useRoom} from "../frame/useRoom.ts";
+import {underScreenTop} from "../root/screenTop.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {useKept} from "../root/useKept.ts";
 import {Words} from "../text/Words.tsx";
@@ -110,14 +111,14 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
     return (
         <>
         {/* The tablet's page behind the panel: a press on it is a press on the close button */}
-        {open && <div ref={behind} aria-hidden data-behind onClick={close} style={{insetBlockStart: bar ?? undefined}} className="fixed inset-x-0 top-bar-height bottom-0 z-panel hidden tablet:block computer:hidden"/>}
+        {open && <div ref={behind} aria-hidden data-behind onClick={close} style={{insetBlockStart: bar === null ? undefined : underScreenTop(bar)}} className="fixed inset-x-0 top-bar-height bottom-0 z-panel hidden tablet:block computer:hidden"/>}
         <aside
             ref={panel}
             aria-labelledby={titleId}
             data-panel={open ? "open" : "leaving"}
             aria-hidden={!open || undefined}
             inert={!open}
-            style={{insetBlockStart: bar ?? undefined, insetBlockEnd: covered}}
+            style={{insetBlockStart: bar === null ? undefined : underScreenTop(bar), insetBlockEnd: covered}}
             className={cx(
                 "line-between fixed inset-x-0 top-bar-height bottom-0 z-panel flex flex-col overflow-clip bg-surface",
                 "transition-transform duration-move ease-in-place starting:translate-x-full rtl:starting:-translate-x-full",

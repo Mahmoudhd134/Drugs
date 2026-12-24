@@ -2,6 +2,7 @@
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
+import {firstPaint} from './tools/firstPaint.ts'
 import {notices} from './tools/notices/notices.ts'
 
 /**
@@ -44,6 +45,7 @@ export default defineConfig({
     plugins: [
         react(),
         tailwindcss(),
+        firstPaint(),
         notices(),
     ],
     server: {

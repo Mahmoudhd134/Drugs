@@ -1,6 +1,26 @@
-/* Only what the app's own files say: a word in a test, in a tool or in the gallery would become a class of today's pages */
-@import "tailwindcss" source("./");
+/*
+ * The classes of the pages older than src/ui, and of nothing else: the same list as eslint/oldPages.js, which the lint
+ * compares. A word of any other file would become a class of these pages. New pages have theirs from ui/ui.css.
+ */
+@import "tailwindcss" source(none);
+@source "./app/App.tsx";
+@source "./app/AppProviders.tsx";
+@source "./app/ClinicLayout.tsx";
+@source "./app/FirstAllowedPage.tsx";
+@source "./app/chunkReload.ts";
+@source "./app/navigation.tsx";
+@source "./app/theme.ts";
+@source "./components/common";
+@source "./components/layout";
+@source "./features/access";
+@source "./features/admin";
+@source "./features/attachments";
+@source "./features/auth";
+@source "./features/dosing";
+@source "./features/drugs";
+@source "./features/prescription";
+@source "./features/printTemplates";
+@source "./features/protocols";
+@source "./features/roles";
+@source "./features/staff";
 @source not "./**/*.test.{ts,tsx}";
-@source not "./test";
-/* The parts of src/ui have their own names and their own sheet (ui/ui.css) */
-@source not "./ui";

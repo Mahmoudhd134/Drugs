@@ -1,5 +1,6 @@
 import {useState} from "react";
-import {type Look, UiRoot} from "../../../src/ui/root/UiRoot.tsx";
+import {UiRoot} from "../../../src/ui/root/UiRoot.tsx";
+import type {ThemeName} from "../../../src/ui/theme/look.ts";
 import type {Outcome} from "../../../src/ui/types.ts";
 import type {Example} from "./Example.ts";
 
@@ -9,8 +10,11 @@ import type {Example} from "./Example.ts";
  */
 
 const params = new URLSearchParams(window.location.search);
-const looks: readonly Look[] = ["nasim", "nabd"];
-const look = looks.find(name => name === params.get("look"));
+const looks: readonly ThemeName[] = ["nasim", "nabd"];
+const theme = looks.find(name => name === params.get("look")) ?? "nasim";
+/** Six digits, without the sign. */
+const colour = /^[0-9a-f]{6}$/i.exec(params.get("colour") ?? "")?.[0];
+const look = {theme, colour: colour ? `#${colour}` : null};
 const wait = Number(params.get("wait") ?? 600);
 
 const files = import.meta.glob<Example[]>("./examples/*.tsx", {import: "examples", eager: true});

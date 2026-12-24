@@ -4,7 +4,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## For all parts
 
-- **The root.** Everything stands under one `UiRoot` (`root/UiRoot.tsx`, `look`: `nasim` unless said, or `nabd`). It sets `data-clinic-ui`, `lang` and `dir`, and holds the place where windows, menus and lists are drawn. The values, styles and fonts are in force inside it and nowhere else; a page without it keeps the look it has. Day and night follow the device.
+- **The root.** Everything stands under one `UiRoot` (`root/UiRoot.tsx`, `look`: `nasim` unless said, `nabd`, or one of them with a clinic's own colour, `{theme, colour}`). It sets `data-clinic-ui`, `lang` and `dir`, and holds the place where windows, menus and lists are drawn. The values, styles and fonts are in force inside it and nowhere else; a page without it keeps the look it has. Day and night follow the device; `held` gives a preview one time of day and one screen, whatever the device is.
+- **The classes of a new page** are made by `src/ui/ui.css`, from the names of `src/ui/theme/names.md`. It reads every file of `src`, so a new folder needs no line anywhere. The pages that are older are named one by one in `ClinicHub.Web/eslint/oldPages.js`; `src/index.css` makes the classes of these alone, and the lint fails when the two lists differ. A new page never goes into one of the old folders. In `src/app` the old files are named: any other file there is new.
 - **No part knows a module, calls the API or reads the clock.** Texts and data come from the page. A part's own few words are in `i18n/locales/<language>/ui.ts`.
 - **One import for each part,** by file: `import {Button} from "../../ui/button/Button.tsx"`.
 - **What an act answers.** Every act of every part (`onPress`, `onLock`, `onNoReply`) is a `Press` from `types.ts`. It answers, at once or by a promise: nothing, when it is done; `"notDone"`, when it isn't and the page told the person: the button is ready at once and no PressGuard ignores the retry; `"unknown"`, when the answer never came (A15) and the page said so: a PressGuard keeps the place as after a done act. So a page catches the errors it knows, tells the person, and returns `"notDone"`. An error it doesn't catch counts as not done and goes to `reportError`, like any uncaught error of the page: the person sees nothing of it, so it is a fault to repair.
@@ -142,6 +143,11 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Order in the page and for Tab:** «اذهب إلى المحتوى», the bar (`banner`), the destinations (`navigation`, named «القائمة الرئيسية»), the page (`main`), the panel, the phone's bottom bar.
 - **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». When it is tight the search becomes an icon.
 - **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. A MainButton takes the bottom bar's place, and so does an open panel. The bottom bar hides while the on-screen keyboard is open.
+- With no search and no call the destinations take the room they need, so that they stay in one row; else a third of the bar at most.
+- A destination without `href` has no page yet: plain text, not pressed and no stop for Tab.
+- **The person:** with `account` the name is a button that opens a menu of these items; the phone has them in «المزيد» under the name. «مشكلة أو طلب» and «اقفل أو بدّل» are there only with `onReport` and `onLock`.
+- **`ownLook`:** the open page brings its own width, sides and look, and gets the whole room under the bar (today's pages).
+- **Under the strip of a trial copy:** what is stuck to the top or as tall as the screen (the bar, what lies under it, Panel, Window) starts below `--trial-strip-height` (`root/screenTop.ts`); without that strip nothing changes.
 - Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
 - **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. What it replaces is hidden from the keyboard.
 - **MainButton:** the main button of a page for one piece of work, a Button of kind `main` or `money`. On the phone and the tablet it stays at the bottom as wide as the screen; on the computer it stands at the end of the page, at the start side, as wide as its words. `leave` is the button after it that changes nothing (L26).
@@ -150,6 +156,19 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **BackButton:** a link with the arrow of its direction, named by its word.
 - **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
 - **BarSearch:** a SearchField in the bar, its label hidden from sight.
+
+## The clinic's mark
+
+`logo/MarkAndName.tsx`: the logo or the letter, and the clinic's name, which is always there. The Frame's bar (`frame/ClinicMark.tsx`) and the preview of a look draw the same one. The logo and the letter are hidden from a screen reader: the name says it.
+
+- **Letter:** black or white, the clearer one, on the clinic's exact colour (`brand`), in a square with the edge `on-bar-soft`.
+- **Logo:** whole and in its own proportion, `letter` high, at most `logo-width` wide: 3 heights on the computer and the tablet, 2 on the phone. A wider one shrinks whole.
+- **The plate** is as wide as the logo needs and stands beside the name. It is white day and night. A logo with a see-through ground of which less than a fifth can be seen on white gets the dark plate. The browser decides it when the picture has loaded (`logo/plate.ts`).
+- **The place has one size** for every logo, `logo-width`, so nothing beside it moves: empty while `url` is null or the picture loads. What the plate doesn't fill is empty bar at the outer side. When the logo `failed` or is no picture, the letter stands beside the name. A clinic without a logo keeps no place.
+
+## The preview of a look
+
+`features/foundation/look/LookPreview.tsx`, not a part of `src/ui`: it takes a look and a clinic's name and logo. The sentence about the colour, three choices (day or night, computer or phone, the language), and under them a small drawing of its own, not a Frame: the bar with the mark in its real size, a day list with an alert, a call, a paid and an owed one, and the main button beside a dangerous one. The drawing is `inert`.
 
 ## Decisions a part leaves to the page
 
@@ -166,10 +185,11 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 | In the address | |
 |---|---|
-| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `page`, `booking`; none: a list of links to them |
+| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `page`, `booking`, `look` (the clinic's mark and the preview); none: a list of links to them |
 | `example` | the title of one example: it stands alone, without its section and heading. The Frame's examples fill the page, so they are opened this way |
 | `lang` | `ar` unless said, or `en` |
 | `look` | `nasim` unless said, or `nabd` |
+| `colour` | a clinic's own colour, six digits without the sign: `1565C0` |
 | `answer` | what a promise does: `ok` unless said, `fail` (answers `"notDone"`), `unknown`, `error` (fails as nobody expected), `never` |
 | `wait` | how long an answer takes, in milliseconds: 600 unless said |
 

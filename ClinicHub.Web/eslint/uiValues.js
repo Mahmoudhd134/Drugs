@@ -2,34 +2,23 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { __unstable__loadDesignSystem } from '@tailwindcss/node'
 import tseslint from 'typescript-eslint'
+import oldPages from './oldPages.js'
 import { faultsOf } from '../tools/ui-checks/rules.mjs'
 
 /**
  * The parts (src/ui) and every new page: a colour, size, time, font or weight written by hand, a left or right side, or a
  * name that doesn't exist is an error. A class is checked by the css it makes, so it can only use the names of
  * src/ui/theme/names.css; a style and any other text is checked as it is written.
- * The folders below are older than the rule. The list may only shrink: remove a folder when its last old page is rebuilt.
+ * The pages of oldPages.js are older than the rule.
  */
-const OLD_FOLDERS = [
-  'src/app',
-  'src/components/common',
-  'src/components/layout',
-  'src/features/access',
-  'src/features/admin',
-  'src/features/attachments',
-  'src/features/auth',
-  'src/features/dosing',
-  'src/features/drugs',
-  'src/features/prescription',
-  'src/features/printTemplates',
-  'src/features/protocols',
-  'src/features/roles',
-  'src/features/staff',
-]
-
 const WEB_ROOT = path.resolve(import.meta.dirname, '..')
-const gone = OLD_FOLDERS.filter(folder => !fs.existsSync(path.join(WEB_ROOT, folder)))
-if (gone.length > 0) throw new Error(`eslint/uiValues.js: remove from OLD_FOLDERS, no longer there: ${gone.join(', ')}`)
+const gone = oldPages.filter(page => !fs.existsSync(path.join(WEB_ROOT, page)))
+if (gone.length > 0) throw new Error(`eslint/oldPages.js: remove, no longer there: ${gone.join(', ')}`)
+
+// Their classes and the new pages' are made from different values: a page must stand in one of the two sheets, never in both
+const oldSheet = [...fs.readFileSync(path.join(WEB_ROOT, 'src', 'index.css'), 'utf8').matchAll(/^@source "\.\/(.*)";/gm)].map(match => `src/${match[1]}`)
+const apart = [...oldPages.filter(page => !oldSheet.includes(page)), ...oldSheet.filter(page => !oldPages.includes(page))]
+if (apart.length > 0) throw new Error(`src/index.css and eslint/oldPages.js differ: ${apart.join(', ')}`)
 
 const sheet = path.join(WEB_ROOT, 'src', 'ui', 'ui.css')
 const tailwind = await __unstable__loadDesignSystem(fs.readFileSync(sheet, 'utf8'), { base: path.dirname(sheet) })
@@ -169,7 +158,7 @@ const uiValues = {
 
 export default {
   files: ['src/**/*.{tsx,jsx}', 'src/ui/**/*.{ts,mts,cts,js,mjs,cjs}'],
-  ignores: ['**/*.test.*', 'src/test/**', 'src/main.tsx', 'src/ui/theme/**', ...OLD_FOLDERS.map(folder => `${folder}/**`)],
+  ignores: ['**/*.test.*', 'src/test/**', 'src/main.tsx', 'src/ui/theme/**', ...oldPages, ...oldPages.map(page => `${page}/**`)],
   languageOptions: { parser: tseslint.parser },
   plugins: { ui: { rules: { values: uiValues } } },
   rules: { 'ui/values': 'error' },

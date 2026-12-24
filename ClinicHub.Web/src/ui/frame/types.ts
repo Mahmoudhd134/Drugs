@@ -3,12 +3,15 @@ import type {ButtonProps} from "../button/types.ts";
 import type {Act, Icon} from "../types.ts";
 import type {DoctorCallProps} from "../call/types.ts";
 import type {SearchFieldProps} from "../field/types.ts";
+import type {MarkProps} from "../logo/types.ts";
+import type {MenuItem} from "../menu/types.ts";
 import type {ResultMessageProps} from "../result/types.ts";
 
-export type Destination = { id: string; label: string; icon: Icon; href: string };
+/** Without `href` it has no page yet: its words are plain text. */
+export type Destination = { id: string; label: string; icon: Icon; href?: string };
 
 export type FrameProps = {
-    clinic: { name: string; letter: string; logo?: { url: string; isLight: boolean } };
+    clinic: MarkProps;
     /** The person's destinations, in order. The phone's bottom bar shows the first 4, the rest are in «المزيد». */
     destinations: readonly Destination[];
     /** The id of the open one. */
@@ -19,12 +22,17 @@ export type FrameProps = {
     search?: ReactNode;
     bell?: BellProps;
     person: string;
-    onLock: Act["onPress"];
-    onReport: Act["onPress"];
+    /** What the person's name opens (the language, leaving). None: the name is plain text. */
+    account?: readonly MenuItem[];
+    /** «اقفل أو بدّل» and «مشكلة أو طلب»: not there without what they do. */
+    onLock?: Act["onPress"];
+    onReport?: Act["onPress"];
     /** The doctor's call: in the bar, above everything. */
     call?: DoctorCallProps;
     /** There is no internet: what still works, and what a press does now. It stays under the bar; `records` buttons say why they don't act. */
     offline?: string;
+    /** The open page brings its own width, sides and look. */
+    ownLook?: boolean;
     /** The open page: a PageTop, then its content. Its Panel, MainButton and ReturnStrip stand anywhere in it. */
     children: ReactNode;
 };

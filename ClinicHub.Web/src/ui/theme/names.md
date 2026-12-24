@@ -51,6 +51,7 @@ In a class the kind of value comes first: `bg-surface`, `text-ink`, `text-body` 
 | `time-press`, `-small`, `-move`, `-breathe`, `ease-in-place`, `ease-leave` | K16 |
 | `layer-sticky`, `-panel`, `-dialog`, `-message` | what lies over what (`z-index`) |
 | `logo-plate`, `logo-plate-dark` | behind a logo, day and night; the dark one for a light logo |
+| `logo-width` | the place of a logo, `letter` high: the same for every logo |
 
 ## Pairs already measured
 

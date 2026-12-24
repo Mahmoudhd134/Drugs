@@ -46,9 +46,60 @@ const foundation = {
     places: {
         failed: "We couldn't show this part",
         tryAgain: "Try again",
+        tryAgainOf: "Try again: \u2068{{name}}\u2069",
+    },
+    /** The strip under the bar with no internet */
+    offline: "No internet. What you press now isn't recorded.",
+    amount: "EGP {{amount}}",
+    confirmChange: {
+        now: "Now",
+        after: "After the change",
+        startsNow: "It starts now.",
+        notDone: "Not saved. Try again.",
+        unknown: "We don't know if it was saved. Check before you repeat.",
+    },
+    saveItself: {
+        saving: "Saving…",
+        saved: "Saved",
+        failed: "Not saved yet",
+        unknown: "We don't know if it was saved",
+        tryAgain: "Try again",
+    },
+    leftOpen: {
+        rest_zero: "Nothing else waits",
+        rest_one: "1 other waits",
+        rest_two: "2 others wait",
+        rest_few: "{{count, count}} others wait",
+        rest_many: "{{count, count}} others wait",
+        rest_other: "{{count, count}} others wait",
+        all: "Everything left open",
+    },
+    startFrom: {
+        empty: "Start empty",
+    },
+    readyMessage: {
+        copy: "Copy the text",
+        copied: "The text is copied",
+        notCopied: "The text wasn't copied. Select it and copy it yourself.",
     },
     clinicLook: {
         changed: "The look of “\u2068{{clinic}}\u2069” has changed. Every button is where it was.",
+        preview: {
+            name: "Preview of the look",
+            time: "Time",
+            day: "Day",
+            night: "Night",
+            screen: "Screen",
+            computer: "Computer",
+            phone: "Phone",
+            language: "Language",
+            alert: {name: "Salma Farouk", state: "Allergy: penicillin"},
+            called: {name: "Youssef Hamdy"},
+            paid: {name: "Hoda Kamel", state: "Paid EGP 300"},
+            owed: {name: "Tarek Adel", state: "Owes EGP 150"},
+            mainButton: "Mark as arrived",
+            dangerButton: "Cancel the booking",
+        },
     },
 };
 

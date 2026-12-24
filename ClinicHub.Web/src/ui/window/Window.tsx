@@ -9,6 +9,7 @@ import {useClosingGuard} from "../button/useClosingGuard.ts";
 import {returnFocus} from "../root/focus.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {runPress} from "../root/runPress.ts";
+import {SCREEN_TOP} from "../root/screenTop.ts";
 import {useKept} from "../root/useKept.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {Words} from "../text/Words.tsx";
@@ -62,7 +63,7 @@ export const Window = (props: WindowProps) => {
                 {/* The part of the screen that is seen: the on-screen keyboard may lie over the rest */}
                 <Dialog.Viewport
                     className="fixed inset-0 z-dialog flex items-end justify-center pt-6 tablet:items-center tablet:p-6"
-                    style={{insetBlockStart: pushed, insetBlockEnd: covered}}
+                    style={{insetBlockStart: `max(${pushed}px, ${SCREEN_TOP})`, insetBlockEnd: covered}}
                 >
                     <Dialog.Popup
                         ref={popup}

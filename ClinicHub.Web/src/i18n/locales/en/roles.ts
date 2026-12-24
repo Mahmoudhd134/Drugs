@@ -45,6 +45,9 @@ const roles = {
             picked: "Selected: {{selected}} of {{total}}.",
             // Under a locked box: the ticked permissions that need it
             requiredBy: "Needed by: {{names}}",
+            // A trial clinic's editor: under a half-ticked box, and the heading of what has no group
+            partOfIt: "The role has a part of this. Tick it to give all of it.",
+            otherPermissions: "Other permissions",
         },
     },
 };

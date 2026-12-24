@@ -94,6 +94,7 @@
   --spacing-icon: var(--icon);
   --spacing-tile: var(--tile);
   --spacing-letter: var(--letter);
+  --spacing-logo-width: var(--logo-width);
   --spacing-row-list: var(--row-list);
   --spacing-row-setting: var(--row-setting);
   --spacing-bar-height: var(--bar-height);
