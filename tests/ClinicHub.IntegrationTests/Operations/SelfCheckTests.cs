@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
+using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Operations.SelfCheck;
 using ClinicHub.Domain.Operations;
 using ClinicHub.IntegrationTests.Attachments.TestHost;
@@ -10,6 +11,7 @@ using ClinicHub.IntegrationTests.Harness.Databases;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using ClinicHub.IntegrationTests.Operations.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using LineState = ClinicHub.IntegrationTests.Operations.TestHost.DatabaseLine.LineState;
 
@@ -251,6 +253,49 @@ public class SelfCheckTests(SelfCheckAppFixture app) : IntegrationTest(app)
         {
             File.Delete(root);
             Directory.Move(aside, root);
+        }
+    }
+
+    [Fact]
+    [Trait("Case", "RUN-015")]
+    public async Task The_background_rounds_log_none_of_their_commands_at_information_and_their_failures_still()
+    {
+        var clinic = await Data.Clinic();
+        var due = App.Factory.Now().AddMinutes(-1);
+        await App.Factory.InScopeAsync(clinic.Id, async services =>
+        {
+            var db = services.Get<IAppDbContext>();
+            db.TimedTasks.Add(new TimedTask
+            {
+                Module = "examples", Key = "example:round", Work = "examples.none", Subject = "1",
+                DueAt = due, UsefulUntil = due.AddHours(1), State = "waitingForItsTime",
+            });
+            return await db.SaveChangesAsync();
+        });
+        var logs = new CapturedLogs();
+        await using var copy = app.CreateRunningCopy(logs);
+        List<CapturedLogs.Entry> Commands(string table) => logs.All.Where(e => e.Category == DbLoggerCategory.Database.Command.Name && e.Message.Contains($"\"{table}\"")).ToList();
+
+        await UntilAsync(async () => await App.QueryDbAsync(db => db.TimedTasks.IgnoreQueryFilters().AnyAsync(t => t.Key == "example:round" && t.State != "waitingForItsTime")), "the round of the timed work");
+        await UntilAsync(() => Task.FromResult(copy.Services.Get<ISelfCheck>().Last.CheckedAt is not null), "the self-check");
+        foreach (var table in new[] { "TimedTasks", "SelfCheck" }) Commands(table).ShouldBeEmpty();
+
+        // Anyone else's command on the same table is logged as before
+        await copy.InScopeAsync(clinic.Id, services => services.Get<IAppDbContext>().TimedTasks.CountAsync());
+        Commands("TimedTasks").ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
+
+        app.Line.State = LineState.Refused;
+        copy.Clock.Advance(TimeSpan.FromMinutes(1));
+        await UntilAsync(() => Task.FromResult(logs.All.Any(e => e.Level == LogLevel.Error && e.Message.StartsWith("A round of "))), "the failed round to be told");
+    }
+
+    private static async Task UntilAsync(Func<Task<bool>> isSo, string what)
+    {
+        var patience = Stopwatch.StartNew();
+        while (!await isSo())
+        {
+            patience.Elapsed.ShouldBeLessThan(OperationsKit.Patience, what);
+            await Task.Delay(20);
         }
     }
 }

@@ -1,10 +1,12 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Operations.Contract;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.IntegrationTests.Access;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using ClinicHub.IntegrationTests.Operations.TestHost;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -312,5 +314,291 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
 
         app.Works.RunsOf(request.Subject).ShouldBe(0);
         (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.NoLongerNeeded));
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-075")]
+    public async Task Asked_twice_with_one_key_the_first_stays_as_it_was_also_after_it_is_done()
+    {
+        var (clinic, request) = await AskedAsync();
+        var again = Later(request);
+        (await AskAsync(Trial, clinic, again)).ShouldBe(Waits);
+
+        MoveTo(Trial, request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        (await AskAsync(Trial, clinic, again)).ShouldBe(new TimedAnswer(TimedState.Done));
+        MoveTo(Trial, again.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong(request.Subject, again.Subject).ShouldBe([request.Subject]);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-076")]
+    public async Task Of_the_tasks_that_are_due_the_oldest_is_done_first()
+    {
+        var clinic = await Data.Clinic();
+        var requests = new[] { 30, 10, 20 }.Select(minutes => NewRequest(Trial) with { DueAt = Trial.Now().AddMinutes(minutes) }).ToList();
+        foreach (var request in requests) await AskAsync(Trial, clinic, request);
+        MoveTo(Trial, requests[0].DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong([.. requests.Select(r => r.Subject)]).ShouldBe([requests[1].Subject, requests[2].Subject, requests[0].Subject]);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-077")]
+    public async Task A_task_that_throws_when_it_is_asked_whether_it_is_needed_has_failed_and_the_others_run()
+    {
+        var (clinic, request) = await AskedAsync();
+        app.Works.CannotSayIfNeeded(request.Subject);
+        var after = NewRequest(Trial) with { DueAt = request.DueAt.AddSeconds(1) };
+        await AskAsync(Trial, clinic, after);
+        MoveTo(Trial, after.DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong(request.Subject, after.Subject).ShouldBe([after.Subject]);
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.Fault));
+    }
+
+    // ---- What it came to, and as whom ----
+
+    [Fact]
+    [Trait("Case", "REQ-048")]
+    public async Task A_task_whose_work_gives_back_a_refusal_has_failed_as_refused_and_is_not_run_again()
+    {
+        var (clinic, request) = await AskedAsync();
+        app.Works.WhenItGives(request.Subject, _ => Task.FromResult<Result>(CommonErrors.Conflict));
+        MoveTo(Trial, request.DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsOf(request.Subject).ShouldBe(1);
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.Refused));
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-062")]
+    [Trait("Case", "ACT-065")]
+    public async Task A_task_sends_commands_as_the_system_in_its_clinic_and_nothing_after_it_is_the_system()
+    {
+        var (trial, ordinary) = (await Data.Clinic().Trial(), await Data.Clinic());
+        var answers = new Dictionary<string, Result>();
+        var requests = new List<TimedRequest>();
+        foreach (var clinic in new[] { trial, ordinary })
+        {
+            var request = NewRequest(Trial);
+            app.Works.WhenItGives(request.Subject, async services => answers[request.Subject] = await services.Get<ISender>().Send(new ExampleCommandOfTheSystem(async inner =>
+            {
+                inner.Get<IAppDbContext>().Protocols.Add(new Protocol { Name = $"By the system, {request.Subject}" });
+                await inner.Get<IAppDbContext>().SaveChangesAsync();
+                return Result.Success();
+            })));
+            await AskAsync(Trial, clinic, request);
+            requests.Add(request);
+        }
+        MoveTo(Trial, requests[0].DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        answers[requests[0].Subject].IsSuccess.ShouldBeTrue(answers[requests[0].Subject].Error?.Code);
+        (await StateAsync(Trial, trial, requests[0])).ShouldBe(new TimedAnswer(TimedState.Done));
+        (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().Where(p => p.Name.StartsWith("By the system, ")).Select(p => p.ClinicId).ToListAsync()))
+            .ShouldBe([trial.Id]);
+        // Release is asked of the system too
+        answers[requests[1].Subject].Error?.Code.ShouldBe("notReleased");
+        (await StateAsync(Trial, ordinary, requests[1])).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.Refused));
+
+        (await Trial.InScopeAsync(trial.Id, services => services.Get<ISender>().Send(new ExampleCommandOfTheSystem(_ => throw new InvalidOperationException("not run"))))).IsSuccess.ShouldBeFalse();
+    }
+
+    // ---- Replaced and cancelled ----
+
+    private static Task<TimedAnswer> ReplaceAsync(ClinicHubFactory copy, ClinicHandle clinic, TimedRequest request) =>
+        copy.InScopeAsync(clinic.Id, services => services.Get<ITimedRequests>().ReplaceAsync(request));
+
+    private static Task<TimedAnswer> CancelAsync(ClinicHubFactory copy, ClinicHandle clinic, TimedRequest request) =>
+        copy.InScopeAsync(clinic.Id, services => services.Get<ITimedRequests>().CancelAsync(request.Key));
+
+    private static readonly TimedAnswer Waits = new(TimedState.WaitingForItsTime);
+
+    /// <summary>The same key, an hour later and about another thing.</summary>
+    private static TimedRequest Later(TimedRequest request) =>
+        request with { DueAt = request.DueAt.AddHours(1), UsefulUntil = request.UsefulUntil.AddHours(1), Subject = $"{request.Subject}-moved" };
+
+    [Fact]
+    [Trait("Case", "REQ-049")]
+    public async Task Replaced_it_runs_once_at_its_new_time_and_never_at_the_old_one()
+    {
+        var (clinic, request) = await AskedAsync();
+        var moved = Later(request);
+        (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(Waits);
+
+        MoveTo(Trial, request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        (await StateAsync(Trial, clinic, request)).ShouldBe(Waits);
+
+        MoveTo(Trial, moved.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        await Trial.RunBackgroundRoundAsync();
+        app.Works.RunsAmong(request.Subject, moved.Subject).ShouldBe([moved.Subject]);
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Done));
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-049")]
+    public async Task Replacing_what_nobody_asked_for_asks_for_it()
+    {
+        var clinic = await Data.Clinic();
+        var request = NewRequest(Trial);
+        (await ReplaceAsync(Trial, clinic, request)).ShouldBe(Waits);
+        MoveTo(Trial, request.DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsOf(request.Subject).ShouldBe(1);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-067")]
+    public async Task Cancelled_it_never_runs_and_waits_again_only_when_it_is_replaced()
+    {
+        var (clinic, request) = await AskedAsync();
+        var cancelled = new TimedAnswer(TimedState.NoLongerNeeded);
+
+        (await CancelAsync(Trial, clinic, request)).ShouldBe(cancelled);
+        (await CancelAsync(Trial, clinic, request)).ShouldBe(cancelled);
+        (await AskAsync(Trial, clinic, request)).ShouldBe(cancelled, "the first one with a key counts");
+        (await CancelAsync(Trial, clinic, NewRequest(Trial))).ShouldBeNull("nobody asked with this key");
+        MoveTo(Trial, request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        app.Works.RunsOf(request.Subject).ShouldBe(0);
+
+        var moved = Later(request);
+        (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(Waits);
+        MoveTo(Trial, moved.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        app.Works.RunsAmong(request.Subject, moved.Subject).ShouldBe([moved.Subject]);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-068")]
+    public async Task One_that_is_done_stays_done_when_it_is_replaced_or_cancelled()
+    {
+        var (clinic, request) = await AskedAsync();
+        MoveTo(Trial, request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        var (done, moved) = (new TimedAnswer(TimedState.Done), Later(request));
+
+        (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(done);
+        (await CancelAsync(Trial, clinic, request)).ShouldBe(done);
+
+        MoveTo(Trial, moved.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        app.Works.RunsAmong(request.Subject, moved.Subject).ShouldBe([request.Subject]);
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-068")]
+    [InlineData(TimedState.Missed)]
+    [InlineData(TimedState.Failed)]
+    public async Task One_that_was_missed_or_failed_waits_for_its_new_time_when_it_is_replaced(TimedState before)
+    {
+        var (clinic, request) = await AskedAsync();
+        if (before == TimedState.Failed) app.Works.When(request.Subject, _ => throw new InvalidOperationException("example fault"));
+        MoveTo(Trial, before == TimedState.Missed ? request.UsefulUntil : request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+        (await StateAsync(Trial, clinic, request)).State.ShouldBe(before);
+        (await CancelAsync(Trial, clinic, request)).State.ShouldBe(before, "only one that waits is cancelled");
+
+        var moved = Later(request) with { DueAt = Trial.Now().AddHours(1), UsefulUntil = Trial.Now().AddHours(2) };
+        (await ReplaceAsync(Trial, clinic, moved)).ShouldBe(Waits, "nothing of the failure before is left");
+        MoveTo(Trial, moved.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsOf(moved.Subject).ShouldBe(1);
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Done));
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-068")]
+    public async Task One_that_is_being_done_is_left_alone()
+    {
+        var (clinic, request) = await AskedAsync();
+        var (started, finish) = (new TaskCompletionSource(), new TaskCompletionSource());
+        app.Works.When(request.Subject, async _ =>
+        {
+            started.TrySetResult();
+            await finish.Task;
+        });
+        MoveTo(Trial, request.DueAt);
+        var round = Trial.RunBackgroundRoundAsync();
+        await round.UntilAsync(started.Task, "the task to start");
+
+        (await ReplaceAsync(Trial, clinic, Later(request))).ShouldBe(new TimedAnswer(TimedState.Working));
+        (await CancelAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Working));
+        finish.SetResult();
+        await round.WaitAsync(OperationsKit.Patience, "the round");
+
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Done));
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-069")]
+    public async Task Replaced_at_the_moment_a_round_finds_it_due_it_runs_at_one_of_the_two_times_and_never_at_both()
+    {
+        var (clinic, request) = await AskedAsync();
+        var moved = Later(request);
+        MoveTo(Trial, request.DueAt);
+        using (var meeting = app.MeetingPoint.Expect("TimedTasks", callers: 2))
+        {
+            await Task.WhenAll(Trial.RunBackgroundRoundAsync(), ReplaceAsync(Trial, clinic, moved));
+            meeting.Held.IsCompletedSuccessfully.ShouldBeTrue("the round and the replacing never met at the table");
+        }
+        MoveTo(Trial, moved.DueAt);
+
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsAmong(request.Subject, moved.Subject).ShouldHaveSingleItem();
+        (await StateAsync(Trial, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Done));
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-064")]
+    public async Task Another_clinics_and_another_modules_request_with_the_same_key_is_left_alone()
+    {
+        var (clinic, request) = await AskedAsync();
+        var other = await Data.Clinic();
+        var ofAnother = request with { Key = request.Key with { Module = "printouts" }, Subject = $"{request.Subject}-other" };
+
+        (await CancelAsync(Trial, other, request)).ShouldBeNull();
+        (await CancelAsync(Trial, clinic, ofAnother)).ShouldBeNull();
+        (await ReplaceAsync(Trial, other, Later(request))).ShouldBe(Waits);
+        (await ReplaceAsync(Trial, clinic, Later(ofAnother))).ShouldBe(Waits);
+        MoveTo(Trial, request.DueAt);
+        await Trial.RunBackgroundRoundAsync();
+
+        app.Works.RunsOf(request.Subject).ShouldBe(1);
+        (await StateAsync(Trial, other, request)).ShouldBe(Waits);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-036")]
+    public async Task In_a_real_copy_a_replaced_request_fails_too_and_never_runs()
+    {
+        var clinic = await Data.Clinic();
+        await using var real = app.CreateCopy(isTrial: false);
+        var request = NewRequest(real);
+        var failed = new TimedAnswer(TimedState.Failed, FailureKind.NotAvailable);
+
+        (await ReplaceAsync(real, clinic, request)).ShouldBe(failed);
+        (await ReplaceAsync(real, clinic, Later(request))).ShouldBe(failed);
+        MoveTo(real, request.DueAt);
+        await real.RunBackgroundRoundAsync();
+
+        app.Works.RunsOf(request.Subject).ShouldBe(0);
     }
 }

@@ -1,6 +1,6 @@
 # RUN — The self-check, and what the browser is told of the copy
 
-Source: [operations tech](../../features/operations/tech.md). "Yes" is `works: true` with status 200, "no" is `works: false` with status 503.
+Source: [operations tech](../../features/operations/tech.md), [operations business](../../features/operations/business.md). "Yes" is `works: true` with status 200, "no" is `works: false` with status 503.
 The times (3 minutes, 30 seconds) are proven on a clock that only moves when the test moves it.
 
 ## The self-check
@@ -19,9 +19,28 @@ The times (3 minutes, 30 seconds) are proven on a clock that only moves when the
 | RUN-010 | Given the database is down, then the address still answers within a second, without asking the database | P0 | api | [operations tech § Self-check](../../features/operations/tech.md#self-check) |
 | RUN-011 | Given the answer, then nothing may keep it (`no-store`), and the text of the error isn't in it | P1 | api | [operations tech § API](../../features/operations/tech.md#api) |
 | RUN-012 | Given a trial copy or a real one, then the self-check works the same | P2 | api | [operations tech § Self-check](../../features/operations/tech.md#self-check) |
+| RUN-013 | Given something else holds the check's file for a moment, then it is tried again and there is no "no: files"; held through all tries, then no for that part, and yes again once it is let go | P1 | unit | [operations tech § Self-check](../../features/operations/tech.md#self-check) |
+| RUN-014 | Given a server older than PostgreSQL 15, when the application starts, then it stops with a sentence that names 15 and the server's version; 15 itself starts | P1 | unit | [tech overview § Migrations](../../tech/overview.md) |
+| RUN-015 | Given a real copy that logs at Information, when the background rounds run, then none of their database commands is in the log, a request's are, and a failed round is | P1 | api | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |
 
 ## What the browser is told
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
 | RUN-025 | Given `GET /deployment` without a login, then it says only whether this is a trial copy | P1 | api | [operations tech § API](../../features/operations/tech.md#api) |
+
+## The strip of a trial copy
+
+"The strip" is «نسخة تجربة. لا تكتب فيها بيانات مريض حقيقي.» (en "Trial copy. Don't enter real patient data."). A page that isn't there is an unknown address, which opens the home page, or a clinic that doesn't exist.
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| RUN-020 | Given a trial copy, then the strip is at the top of sign-in, clinic choice, every page of the clinic, the platform, "no permission" and a page that isn't there | P0 | e2e | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-021 | Given the strip, then nothing closes it: no button, no key, not a reload or a change of clinic | P0 | ui | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-022 | Given a trial copy, when a prescription, a print template's test page or the page itself is printed, then the strip isn't on the paper and the paper is the same as a real copy's | P0 | e2e | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-023 | Given 320, 390, 768 and 1366 px, in Arabic and English, scrolled to the top or to the end, also with a window, a menu, a long list, the drawer, the editor or a toast open, then the whole sentence shows, the strip covers no button or field, and nothing covers it | P0 | e2e | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-024 | Given a real copy, then no page has the strip or an empty place for it, and nothing moves when the answer comes | P0 | e2e | [operations business «سيناريوهات الاستخدام»](../../features/operations/business.md) |
+| RUN-026 | Given the answer of `GET /deployment` is late or fails, then there is no strip and no message, and sign-in works; a late answer shows the strip and loses nothing typed | P1 | ui | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-027 | Given a screen reader, then the strip is one part of the page of its own, announced by nothing and not a new one at each page or change of clinic; axe finds nothing | P1 | ui+e2e | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-028 | Given an ordinary and a trial clinic, then both have the strip in a trial copy and neither has it in a real copy: it follows the deployment, not the clinic | P0 | e2e | [operations tech § The strip](../../features/operations/tech.md#the-strip) |
+| RUN-029 | Given a visit, then the browser asks `GET /deployment` once: not again at another page, a change of clinic or of language | P1 | ui | [operations tech § The strip](../../features/operations/tech.md#the-strip) |

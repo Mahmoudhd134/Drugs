@@ -26,11 +26,14 @@ public class KeptEntriesTests(FoundationAppFixture app) : FoundationTest(app)
     private Task<Result> ChangeAsync(Caller caller, string subject, ExampleEnd end = ExampleEnd.Succeed) =>
         Host.AsAsync<ISender, Result>(caller, sender => sender.Send(new ExampleChangePrice(subject, end)));
 
-    private async Task<ApprovalState> StateAsync(Caller caller, string subject) =>
-        (await Host.AsAsync<IApprovals, Result<ApprovalState>>(caller, approvals => approvals.GetAsync(subject))).ShouldSucceed();
+    private static Subject Of(string id) => ExampleChangePriceHandler.Of(id);
+
+    /// <summary>The last approval asked about it; null = none.</summary>
+    private async Task<Approval> LastAsync(Caller caller, string id) =>
+        (await Host.AsAsync<IApprovals, Result<Approval>>(caller, approvals => approvals.GetLastAsync(Of(id)))).ShouldSucceed();
 
     private Task<Result> SettleAsync(Caller caller, string subject) =>
-        Host.AsAsync<IWaitingForYou, Result>(caller, waiting => waiting.SettleAsync(subject));
+        Host.AsAsync<IWaitingForYou, Result>(caller, waiting => waiting.SettleAsync(Of(subject)));
 
     [Fact]
     [Trait("Case", "ANS-011")]
@@ -72,19 +75,19 @@ public class KeptEntriesTests(FoundationAppFixture app) : FoundationTest(app)
         var kept = await RowsAsync(first.Id);
         var other = Caller.Of(second.Owner);
 
-        (await StateAsync(other, "service:8")).ShouldBe(ApprovalState.None, "nobody asked in this clinic");
+        (await LastAsync(other, "service:8")).ShouldBeNull("nobody asked in this clinic");
         (await SettleAsync(other, "service:8")).ShouldSucceed();
         (await Host.AsAsync<IAppDbContext, int>(other, db => db.FoundationEntries.CountAsync())).ShouldBe(0);
 
         // The same subject in both: each its own
         (await ChangeAsync(other, "service:8")).ShouldSucceed();
-        (await StateAsync(other, "service:8")).ShouldBe(ApprovalState.Waiting);
+        (await LastAsync(other, "service:8")).State.ShouldBe(ApprovalState.Waiting);
         (await RowsAsync(first.Id)).ShouldBe(kept);
         (await Host.EntriesAsync(second.Id)).Count.ShouldBe(5);
     }
 
     private async Task<List<string>> RowsAsync(int clinicId) =>
-        (await Host.EntriesAsync(clinicId)).Select(e => $"{e.Id} {e.Kind} {e.StaffId} {e.At:O} {e.Subject} {e.Number} {e.Data}").ToList();
+        (await Host.EntriesAsync(clinicId)).Select(e => $"{e.Id} {e.Kind} {e.StaffId} {e.At:O} {e.Subject} {e.Number} {e.State} {e.EndedBy} {e.EndedAt:O} {e.Data}").ToList();
 
     [Fact]
     [Trait("Case", "ANS-014")]
@@ -125,32 +128,33 @@ public class KeptEntriesTests(FoundationAppFixture app) : FoundationTest(app)
     {
         var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
 
-        (await Host.AsAsync<IApprovals, Result<ApprovalState>>(owner, approvals => approvals.AskAsync(ExampleChangePriceHandler.Approval("service:8"))))
-            .ShouldSucceed().ShouldBe(ApprovalState.Waiting);
+        (await Host.AsAsync<IApprovals, Result<Approval>>(owner, approvals => approvals.AskAsync(ExampleChangePriceHandler.Approval("service:8"))))
+            .ShouldSucceed().State.ShouldBe(ApprovalState.Waiting);
 
         Clock.Advance(TimeSpan.FromDays(30));
-        (await StateAsync(owner, "service:8")).ShouldBe(ApprovalState.Waiting);
+        (await LastAsync(owner, "service:8")).State.ShouldBe(ApprovalState.Waiting);
     }
 
     [Fact]
     [Trait("Case", "ANS-024")]
-    public async Task An_approval_nobody_asked_for_is_none_and_not_an_error()
+    public async Task A_subject_nobody_asked_an_approval_for_has_none_and_that_is_no_error()
     {
         var owner = Caller.Of((await Data.Clinic().Trial()).Owner);
         (await ChangeAsync(owner, "service:8")).ShouldSucceed();
 
-        (await StateAsync(owner, "service:9")).ShouldBe(ApprovalState.None);
+        (await LastAsync(owner, "service:9")).ShouldBeNull();
     }
 
     [Fact]
     [Trait("Case", "ANS-025")]
+    [Trait("Case", "ANS-037")]
     public async Task What_is_dealt_with_stays_and_is_marked_once()
     {
         var trial = await Data.Clinic().Trial();
         var owner = Caller.Of(trial.Owner);
         foreach (var subject in new[] { "service:8", "service:9" }) (await ChangeAsync(owner, subject)).ShouldSucceed();
         var before = await RowsAsync(trial.Id);
-        var settled = (await Host.EntriesAsync(trial.Id)).Single(e => e is { Kind: FoundationEntryKind.Waiting, Subject: "service:8" }).Id;
+        var settled = (await Host.EntriesAsync(trial.Id)).Single(e => e is { Kind: FoundationEntryKind.Waiting, Subject: "examples:service:8" }).Id;
 
         Clock.Advance(TimeSpan.FromMinutes(1));
         (await SettleAsync(owner, "service:8")).ShouldSucceed();
@@ -159,8 +163,12 @@ public class KeptEntriesTests(FoundationAppFixture app) : FoundationTest(app)
         after.Count.ShouldBe(before.Count, "it stays");
         after.Except(before).ShouldHaveSingleItem("only it is marked").ShouldStartWith($"{settled} {FoundationEntryKind.Settled} ");
 
-        // Already dealt with, or never there
+        var row = (await Host.EntriesAsync(trial.Id)).Single(e => e.Id == settled);
+        (row.EndedBy, row.EndedAt).ShouldBe((trial.Owner.Id, Clock.GetUtcNow().UtcDateTime), "who dealt with it, and when");
+
+        // Already dealt with, by someone else now, or never there
         Clock.Advance(TimeSpan.FromMinutes(1));
+        owner = Caller.Of(await Data.Staff(trial).WithRole("Owner"));
         foreach (var subject in new[] { "service:8", "service:10" }) (await SettleAsync(owner, subject)).ShouldSucceed();
         (await RowsAsync(trial.Id)).ShouldBe(after);
     }

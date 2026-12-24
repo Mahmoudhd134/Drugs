@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Foundation.Contract;
+using ClinicHub.Application.Features.Foundation.Places;
 using ClinicHub.UnitTests.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -43,6 +44,8 @@ public class TemporaryAnswersTests
     private sealed class RealClinicDay : IClinicDay
     {
         public Task<Result<DateOnly>> TodayAsync(CancellationToken cancellationToken = default) => Task.FromResult<Result<DateOnly>>(new DateOnly(2030, 5, 6));
+        public Task<Result<DateOnly>> DayOfAsync(DateTime moment, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Result<DayBounds>> BoundsOfAsync(DateOnly day, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     [Fact]
@@ -78,11 +81,59 @@ public class TemporaryAnswersTests
     public async Task Around_midnight_the_day_is_Cairos_in_winter_and_in_summer_time(string utc, string day) =>
         (await DayAtAsync(utc)).ShouldBe(DateOnly.Parse(day));
 
+    private static DateTime Utc(string text) => DateTimeOffset.Parse(text).UtcDateTime;
+
+    private static Task<DayBounds> BoundsOfAsync(DateOnly day) => AnswerAsync<IClinicDay, DayBounds>(x => x.BoundsOfAsync(day));
+
+    private static Task<DateOnly> DayOfAsync(DateTime moment) => AnswerAsync<IClinicDay, DateOnly>(x => x.DayOfAsync(moment));
+
+    [Theory]
+    [Trait("Case", "ANS-044")]
+    [InlineData("2027-01-02", "2027-01-01T22:00:00Z", 24)] // winter
+    [InlineData("2027-07-15", "2027-07-14T21:00:00Z", 24)] // summer time
+    [InlineData("2027-04-30", "2027-04-29T22:00:00Z", 23)] // the last Friday of April: 0:00 becomes 1:00
+    [InlineData("2027-10-28", "2027-10-27T21:00:00Z", 25)] // the last Thursday of October: its last hour comes twice
+    public async Task A_day_starts_at_midnight_in_Cairo_and_ends_at_the_next(string day, string start, int hours)
+    {
+        var bounds = await BoundsOfAsync(DateOnly.Parse(day));
+
+        bounds.ShouldBe(new DayBounds(Utc(start), Utc(start).AddHours(hours)));
+        (bounds.Start.Kind, bounds.End.Kind).ShouldBe((DateTimeKind.Utc, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-044")]
+    [Trait("Case", "ANS-045")]
+    public async Task Through_two_years_each_day_begins_where_the_one_before_ends_and_holds_its_moments()
+    {
+        var previous = await BoundsOfAsync(new DateOnly(2026, 12, 31));
+        for (var day = new DateOnly(2027, 1, 1); day.Year < 2029; day = day.AddDays(1))
+        {
+            var bounds = await BoundsOfAsync(day);
+            bounds.Start.ShouldBe(previous.End, $"{day}");
+            (await DayOfAsync(bounds.Start)).ShouldBe(day);
+            (await DayOfAsync(bounds.End.AddTicks(-1))).ShouldBe(day);
+            previous = bounds;
+        }
+    }
+
+    [Theory]
+    [Trait("Case", "ANS-045")]
+    [InlineData("2027-01-02T21:59:59Z", "2027-01-02")]
+    [InlineData("2027-01-02T22:00:00Z", "2027-01-03")]
+    [InlineData("2027-07-15T20:59:59Z", "2027-07-15")]
+    [InlineData("2027-07-15T21:00:00Z", "2027-07-16")]
+    [InlineData("2027-10-28T20:30:00Z", "2027-10-28")] // 23:30, the first time
+    [InlineData("2027-10-28T21:30:00Z", "2027-10-28")] // 23:30, the second time
+    [InlineData("2027-10-28T22:00:00Z", "2027-10-29")]
+    public async Task A_moment_belongs_to_its_day_in_Cairo(string utc, string day) => (await DayOfAsync(Utc(utc))).ShouldBe(DateOnly.Parse(day));
+
     // ---- Ways of working ----
 
     private sealed class ExampleQueueOrder : IWorkingPoint
     {
-        public WorkingPoint Point { get; } = new(QueueOrder, ["byTime", "byArrival"], "byArrival");
+        public WorkingPoint Point { get; } = new(QueueOrder, [Way("byTime"), Way("byArrival")], "byArrival");
+        private static WayOfWorking Way(string key) => new(key, new Sentence($"{key}.name"), new Sentence($"{key}.result"));
     }
 
     [Fact]
@@ -103,11 +154,56 @@ public class TemporaryAnswersTests
     public async Task The_clinic_has_no_short_name_phone_or_address_and_one_place() =>
         (await AnswerAsync<IClinicProfile, ClinicProfile>(profile => profile.GetAsync())).ShouldBe(new ClinicProfile(null, null, null, 1));
 
+    private static readonly Subject Service = new("services", "8");
+
+    private sealed class Uses(Func<Subject, IReadOnlyList<Use>> says) : IUsedIn
+    {
+        public Task<IReadOnlyList<Use>> AnnounceAsync(Subject question, CancellationToken cancellationToken) => Task.FromResult(says(question));
+    }
+
+    private static Task<StopAnswer> MayStopAsync(params (string Module, Func<Subject, IReadOnlyList<Use>> Says)[] modules) =>
+        AnswerAsync<IStopping, StopAnswer>(stopping => stopping.AskAsync(Service), new ClinicInMemory
+        {
+            Modules = services =>
+            {
+                foreach (var (module, says) in modules)
+                {
+                    services.AddKeyedScoped<IUsedIn>(module, (_, _) => new Uses(says));
+                    services.AddSingleton(new AnnouncerLine(typeof(IUsedIn), module, typeof(Uses)));
+                }
+            },
+        });
+
+    [Fact]
+    [Trait("Case", "ANS-046")]
+    public async Task Where_a_thing_is_used_is_told_by_each_module_and_a_use_that_blocks_keeps_it()
+    {
+        var (coming, printed) = (new Use(new Sentence("exampleBooking.coming"), 3, Blocks: true), new Use(new Sentence("examplePrintouts.on"), 2, Blocks: false));
+        IReadOnlyList<Use> InBookings(Subject of) => of == Service ? [coming] : [];
+        IReadOnlyList<Use> OnPaper(Subject of) => of == Service ? [printed] : [];
+
+        var both = await MayStopAsync(("printouts", OnPaper), ("booking", InBookings));
+        (both.MayStop, both.MayDelete).ShouldBe((false, false));
+        both.UsedIn.Select(u => (u.Module, u.Failed, u.Answers.Single())).ShouldBe([("booking", false, coming), ("printouts", false, printed)]);
+
+        (await MayStopAsync(("printouts", OnPaper))).MayStop.ShouldBeTrue("used, and nothing in the way");
+    }
+
+    [Fact]
+    [Trait("Case", "ANS-046")]
+    public async Task While_a_module_cannot_say_whether_it_uses_it_the_thing_is_not_stopped()
+    {
+        var answer = await MayStopAsync(("booking", _ => throw new InvalidOperationException("The example can't answer.")), ("printouts", _ => []));
+
+        answer.MayStop.ShouldBeFalse();
+        answer.UsedIn.Single(u => u.Module == "booking").Failed.ShouldBeTrue();
+    }
+
     [Fact]
     [Trait("Case", "ANS-016")]
     public async Task A_thing_may_be_stopped_without_counts_and_not_deleted()
     {
-        var answer = await AnswerAsync<IStopping, StopAnswer>(stopping => stopping.AskAsync("exampleService", "8"));
+        var answer = await AnswerAsync<IStopping, StopAnswer>(stopping => stopping.AskAsync(Service));
 
         (answer.MayStop, answer.MayDelete).ShouldBe((true, false));
         answer.UsedIn.ShouldBeEmpty();

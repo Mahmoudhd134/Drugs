@@ -43,6 +43,7 @@ public sealed class OperationsAppFixture : AppFixture
     {
         services.AddTransient<IRequestHandler<ExampleCommand, Result>, ExampleCommandHandler<ExampleCommand>>();
         services.AddTransient<IRequestHandler<ExampleCommandThatCommitsAnyway, Result>, ExampleCommandHandler<ExampleCommandThatCommitsAnyway>>();
+        services.AddTransient<IRequestHandler<ExampleCommandOfTheSystem, Result>, ExampleCommandHandler<ExampleCommandOfTheSystem>>();
         services.AddSingleton(Works);
         if (withTheModule)
             services.AddScoped<ITimedWork, ExampleWork>();

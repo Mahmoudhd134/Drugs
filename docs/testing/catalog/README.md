@@ -66,7 +66,7 @@ Cases per area and priority, and per level (a case with two levels counts once i
 | Area | P0 | P1 | P2 | Total | unit | api | ui | e2e | manual |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | [AUTH](auth.md) | 60 | 86 | 57 | 203 | 5 | 116 | 55 | 48 | 1 |
-| [ISO](iso.md) | 22 | 19 | 6 | 47 | 0 | 42 | 1 | 5 | 0 |
+| [ISO](iso.md) | 24 | 19 | 6 | 49 | 0 | 44 | 1 | 5 | 0 |
 | [ACC](acc.md) | 37 | 33 | 26 | 96 | 9 | 59 | 16 | 12 | 1 |
 | [ERR](err.md) | 4 | 18 | 10 | 32 | 9 | 20 | 3 | 2 | 0 |
 | [ADM](adm.md) | 58 | 145 | 92 | 295 | 3 | 167 | 79 | 49 | 0 |

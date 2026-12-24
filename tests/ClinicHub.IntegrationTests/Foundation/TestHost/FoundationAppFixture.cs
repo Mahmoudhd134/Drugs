@@ -1,9 +1,12 @@
+using System.Diagnostics;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Domain.Foundation;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Shouldly;
 
 namespace ClinicHub.IntegrationTests.Foundation.TestHost;
 
@@ -42,6 +45,37 @@ public sealed class FoundationAppFixture : AppFixture
     }
 
     public Task<T> AsAsync<TService, T>(Caller caller, Func<TService, Task<T>> ask) => AsAsync(caller, services => ask(services.GetRequiredService<TService>()));
+
+    /// <summary>Runs <paramref name="work"/> with nobody signed in, in the clinic; as the application's timed work does when <paramref name="isSystem"/>.</summary>
+    public async Task<T> WithNobodyAsync<T>(int clinicId, bool isSystem, Func<IServiceProvider, Task<T>> work)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        if (isSystem) scope.ServiceProvider.GetRequiredService<ISystemCaller>().Enter();
+        using var clinic = scope.ServiceProvider.GetRequiredService<IClinicScope>().Use(clinicId);
+        return await work(scope.ServiceProvider);
+    }
+
+    /// <summary>Each has read what it needs and stands before its first change of the kept entries; then the table is given free.</summary>
+    public async Task<T[]> AtTheSameMomentAsync<T>(IEnumerable<Func<Task<T>>> calls)
+    {
+        Task<T>[] running;
+        await using (var holder = new NpgsqlConnection(await QueryDbAsync(db => Task.FromResult(db.Database.GetConnectionString()))))
+        {
+            await holder.OpenAsync();
+            await using var transaction = await holder.BeginTransactionAsync();
+            await using (var hold = new NpgsqlCommand("""LOCK TABLE "FoundationEntries" IN EXCLUSIVE MODE""", holder, transaction)) await hold.ExecuteNonQueryAsync();
+            running = calls.Select(call => call()).ToArray();
+            var patience = Stopwatch.StartNew();
+            while (await OutsideTheApp.ScalarAsync<int>("SELECT count(DISTINCT pid)::int FROM pg_locks WHERE NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())") < running.Length)
+            {
+                patience.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20), "all wait at the table");
+                await Task.Delay(20);
+            }
+            await transaction.CommitAsync();
+        }
+
+        return await Task.WhenAll(running);
+    }
 
     /// <summary>The super admin, on the platform or in the template clinic.</summary>
     public async Task<Caller> SuperAdminAsync(bool inTemplate)

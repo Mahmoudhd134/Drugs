@@ -251,7 +251,7 @@ public class AfterCommitTests(OperationsAppFixture app) : IntegrationTest(app)
         {
             name = await SaveAsync(services);
             await QueueAsync(services, "before");
-            await services.Get<IAfterCommit>().AddAsync(_ => throw new InvalidOperationException("example fault"));
+            await services.Get<IAfterCommit>().AddAsync(_ => throw new InvalidOperationException("no way to +201000000001"));
             await QueueAsync(services, "after");
             return Result.Success();
         }, copy);
@@ -259,7 +259,9 @@ public class AfterCommitTests(OperationsAppFixture app) : IntegrationTest(app)
         result.ShouldSucceed();
         ran.ShouldBe(["before", "after"]);
         (await SavedAsync(name)).ShouldBe(1);
-        logs.Of<TransactionRunner>(LogLevel.Error).ShouldHaveSingleItem();
+        logs.Of<TransactionRunner>(LogLevel.Error).ShouldHaveSingleItem().ShouldContain(nameof(InvalidOperationException));
+        // Its text may hold what a log must not
+        logs.All.ShouldNotContain(e => $"{e.Message} {e.Exception}".Contains("+201000000001"));
     }
 
     [Theory]

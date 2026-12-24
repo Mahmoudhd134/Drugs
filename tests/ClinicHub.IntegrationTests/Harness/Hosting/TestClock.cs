@@ -8,8 +8,8 @@ namespace ClinicHub.IntegrationTests.Harness.Hosting;
 /// and their check by JwtBearer (<see cref="ClinicHubFactory"/>). So "advance 60 s" is exactly 60 s for every
 /// comparison, and an exact boundary (<c>&gt;</c> against <c>&gt;=</c>) is testable.
 /// <para>
-/// Timers and elapsed-time measures (<see cref="TimeProvider.GetTimestamp"/>, <see cref="TimeProvider.CreateTimer"/>)
-/// stay real: nothing in the app waits on the test clock. The access cache dates its entries with its own
+/// Elapsed-time measures (<see cref="TimeProvider.GetTimestamp"/>) stay real. A timer (<see cref="CreateTimer"/>) ends in real
+/// time too, or at once when a test moves the clock past its time: a limit of 5 minutes, the next round. The access cache dates its entries with its own
 /// <see cref="CacheClock"/> (real time plus this clock's advance), and its in-memory expiry (30 s) is real time.
 /// </para>
 /// </summary>
@@ -18,6 +18,7 @@ public sealed class TestClock : TimeProvider
     private readonly object sync = new();
     private DateTimeOffset start;
     private DateTimeOffset now;
+    private readonly HashSet<Timer> timers = [];
 
     public TestClock() => Reset();
 
@@ -41,8 +42,22 @@ public sealed class TestClock : TimeProvider
     public void Advance(TimeSpan by)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(by, TimeSpan.Zero);
+        List<Timer> due;
         lock (sync)
+        {
             now += by;
+            due = timers.Where(t => t.Due <= now).ToList();
+        }
+        // Outside the lock: what waited may ask for the time
+        foreach (var timer in due)
+            timer.EndNow();
+    }
+
+    public override ITimer CreateTimer(TimerCallback callback, object state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = new Timer(this, callback, state);
+        timer.Change(dueTime, period);
+        return timer;
     }
 
     /// <summary>
@@ -54,5 +69,57 @@ public sealed class TestClock : TimeProvider
         var real = System.GetUtcNow();
         lock (sync)
             start = now = new DateTimeOffset(real.Ticks - real.Ticks % TimeSpan.TicksPerSecond, TimeSpan.Zero);
+    }
+
+    private sealed class Timer : ITimer
+    {
+        private readonly TestClock clock;
+        private readonly ITimer real;
+        private TimeSpan period;
+
+        public Timer(TestClock clock, TimerCallback callback, object state)
+        {
+            this.clock = clock;
+            real = System.CreateTimer(given =>
+            {
+                lock (clock.sync)
+                    Due = period > TimeSpan.Zero ? clock.now + period : null;
+                callback(given);
+            }, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        }
+
+        /// <summary>On the test clock. Null: it isn't set.</summary>
+        public DateTimeOffset? Due { get; private set; }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            lock (clock.sync)
+            {
+                this.period = period;
+                Due = dueTime == Timeout.InfiniteTimeSpan ? null : clock.now + dueTime;
+                clock.timers.Add(this);
+            }
+            return real.Change(dueTime, period);
+        }
+
+        public void EndNow()
+        {
+            lock (clock.sync)
+                Due = period > TimeSpan.Zero ? clock.now + period : null;
+            real.Change(TimeSpan.Zero, period);
+        }
+
+        public void Dispose()
+        {
+            lock (clock.sync)
+                clock.timers.Remove(this);
+            real.Dispose();
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
     }
 }

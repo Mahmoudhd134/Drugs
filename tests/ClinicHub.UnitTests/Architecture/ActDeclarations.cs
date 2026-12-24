@@ -1,5 +1,6 @@
 using System.Reflection;
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Contract;
 using MediatR;
@@ -12,10 +13,12 @@ namespace ClinicHub.UnitTests.Architecture;
 /// </summary>
 public static class ActDeclarations
 {
-    /// <summary>The commands and queries among <paramref name="types"/>.</summary>
+    /// <summary>All that MediatR can be sent among <paramref name="types"/>: with an answer, without one, or a stream.</summary>
     public static IReadOnlyList<Type> Requests(IEnumerable<Type> types) =>
-        types.Where(t => t is { IsAbstract: false, IsInterface: false } && t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequest<>)))
+        types.Where(t => t is { IsAbstract: false, IsInterface: false } && (typeof(IBaseRequest).IsAssignableFrom(t) || Implements(t, typeof(IStreamRequest<>))))
             .ToList();
+
+    private static bool Implements(Type type, Type definition) => type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == definition);
 
     /// <summary>A type as a fault and the written list name it: without the leading <c>ClinicHub.</c>.</summary>
     public static string Name(Type type) => type.FullName!.StartsWith("ClinicHub.", StringComparison.Ordinal) ? type.FullName["ClinicHub.".Length..] : type.FullName;
@@ -29,13 +32,16 @@ public static class ActDeclarations
 
     /// <param name="keys">The registered keys.</param>
     /// <param name="withoutAct">The names of the older requests that declare no act: sorted, and each still one of them.</param>
-    public static IReadOnlyList<string> OfRequests(IEnumerable<Type> requests, IReadOnlySet<string> keys, IReadOnlyList<string> withoutAct)
+    public static IReadOnlyList<string> OfRequests(IEnumerable<Type> requests, IReadOnlyCollection<PermissionDefinition> keys, IReadOnlyList<string> withoutAct)
     {
         var problems = new List<string>();
         var undeclared = new List<string>();
         foreach (var request in requests)
-            if (typeof(IHasAct).IsAssignableFrom(request))
-                problems.AddRange(FaultsOf(ActOf(request), keys).Select(fault => $"{Name(request)}: {fault}"));
+            // The check stands before a command or a query alone, and answers with its Result
+            if (!typeof(ICommandBase).IsAssignableFrom(request) && !Implements(request, typeof(IQuery<>)))
+                problems.Add($"{Name(request)}: is neither a command nor a query, so nothing checks who may send it");
+            else if (typeof(IHasAct).IsAssignableFrom(request))
+                problems.AddRange(FaultsOf(ActOf(request), typeof(ICommandBase).IsAssignableFrom(request), keys).Select(fault => $"{Name(request)}: {fault}"));
             else
                 undeclared.Add(Name(request));
 
@@ -52,7 +58,7 @@ public static class ActDeclarations
     private static Act ActOf(Type request) =>
         (Act)request.GetProperty(nameof(IHasAct.Act), BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
 
-    private static IEnumerable<string> FaultsOf(Act act, IReadOnlySet<string> keys)
+    private static IEnumerable<string> FaultsOf(Act act, bool isCommand, IReadOnlyCollection<PermissionDefinition> keys)
     {
         if (act is null)
         {
@@ -64,6 +70,7 @@ public static class ActDeclarations
         if (act.Feature is null) yield return "lacks its feature";
         else if (!Enum.IsDefined(act.Feature.Value)) yield return $"names the feature {act.Feature}, which nobody registered";
         else if (act.Feature.Value.IsSold() && act.WhenClosed is null) yield return $"lacks what it is when {act.Feature} is closed";
+        if (isCommand && act.WhenClosed is ActKind.ReadOld) yield return "changes something and is declared as reading what was there";
         if (act.Part is not { } part || !Enum.IsDefined(part)) yield return "lacks its part of the screens";
         if (act.Own is { } own && string.IsNullOrWhiteSpace(own.LiftedBy)) yield return "is limited to one's own and lacks the key that lifts it";
         if (act is { Who: ActWho.LinkHolder, OpensPatientData: true }) yield return "opens patient data to the holder of a link";
@@ -75,7 +82,13 @@ public static class ActDeclarations
             _ => [],
         };
         foreach (var key in named.Append(string.IsNullOrWhiteSpace(act.Own?.LiftedBy) ? null : act.Own.LiftedBy).Where((k, i) => i < named.Count || k is not null))
-            if (key is null || !keys.Contains(key))
+            if (key is null || keys.All(k => k.Key != key))
                 yield return $"names the key '{key}', which nobody registered";
+
+        // Whoever may do it holds the lifting key too, so the limit is never there
+        if (named.Count > 0 && named.All(key => key is not null && key == act.Own?.LiftedBy)) yield return $"is limited to one's own until '{act.Own.LiftedBy}', the key it asks for";
+        // Everyone who may do it does so by a sold feature, whose closing wouldn't stop it
+        if (act.Feature is { } feature && !feature.IsSold() && named.Count > 0 && named.All(key => keys.Any(k => k.Key == key && k.Feature is { } its && its.IsSold())))
+            yield return $"is of {feature} and asks for a key of a sold feature";
     }
 }

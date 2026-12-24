@@ -55,6 +55,16 @@ suggestions stand in `tests/fixtures/permissions.json`. The modules and commands
 | ACT-036 | Given a new command or query without an act, then it is refused, naming it; the older ones are a written list | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-037 | Given that list, when an entry stays for a request that was declared or removed, or is repeated, then it is refused; an entry added to it is refused against the base branch (`tests/tools/crossings`) | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 | ACT-038 | Given the real assemblies, then nothing is refused | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-056 | Given an act that lacks nothing and contradicts itself (limited to one's own until the very key it asks for, a command that says it only reads, one of the base that asks for a sold feature's key alone), then each is refused | P1 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-057 | Given something that can be sent and is neither a command nor a query (no answer, an answer of its own, a stream), then it is refused, with an act or in the list too: the check never sees it | P1 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-058 | Given an act limited to one's own, when its command or query asks, then it is told the staff member's id, and no limit for whoever holds the lifting key or is the owner | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-059 | Given such a command or query that ends well and never asked for its limit, then it fails (500 `unexpected`), nothing is saved and the log names it; whoever has no limit isn't stopped, and a refusal stays a refusal | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-060 | Given an act that opens patient data and ends well without an access line, then it fails and nothing is saved; a line it saved, or a command it sent that ended well, is enough | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-061 | Given a command sent inside another, then each asks for its own limit: the inner one's asking doesn't count for the outer one; where no act runs, asking throws | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-062 | Given the application's own timed work in a clinic, then it may send the commands whose act says so, saved in that clinic with nobody's name; any other is `forbidden` | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-063 | Given a request, signed in or not, or a missing login, then nobody is the system; a scope with someone signed in can't become it | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-064 | Given the system, then the clinic, the release and the feature are asked as for anyone; an act of a permission, of every staff member, of the owner or of the platform team is not its own | P0 | unit | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
+| ACT-065 | Given timed work has ended, then nothing after it is the system | P0 | api | [foundation tech § Acts](../../features/foundation/tech.md#acts) |
 
 ## The check
 
