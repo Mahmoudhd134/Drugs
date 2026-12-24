@@ -18,8 +18,9 @@ const Calls = ({say, log, answer}: ExampleTools & { say: Say }) => {
     const [first] = calls;
     const leave = async (line: string) => {
         log(`${line} ${first?.number}`);
-        await answer();
-        setCalls(before => before.slice(1));
+        const outcome = await answer();
+        if (!outcome) setCalls(before => before.slice(1));
+        return outcome;
     };
     return (
         <div className="flex flex-col items-start gap-3">

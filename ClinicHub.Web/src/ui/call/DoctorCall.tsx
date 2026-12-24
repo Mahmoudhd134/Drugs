@@ -35,8 +35,8 @@ export const DoctorCall = ({call, more = 0, act, onNoReply}: DoctorCallProps) =>
                 </div>
                 {call && (
                     <div key={`buttons ${call.id}`} className="relative grid shrink-0 grid-cols-2 items-center gap-2 computer:grid-cols-[auto_auto]">
-                        <Button size="line" wide onPress={act.onPress}>{act.label}</Button>
-                        <Button size="line" wide onPress={onNoReply}>{t("ui.noReply")}</Button>
+                        <Button size="line" wide records={act.records} onPress={act.onPress}>{act.label}</Button>
+                        <Button size="line" wide records onPress={onNoReply}>{t("ui.noReply")}</Button>
                     </div>
                 )}
             </div>

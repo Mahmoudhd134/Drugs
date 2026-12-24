@@ -6,6 +6,9 @@ import {createContext, useContext} from "react";
  */
 export type PanelPlace = { width: number; fills: boolean; isOver: boolean };
 
+/** Where the Frame draws what a page puts anywhere in itself: hiding or stopping the page behind never touches it. */
+export type PlaceName = "panel" | "mainButton" | "strip";
+
 /** What lies over the page, in pixels: measured, since texts wrap and people enlarge them. */
 export type FramePlace = {
     /** The height of the bar; `null` before it is measured, and outside a Frame. */
@@ -19,6 +22,10 @@ export type FramePlace = {
     setResult: (height: number) => void;
     panel: PanelPlace | null;
     setPanel: (panel: PanelPlace | null) => void;
+    /** `null` outside a Frame; a place is `null` until the Frame drew it. */
+    places: Record<PlaceName, HTMLElement | null> | null;
+    /** Something came to a place, or left it. */
+    setStanding: (name: PlaceName, change: 1 | -1) => void;
     /** No room for the search field: its icon alone. */
     isSearchTight: boolean;
     setIsSearchOpen: (isOpen: boolean) => void;
@@ -26,6 +33,6 @@ export type FramePlace = {
 
 const nothing = () => undefined;
 export const FrameContext = createContext<FramePlace>({
-    bar: null, call: 0, strip: 0, result: 0, setResult: nothing, panel: null, setPanel: nothing, isSearchTight: false, setIsSearchOpen: nothing,
+    bar: null, call: 0, strip: 0, result: 0, setResult: nothing, panel: null, setPanel: nothing, places: null, setStanding: nothing, isSearchTight: false, setIsSearchOpen: nothing,
 });
 export const useFramePlace = () => useContext(FrameContext);

@@ -15,6 +15,7 @@ const ui: typeof en = {
         optional: "(اختياري)",
         working: "جارٍ التنفيذ",
         stillTrying: "ما زلنا نحاول. لا تضغط مرة أخرى.",
+        notRecorded: "لم يُسجَّل: لا يوجد إنترنت، ولن يُرسل وحده. اضغط مرة أخرى عندما يعود.",
         loading: "جارٍ التحميل",
         cannotUndo: "لا يمكن الرجوع.",
         nothingChanged: "لم يتغير شيء",

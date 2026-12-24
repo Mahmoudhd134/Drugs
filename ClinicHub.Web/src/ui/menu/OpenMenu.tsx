@@ -3,6 +3,7 @@ import {flushSync} from "react-dom";
 import {Menu as Base} from "@base-ui/react/menu";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {usePressOutside} from "../root/usePressOutside.ts";
+import {runPress} from "../root/runPress.ts";
 import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {Press} from "../types.ts";
@@ -32,8 +33,7 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
         tell(false);
         flushSync(() => setIsOpen(false));
         button.current?.focus({preventScroll: true});
-        // What went wrong is the page's to say
-        void act()?.catch(() => undefined);
+        void runPress(act);
     };
 
     const opener = <Base.Trigger ref={button} render={trigger}/>;

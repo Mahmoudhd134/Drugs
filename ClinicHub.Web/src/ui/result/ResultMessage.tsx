@@ -52,12 +52,12 @@ export const ResultMessage = ({result, onClose}: ResultMessageProps) => {
                     {hasActs && (
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                             {result.act && (
-                                <Button size="line" kind={result.kind === "unknown" ? "main" : "normal"} onPress={result.act.onPress}>
+                                <Button size="line" kind={result.kind === "unknown" ? "main" : "normal"} records={result.act.records} onPress={result.act.onPress}>
                                     {result.act.label ?? t(result.kind === "unknown" ? "ui.checkNow" : "ui.undo")}
                                 </Button>
                             )}
-                            {result.next?.slice(0, 2).map(({label, onPress}) =>
-                                <Button key={label} size="line" kind="quiet" onPress={onPress}>{label}</Button>)}
+                            {result.next?.slice(0, 2).map(({label, onPress, records}) =>
+                                <Button key={label} size="line" kind="quiet" records={records} onPress={onPress}>{label}</Button>)}
                         </div>
                     )}
                     <IconButton icon={X} name={t("ui.close")} size="line" onPress={onClose}/>

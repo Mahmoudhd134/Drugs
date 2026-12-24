@@ -32,7 +32,11 @@ const Opener = ({tools: {log, answer}, label, window: {act, children, ...texts},
         };
         if (!waits) return done();
         setError(false);
-        return answer().then(done, () => setError(true));
+        return answer().then(outcome => {
+            if (!outcome) return done();
+            setError(true);
+            return outcome;
+        });
     };
     return (
         <>

@@ -10,7 +10,7 @@ export type Result = {
     /** The number to call out, before the sentence. */
     number?: number;
     /** The way back; its label is «تراجع» unless said. For `unknown` the act that checks, «تأكد الآن». */
-    act?: { label?: string; onPress: Act["onPress"] };
+    act?: Omit<Act, "label"> & { label?: string };
     /** At most two next steps. */
     next?: readonly Act[];
 };

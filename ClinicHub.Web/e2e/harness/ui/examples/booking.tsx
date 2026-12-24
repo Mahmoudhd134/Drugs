@@ -41,9 +41,10 @@ const Page = ({say, log, answer}: ExampleTools & { say: Say }) => {
     const missing = (isMissing: boolean, ar: string, en: string) => isChecked && isMissing ? say(ar, en) : undefined;
     const book = async () => {
         setChecked(true);
-        if (!person || !kind || !day || fee === null) return;
+        if (!person || !kind || !day || fee === null) return "notDone";
         log(`book ${person.id} ${kind} ${day} ${fee}`);
-        await answer();
+        const outcome = await answer();
+        if (outcome) return outcome;
         setResult({id: Date.now(), kind: "done", text: say(`حُجز موعد ${person.name}`, `${person.name} is booked`)});
         setOpen(false);
     };
@@ -60,43 +61,6 @@ const Page = ({say, log, answer}: ExampleTools & { say: Say }) => {
             person={say("منى", "Mona")}
             onLock={() => log("lock")}
             onReport={() => log("report")}
-            panel={
-                <Panel
-                    open={isOpen}
-                    onClose={() => setOpen(false)}
-                    title={say("حجز جديد", "New booking")}
-                    hasFields
-                    buttons={<Button kind="main" size="big" wide onPress={book}>{say("احجز الموعد", "Book the visit")}</Button>}
-                >
-                    <div className="flex flex-col gap-6">
-                        <SearchField
-                            label={say("المريض", "Patient")}
-                            text={text}
-                            onTextChange={next => { setText(next); setPerson(null); }}
-                            results={found}
-                            keyOf={({id}) => id}
-                            nameOf={({name}) => name}
-                            show={({name, age, mobile}) => <span className="flex flex-wrap gap-x-3"><bdi>{name}</bdi><span className="text-ink-soft">{age} · <bdi dir="ltr">{mobile}</bdi></span></span>}
-                            onChoose={chosen => { setPerson(chosen); setText(chosen.name); }}
-                            nothingFound={say(`لا يوجد مريض باسم «${text}»`, `No patient called “${text}”`)}
-                            error={missing(!person, "اختر المريض من النتائج.", "Choose the patient from the results.")}
-                        />
-                        <ChoiceField<Kind>
-                            label={say("نوع الكشف", "Kind of visit")}
-                            options={[
-                                {value: "first", label: say("كشف", "First visit")},
-                                {value: "again", label: say("إعادة", "Follow-up")},
-                                {value: "free", label: say("استشارة", "Question")},
-                            ]}
-                            value={kind}
-                            onChange={next => { setKind(next); setFee(FEES[next]); }}
-                            error={missing(!kind, "اختر نوع الكشف.", "Choose the kind of visit.")}
-                        />
-                        <DateField label={say("اليوم", "Day")} value={day} onChange={setDay} near={NEAR} min={TODAY} today={TODAY} error={missing(!day, "اختر اليوم.", "Choose the day.")}/>
-                        <MoneyField label={say("السعر", "Price")} value={fee} onChange={setFee} min={0} error={missing(fee === null, "اكتب السعر.", "Enter the price.")}/>
-                    </div>
-                </Panel>
-            }
         >
             <PageTop
                 title={say("قائمة اليوم", "Today's list")}
@@ -109,6 +73,42 @@ const Page = ({say, log, answer}: ExampleTools & { say: Say }) => {
                     <li key={id} className="flex min-h-row-list flex-wrap items-center gap-x-3 px-4 py-1"><bdi>{name}</bdi><span className="text-ink-soft">{age}</span></li>
                 ))}
             </ul>
+            <Panel
+                subject="new"
+                open={isOpen}
+                onClose={() => setOpen(false)}
+                title={say("حجز جديد", "New booking")}
+                hasFields
+                buttons={<Button kind="main" size="big" wide onPress={book}>{say("احجز الموعد", "Book the visit")}</Button>}
+            >
+                <div className="flex flex-col gap-6">
+                    <SearchField
+                        label={say("المريض", "Patient")}
+                        text={text}
+                        onTextChange={next => { setText(next); setPerson(null); }}
+                        results={found}
+                        keyOf={({id}) => id}
+                        nameOf={({name}) => name}
+                        show={({name, age, mobile}) => <span className="flex flex-wrap gap-x-3"><bdi>{name}</bdi><span className="text-ink-soft">{age} · <bdi dir="ltr">{mobile}</bdi></span></span>}
+                        onChoose={chosen => { setPerson(chosen); setText(chosen.name); }}
+                        nothingFound={say(`لا يوجد مريض باسم «${text}»`, `No patient called “${text}”`)}
+                        error={missing(!person, "اختر المريض من النتائج.", "Choose the patient from the results.")}
+                    />
+                    <ChoiceField<Kind>
+                        label={say("نوع الكشف", "Kind of visit")}
+                        options={[
+                            {value: "first", label: say("كشف", "First visit")},
+                            {value: "again", label: say("إعادة", "Follow-up")},
+                            {value: "free", label: say("استشارة", "Question")},
+                        ]}
+                        value={kind}
+                        onChange={next => { setKind(next); setFee(FEES[next]); }}
+                        error={missing(!kind, "اختر نوع الكشف.", "Choose the kind of visit.")}
+                    />
+                    <DateField label={say("اليوم", "Day")} value={day} onChange={setDay} near={NEAR} min={TODAY} today={TODAY} error={missing(!day, "اختر اليوم.", "Choose the day.")}/>
+                    <MoneyField label={say("السعر", "Price")} value={fee} onChange={setFee} min={0} error={missing(fee === null, "اكتب السعر.", "Enter the price.")}/>
+                </div>
+            </Panel>
         </Frame>
     );
 };

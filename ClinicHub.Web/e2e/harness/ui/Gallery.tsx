@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {UiRoot} from "../../../src/ui/root/UiRoot.tsx";
 import type {ThemeName} from "../../../src/ui/theme/look.ts";
+import type {Outcome} from "../../../src/ui/types.ts";
 import type {Example} from "./Example.ts";
 
 /*
@@ -20,13 +21,13 @@ const files = import.meta.glob<Example[]>("./examples/*.tsx", {import: "examples
 const examplesOf = Object.fromEntries(Object.entries(files).map(([path, examples]) => [path.replace(/^.*\/|\.tsx$/g, ""), examples]));
 
 /** The promise the address asks for. */
-const answer = () => new Promise<void>((done, fail) => {
-    if (params.get("answer") === "never") return;
-    window.setTimeout(params.get("answer") === "fail" ? () => fail(new Error("the gallery's failing answer")) : done, wait);
-});
-/** A failing answer is what the address asked for, not an error of the page. */
-window.addEventListener("unhandledrejection", event => {
-    if (params.get("answer") === "fail") event.preventDefault();
+const answer = () => new Promise<Outcome>((done, fail) => {
+    const asked = params.get("answer");
+    if (asked === "never") return;
+    window.setTimeout(() => {
+        if (asked === "error") fail(new Error("the gallery's unexpected error"));
+        else done(asked === "fail" ? "notDone" : asked === "unknown" ? "unknown" : undefined);
+    }, wait);
 });
 
 const addressOf = (changes: Record<string, string>) => {

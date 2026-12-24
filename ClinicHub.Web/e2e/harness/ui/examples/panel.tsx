@@ -10,12 +10,12 @@ import type {Example, ExampleTools} from "../Example.ts";
 import {InLanguage, type Say} from "../InLanguage.tsx";
 
 /** The page's side of a panel. In a Frame, with the page narrowing beside it: the examples of the frame. */
-const Opener = ({log, label, ...panel}: { log: ExampleTools["log"]; label: string } & Omit<PanelProps, "open" | "onClose">) => {
+const Opener = ({log, label, ...panel}: { log: ExampleTools["log"]; label: string } & Omit<PanelProps, "open" | "onClose" | "subject">) => {
     const [open, setOpen] = useState(false);
     return (
         <>
             <Button onPress={() => setOpen(true)}>{label}</Button>
-            <Panel {...panel} open={open} onClose={() => { log("close"); setOpen(false); }}/>
+            <Panel {...panel} subject={1} open={open} onClose={() => { log("close"); setOpen(false); }}/>
         </>
     );
 };
@@ -48,7 +48,7 @@ const WithMore = ({say, log}: { say: Say; log: ExampleTools["log"] }) => {
     );
 };
 
-const inWords = (label: (say: Say) => string, panel: (say: Say, tools: ExampleTools) => Omit<PanelProps, "open" | "onClose">): Example["show"] =>
+const inWords = (label: (say: Say) => string, panel: (say: Say, tools: ExampleTools) => Omit<PanelProps, "open" | "onClose" | "subject">): Example["show"] =>
     tools => <InLanguage>{(say): ReactNode => <Opener log={tools.log} label={label(say)} {...panel(say, tools)}/>}</InLanguage>;
 
 export const examples: Example[] = [
