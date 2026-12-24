@@ -64,18 +64,18 @@ test.describe("Parts: choices, menus and calendars @area:ux", () => {
                 }
             };
             await field.focus();
+            // Space presses a button when it is released, so the list is looked at then
             await hold();
-            await expect(list, "the list is open").toBeVisible();
             await page.keyboard.up(key);
-            await expect(list, "and stays").toBeVisible();
+            await settle(page);
+            await expect(list, "the list is open").toBeVisible();
             await expect(field, "nothing is chosen").toHaveText("اختر");
             await page.keyboard.press("End");
             await expect(page.getByRole("option", {name: "تقرير", exact: true})).toBeFocused();
             await hold();
-            await expect(list, "the list is closed").toBeHidden();
             await page.keyboard.up(key);
             await settle(page);
-            await expect(list, "and doesn't open again").toBeHidden();
+            await expect(list, "the list is closed, and doesn't open again").toBeHidden();
             await expect(field).toHaveText("تقرير");
         });
     }
