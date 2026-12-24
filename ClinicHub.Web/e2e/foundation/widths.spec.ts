@@ -29,8 +29,10 @@ test.describe("A trial clinic's menu and setup page at every width @area:access"
                     await settled(page);
                     await expect(page.getByRole("heading", {name: f.currentPages})).toBeVisible();
 
-                    const expected = hasBottomBar(page) ? [f.skip, f.moreOptions, ...links, f.more]
-                        : [f.skip, f.setup, clinic.owner.fullName, f.moreOptions, ...links];
+                    // The one line with a page of its own: the clinic's details
+                    const details = f.lines[4];
+                    const expected = hasBottomBar(page) ? [f.skip, details, f.moreOptions, ...links, f.more]
+                        : [f.skip, f.setup, clinic.owner.fullName, details, f.moreOptions, ...links];
                     const stops = await tabThrough(page, expected.length, async words => {
                         if (words === f.moreOptions) await page.keyboard.press("Enter");
                     });

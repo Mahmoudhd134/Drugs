@@ -64,10 +64,27 @@ export const sidebarEntries = async (page: Page, t: Texts) => {
 const BOTTOM_BAR_BELOW = 1100;
 export const hasBottomBar = (page: Page) => (page.viewportSize()?.width ?? BOTTOM_BAR_BELOW) < BOTTOM_BAR_BELOW;
 
+/** It came in and stays where it is: a press on something that still moves may scroll the page and miss it. */
+const standsStill = async (menu: Locator) => {
+    await expect(menu).toBeVisible();
+    await menu.evaluate(async element => {
+        const place = () => {
+            const {left, top, width, height} = element.getBoundingClientRect();
+            return [left, top, width, height].join();
+        };
+        const isMoving = () => element.getAnimations({subtree: true}).some(({playState}) => playState === "running");
+        for (let still = 0, last = ""; still < 3; last = place()) {
+            await new Promise(requestAnimationFrame);
+            still = !isMoving() && place() === last ? still + 1 : 0;
+        }
+    });
+};
+
 /** `person`: in a trial clinic, whose account button is the person's name, on phones and tablets «المزيد». */
 export const openAccountMenu = async (page: Page, t: Texts, person?: string) => {
     const name = person === undefined ? t.account : hasBottomBar(page) ? t.moreOfMenu : person;
     await page.getByRole("button", {name, exact: person !== undefined}).click();
+    await standsStill(page.getByRole("menu"));
 };
 
 export const logout = async (page: Page, t: Texts, person?: string) => {

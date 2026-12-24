@@ -170,7 +170,16 @@ test.describe("Parts: a list and its lines @area:ux", () => {
                     expect(at(row.number).end, `${name}: and before the state`).toBeLessThanOrEqual(at(row.state).start + 1);
                     for (const part of ["name", "age", "state"] as const)
                         expect(at(row.act).start, `${name}: the act stands at the end, after the ${part}`).toBeGreaterThanOrEqual(at(row[part]).end - 1);
-                    if (name !== people.long) expect(isBeside(row.age, row.name), `${name}: the age is on the first row`).toBe(true);
+                    if (name === people.long) continue;
+                    // The smallest phone may have no room for both beside the button: then the age is the next thing under the name
+                    const room = at(row.act).start - at(row.name).start;
+                    if (size === "phone" || row.name.width + row.age.width + 24 <= room || isBeside(row.age, row.name))
+                        expect(isBeside(row.age, row.name), `${name}: the age is on the first row`).toBe(true);
+                    else {
+                        expect(row.age.top, `${name}: the age is under the name`).toBeGreaterThanOrEqual(row.name.bottom - 2);
+                        expect(row.age.bottom, `${name}: and over the state`).toBeLessThanOrEqual(row.state.top + 2);
+                        expectNear(at(row.age).start, at(row.name).start, `${name}: its age begins where the name does`);
+                    }
                 }
                 const ahead = lineOf(page, people.ahead);
                 const reason = await rectOf(ahead.getByText(people.reason, {exact: true}));

@@ -40,6 +40,17 @@ export const galleryPage = () => {
         const more = getComputedStyle(e, "::after");
         if (more.content === "none" || more.position !== "absolute") return {width, height};
         e.scrollIntoView({block: "center"});
+        // It fills something larger that the control stands in, as a line of a list: what counts lies in one piece around the control
+        if (getComputedStyle(e).position === "static") {
+            const own = e.getClientRects()[0];
+            const from = [(own.left + own.right) / 2, (own.top + own.bottom) / 2];
+            const reach = (byX: number, byY: number) => {
+                let far = 0;
+                while (far < 100 && e.contains(document.elementFromPoint(from[0] + byX * (far + 1), from[1] + byY * (far + 1)))) far++;
+                return far;
+            };
+            return {width: reach(-1, 0) + reach(1, 0) + 1, height: reach(0, -1) + reach(0, 1) + 1};
+        }
         const box = e.getBoundingClientRect();
         const [x, y, across, down] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2, Math.max(width, parseFloat(more.width) || 0), Math.max(height, parseFloat(more.height) || 0)];
         const lands = (toX: number, toY: number) => {
