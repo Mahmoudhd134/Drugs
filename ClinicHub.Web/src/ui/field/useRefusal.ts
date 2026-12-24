@@ -1,5 +1,19 @@
-import {useId} from "react";
+import {type KeyboardEvent, useId} from "react";
 import {useCannotRecord} from "../root/offline.ts";
+
+/**
+ * For the keys that would open or change a field: each press gives the reason, and the part under it doesn't hear of it. It
+ * would pass over what looks disabled, or count its own open and closed.
+ */
+export const refuseKeys = (keys: readonly string[], tell: () => void) => {
+    const refuse = (event: KeyboardEvent) => {
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.type === "keydown" && !event.repeat) tell();
+    };
+    return {onKeyDownCapture: refuse, onKeyUpCapture: refuse};
+};
 
 /**
  * A field that saves by itself, with no internet: its value stays, a press changes nothing and says why. `describedBy`: with
