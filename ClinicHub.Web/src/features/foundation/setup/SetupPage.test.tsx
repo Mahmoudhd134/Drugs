@@ -102,8 +102,9 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
             expect(lineOf(services), "the same line, not drawn again").toBe(servicesLine);
             expect(lineOf(forms)).toBe(formsLine);
             expect([servicesLine, formsLine].map(line => read(line.textContent))).toEqual([services + said.services, forms + said.forms]);
-            // The button is gone: the keyboard stays at this part
-            await waitFor(() => expect(lineOf(printouts).contains(document.activeElement)).toBe(true));
+            // The button is gone, the focus isn't: it is at what took its place, else at the heading over it (ui-parts "Button")
+            const heading = screen.getByRole("heading", {name: where === "the setup page" ? t.setup : said.heading});
+            await waitFor(() => expect([lineOf(printouts), heading].some(place => place.contains(document.activeElement))).toBe(true));
         });
 
     test("a part that fails again keeps saying so, with its button @PLACE-005", async () => {
