@@ -159,6 +159,8 @@ body gets IIS's HTML 404.13 before the app sees it, whatever the app's limit. Fo
 </system.webServer>
 ```
 
+**Content Security Policy:** none is set. One without inline scripts would stop the script of the first paint, which the build puts into `index.html`: allow that script by its hash.
+
 **MediatR license:** the key is committed in `appsettings.json` (`MediatR:LicenseKey`; free community license for
 companies under $5M yearly revenue, from luckypennysoftware.com). It **expires 2027-10-14**: renew it yearly. An
 environment variable `MediatR__LicenseKey` overrides it; outside Development the app won't start if the key is empty.

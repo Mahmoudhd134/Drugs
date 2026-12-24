@@ -1,7 +1,6 @@
 # Foundation: technical
 
-> **Being built.** The declarations, tables, errors, keys and texts below are in the code, and so are the server side and the SPA, but for what is marked
-> *to write*. This file is the contract both the code and its tests follow.
+> This file is the contract both the code and its tests follow. The shared mechanisms have temporary answers for now ([below](#mechanisms-and-their-temporary-answers)).
 
 ## Summary
 What every module stands on: which features and permissions exist, how a command says who may run it, the fixed pieces of the clinic's screens,
@@ -60,6 +59,9 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
 - **What the handler must do** (`IRunningAct`, scoped). A handler of an act with `Own` asks `LimitedTo()`: the staff member whose own things it is limited to, or null = no limit, and filters by it. A handler of
   an act with `OpensPatientData` writes its line with `IAccessLog`, before it opens the data. `RunningActBehavior`, the closest to the handler, checks both when the handler ended well: limited and never asked, or no line saved, throws
   `InvalidOperationException` **inside the command's transaction**, so nothing is saved, it is logged and the answer is a 500 without a detail. A failed `Result` isn't checked.
+  - **What opens patient data:** an answer that holds anything of a patient: a name or a phone, in a list or a search too, or anything written about them. A number of patients or a sum that names nobody doesn't. In doubt it does.
+  - **One line for each act that ended well,** whatever it found. One patient's data: with that patient. A list or a search: one line without a patient (`PatientId` null), written before it reads, so also when it finds nobody. There is no way to say "nobody was opened": forgetting the line and finding nobody would look the same.
+  - A query writes its line too, the one thing a query writes (`IQuery`).
   - A command may send another: each has its own entry, the innermost on top, and must ask for its own limit. A line saved by an inner one that ended well counts for the outer one too; that of one that failed is rolled back and doesn't.
   - `LimitedTo()` throws where no act runs, also in a command without one. For an act without `Own` it is null.
   - **Not covered:** an endpoint or a job that asks `IActCheck` itself. It reads `YesOwnOnly` and writes the access line itself, and nothing notices when it forgets. Whoever implements `IAccessLog` calls `AccessLineSaved()` after each line. A line that is rolled back, with a savepoint too, doesn't count (`IRolledBack`).
@@ -158,7 +160,7 @@ trial one (`ICurrentClinic`), each `Result` is `notReleased` and nothing is save
 What is saved is a row of `FoundationEntries`, written by `IFoundationEntryWriter` (the drafts and versions by `TemporaryVersions` itself), saved at once in the
 caller's transaction when one is open. A row that can't be saved throws, so whoever writes an access line before opening the data never opens it.
 
-- **What a row is about** is a `Subject(Module, Id)`, kept as `module:id`: waiting items, approvals, drafts and versions, and the question of `IStopping`. Two modules never meet on one. A blank or too long part, or a colon in the module, throws.
+- **What a row is about** is a `Subject(Module, Id)`, kept as `module:id`: the history of changes, waiting items, approvals, drafts and versions, and the question of `IStopping`. Two modules never meet on one. A blank or too long part, or a colon in the module, throws.
 - **Waiting:** one open row per subject (a unique index). Adding it again gives that row the new content, person and time, in one statement, also when two add at once. Settling keeps the row, turns its `Kind` from `waiting` to `settled` and writes
   who and when; when nothing waits about the subject, nothing happens and it is a success. `IsForInformation`: nothing to do about it, only to know it.
 - **Approvals:** one waiting request per subject (a unique index).
@@ -168,6 +170,7 @@ caller's transaction when one is open. A row that can't be saved throws, so whoe
   - `WithdrawAsync(id)` withdraws it only while it waits, and gives it as it stands: an answer that came first stays.
   - `ApprovalEnded(Id, Subject)`, a MediatR notification, is published once a request doesn't wait any more. Nobody answers in the temporary answer, so only a withdrawal raises it, its own or that of a changed request. It is published after the commit (`IAfterCommit`), so never for what was rolled back, in the scope and with the caller of whoever ended it.
     The module looks at the subject's module and **reads the approval again**. It isn't kept: when the application stops between the commit and the publishing, or a handler before it throws, a module hears nothing, so it also reads the approval before it acts on it.
+- **An access line** names what was opened with a `PatientPart`, made only from a value of the module's own enum (`PatientPart.Of(VisitPart.Notes)`, kept as `VisitPart.Notes`), so no text about a patient can get into it.
 - **Mistakes of the code throw** where they are written, before anything else: a permission nobody registered, an item or a request for nobody.
 - **`Sentence.Values`** never hold a patient's name, phone or anything written about them: a sentence stays in rows and is shown to people who may not open the patient.
 - **Drafts:** `SaveDraftAsync` takes what the person had open (`SeenVersion`): the draft's `ChangedAt`, or with no draft the newest published number (null = nothing published). Anything else than what is there now is `changedByOther`: also a

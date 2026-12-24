@@ -18,7 +18,10 @@ public sealed record Act
     public ActKind? WhenClosed { get; init; }
     /// <summary>Set: the act may be limited to what is the person's own.</summary>
     public OwnOnly Own { get; init; }
-    /// <summary>One that succeeds without an access line (<c>IAccessLog</c>, Foundation) fails (<see cref="IRunningAct"/>).</summary>
+    /// <summary>
+    /// Its answer holds anything of a patient, a name in a list too; a number of patients alone doesn't count. One that succeeds without an access
+    /// line (<c>IAccessLog</c>, Foundation) fails (<see cref="IRunningAct"/>), also when it found nobody.
+    /// </summary>
     public bool OpensPatientData { get; init; }
     /// <summary>Timed and background work may do it too, with nobody signed in (<c>ISystemCaller</c>). Not said: it may not.</summary>
     public bool SystemToo { get; init; }
