@@ -20,6 +20,7 @@ import {A5, COMPUTER_ONLY, type Layout, ONE_LANGUAGE, openDesigner, staticItem, 
 import {categorySelect} from "../support/shared.ts";
 import {
     expectNoStrip,
+    expectStopsClear,
     expectStripClear,
     placesOf,
     scrollToEnd,
@@ -150,6 +151,38 @@ test.describe("The strip of a trial copy @area:ux", () => {
             await open(page, `/admin/clinics/${clinic.id}/staff`);
             await expect(page.getByRole("button", {name: t.addStaff})).toBeVisible();
             await eachScreen("a clinic's staff");
+        });
+
+    test("clinic choice and a clinic's roles, longer than the screen, with the keyboard alone, there and back: no stop of Tab is under the strip @RUN-030",
+        async ({page, t, lang, data, isMobile}) => {
+            test.skip(isMobile, "the test sets its own screens");
+            test.slow();
+            await serveDeployment(page, true);
+            const u = unique();
+            const clinic = await data.clinic({name: `Clinic 0 ${u}`});
+            const others = Array.from({length: 9}, (_, i) => `Clinic ${i + 1} ${u}`);
+            for (const name of others) await data.clinic({name, ownerPhone: clinic.owner.phone});
+            const roles = Array.from({length: 9}, (_, i) => `Role ${i} ${u}`);
+            for (const name of roles) await data.role(clinic, READ_ONLY, name);
+
+            const onEachScreen = async (what: string, names: string[]) => {
+                for (const screen of [SCREENS[0], {width: 1366, height: 500}]) {
+                    await test.step(`${what}, ${screen.width} px`, async () => {
+                        await page.setViewportSize(screen);
+                        await page.reload();
+                        await settled(page);
+                        await expect(page.getByText(names.at(-1)!).first()).toBeVisible();
+                        const {stops, furthest} = await expectStopsClear(page, lang, `${what}, ${screen.width} px`);
+                        for (const name of names) expect(stops.some(stop => stop.includes(name)), `Tab comes to ${name}`).toBe(true);
+                        expect(furthest, "the page scrolled for the focus").toBeGreaterThan(100);
+                    });
+                }
+            };
+            await signIn(page, clinic.owner.phone, "asIs", "/select-clinic");
+            await expectPicker(page, t);
+            await onEachScreen("clinic choice", others);
+            await signInSuperAdmin(page, `/admin/clinics/${clinic.id}/roles`);
+            await onEachScreen("a clinic's roles", roles);
         });
 
     for (const screen of SCREENS) {

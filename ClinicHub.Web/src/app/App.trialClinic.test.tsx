@@ -146,6 +146,22 @@ describe.each(["ar", "en"] as const)("the setup page of a trial clinic (%s) @are
     });
 });
 
+describe.each([
+    ["ar", "English", "en"],
+    ["en", "العربية", "ar"],
+] as const)("the other language in a trial clinic's menus (%s) @area:i18n", (lang, name, code) => {
+    test.each([["the person's name", "Dr. Sara"], ["the bottom bar's last button", SETUP_TEXTS[lang].moreOfMenu]])(
+        `under %s «${name}» is marked as its own language, and it alone @PLACE-039`, async (_where, opener) => {
+            const {user} = await openAs({lang, route: "/setup"});
+            await user.click(await screen.findByRole("button", {name: opener}));
+            const item = await screen.findByRole("menuitem", {name});
+            const marked = [...screen.getByRole("menu").querySelectorAll("[lang]")];
+            expect(marked.map(element => [element.getAttribute("lang"), read(element.textContent)])).toEqual([[code, name]]);
+            expect(item.contains(marked[0]) || item === marked[0]).toBe(true);
+            expect(document.documentElement).toHaveAttribute("lang", lang);
+        });
+});
+
 describe.each(["ar", "en"] as const)("the template clinic and the platform (%s) @area:access", lang => {
     const t = SETUP_TEXTS[lang];
     const template = aClinicContext({clinicId: 9, clinicName: "Template", isTemplate: true, roles: []});

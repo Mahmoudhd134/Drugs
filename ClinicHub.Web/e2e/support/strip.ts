@@ -26,9 +26,11 @@ export const stripOf = (page: Page, lang: Lang): Locator => page.getByText(STRIP
  * What is wrong with the strip on the screen now: it isn't once at the top over the whole width, its sentence isn't whole,
  * something lies over it, or it lies over a button or a field. Once the page is scrolled, what scrolled away under it doesn't
  * count, only what stays in its place: the app bar, a window, a menu, the drawer, a toast, a stuck panel. `beside`: a text that
- * must be on the screen at the same moment (a toast leaves by itself).
+ * must be on the screen at the same moment (a toast leaves by itself). `atFocus`: what has the focus counts too, wherever the
+ * page is scrolled to, and there must be such a thing.
  */
-const stripProblems = (page: Page, lang: Lang, beside?: string) => page.evaluate(({sentence, beside}) => {
+type StripOptions = { beside?: string; atFocus?: boolean };
+const stripProblems = (page: Page, lang: Lang, {beside, atFocus}: StripOptions) => page.evaluate(({sentence, beside, atFocus}) => {
     const found: string[] = [];
     const strips = [...document.querySelectorAll<HTMLElement>("body *")]
         .filter(e => e.childElementCount === 0 && e.textContent?.trim() === sentence && e.checkVisibility());
@@ -82,8 +84,13 @@ const stripProblems = (page: Page, lang: Lang, beside?: string) => page.evaluate
         + "[role=button], [role=combobox], [role=menuitem], [role=option], [role=tab], [role=treeitem]")]
         .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}));
     if (!controls.length) found.push("no button or field on the screen: nothing was checked");
+    const focused = atFocus ? document.activeElement : null;
+    if (atFocus) {
+        if (!focused || focused === document.body) found.push("nothing has the focus");
+        else if (!controls.includes(focused)) controls.push(focused);
+    }
     for (const control of controls) {
-        if (window.scrollY > 0 && !stays(control)) continue;
+        if (window.scrollY > 0 && control !== focused && !stays(control)) continue;
         const box = shown(control);
         const over = Math.min(box.bottom, bar.bottom) - Math.max(box.top, bar.top);
         if (box.right - box.left > 1 && box.bottom - box.top > 1 && over > 1) found.push(`the strip covers ${Math.round(over)} px of ${name(control)}`);
@@ -93,11 +100,62 @@ const stripProblems = (page: Page, lang: Lang, beside?: string) => page.evaluate
         found.push(`«${beside}» isn't on the screen`);
     }
     return found;
-}, {sentence: STRIP_TEXTS[lang], beside});
+}, {sentence: STRIP_TEXTS[lang], beside, atFocus});
 
 /** The strip is whole at the top of the screen, covers no button and no field, and nothing covers it. */
-export const expectStripClear = async (page: Page, lang: Lang, what: string, options: { beside?: string } = {}) => {
-    await expect.poll(() => stripProblems(page, lang, options.beside), {message: `the strip: ${what}`}).toEqual([]);
+export const expectStripClear = async (page: Page, lang: Lang, what: string, options: StripOptions = {}) => {
+    await expect.poll(() => stripProblems(page, lang, options), {message: `the strip: ${what}`}).toEqual([]);
+};
+
+declare global {
+    interface Window { tabbed?: Element[] }
+}
+/** What has the focus, by its words, and whether Tab was there before on this way; null once it left the page's things. */
+const focusedNow = (page: Page) => page.evaluate(() => {
+    const way = window.tabbed ??= [];
+    const element = document.activeElement;
+    if (!element || element === document.body || way.includes(element)) return null;
+    way.push(element);
+    return (element.getAttribute("aria-label") ?? element.textContent ?? "").trim() || element.tagName.toLowerCase();
+});
+
+/**
+ * Tab from the page's top to its last thing, then Shift+Tab from the end back to the first: at no stop the strip lies over what
+ * has the focus, however far the page scrolled for it. Returns the stops of each way, and how far the page was scrolled.
+ */
+export const expectStopsClear = async (page: Page, lang: Lang, what: string) => {
+    let furthest = 0;
+    const walk = async (key: "Tab" | "Shift+Tab") => {
+        const stops: string[] = [];
+        for (;;) {
+            await page.keyboard.press(key);
+            const stop = await focusedNow(page);
+            if (stop === null) return stops;
+            stops.push(stop);
+            expect(stops.length, `${what}: Tab comes to an end`).toBeLessThan(200);
+            await expectStripClear(page, lang, `${what}, ${key} to «${stop}»`, {atFocus: true});
+            furthest = Math.max(furthest, await page.evaluate(() => window.scrollY));
+        }
+    };
+    await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        delete window.tabbed;
+        window.scrollTo(0, 0);
+        // Tab starts from here
+        document.body.tabIndex = -1;
+        document.body.focus({preventScroll: true});
+        document.body.removeAttribute("tabindex");
+    });
+    const forward = await walk("Tab");
+    await page.evaluate(() => {
+        const last = window.tabbed!.at(-1) as HTMLElement;
+        window.tabbed = [last];
+        last.focus({preventScroll: true});
+        window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const back = await walk("Shift+Tab");
+    expect(back, `${what}: Shift+Tab goes the same way back`).toEqual(forward.slice(0, -1).reverse());
+    return {stops: forward, furthest};
 };
 
 /** Scrolls the page to its end; returns how far that is. */
@@ -108,7 +166,10 @@ export const scrollToEnd = (page: Page) => page.evaluate(() => {
 
 export const scrollToTop = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 
-/** No strip, and no place kept for one: the page's own bar starts at the very top, and the strip's height isn't known to the page. */
+/** How far from the top the page keeps what gets the focus. */
+export const scrollPaddingOf = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop);
+
+/** No strip, and no place kept for one: the page's own bar starts at the very top, the strip's height isn't known to the page, and it keeps the focus off nothing. */
 export const expectNoStrip = async (page: Page, lang: Lang, what: string) => {
     await expect(page.locator("header"), `${what}: shown`).toBeVisible();
     await expect(stripOf(page, lang), `${what}: no strip`).toHaveCount(0);
@@ -116,6 +177,7 @@ export const expectNoStrip = async (page: Page, lang: Lang, what: string) => {
         bar: document.querySelector("header")!.getBoundingClientRect().top + window.scrollY,
         height: getComputedStyle(document.documentElement).getPropertyValue("--trial-strip-height"),
     })), `${what}: no place kept`).toEqual({bar: 0, height: ""});
+    expect(await scrollPaddingOf(page), `${what}: the page's scroll-padding`).toBe("auto");
 };
 
 /** Where everything of the page is: each button, field, heading, bar and the page itself, by its box. */
