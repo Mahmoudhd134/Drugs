@@ -36,3 +36,6 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
+| CLIN-034 | Given 100 split over 3, then 33.34, 33.33, 33.33; any amount over any number adds up to itself, no part differs from another by more than a piastre; over 1 the amount; over 0 it throws | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-035 | Given 1,000 amounts of 0.10, then exactly 100, added in the application and by the database | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-036 | Given every stored amount of money, then its column is `numeric` and its type never floating point | P1 | unit | [foundation tech](../../features/foundation/tech.md) |
