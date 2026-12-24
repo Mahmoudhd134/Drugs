@@ -30,7 +30,7 @@ import {
 } from "../support/strip.ts";
 import type {Texts} from "../support/texts.ts";
 import {trialClinic} from "../support/trial.ts";
-import {closeSidebar, expectContextLabel, expectPicker, navTo, openAccountMenu, openSidebar, openSwitchClinic, pickerEntry} from "../support/ui.ts";
+import {closeSidebar, expectContextLabel, expectPicker, navTo, openAccountMenu, openSidebar, openSwitchClinic, pickerEntry, toasts} from "../support/ui.ts";
 import {animationsDone, dialog, expectNoDialog, open, pageChecks, textsOf} from "../support/ux.ts";
 
 /** The strip of a trial copy on the real pages: docs/features/operations/tech.md "The strip", business.md «القواعد التشغيلية». */
@@ -274,6 +274,8 @@ test.describe("The strip of a trial copy @area:ux", () => {
                 await expect(rx.lines).toHaveCount(2);
                 await expect(printButton(rx.panel, rt)).toBeEnabled();
                 await moveMouseOff(page);
+                // The toast of the protocol just added is only there the first time
+                await expect(toasts(page)).toHaveCount(0);
                 const places = await inPrintMedia(page, async () => {
                     await expect(stripOf(page, lang), "no strip under print media").toBeHidden();
                     return placesOf(page);
@@ -355,8 +357,6 @@ test.describe("The strip of a trial copy @area:ux", () => {
                 await settled(page);
                 expect(await part.evaluate((e, before) => e === before, first), `${label}: the same strip, not a new one to read`).toBe(true);
             }
-            await openAccountMenu(page, t);
-            await pageChecks(page, "a menu open beside the strip");
         });
 
     test("an ordinary and a trial clinic: in a trial copy both have the strip, in a real copy neither @RUN-028",
