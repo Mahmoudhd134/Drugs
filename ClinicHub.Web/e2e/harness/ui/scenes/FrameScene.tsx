@@ -42,7 +42,7 @@ export const FrameScene = ({log, first}: ExampleTools & { first?: Partial<FrameS
         change({call: ""});
     };
     return (
-        <Frame clinic={{name: stage.clinic, letter: "ن", logo: stage.logo ? {url: stage.logo, isLight: false} : undefined}}
+        <Frame clinic={{name: stage.clinic, letter: "ن", logo: stage.logo ? {url: stage.logo} : undefined}}
                destinations={DESTINATIONS.slice(0, stage.destinations).map(([id, label, icon]) => ({id, label, icon, href: `?${id}`}))}
                current="today" onNavigate={log} person="سلمى" onLock={() => log("lock")} onReport={() => log("report")}
                bell={{count: stage.waiting, onPress: () => log("bell")}}

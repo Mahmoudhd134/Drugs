@@ -22,9 +22,12 @@ const nothing = () => undefined;
 const button = (name = "سجّل") => screen.getByRole("button", {name});
 const press = (user: UserEvent) => user.click(button());
 const choose = async (user: UserEvent) => {
-    // After an act the menu closes; it stays when the act can't be recorded, and then the item is still in it
-    if (!screen.queryByRole("menuitem", {name: /^سجّل/})) await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
-    if (!screen.queryByRole("menu")) await user.click(screen.getByRole("button", {name: "خيارات أكثر"}));
+    // After an act the menu closes, and is still there while it leaves; it stays open when the act can't be recorded
+    const opener = screen.getByRole("button", {name: "خيارات أكثر", hidden: true});
+    if (opener.getAttribute("aria-expanded") !== "true") {
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+        await user.click(opener);
+    }
     await screen.findByRole("menu");
     await user.click(screen.getByRole("menuitem", {name: /^سجّل/}));
 };
@@ -53,10 +56,15 @@ describe("What an act answers @area:ux", () => {
         const onPress = vi.fn((): Outcome | Promise<Outcome> => when === "later" ? Promise.resolve(outcome) : outcome);
         const clock = stopClock();
         const {user} = await show(<PressGuard><Button onPress={onPress}>سجّل</Button></PressGuard>);
+        const seen: string[] = [`now ${performance.now()}`];
+        for (const type of ["keydown", "keypress", "keyup", "click"]) {
+            window.addEventListener(type, event => seen.push(`${type} in, ${event.defaultPrevented}`), {capture: true});
+            document.addEventListener(type, event => seen.push(`${type} out, ${event.defaultPrevented}, ${(event.target as Element).tagName}`));
+        }
         await user.tab();
         expect(button()).toHaveFocus();
         await user.keyboard("{Enter}");
-        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(onPress, seen.join("; ")).toHaveBeenCalledTimes(1);
         await clock.pass(900);
         await user.keyboard("{Enter}");
         expect(onPress).toHaveBeenCalledTimes(soon);
