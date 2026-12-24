@@ -146,20 +146,62 @@ const secondPresses = (press: Way, by: string) => {
         for (const [second, where] of [[0, "on the same item's place"], [1, "on the next item's place"], [2, "on the last item's place"]] as const)
             test(`${by}, a second press ${gap} ms after an item, ${where}, does nothing and never reaches the line under it @PART-240`, secondPress(press, gap, second));
 };
-/** The answer comes 100 ms after the press: it wasn't done, so only a double press is kept away. */
-const shortAfterNotDone = (press: Way) => async ({page}: { page: Page }) => {
-    await openStopped(page, "Menus over lines", {answer: "fail", wait: 100});
-    const [{spot, under}] = await openOverLines(page, press);
-    await press(page, spot);
-    for (const wait of [200, 200]) {
+/** Presses where the menu stood, at each of these times after the last, and nothing is done; then once more, and the line acts. */
+const deafWhereItStood = async (page: Page, press: Way, spot: Spot, waits: number[], under: string) => {
+    for (const wait of waits) {
         await page.clock.runFor(wait);
         await press(page, spot);
-        expect(await logOf(page), "a double press doesn't reach the line under it").toEqual([`undo ${FIRST}`]);
+        expect(await logOf(page), `${wait} ms after the last: the line under it isn't reached`).toEqual([`undo ${FIRST}`]);
     }
     await page.clock.runFor(100);
     await press(page, spot);
-    await expect.poll(() => logOf(page), {message: "at half a second the line acts"}).toEqual([`undo ${FIRST}`, `enter ${under}`]);
+    await expect.poll(() => logOf(page), {message: "3 seconds after the answer the line acts"}).toEqual([`undo ${FIRST}`, `enter ${under}`]);
     await page.clock.resume();
+};
+/** The answer comes 100 ms after the press: from there the 3 seconds. */
+const afterNotDone = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Menus over lines", {answer: "fail", wait: 100});
+    const [{spot, under}] = await openOverLines(page, press);
+    await press(page, spot);
+    await page.clock.runFor(100);
+    await deafWhereItStood(page, press, spot, [0, 450, 1_050, 1_400], under);
+};
+const SLOW = 4_000;
+/** Longer than the 3 seconds: as long as the act runs, and from its answer 3 more. */
+const afterASlowAnswer = (press: Way, answer: "ok" | "fail") => async ({page}: { page: Page }) => {
+    await openStopped(page, "Menus over lines", {answer, wait: SLOW});
+    const [{spot, under}] = await openOverLines(page, press);
+    await press(page, spot);
+    // Pressed at 100, 3100 and 3900 ms; the answer at 4000; then up to 2900 after it
+    await deafWhereItStood(page, press, spot, [100, 3_000, 800, 100, 1_500, 1_400], under);
+};
+/** The mouse that leaves the place frees it, as after a done act. */
+const afterNotDoneTheMouseLeaves = async ({page}: { page: Page }) => {
+    await openStopped(page, "Menus over lines", {answer: "fail", wait: 100});
+    const [{spot, under}] = await openOverLines(page, byMouse);
+    await byMouse(page, spot);
+    await page.clock.runFor(600);
+    await page.mouse.move(...await middleOf(button(page, "أدخل نعمة")), {steps: 5});
+    await page.mouse.move(...spot, {steps: 5});
+    await byMouse(page, spot);
+    await expect.poll(() => logOf(page)).toEqual([`undo ${FIRST}`, `enter ${under}`]);
+    await page.clock.resume();
+};
+/** Not done, so it is tried again: the menu opens at once, and its item takes the press where the menu stood. */
+const triedAgain = (press: Way) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Menus over lines", {answer: "fail", wait: 100});
+    const [{spot}] = await openOverLines(page, press);
+    await press(page, spot);
+    await page.clock.runFor(100);
+    await press(page, await openMenu(page, page.locator("[aria-haspopup=menu]").first(), ITEMS[0], press));
+    await expect.poll(() => logOf(page), {message: "the same item acts again"}).toEqual([`undo ${FIRST}`, `undo ${FIRST}`]);
+    await page.clock.resume();
+};
+const notDone = (press: Way, by: string) => {
+    test(`${by}, after an item that isn't done the lines under the menu are deaf for 3 seconds from the answer @PART-242`, afterNotDone(press));
+    test(`${by}, after an item that isn't done the menu opens again at once and its item acts @PART-242`, triedAgain(press));
+    for (const [what, answer] of [["done", "ok"], ["not done", "fail"]] as const)
+        test(`${by}, an answer slower than 3 seconds, ${what}: no line under the menu is reached before it nor for 3 seconds after it @PART-281`, afterASlowAnswer(press, answer));
 };
 const openedAgain = (press: Way) => async ({page}: { page: Page }) => {
     await openStopped(page, "Menu over buttons");
@@ -176,7 +218,8 @@ test.describe("Parts: the menu's acts @area:ux", () => {
     onlyOnce();
 
     secondPresses(byMouse, "by mouse");
-    test("by mouse, after an item that isn't done the lines under the menu are deaf for half a second only @PART-242", shortAfterNotDone(byMouse));
+    notDone(byMouse, "by mouse");
+    test("when the mouse leaves the place where the menu stood after an item that isn't done, the line under it acts @PART-242", afterNotDoneTheMouseLeaves);
     test("by mouse, a menu opened again where it stood takes its press @PART-243", openedAgain(byMouse));
 
     test("when the mouse leaves the place where the menu stood and comes back, the line under it acts at once @PART-240", async ({page}) => {
@@ -193,7 +236,7 @@ test.describe("Parts: the menu's acts @area:ux", () => {
     });
 
     test("by mouse the place of a line that its menu took away is deaf for 3 seconds @PART-238", guardedPlace(byMouse));
-    test("by mouse an act that isn't done leaves the line free at once @PART-238", freeAfterNotDone(byMouse));
+    test("by mouse an act that isn't done leaves the line beside the menu free at once @PART-238", freeAfterNotDone(byMouse));
     test("a double click on an item is one act, and nothing under it is pressed @PART-239", doublePress(byMouse, (page, spot) => page.mouse.dblclick(...spot)));
     for (const gap of [100, 200]) test(`two clicks on an item ${gap} ms apart are one act, and nothing under it is pressed @PART-239`, doublePress(byMouse, twiceIn(byMouse, gap), gap));
 
@@ -257,11 +300,11 @@ test.describe("Parts: the menu's acts by touch @area:ux", () => {
     onlyOnce("ar-phone");
 
     secondPresses(byTouch, "by touch");
-    test("by touch, after an item that isn't done the lines under the menu are deaf for half a second only @PART-242", shortAfterNotDone(byTouch));
+    notDone(byTouch, "by touch");
     test("by touch, a menu opened again where it stood takes its press @PART-243", openedAgain(byTouch));
 
     test("by touch the place of a line that its menu took away is deaf for 3 seconds @PART-238", guardedPlace(byTouch));
-    test("by touch an act that isn't done leaves the line free at once @PART-238", freeAfterNotDone(byTouch));
+    test("by touch an act that isn't done leaves the line beside the menu free at once @PART-238", freeAfterNotDone(byTouch));
     test("a double tap on an item is one act, and nothing under it is pressed @PART-239", doublePress(byTouch, async (page, spot) => {
         await byTouch(page, spot);
         await byTouch(page, spot);
