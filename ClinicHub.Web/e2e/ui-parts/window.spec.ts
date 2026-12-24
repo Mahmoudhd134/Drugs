@@ -159,14 +159,17 @@ test.describe("Parts: after a window @area:ux", () => {
         await expectDeaf(page, (x, y) => page.mouse.click(x, y));
     });
 
-    test("closed without its act, the next press in its place acts at once @PART-191", async ({page}) => {
+    test("closed without its act, only a double press is kept away from what lies there @PART-191", async ({page}) => {
         const {dialog, middle} = await openOverList(page);
         const place = await middle("ليس الآن");
         await page.mouse.click(...place);
         await page.clock.runFor(300);
         await expect(dialog).toBeHidden();
         await page.mouse.click(...place);
-        await expect.poll(() => logOf(page)).toEqual([expect.stringMatching(/^line /)]);
+        expect(await logOf(page), "within half a second nothing").toEqual([]);
+        await page.clock.runFor(200);
+        await page.mouse.click(...place);
+        await expect.poll(() => logOf(page), {message: "at half a second the line acts"}).toEqual([expect.stringMatching(/^line /)]);
         await page.clock.resume();
     });
 });

@@ -231,7 +231,7 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
-| PART-191 | Given a window closed by its act over a list, when its place is pressed again 0.3, 0.6 and 2.9 seconds later, by mouse or touch, then nothing under it is pressed; at 3 seconds it is. Closed without its act, the next press acts at once | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
+| PART-191 | Given a window closed by its act over a list, when its place is pressed again 0.3, 0.6 and 2.9 seconds later, by mouse or touch, then nothing under it is pressed; at 3 seconds it is. Closed without its act, a press there does nothing for half a second, the time of a double press; after that it acts | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |
 | PART-192 | Given a window closed by its act, when Enter comes 0.35 and 0.9 seconds later, then it doesn't open again; at 1 second it does. Closed without its act, Enter opens it at once | P0 | ui | [ui-parts](../../design/ui-parts.md), A4 |
 | PART-194 | Given a menu item whose act still runs, when it is chosen again, then the act runs once and it shows that it works; after the answer it can be chosen again | P0 | ui | [ui-parts](../../design/ui-parts.md), A4 |
 | PART-195 | Given a day that doesn't exist typed (31 11, 31 2, 31 4, 29 2 of a common year), then the page never gets another day, what was typed stays, and the field is wrong with its sentence | P0 | ui | [ui-parts](../../design/ui-parts.md), P10 |
