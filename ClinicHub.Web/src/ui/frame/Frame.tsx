@@ -58,6 +58,8 @@ export const Frame = ({
     const bar = useRef<HTMLElement>(null);
     const barRow = useRef<HTMLDivElement>(null);
     const barEnd = useRef<HTMLDivElement>(null);
+    /** It had the focus as it changed its place in the page. */
+    const isEndFocused = useRef(false);
     const callBox = useRef<HTMLDivElement>(null);
     const searchBox = useRef<HTMLDivElement>(null);
     const room = useRef<HTMLDivElement>(null);
@@ -115,11 +117,18 @@ export const Frame = ({
             };
             // First everything goes to its place, and is measured there: the call's room is as high as it is in the end
             if (areIcons !== sizes.areIcons) return setSizes({...sizes, areIcons});
-            if (next.isUnder !== sizes.isUnder) return setSizes({...sizes, isUnder: next.isUnder});
+            if (next.isUnder !== sizes.isUnder) {
+                isEndFocused.current = Boolean(barEnd.current?.contains(document.activeElement));
+                return setSizes({...sizes, isUnder: next.isUnder});
+            }
             if ((Object.keys(next) as (keyof Sizes)[]).some(key => next[key] !== sizes[key])) setSizes(next);
         };
         measure.current();
     });
+    useLayoutEffect(() => {
+        if (isEndFocused.current) barEnd.current?.querySelector("button")?.focus({preventScroll: true});
+        isEndFocused.current = false;
+    }, [sizes.isUnder]);
     useEffect(() => {
         // Before the browser paints, so what depends on a size is never seen in its old place
         const observer = new ResizeObserver(() => flushSync(() => measure.current()));
@@ -127,7 +136,7 @@ export const Frame = ({
         for (const element of [bar.current, barEnd.current, callBox.current, searchBox.current, offlineBox.current, bottom.current, stripBox, mainBox, ...words])
             if (element) observer.observe(element);
         return () => observer.disconnect();
-    }, [isOffline, hasSearch, hasMainButton, hasLock, hasReport, isCalled, stripBox, mainBox]);
+    }, [isOffline, hasSearch, hasMainButton, hasLock, hasReport, isCalled, sizes.isUnder, stripBox, mainBox]);
 
     // A call that was there when the page opened, or came with the first answer, came over nothing: its room only follows its
     // height, which changes when the font arrives. Held, that would hide the top of the page. Once it is gone, or the first
@@ -157,6 +166,23 @@ export const Frame = ({
     const onSearchFocus = ({target}: FocusEvent) => {
         if (!isSearchOpen && target.matches("input")) setIsTyping(true);
     };
+
+    // Tab follows what is seen: a call under the bar comes after what stands in it. The call itself never moves in the page, or
+    // it could go unread
+    const barEndPart = (
+        <div ref={barEnd} className={cx("items-center gap-x-2", isCalled ? "hidden shrink-0 computer:flex" : "flex computer:shrink-999999", (!isCalled || sizes.isUnder) && "computer:ms-auto")}>
+            {!isCalled && (
+                <>
+                    {onReport && <span className="hidden computer:block"><BarButton icon={Flag} isIcon={sizes.areIcons} onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>}
+                    {bell && <Bell {...bell}/>}
+                    {account?.length
+                        ? <span className="hidden computer:block"><PersonMenu person={person} items={account}/></span>
+                        : <span className="hidden px-2 computer:block"><Words>{person}</Words></span>}
+                </>
+            )}
+            {onLock && <span className="hidden computer:block"><BarButton icon={Lock} isIcon={sizes.areIcons} onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>}
+        </div>
+    );
 
     return (
         <FrameContext value={place}>
@@ -189,6 +215,7 @@ export const Frame = ({
                                 {search}
                             </div>
                         )}
+                        {sizes.isUnder && barEndPart}
                         {/* It has the height of the bar, whatever its own is: the rest lies over the page and moves nothing */}
                         <div
                             className={cx(
@@ -203,18 +230,7 @@ export const Frame = ({
                             </div>
                         </div>
                         {isCalled && sizes.call > 0 && <div aria-hidden style={{blockSize: sizes.call}} className="absolute inset-x-0 top-full -z-1 bg-bar computer:hidden"/>}
-                        <div ref={barEnd} className={cx("items-center gap-x-2", isCalled ? "hidden shrink-0 computer:flex" : "flex computer:shrink-999999", (!isCalled || sizes.isUnder) && "computer:ms-auto")}>
-                            {!isCalled && (
-                                <>
-                                    {onReport && <span className="hidden computer:block"><BarButton icon={Flag} isIcon={sizes.areIcons} onPress={onReport}>{t("ui.problemOrRequest")}</BarButton></span>}
-                                    {bell && <Bell {...bell}/>}
-                                    {account?.length
-                                        ? <span className="hidden computer:block"><PersonMenu person={person} items={account}/></span>
-                                        : <span className="hidden px-2 computer:block"><Words>{person}</Words></span>}
-                                </>
-                            )}
-                            {onLock && <span className="hidden computer:block"><BarButton icon={Lock} isIcon={sizes.areIcons} onPress={onLock}>{t("ui.lockOrSwitch")}</BarButton></span>}
-                        </div>
+                        {!sizes.isUnder && barEndPart}
                     </div>
                 </header>
 
