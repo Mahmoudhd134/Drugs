@@ -6,16 +6,17 @@ namespace ClinicHub.Application.Features.Foundation.Contract;
 public interface IVersions
 {
     /// <summary>Keeps the draft. <paramref name="seen"/> is what this person had open; anything newer by now is <c>changedByOther</c>.</summary>
-    Task<Result<Draft>> SaveDraftAsync(VersionedThing thing, string content, SeenVersion seen, CancellationToken cancellationToken = default);
+    Task<Result<Draft>> SaveDraftAsync(Subject thing, string content, SeenVersion seen, CancellationToken cancellationToken = default);
     /// <summary>Null when there is no draft.</summary>
-    Task<Result<Draft>> GetDraftAsync(VersionedThing thing, CancellationToken cancellationToken = default);
-    /// <summary>The draft becomes the newest version; its number comes back.</summary>
-    Task<Result<int>> PublishAsync(VersionedThing thing, CancellationToken cancellationToken = default);
+    Task<Result<Draft>> GetDraftAsync(Subject thing, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The draft becomes the newest version; its number comes back. Only the draft in <paramref name="seen"/>, the one this
+    /// person had open or just saved: changed since, published already or never seen, it is <c>changedByOther</c>.
+    /// </summary>
+    Task<Result<int>> PublishAsync(Subject thing, SeenVersion seen, CancellationToken cancellationToken = default);
     /// <summary>The newest published version, or the one with this number. Null when there is none; never a draft.</summary>
-    Task<Result<PublishedVersion>> GetPublishedAsync(VersionedThing thing, int? number = null, CancellationToken cancellationToken = default);
+    Task<Result<PublishedVersion>> GetPublishedAsync(Subject thing, int? number = null, CancellationToken cancellationToken = default);
 }
-
-public sealed record VersionedThing(string Kind, string Id);
 
 /// <summary>What a person had open when they began to change it: a draft, else a published version, else nothing.</summary>
 /// <param name="DraftChangedAt">The draft's <see cref="Draft.ChangedAt"/>; null = there was no draft.</param>

@@ -6,6 +6,9 @@ namespace ClinicHub.Application.Common.Abstractions;
 /// </summary>
 public interface IAfterCommit
 {
+    /// <summary>A transaction is open, whoever opened it: an action doesn't run before its commit.</summary>
+    bool IsInTransaction { get; }
+
     /// <summary>
     /// Inside a transaction of <see cref="ITransactionRunner"/>: runs once, after the outermost one committed. Forgotten when
     /// it rolls back, at every retry, and when the inner command that queued it goes back to its savepoint. No transaction

@@ -52,6 +52,7 @@ internal sealed class TimedWorkRound(
         {
             await using var scope = scopes.CreateAsyncScope();
             var services = scope.ServiceProvider;
+            services.GetRequiredService<ISystemCaller>().Enter();
             using var inClinic = services.GetRequiredService<IClinicScope>().Use(task.ClinicId);
 
             if (!await services.GetRequiredService<IOpenClinic>().IsOpenAsync(cancellationToken))
@@ -60,8 +61,12 @@ internal sealed class TimedWorkRound(
             if (work is null || !await work.IsStillNeededAsync(task.Subject, cancellationToken))
                 return new TimedAnswer(TimedState.NoLongerNeeded);
 
-            await work.RunAsync(task.Subject, cancellationToken);
-            return new TimedAnswer(TimedState.Done);
+            var result = await work.RunAsync(task.Subject, cancellationToken);
+            if (result.IsSuccess)
+                return new TimedAnswer(TimedState.Done);
+            logger.LogWarning("Timed work {Work} was refused in clinic {ClinicId} (task {TaskId}): {ErrorCodes}",
+                task.Work, task.ClinicId, task.Id, string.Join(", ", result.Errors.Select(e => e.Code)));
+            return new TimedAnswer(TimedState.Failed, FailureKind.Refused);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

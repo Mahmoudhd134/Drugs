@@ -1,5 +1,6 @@
 using ClinicHub.Application.Common.Abstractions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
@@ -51,8 +52,35 @@ public sealed class TransactionRunner(AppDbContext db, ILogger<TransactionRunner
         }
     }
 
-    public Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken = default) =>
-        db.Database.CurrentTransaction is { } current ? JoinAsync(current, read, _ => true, cancellationToken) : read(cancellationToken);
+    public async Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken = default)
+    {
+        var added = new List<EntityEntry>();
+        void Remember(object sender, EntityTrackedEventArgs tracked)
+        {
+            if (!tracked.FromQuery)
+                added.Add(tracked.Entry);
+        }
+
+        db.ChangeTracker.Tracked += Remember;
+        try
+        {
+            return db.Database.CurrentTransaction is { } current
+                ? await JoinAsync(current, read, _ => true, cancellationToken)
+                : await read(cancellationToken);
+        }
+        catch
+        {
+            foreach (var entry in added)
+                entry.State = EntityState.Detached;
+            throw;
+        }
+        finally
+        {
+            db.ChangeTracker.Tracked -= Remember;
+        }
+    }
+
+    public bool IsInTransaction => db.Database.CurrentTransaction is not null;
 
     /// <inheritdoc cref="IAfterCommit.AddAsync" />
     async Task IAfterCommit.AddAsync(Func<CancellationToken, Task> action)

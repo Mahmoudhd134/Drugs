@@ -15,7 +15,7 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
     /// <summary>SQLSTATE of a unique index's refusal.</summary>
     private const string UniqueViolation = "23505";
 
-    public async Task<Result<Draft>> SaveDraftAsync(VersionedThing thing, string content, SeenVersion seen, CancellationToken cancellationToken = default)
+    public async Task<Result<Draft>> SaveDraftAsync(Subject thing, string content, SeenVersion seen, CancellationToken cancellationToken = default)
     {
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
@@ -28,7 +28,7 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
         return saved is null ? FoundationErrors.ChangedByOther : saved;
     }
 
-    public async Task<Result<Draft>> GetDraftAsync(VersionedThing thing, CancellationToken cancellationToken = default)
+    public async Task<Result<Draft>> GetDraftAsync(Subject thing, CancellationToken cancellationToken = default)
     {
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
@@ -36,18 +36,19 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
         return draft is null ? null : new Draft(ContentOf(draft), draft.At);
     }
 
-    public async Task<Result<int>> PublishAsync(VersionedThing thing, CancellationToken cancellationToken = default)
+    public async Task<Result<int>> PublishAsync(Subject thing, SeenVersion seen, CancellationToken cancellationToken = default)
     {
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
         var draft = await FindDraftAsync(thing, cancellationToken);
-        // Someone published it first
-        if (draft is null)
+        // Someone published it first, or changed it since this person saw it
+        if (draft is null || draft.At != seen.DraftChangedAt)
             return FoundationErrors.ChangedByOther;
         var number = (await NewestNumberAsync(thing, cancellationToken) ?? 0) + 1;
-        // The draft's own row becomes the version. Of two people at once the second waits here, then finds no draft
+        // The draft's own row becomes the version. Of two people at once the second waits here, then finds no draft, or
+        // another content than the one they saw
         var published = await db.FoundationEntries
-            .Where(e => e.Id == draft.Id && e.Kind == FoundationEntryKind.Draft)
+            .Where(e => e.Id == draft.Id && e.Kind == FoundationEntryKind.Draft && e.At == draft.At)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.Kind, FoundationEntryKind.Version)
                 .SetProperty(e => e.Number, number)
@@ -56,7 +57,7 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
         return published == 0 ? FoundationErrors.ChangedByOther : number;
     }
 
-    public async Task<Result<PublishedVersion>> GetPublishedAsync(VersionedThing thing, int? number = null, CancellationToken cancellationToken = default)
+    public async Task<Result<PublishedVersion>> GetPublishedAsync(Subject thing, int? number = null, CancellationToken cancellationToken = default)
     {
         if (!await clinic.IsTrialAsync(cancellationToken))
             return FoundationErrors.NotReleased;
@@ -68,7 +69,7 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
     }
 
     /// <summary>Null when someone else's draft came first, also when it is published by now.</summary>
-    private async Task<Draft> AddDraftAsync(VersionedThing thing, string content, int? seenNumber, CancellationToken cancellationToken)
+    private async Task<Draft> AddDraftAsync(Subject thing, string content, int? seenNumber, CancellationToken cancellationToken)
     {
         // What the caller hasn't saved yet goes first, so that a refusal below is only about the draft
         await db.SaveChangesAsync(cancellationToken);
@@ -77,7 +78,7 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
             Kind = FoundationEntryKind.Draft,
             StaffId = currentUser.StaffId,
             At = Now(),
-            Subject = SubjectOf(thing),
+            Subject = FoundationGuard.TextOf(thing),
             Data = DataOf(content),
         };
         db.FoundationEntries.Add(draft);
@@ -117,23 +118,21 @@ internal sealed class TemporaryVersions(ICurrentClinic clinic, IAppDbContext db,
         return changed == 0 ? null : new Draft(content, at);
     }
 
-    private Task<FoundationEntry> FindDraftAsync(VersionedThing thing, CancellationToken cancellationToken)
+    private Task<FoundationEntry> FindDraftAsync(Subject thing, CancellationToken cancellationToken)
     {
-        var subject = SubjectOf(thing);
+        var subject = FoundationGuard.TextOf(thing);
         return db.FoundationEntries.AsNoTracking()
             .FirstOrDefaultAsync(e => e.Kind == FoundationEntryKind.Draft && e.Subject == subject, cancellationToken);
     }
 
-    private IQueryable<FoundationEntry> VersionsOf(VersionedThing thing)
+    private IQueryable<FoundationEntry> VersionsOf(Subject thing)
     {
-        var subject = SubjectOf(thing);
+        var subject = FoundationGuard.TextOf(thing);
         return db.FoundationEntries.Where(e => e.Kind == FoundationEntryKind.Version && e.Subject == subject);
     }
 
-    private Task<int?> NewestNumberAsync(VersionedThing thing, CancellationToken cancellationToken) =>
+    private Task<int?> NewestNumberAsync(Subject thing, CancellationToken cancellationToken) =>
         VersionsOf(thing).MaxAsync(e => e.Number, cancellationToken);
-
-    private static string SubjectOf(VersionedThing thing) => $"{thing.Kind}:{thing.Id}";
 
     /// <summary>To the microsecond, as the column keeps it: what is answered equals what is read later.</summary>
     private DateTime Now()
