@@ -80,6 +80,10 @@ internal sealed class TimedWorkRound(
                 task.Work, task.ClinicId, task.Id, failure, exception.GetType().FullName);
             return new TimedAnswer(TimedState.Failed, failure);
         }
+        finally
+        {
+            await limit.EndAsync();
+        }
     }
 
     private async Task<TimedAnswer> DoAsync(TimedTask task, CancellationToken cancellationToken)

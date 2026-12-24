@@ -23,6 +23,7 @@ Sources: [foundation tech § Places](../../features/foundation/tech.md#places), 
 | PLACE-034 | Given two modules registered at one line, then it throws and names both; one registered without a line throws when the place is read | P1 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-035 | Given a line read inside a transaction whose module hides its own failed query, then it is failed at its own place, the others answer, and the caller's own is saved | P1 | api | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-036 | Given the setup page when what the modules say couldn't be read, then the names stay, with «لم نستطع عرض هذا الجزء» and «حاول مرة أخرى» once above them; a press asks for everything again | P1 | ui | [foundation tech § Mechanisms](../../features/foundation/tech.md#mechanisms-and-their-temporary-answers) |
+| PLACE-037 | Given «حاول مرة أخرى» was pressed, when the part is gone or the whole place came back, then the focus goes to the heading above; when it fails again it stays on the button; whoever moved it meanwhile keeps it there | P1 | ui | [foundation tech § The focus after "Try again"](../../features/foundation/tech.md#the-focus-after-try-again) |
 | PLACE-029 | Given the application's assemblies, then no example module is in them | P0 | unit | [foundation tech § Testing notes](../../features/foundation/tech.md#testing-notes) |
 
 ## The menu, the setup page and the first screen

@@ -119,6 +119,49 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
         await waitFor(() => expect(read(items()[2].textContent)).toBe(services + said.services));
         expect(place.asked()).toEqual(["all", "all"]);
         expect(screen.queryByText(t.failed)).not.toBeInTheDocument();
+        // The whole place came back, no line of it: the page's heading
+        await waitFor(() => expect(screen.getByRole("heading", {name: t.setup})).toHaveFocus());
+    });
+
+    test("the setup page when nothing could be read, twice: it goes on saying so, once, and the focus stays on the button @PLACE-036 @PLACE-037", async () => {
+        const place = aPlace(saysServices);
+        place.ask.mockRejectedValue(new Error("example fault"));
+        const {user} = await open("the setup page", place.ask);
+        await user.click(await within(main()).findByRole("button", {name: reads(t.tryAgain)}));
+        await waitFor(() => expect(place.asked()).toEqual(["all", "all"]));
+        await waitFor(() => expect(within(main()).getByRole("button", {name: reads(t.tryAgain)})).toHaveFocus());
+        expect(screen.getAllByText(t.failed)).toHaveLength(1);
+        expect(items().map(item => read(item.textContent))).toEqual(t.lines);
+    });
+
+    test("a part that is gone when it is asked again: the focus goes to the heading over the place @PLACE-037", async () => {
+        const place = aPlace(saysServices, failsAt("printouts"));
+        const {user} = await open("a module's screen", place.ask);
+        const again = await screen.findByRole("button", {name: reads(`${t.tryAgain}: ${printouts}`)});
+        place.ask.mockResolvedValueOnce([]);
+        await user.click(again);
+        await waitFor(() => expect(items().map(item => read(item.textContent))).toEqual([services + said.services]));
+        await waitFor(() => expect(screen.getByRole("heading", {name: said.heading})).toHaveFocus());
+    });
+
+    test("whoever went on to something else while a part is asked again stays there @PLACE-037", async () => {
+        const place = aPlace(saysServices, failsAt("printouts"));
+        const {user} = await open("the setup page", place.ask);
+        const again = await screen.findByRole("button", {name: reads(`${t.tryAgain}: ${printouts}`)});
+        type Answer = Awaited<ReturnType<typeof place.ask>>;
+        let answer: (said: Answer) => void = () => undefined;
+        place.ask.mockReturnValueOnce(new Promise(resolve => {
+            answer = resolve;
+        }));
+        await user.click(again);
+        const more = screen.getByRole("button", {name: reads(t.moreOptions)});
+        act(() => more.focus());
+        await act(async () => answer([saysPrintouts]));
+        await waitFor(() => expect(read(lineOf(printouts).textContent)).toBe(printouts + said.printouts));
+        await act(async () => {
+            await new Promise(resolve => setTimeout(resolve, 50));
+        });
+        expect(more).toHaveFocus();
     });
 
     test("a part that fails again keeps saying so, with its button @PLACE-005", async () => {
@@ -127,7 +170,7 @@ describe.each(["ar", "en"] as const)("what the modules announce, on a screen (%s
         await user.click(await screen.findByRole("button", {name: reads(`${t.tryAgain}: ${printouts}`)}));
         await waitFor(() => expect(place.asked()).toEqual(["all", "printouts"]));
         expect(within(lineOf(printouts)).getByText(t.failed)).toBeInTheDocument();
-        expect(within(lineOf(printouts)).getByRole("button")).toBeInTheDocument();
+        await waitFor(() => expect(within(lineOf(printouts)).getByRole("button")).toHaveFocus());
         expect(read(lineOf(services).textContent)).toBe(services + said.services);
     });
 });

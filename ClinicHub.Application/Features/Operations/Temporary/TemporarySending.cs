@@ -119,5 +119,9 @@ internal sealed class TemporarySending(
             logger.LogError("The carrier failed: {ExceptionType}", exception.GetType().FullName);
             return new SendAnswer(SendState.NotDelivered, FailureKind.Fault);
         }
+        finally
+        {
+            await limit.EndAsync();
+        }
     }
 }
