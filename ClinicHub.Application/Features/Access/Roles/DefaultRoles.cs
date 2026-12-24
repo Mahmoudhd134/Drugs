@@ -31,7 +31,7 @@ public static class DefaultRoles
         (Assistant, ClinicPermissions.Ordinary.Except(AssistantDenied).ToList()),
     ];
 
-    /// <summary>A trial clinic's: each role but the Owner holds the keys of the words suggested for it (<see cref="PermissionWords"/>).</summary>
+    /// <summary>A trial clinic's: each role but the Owner holds the keys of the base words suggested for it (<see cref="PermissionWords"/>), and none of a sold feature.</summary>
     public static readonly IReadOnlyList<(string Name, IReadOnlyList<string> Permissions)> TrialTemplates =
     [
         (Owner, null),
@@ -43,6 +43,9 @@ public static class DefaultRoles
 
     public static IReadOnlyList<(string Name, IReadOnlyList<string> Permissions)> Of(bool isTrial) => isTrial ? TrialTemplates : Templates;
 
-    private static List<string> SuggestedFor(string role) =>
-        PermissionWords.All.Where(w => w.SuggestedFor.Contains(role)).SelectMany(w => w.Keys).ToList();
+    private static List<string> SuggestedFor(string role)
+    {
+        var ofTheBase = PermissionCatalog.All.Where(p => p.Feature == Feature.Base).Select(p => p.Key).ToHashSet();
+        return PermissionWords.All.Where(w => w.SuggestedFor.Contains(role)).SelectMany(w => w.Keys).Where(ofTheBase.Contains).ToList();
+    }
 }

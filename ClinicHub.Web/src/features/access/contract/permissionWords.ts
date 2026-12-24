@@ -6,7 +6,11 @@ import {type Permission, PERMISSIONS} from "../permissions.ts";
  */
 export const PERMISSION_GROUPS = ["patients", "visit", "files", "prescriptionsAndPrintouts", "bookingAndQueue", "clinic"] as const;
 
-export type PermissionGroup = (typeof PERMISSION_GROUPS)[number];
+/** After the six: the sold features that have permissions, each a group under its own name (`features.<group>`). */
+export const SOLD_GROUPS = ["staffAndPermissions"] as const;
+
+export type SoldGroup = (typeof SOLD_GROUPS)[number];
+export type PermissionGroup = (typeof PERMISSION_GROUPS)[number] | SoldGroup;
 export type PermissionWord = { name: string; group: PermissionGroup; keys: readonly Permission[] };
 
 export const PERMISSION_WORDS: readonly PermissionWord[] = [
@@ -51,12 +55,19 @@ export const PERMISSION_WORDS: readonly PermissionWord[] = [
     {name: "downloadsData", group: "clinic", keys: [PERMISSIONS.clinic.downloadData]},
     {name: "seesDayNumbers", group: "clinic", keys: [PERMISSIONS.clinic.dayNumbers]},
     {name: "sendsRequests", group: "clinic", keys: [PERMISSIONS.clinic.sendRequests]},
+    {name: "addsStaff", group: "staffAndPermissions", keys: [PERMISSIONS.staff.add]},
+    {name: "changesStaffJob", group: "staffAndPermissions", keys: [PERMISSIONS.staff.changeJob]},
+    {name: "editsJobs", group: "staffAndPermissions", keys: [PERMISSIONS.staff.editJobs]},
 ];
 
 const OLDER_WORDS: readonly string[] = ["managesDrugs", "managesProtocols", "writesPrescriptions"];
 /** Its text: the three older words have their own, every other one is said by its one key. */
 export const wordTextKey = ({name, keys}: { name: string; keys: readonly string[] }) =>
     OLDER_WORDS.includes(name) ? `permissionWords.${name}` : `permissions.${keys[0]}`;
+
+/** The text of a group's name: a sold feature's is the feature's own. */
+export const groupTextKey = (group: PermissionGroup) =>
+    SOLD_GROUPS.some(sold => sold === group) ? `features.${group}` : `permissionGroups.${group}`;
 
 /** What a key needs, directly: a written copy of `[Requires]` (Common/Access/Permissions.<Module>.cs), since `GET /permissions` has the older keys only. */
 export const PERMISSION_NEEDS: Partial<Record<Permission, readonly Permission[]>> = {
