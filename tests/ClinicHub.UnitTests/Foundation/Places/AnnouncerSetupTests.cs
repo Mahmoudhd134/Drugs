@@ -159,4 +159,20 @@ public class AnnouncerSetupTests
         New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms, Seen).ShouldNotBeEmpty();
         New.AddAnnouncer<ISetupLeft, LeftInForms>(Part.Forms).ShouldNotBeEmpty("a place that everyone who reads it sees");
     }
+
+    public static TheoryData<string> HalfSaid => HalfSaidActs.Names;
+
+    [Theory]
+    [Trait("Case", "PLACE-075")]
+    [MemberData(nameof(HalfSaid))]
+    public void A_line_that_says_by_half_who_sees_it_keeps_the_application_from_starting_and_the_line_and_the_gap_are_named(string half)
+    {
+        static void Start(Act seenBy) => New.AddAnnouncer<ISetupLine, ExampleForms>(Part.Forms, seenBy).AddApplication(new ConfigurationBuilder().Build());
+        var (act, gap) = HalfSaidActs.Of(half);
+
+        Should.NotThrow(() => Start(HalfSaidActs.Whole));
+        var message = Should.Throw<InvalidOperationException>(() => Start(act)).Message;
+        message.ShouldContain(nameof(Part.Forms));
+        message.ShouldMatch($"(?i){gap}");
+    }
 }

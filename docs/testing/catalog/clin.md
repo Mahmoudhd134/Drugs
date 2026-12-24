@@ -6,7 +6,7 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 
 | ID | Case | P | Level | Source |
 |---|---|---|---|---|
-| CLIN-001 | Given a new clinic, ordinary or trial, then it has one place, made with it; when making the clinic fails, neither is there | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-001 | Given a new clinic, ordinary or trial, then it has one place, made with it, and so has the template of a new database; when making the clinic fails, neither is there | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-002 | Given clinics of before the change (ordinary, trial, suspended, deleted, the template), when the migration goes up, down and up, then each has one place and no other row or value changed | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-003 | Given the answers and screens of any clinic and of the platform, then nothing tells of a place, and an ordinary clinic's have the members of before | P1 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-004 | Given an example module that asks for the details, then the saved short name, phone, address and place; nothing saved: the three missing, never empty text; after a change the next question gets the new value | P0 | api | [foundation tech](../../features/foundation/tech.md) |
@@ -23,11 +23,16 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 | CLIN-016 | Given two people with the page open, when one saves the phone and the other the address, then both are saved | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-017 | Given both changed the same value, one after the other or at the same moment, then the first stays, the second gets `changedByOther` and its sentence, and what they typed stays | P0 | api+ui | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-018 | Given the same save sent twice, then it is one change with one line of history, and the second gets the first's answer; asked whether that save was done, yes, and in another clinic no | P0 | api | [foundation tech](../../features/foundation/tech.md) |
-| CLIN-021 | Given three values saved together, then one line of the change history with the person and all values before and after, in the same transaction; given the save fails, then none | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-021 | Given three values saved together, then one line of the change history with the person and all values before and after, in the same transaction; a value sent as it was stays out of it, and with nothing changed there is none; given the save fails, then none | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-029 | Given a changed phone, then the clinic's print template and what it prints are as before | P1 | api | [foundation tech](../../features/foundation/tech.md) |
-| CLIN-030 | Given what the module says on its setup line, then without a short name «الاسم المختصر ناقص. بدونه لا تُرسل رسائل للمرضى.», without a phone «رقم العيادة ناقص», with both nothing missing; neither blocks the handover | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-030 | Given what the module says on its setup line, then without a short name «الاسم المختصر ناقص. بدونه لا تُرسل رسائل للمرضى.», without a phone «رقم العيادة ناقص», with both nothing missing; neither blocks the handover, and each opens the page of the details | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-031 | Given the module's part of the download, then the two names, the phone and the address, without the platform's or a doctor's words | P1 | unit | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-037 | Given the three values saved together when someone else has changed the second one meanwhile, before it or at the same moment, then `changedByOther`, never "already saved", none of the three is written, and "was it saved?" for that press answers no; the same press sent twice is saved once and answered as saved | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-038 | Given a short name or an address with a line break, a control character or a mark that turns the text round, then `invalidText` at its field and nothing saved; the marks that only say which way a word goes (U+200E, U+200F) are allowed; all that is wrong is answered together, in the order of the page | P1 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-039 | Given a save without its operation, with an empty one, or with nothing to save, then `invalidRequest` and nothing is saved | P1 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-040 | Given the platform team in a trial clinic, then it saves the details, and the history's line names nobody of the clinic; in an ordinary clinic `notReleased` | P1 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-041 | Given an ordinary clinic, the template or the platform, then "was it saved?" answers `notReleased`; in a trial clinic any member may ask | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-042 | Given a module that saves no pieces, a piece twice, one without a name or with one over 50 letters, or without an operation, then it throws and nothing is kept; a number that was not the last, a negative one too, is `changedByOther` | P1 | api | [foundation tech](../../features/foundation/tech.md) |
 
 ## The page
 
@@ -50,6 +55,6 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 |---|---|---|---|---|
 | CLIN-032 | Given 300, 12.5 and 1250, then on screens «300 ج», «12.50 ج», «1,250 ج» and "EGP 300", "EGP 12.50", "EGP 1,250"; in a message and on paper «1,250 ج.م» | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-033 | Given an amount on a screen, then a reader hears «جنيه», not the letter | P1 | ui | [foundation tech](../../features/foundation/tech.md) |
-| CLIN-034 | Given 100 split over 3, then 33.34, 33.33, 33.33; any amount over any number adds up to itself, no part differs from another by more than a piastre; over 1 the amount; over 0 it throws | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
+| CLIN-034 | Given 100 split over 3, then 33.34, 33.33, 33.33; any amount over any number adds up to itself, no part differs from another by more than a piastre; a negative amount like the positive one, with the sign on each part; over 1 the amount; over 0 it throws | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-035 | Given 1,000 amounts of 0.10, then exactly 100, added in the application and by the database | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | CLIN-036 | Given every stored amount of money, then its column is `numeric` and its type never floating point | P1 | unit | [foundation tech](../../features/foundation/tech.md) |

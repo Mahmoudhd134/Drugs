@@ -86,6 +86,17 @@ public class PermissionCatalogDeclarationTests
     }
 
     [Fact]
+    [Trait("Case", "ACT-077")]
+    public void A_permission_that_does_not_say_whether_it_reads_medical_content_is_refused_naming_it_and_its_module()
+    {
+        var message = Should.Throw<InvalidOperationException>(() => PermissionCatalog.Complete(PermissionCatalog.Build(typeof(SilentAboutMedicalContent)))).Message;
+        foreach (var named in new[] { "exampleModule", "'packages.sell'", "medical content" }) message.ShouldContain(named, Case.Sensitive);
+        message.ShouldNotContain("packages.list");
+
+        PermissionCatalog.Complete(PermissionCatalog.Build(typeof(SaysYesAndNo))).Select(p => p.ReadsMedicalContent).ShouldBe([false, true]);
+    }
+
+    [Fact]
     [Trait("Case", "ACC-007")]
     public void A_resource_class_without_a_module_throws()
     {
@@ -175,6 +186,26 @@ public class PermissionCatalogDeclarationTests
         {
             [MedicalContent(false)] public const string List = "packages.list";
             [MedicalContent(false), Requires(List, "flies")] public const string Sell = "packages.sell";
+        }
+    }
+
+    public static class SilentAboutMedicalContent
+    {
+        [PermissionModule("exampleModule"), PartOf(Feature.SessionPackages)]
+        public static class Packages
+        {
+            [MedicalContent(false)] public const string List = "packages.list";
+            public const string Sell = "packages.sell";
+        }
+    }
+
+    public static class SaysYesAndNo
+    {
+        [PermissionModule("exampleModule"), PartOf(Feature.SessionPackages)]
+        public static class Packages
+        {
+            [MedicalContent(false)] public const string List = "packages.list";
+            [MedicalContent(true)] public const string Notes = "packages.notes";
         }
     }
 

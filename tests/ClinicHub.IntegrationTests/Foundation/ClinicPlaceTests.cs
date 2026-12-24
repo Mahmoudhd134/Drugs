@@ -34,6 +34,20 @@ public class ClinicPlaceTests(FoundationAppFixture app) : FoundationTest(app)
         (place.IsFirst, place.Address).ShouldBe((true, null));
     }
 
+    [Fact]
+    [Trait("Case", "CLIN-001")]
+    public async Task The_template_of_a_new_database_has_one_place_too_however_often_the_application_starts()
+    {
+        var template = await App.TemplateClinicIdAsync();
+
+        var place = (await PlacesAsync(template)).ShouldHaveSingleItem();
+        (place.IsFirst, place.Address).ShouldBe((true, null));
+
+        await using var again = App.CreateVariant();
+        again.Start();
+        (await PlacesAsync(template)).ShouldHaveSingleItem().Id.ShouldBe(place.Id);
+    }
+
     [Theory]
     [Trait("Case", "CLIN-001")]
     [InlineData(false)]

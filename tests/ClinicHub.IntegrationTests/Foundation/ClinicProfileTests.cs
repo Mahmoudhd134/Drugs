@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Foundation.Contract;
@@ -12,6 +13,8 @@ using ClinicHub.IntegrationTests.Foundation.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Clients;
+using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace ClinicHub.IntegrationTests.Foundation;
@@ -217,6 +220,104 @@ public class ClinicProfileTests(FoundationAppFixture app) : FoundationTest(app)
         await (await owner.SaveProfileAsync(new($"  {Letters(30)}  ", 0), new($" {Phone} ", 0), new($"  {Letters(120)} ", 0))).ShouldBeOkAsync();
 
         Values(await owner.ReadProfileAsync()).ShouldBe((Letters(30), Phone, Letters(120)));
+    }
+
+    public static TheoryData<string> WhatNoLineHolds =>
+    [
+        "\n", "\r\n", "\t", "\u0007", // a line break, a control character
+        "\u2028", "\u2029", // the other two line breaks
+        "\u202A", "\u202E", "\u2066", "\u2069", // what turns the text round: the first and the last of each kind
+    ];
+
+    [Theory]
+    [Trait("Case", "CLIN-038")]
+    [MemberData(nameof(WhatNoLineHolds))]
+    public async Task A_short_name_or_an_address_with_a_line_break_or_a_mark_that_turns_the_text_round_is_refused_at_its_field(string mark)
+    {
+        var (clinic, owner) = await TrialAsync();
+
+        await ShouldRefuseAsync(clinic, () => owner.SaveProfileAsync(shortName: new($"عيادة{mark}النور", 0), address: new(Address, 0)), "shortName", "invalidText");
+        await ShouldRefuseAsync(clinic, () => owner.SaveProfileAsync(address: new($"12 شارع{mark}النيل", 0), shortName: new(ShortName, 0)), "address", "invalidText");
+
+        await (await owner.SaveProfileAsync(new("عيادة النور", 0), address: new("12 شارع النيل", 0))).ShouldBeOkAsync();
+    }
+
+    [Theory]
+    [Trait("Case", "CLIN-038")]
+    [InlineData("\u200E")]
+    [InlineData("\u200F")]
+    public async Task A_mark_that_only_says_which_way_a_word_goes_is_allowed(string mark)
+    {
+        var (_, owner) = await TrialAsync();
+
+        await (await owner.SaveProfileAsync(new($"عيادة{mark}النور", 0), address: new($"12 شارع{mark}النيل", 0))).ShouldBeOkAsync();
+    }
+
+    [Fact]
+    [Trait("Case", "CLIN-038")]
+    public async Task All_that_is_wrong_is_answered_together_in_the_order_of_the_page()
+    {
+        var (clinic, owner) = await TrialAsync();
+        var before = await Host.DetailsRowsAsync(clinic.Id);
+
+        var marks = await (await owner.SaveProfileAsync(new("عيادة\nالنور", 0), new("1234", 0), new("12 شارع\u202Eالنيل", 0)))
+            .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalidText");
+        marks.Errors.Select(e => (e.Field, e.Code)).ShouldBe([("shortName", "invalidText"), ("phone", "clinicPhoneInvalid"), ("address", "invalidText")]);
+        var lengths = await (await owner.SaveProfileAsync(new(Letters(31), 0), new("1234", 0), new(Letters(121), 0)))
+            .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "shortNameTooLong");
+        lengths.Errors.Select(e => (e.Field, e.Code)).ShouldBe([("shortName", "shortNameTooLong"), ("phone", "clinicPhoneInvalid"), ("address", "addressTooLong")]);
+
+        (await Host.DetailsRowsAsync(clinic.Id)).ShouldBe(before);
+    }
+
+    public static TheoryData<string> MistakesOfThePage => new()
+    {
+        """{"phone":{"value":"01000000099","seen":0}}""", // no operation
+        """{"operation":"00000000-0000-0000-0000-000000000000","phone":{"value":"01000000099","seen":0}}""",
+        """{"operation":"5e0c2f6e-7f43-4a51-9d6b-0f8a4b2c1d3e"}""", // nothing to save
+        """{"operation":"5e0c2f6e-7f43-4a51-9d6b-0f8a4b2c1d3e","shortName":null,"phone":null,"address":null}""",
+    };
+
+    [Theory]
+    [Trait("Case", "CLIN-039")]
+    [MemberData(nameof(MistakesOfThePage))]
+    public async Task A_save_without_its_operation_or_with_nothing_to_save_is_refused_and_nothing_is_saved(string body)
+    {
+        var (clinic, owner) = await TrialAsync();
+        var before = await Host.DetailsRowsAsync(clinic.Id);
+
+        var problem = await (await owner.SendRawAsync(HttpMethod.Put, ProfileApi.Route, body)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalidRequest");
+
+        problem.Codes.ShouldBe(["invalidRequest"]);
+        (await Host.DetailsRowsAsync(clinic.Id)).ShouldBe(before);
+    }
+
+    // ---- The platform team ----
+
+    /// <summary>The team has no page of a clinic's details yet, so the command itself: signed in on the platform, working in the clinic.</summary>
+    private async Task<Result<ClinicProfileDto>> SaveAsTheTeamAsync(ClinicHandle clinic, string phone) =>
+        await Host.AsAsync(await Host.SuperAdminAsync(inTemplate: false), async services =>
+        {
+            using var _ = services.GetRequiredService<IClinicScope>().Use(clinic.Id);
+            return await services.GetRequiredService<ISender>().Send(new SaveClinicProfileCommand(Guid.NewGuid(), null, new ProfileChange(phone, 0), null));
+        });
+
+    [Fact]
+    [Trait("Case", "CLIN-040")]
+    public async Task The_platform_team_saves_a_trial_clinics_details_and_no_ordinary_ones()
+    {
+        var (clinic, owner) = await TrialAsync();
+        var ordinary = await Data.Clinic();
+        var before = await Host.DetailsRowsAsync(ordinary.Id);
+
+        (await SaveAsTheTeamAsync(clinic, Phone)).ShouldSucceed().Phone.ShouldBe(Phone);
+
+        (await owner.ReadProfileAsync()).Phone.ShouldBe(Phone);
+        var line = (await Host.HistoryAsync(clinic.Id)).ShouldHaveSingleItem();
+        line.StaffId.ShouldBeNull("none of the clinic's staff did it");
+
+        (await SaveAsTheTeamAsync(ordinary, Phone)).ShouldBeRefused(HttpStatusCode.Forbidden, "notReleased");
+        (await Host.DetailsRowsAsync(ordinary.Id)).ShouldBe(before);
     }
 
     // ---- The full name ----
@@ -534,6 +635,25 @@ public class ClinicProfileTests(FoundationAppFixture app) : FoundationTest(app)
             values.Select(v => (string)v["name"]!["key"]).ShouldBeUnique();
             return values.Select(v => ((string)v["before"], (string)v["after"])).ToList();
         }
+    }
+
+    [Fact]
+    [Trait("Case", "CLIN-021")]
+    public async Task A_value_sent_as_it_was_stays_out_of_the_line_and_with_nothing_changed_there_is_none()
+    {
+        var (clinic, owner) = await TrialAsync();
+        await owner.WriteProfileAsync(ShortName, Phone, Address);
+
+        // The same but for its spaces and the digits it is typed with
+        var saved = await owner.WriteProfileAsync($" {ShortName} ", "٠١٠ ٠٠٠٠ ٠٠٩٩", Address);
+        saved.Numbers.ShouldBe(new ProfileNumbers(2, 2, 2), "saved all the same");
+        (await Host.HistoryAsync(clinic.Id)).ShouldHaveSingleItem();
+
+        await owner.WriteProfileAsync(ShortName, Phone, "14 شارع النيل");
+        var lines = await Host.HistoryAsync(clinic.Id);
+        lines.Count.ShouldBe(2);
+        var value = JsonNode.Parse(lines[^1].Data)!["values"]!.AsArray().ShouldHaveSingleItem();
+        ((string)value["before"], (string)value["after"]).ShouldBe((Address, "14 شارع النيل"));
     }
 
     [Fact]
