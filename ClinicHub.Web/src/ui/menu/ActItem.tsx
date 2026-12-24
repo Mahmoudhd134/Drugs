@@ -7,7 +7,15 @@ import {useCannotRecord} from "../root/offline.ts";
 import {Words} from "../text/Words.tsx";
 import {ITEM, ITEM_TINT} from "./look.ts";
 import type {Choose} from "./OpenMenu.tsx";
+import type {Outcome, Press} from "../types.ts";
 import type {MenuItem} from "./types.ts";
+
+/** An act that opens a window has only opened it, unless it says something else. */
+const opening = (onPress: Press): Press => () => {
+    const said = (outcome: Outcome): Outcome => outcome ?? "opened";
+    const answer = onPress();
+    return answer instanceof Promise ? answer.then(said) : said(answer);
+};
 
 /** One act of a menu. The menu stays open when the act can't be done, and the reason stands under its words. */
 export const ActItem = ({item: {id: key, label, lang, icon: Icon, opensWindow, danger, records, onPress}, choose, isRunning}: { item: MenuItem; choose: Choose; isRunning: boolean }) => {
@@ -21,7 +29,7 @@ export const ActItem = ({item: {id: key, label, lang, icon: Icon, opensWindow, d
             onClick={() => {
                 if (isRunning) return;
                 if (cannotRecord) tell();
-                else choose(key, opensWindow ? () => onPress() ?? "opened" : onPress);
+                else choose(key, opensWindow ? opening(onPress) : onPress);
             }}
             aria-disabled={isOff || undefined}
             aria-busy={isRunning || undefined}
