@@ -201,4 +201,63 @@ public class LeftUnsavedTests(OperationsAppFixture app) : IntegrationTest(app)
         inside.ShouldBe(true);
         after.ShouldBe(false);
     }
+
+    /// <summary>The command is sent while its caller's block is open, so the block doesn't close before the commit.</summary>
+    [Fact]
+    [Trait("Case", "REQ-097")]
+    public async Task What_waits_for_a_commit_inside_an_open_block_may_not_write_the_shared_catalog_either()
+    {
+        bool? after = null;
+
+        await App.Factory.InScopeAsync(null, async services =>
+        {
+            using (services.Get<IClinicScope>().UseSharedCatalog())
+            {
+                (await SendAsync(services, async inner =>
+                {
+                    await inner.Get<IAfterCommit>().AddAsync(_ =>
+                    {
+                        after = inner.Get<IClinicContext>().WritingSharedCatalog;
+                        return Task.CompletedTask;
+                    });
+                    return Result.Success();
+                })).ShouldSucceed();
+                services.Get<IClinicContext>().WritingSharedCatalog.ShouldBeTrue("the caller's block is as it was");
+            }
+        });
+
+        after.ShouldBe(false);
+    }
+
+    /// <summary>Both queues: what runs only after a commit, and what runs however it ended.</summary>
+    [Theory]
+    [Trait("Case", "REQ-108")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_a_failed_action_after_the_commit_left_unsaved_is_not_saved_by_the_next_one(bool however)
+    {
+        var clinic = await Data.Clinic();
+        var (left, own) = (NewName(), NewName());
+
+        await App.Factory.InScopeAsync(clinic.Id, async services => (await SendAsync(services, async inner =>
+        {
+            await QueueAsync(inner, _ =>
+            {
+                Add(inner, left);
+                throw new InvalidOperationException("example fault");
+            });
+            await QueueAsync(inner, async _ =>
+            {
+                Add(inner, own);
+                await SaveAsync(inner);
+            });
+            return Result.Success();
+        })).ShouldSucceed());
+
+        (await ClinicsOfAsync(left)).ShouldBeEmpty();
+        (await ClinicsOfAsync(own)).ShouldBe([clinic.Id]);
+
+        Task QueueAsync(IServiceProvider inner, Func<CancellationToken, Task> action) =>
+            however ? inner.Get<IPostCommitActions>().AddAsync(action) : inner.Get<IAfterCommit>().AddAsync(action);
+    }
 }

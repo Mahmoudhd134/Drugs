@@ -1,0 +1,388 @@
+using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Results;
+using ClinicHub.Domain.Catalog;
+using ClinicHub.IntegrationTests.Harness.Assertions;
+using ClinicHub.IntegrationTests.Harness.Builders;
+using ClinicHub.IntegrationTests.Harness.Hosting;
+using ClinicHub.IntegrationTests.Operations.TestHost;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Shouldly;
+
+namespace ClinicHub.IntegrationTests.Operations;
+
+/// <summary>
+/// The rows an outer command had loaded, after something inside it changed them and failed: they have the values of before, and the outer
+/// one's next save writes its own change and nothing else (architecture § 4, transactions).
+/// </summary>
+[Collection(OperationsCollection2.Name)]
+[Trait("Area", "operations")]
+public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
+{
+    private static readonly Result Refused = Result.Failure(CommonErrors.Conflict);
+
+    /// <summary>What fails inside: a command or a read, before or after it saved.</summary>
+    public static readonly TheoryData<bool, bool> Insides = new() { { false, false }, { false, true }, { true, false }, { true, true } };
+
+    private static string NewName() => Unique.Name("Row", "صف");
+
+    private static IAppDbContext Db(IServiceProvider services) => services.Get<IAppDbContext>();
+
+    private static Task<Result> SendAsync(IServiceProvider services, Func<IServiceProvider, Task<Result>> work) => services.Get<ISender>().Send(new ExampleCommand(work));
+
+    /// <summary>Changes what is loaded, saves it or not, and fails.</summary>
+    private static async Task FailInsideAsync(IServiceProvider outer, bool isRead, bool saves, Action<IAppDbContext> change)
+    {
+        async Task ChangeAsync(IServiceProvider services)
+        {
+            change(Db(services));
+            if (saves)
+                await Db(services).SaveChangesAsync();
+        }
+
+        if (isRead)
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => outer.Get<ITransactionRunner>().ReadAsync<int>(async _ =>
+            {
+                await ChangeAsync(outer);
+                throw new InvalidOperationException("example fault");
+            }));
+            return;
+        }
+        (await SendAsync(outer, async inner =>
+        {
+            await ChangeAsync(inner);
+            return Refused;
+        })).IsSuccess.ShouldBeFalse();
+    }
+
+    private Task InOneCommandAsync(int clinicId, Func<IServiceProvider, Task> work) =>
+        App.Factory.InScopeAsync(clinicId, async services => (await SendAsync(services, async outer =>
+        {
+            await work(outer);
+            return Result.Success();
+        })).ShouldSucceed());
+
+    private static Task<Drug> DrugAsync(IAppDbContext db, int id) => db.Drugs.SingleAsync(d => d.Id == id);
+
+    private static Task<Protocol> ProtocolAsync(IAppDbContext db, int id) => db.Protocols.Include(p => p.Items).ThenInclude(i => i.Drug).SingleAsync(p => p.Id == id);
+
+    /// <summary>As it is in the table, on a connection of its own.</summary>
+    private Task<Drug> SavedDrugAsync(int id) =>
+        App.QueryDbAsync(db => db.Drugs.IgnoreQueryFilters().AsNoTracking().SingleAsync(d => d.Id == id));
+
+    private Task<Protocol> SavedProtocolAsync(int id) =>
+        App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().AsNoTracking().Include(p => p.Items).SingleAsync(p => p.Id == id));
+
+    private static List<int> DrugIdsOf(Protocol protocol) => protocol.Items.OrderBy(i => i.Order).Select(i => i.DrugId).ToList();
+
+    [Theory]
+    [Trait("Case", "REQ-101")]
+    [MemberData(nameof(Insides))]
+    public async Task A_drug_changed_inside_keeps_its_default_dosing_at_the_outer_ones_save(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic).WithDosing(Dosings.Taper("left", 4, 2));
+        var description = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await DrugAsync(Db(outer), drug.Id);
+            await FailInsideAsync(outer, isRead, saves, _ => loaded.Name = NewName());
+            loaded.Name.ShouldBe(drug.Name);
+            loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("left", 4, 2));
+            loaded.Description = description;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedDrugAsync(drug.Id);
+        saved.Name.ShouldBe(drug.Name);
+        saved.Description.ShouldBe(description);
+        saved.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("left", 4, 2));
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-101")]
+    [MemberData(nameof(Insides))]
+    public async Task A_protocol_changed_inside_keeps_its_lines_at_the_outer_ones_save(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(first, Dosings.Drops(2)).With(second);
+        var name = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            await FailInsideAsync(outer, isRead, saves, _ => loaded.Name = NewName());
+            loaded.Name.ShouldBe(protocol.Name);
+            DrugIdsOf(loaded).ShouldBe([first.Id, second.Id]);
+            loaded.Name = name;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedProtocolAsync(protocol.Id);
+        saved.Name.ShouldBe(name);
+        DrugIdsOf(saved).ShouldBe([first.Id, second.Id]);
+        saved.Items.Single(i => i.DrugId == first.Id).Dosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-102")]
+    [MemberData(nameof(Insides))]
+    public async Task A_protocol_deleted_inside_is_there_again_with_its_lines(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(first, Dosings.Drops(2)).With(second);
+        var name = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            await FailInsideAsync(outer, isRead, saves, db => db.Protocols.Remove(loaded));
+            DrugIdsOf(loaded).ShouldBe([first.Id, second.Id]);
+            loaded.Name = name;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedProtocolAsync(protocol.Id);
+        saved.Name.ShouldBe(name);
+        DrugIdsOf(saved).ShouldBe([first.Id, second.Id]);
+        saved.Items.Single(i => i.DrugId == first.Id).Dosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-102")]
+    [MemberData(nameof(Insides))]
+    public async Task A_line_deleted_inside_is_in_its_protocol_again(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(first, Dosings.Drops(2)).With(second);
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            var line = loaded.Items.Single(i => i.DrugId == first.Id);
+            await FailInsideAsync(outer, isRead, saves, _ => loaded.Items.Remove(line));
+            loaded.Items.Count(i => ReferenceEquals(i, line)).ShouldBe(1, "the same object, once");
+            DrugIdsOf(loaded).ShouldBe([first.Id, second.Id]);
+            line.Order = 9;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedProtocolAsync(protocol.Id);
+        DrugIdsOf(saved).ShouldBe([second.Id, first.Id], "the outer one's own change is saved: the first line is the last now");
+        saved.Items.Single(i => i.DrugId == first.Id).Dosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    public enum DosingChange { OneValue, AnotherOne, Emptied }
+
+    public static TheoryData<DosingChange, bool, bool> DosingChanges => Each(Enum.GetValues<DosingChange>());
+
+    public static TheoryData<bool, bool, bool> Pointings => Each([false, true]);
+
+    /// <summary>Each of them with each way of failing inside.</summary>
+    private static TheoryData<T, bool, bool> Each<T>(T[] ones)
+    {
+        var rows = new TheoryData<T, bool, bool>();
+        foreach (var one in ones)
+        {
+            foreach (var isRead in new[] { false, true })
+            {
+                rows.Add(one, isRead, false);
+                rows.Add(one, isRead, true);
+            }
+        }
+        return rows;
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-103")]
+    [MemberData(nameof(DosingChanges))]
+    public async Task A_dosing_changed_inside_has_its_values_again(DosingChange change, bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic).WithDosing(Dosings.Drops(2));
+        var description = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await DrugAsync(Db(outer), drug.Id);
+            await FailInsideAsync(outer, isRead, saves, _ =>
+            {
+                switch (change)
+                {
+                    case DosingChange.OneValue: loaded.DefaultDosing.DoseAmount = 7; break;
+                    case DosingChange.AnotherOne: loaded.DefaultDosing = Dosings.Tablets(3); break;
+                    case DosingChange.Emptied: loaded.DefaultDosing = null; break;
+                }
+            });
+            loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+            loaded.Description = description;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedDrugAsync(drug.Id);
+        saved.Description.ShouldBe(description);
+        saved.DefaultDosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    /// <summary>By its reference or by its key only: either could win over the other when the old one comes back.</summary>
+    [Theory]
+    [Trait("Case", "REQ-104")]
+    [MemberData(nameof(Pointings))]
+    public async Task A_line_pointed_to_another_drug_inside_points_to_its_own_again(bool byReference, bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var (own, other) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(own, Dosings.Drops(2));
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            var otherDrug = await DrugAsync(Db(outer), other.Id);
+            var line = loaded.Items.Single();
+            await FailInsideAsync(outer, isRead, saves, _ =>
+            {
+                if (byReference)
+                    line.Drug = otherDrug;
+                else
+                    line.DrugId = other.Id;
+            });
+            line.DrugId.ShouldBe(own.Id);
+            line.Drug.Id.ShouldBe(own.Id);
+            line.Order = 9;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = (await SavedProtocolAsync(protocol.Id)).Items.Single();
+        saved.DrugId.ShouldBe(own.Id);
+        saved.Order.ShouldBe(9);
+        saved.Dosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-105")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_list_changed_in_place_two_commands_deep_is_the_outer_ones_again(bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic).WithDosing(Dosings.Taper("both", 4, 2));
+        var description = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await DrugAsync(Db(outer), drug.Id);
+            (await SendAsync(outer, async middle =>
+            {
+                loaded.DefaultDosing.TaperSteps[0].FrequencyValue = 6;
+                if (saves)
+                    await Db(middle).SaveChangesAsync();
+                await FailInsideAsync(middle, isRead: false, saves, _ => loaded.DefaultDosing.TaperSteps[0].FrequencyValue = 8);
+                loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", 6, 2), "the middle one's");
+                // In place on what came back
+                loaded.DefaultDosing.TaperSteps[1].FrequencyValue = 5;
+                return Refused;
+            })).IsSuccess.ShouldBeFalse();
+            loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", 4, 2), "the outer one's");
+            loaded.Description = description;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedDrugAsync(drug.Id);
+        saved.Description.ShouldBe(description);
+        saved.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", 4, 2));
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-106")]
+    [MemberData(nameof(Insides))]
+    public async Task One_dosing_object_held_by_a_drug_and_a_line_stops_nothing_inside(bool isRead, bool saves)
+    {
+        var clinic = await Data.Clinic();
+        var drug = await Data.Drug(clinic).WithDosing(Dosings.Drops(2));
+        var protocol = await Data.Protocol(clinic).With(drug);
+        var name = NewName();
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            var line = loaded.Items.Single();
+            line.Dosing = line.Drug.DefaultDosing;
+            await Db(outer).SaveChangesAsync();
+            await FailInsideAsync(outer, isRead, saves, _ => loaded.Name = NewName());
+            loaded.Name = name;
+            await Db(outer).SaveChangesAsync();
+        });
+
+        var saved = await SavedProtocolAsync(protocol.Id);
+        saved.Name.ShouldBe(name);
+        saved.Items.Single().Dosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+        (await SavedDrugAsync(drug.Id)).DefaultDosing.ShouldBeEquivalentTo(Dosings.Drops(2));
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-107")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_row_that_waits_from_another_clinic_is_refused_inside_and_lands_nowhere(bool isRead)
+    {
+        var (own, other) = (await Data.Clinic(), await Data.Clinic());
+        var name = NewName();
+        var ran = false;
+
+        var refused = await Should.ThrowAsync<InvalidOperationException>(() => InOneCommandAsync(own.Id, async outer =>
+        {
+            Db(outer).Protocols.Add(new Protocol { Name = name });
+            using (outer.Get<IClinicScope>().Use(other.Id))
+                await InsideAsync(outer, isRead, () => ran = true);
+        }));
+
+        refused.Message.ShouldNotBeNullOrWhiteSpace();
+        ran.ShouldBeFalse("nothing inside it began");
+        (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().CountAsync(p => p.Name == name))).ShouldBe(0);
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-107")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_row_saved_before_the_clinic_changes_stays_in_its_own(bool isRead)
+    {
+        var (own, other) = (await Data.Clinic(), await Data.Clinic());
+        var name = NewName();
+        var ran = false;
+
+        await InOneCommandAsync(own.Id, async outer =>
+        {
+            Db(outer).Protocols.Add(new Protocol { Name = name });
+            await Db(outer).SaveChangesAsync();
+            using (outer.Get<IClinicScope>().Use(other.Id))
+                await InsideAsync(outer, isRead, () => ran = true);
+        });
+
+        ran.ShouldBeTrue();
+        (await App.QueryDbAsync(db => db.Protocols.IgnoreQueryFilters().Where(p => p.Name == name).Select(p => p.ClinicId).ToListAsync())).ShouldBe([own.Id]);
+    }
+
+    private static async Task InsideAsync(IServiceProvider outer, bool isRead, Action work)
+    {
+        if (isRead)
+        {
+            await outer.Get<ITransactionRunner>().ReadAsync(_ =>
+            {
+                work();
+                return Task.FromResult(0);
+            });
+            return;
+        }
+        (await SendAsync(outer, _ =>
+        {
+            work();
+            return Task.FromResult(Result.Success());
+        })).ShouldSucceed();
+    }
+}
