@@ -1,6 +1,7 @@
-import {type ReactElement, type ReactNode, useRef, useState} from "react";
+import {type KeyboardEvent, type ReactElement, type ReactNode, useContext, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import {Menu as Base} from "@base-ui/react/menu";
+import {createGuard, GuardContext} from "../button/guard.ts";
 import {usePortalPlace} from "../root/portalPlace.ts";
 import {usePressOutside} from "../root/usePressOutside.ts";
 import {runPress} from "../root/runPress.ts";
@@ -10,6 +11,16 @@ import type {Press} from "../types.ts";
 
 /** The act of the item `id`. While it runs the same item does nothing. */
 export type Choose = (id: string, act: Press) => void;
+
+/** What lies under the menu isn't pressed by the second press of a double press on an item. */
+const UNDER_ITEM = {placeTime: 1000, spares: "[role=menu]"};
+
+/** A key held down is one press: held on, it would open the menu and then press its first item. */
+const ignoreHeld = (event: KeyboardEvent) => {
+    if (!event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    event.stopPropagation();
+};
 
 type OpenMenuProps = {
     /** `isWorking`: an act chosen in it still runs. */
@@ -30,26 +41,36 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
     const isChosen = useRef(false);
     /** Opened by mouse the menu itself has the focus first, and again each time the mouse leaves an item. */
     const isFresh = useRef(false);
-    useTakenPlace(button);
+    const popup = useRef<HTMLDivElement>(null);
+    useTakenPlace(button, popup);
+    const begin = useContext(GuardContext);
+    const [underItem] = useState(() => createGuard(UNDER_ITEM));
+    /** The item under the mouse or the finger; none by keyboard. */
+    const pressed = useRef<Element | null>(null);
     const running = useRef(new Set<string>());
     const [shownRunning, setShownRunning] = useState<ReadonlySet<string>>(new Set());
 
     const choose: Choose = async (id, act) => {
-        if (running.current.has(id)) return;
+        // The menu is still seen for a moment after a choice
+        if (isChosen.current || running.current.has(id)) return;
         isChosen.current = true;
         tell(false);
         flushSync(() => setIsOpen(false));
         button.current?.focus({preventScroll: true});
+        if (pressed.current) underItem.begin(pressed.current)(true);
+        // Its line, or what it stands in, is guarded like for a button there
+        const end = button.current ? begin?.(button.current) : undefined;
         const answer = runPress(act);
-        if (!(answer instanceof Promise)) return;
+        if (!(answer instanceof Promise)) return end?.(answer !== "notDone");
         running.current.add(id);
         setShownRunning(new Set(running.current));
-        await answer;
+        const outcome = await answer;
         running.current.delete(id);
         setShownRunning(new Set(running.current));
+        end?.(outcome !== "notDone");
     };
 
-    const opener = <Base.Trigger ref={button} render={trigger(shownRunning.size > 0)}/>;
+    const opener = <Base.Trigger ref={button} onKeyDownCapture={ignoreHeld} render={trigger(shownRunning.size > 0)}/>;
     return (
         <Base.Root
             open={isOpen}
@@ -66,6 +87,11 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
                 <Base.Backdrop className={layerClassName}/>
                 <Base.Positioner side={side} align="end" sideOffset={4} collisionPadding={8} className="z-dialog outline-none">
                     <Base.Popup
+                        ref={popup}
+                        onKeyDownCapture={ignoreHeld}
+                        onClickCapture={({detail, target}) => {
+                            pressed.current = detail > 0 && target instanceof Element ? target.closest("[role=menuitem]") : null;
+                        }}
                         finalFocus={() => !isChosen.current}
                         onFocus={({target, currentTarget}) => {
                             if (isFresh.current && target === currentTarget) currentTarget.querySelector<HTMLElement>("[role=menuitem]")?.focus({preventScroll: true});
