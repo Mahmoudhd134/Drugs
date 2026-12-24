@@ -68,7 +68,7 @@
   --icon: 20px;
   --tile: 32px;
   --letter: 32px;
-  --logo-width: 96px;
+  --logo-width: 100px;
   --width-field-short: 120px;
   --row-list: 42px;
   --row-setting: 56px;
@@ -180,7 +180,7 @@
   --control-line: 44px;
   --row-strip: 44px;
   --page-top: 52px;
-  --logo-width: 64px;
+  --logo-width: 70px;
   --tile: 44px;
 }
 }
