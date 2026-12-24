@@ -5,9 +5,14 @@ export type Icon = LucideIcon;
 
 /**
  * How an act ended. Nothing: done. `"notDone"`: it wasn't, and the page told the person; it can be pressed again at once.
- * `"unknown"`: the answer never came, and the page said so.
+ * `"unknown"`: the answer never came, and the page said so. `"opened"`: it did nothing, it only showed something (details, a
+ * panel, a window, a menu): no guard starts, and what stands on the same line can be pressed at once.
  */
-export type Outcome = void | "notDone" | "unknown";
+export type Outcome = void | "notDone" | "unknown" | "opened";
+/** What saving or changing something can end with. */
+export type Done = Exclude<Outcome, "opened">;
+/** Done, or it may have been: a second press could do it twice, so its place is guarded. */
+export const isActed = (outcome: Outcome) => outcome !== "notDone" && outcome !== "opened";
 
 /**
  * What a press does, in every part. A promise keeps its button working, and deaf to presses, until it ends. An error the page
