@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {act, screen, waitFor, within} from "@testing-library/react";
 import {http, HttpResponse} from "msw";
 import {
@@ -56,6 +56,9 @@ beforeEach(() => {
         ...adminClinicsHandlers([]),
     );
 });
+
+// A menu's item leaves its place deaf for a moment, and without a layout every place is the same one: the mouse leaves it
+afterEach(() => void window.dispatchEvent(new PointerEvent("pointermove", {pointerType: "mouse", clientX: 5_000, clientY: 5_000})));
 
 /** The app loaded at `route` by someone in `context` with `permissions`. */
 const openAs = async ({lang = "en", route = "/", context = trial, contexts = [context], permissions = ALL_PERMISSIONS, me, meFails = false}: {

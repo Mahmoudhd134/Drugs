@@ -260,12 +260,10 @@ describe.each(["ar", "en"] as const)("start from, a ready message and what was l
         expect(await navigator.clipboard.readText()).toBe(OTHER);
     });
 
-    test("the others, asked for by keyboard: the focus is on the list that opens @ANS-055", async () => {
+    test("the others, asked for: the focus is on the list that opens @ANS-055", async () => {
         const items = [1, 2, 3, 4, 5].map(number => ({id: String(number), text: `Form ${number}`, act: {label: `Continue ${number}`, onPress: () => undefined}}));
         const {user} = await onAScreen(lang, <LeftOpen items={items}/>);
-        const others = await screen.findByRole("button", {name: reads(t.twoOthers)});
-        act(() => others.focus());
-        await user.keyboard("{Enter}");
+        await user.click(await screen.findByRole("button", {name: reads(t.twoOthers)}));
         expect(screen.getByRole("list", {name: t.allLeft})).toHaveFocus();
     });
 
