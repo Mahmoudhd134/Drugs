@@ -11,10 +11,10 @@ works in **trial clinics** (`Clinics.IsTrial`). An ordinary clinic, the template
 
 ## Features, permissions, words
 - `Feature` (`Common/Access`): `Base` belongs to every clinic; the 13 others are sold (`IsSold()`).
-- `Permissions.<Module>.cs` (`Common/Access`): 43 keys, each with its feature (`[PartOf]`, on the class or the key). The first 11 are the
+- `Permissions.<Module>.cs` (`Common/Access`): 46 keys, each with its feature (`[PartOf]`, on the class or the key). The first 11 are the
   older ones, unchanged. **Registering a key gives it to nobody**: `ClinicPermissions` names the 11 of an ordinary clinic
   ([access](../access/tech.md)).
-- `PermissionWords` (`Features/Access/Roles`): the 35 base permissions as a clinic reads them, in six groups, each with its keys and the ready roles
+- `PermissionWords` (`Features/Access/Roles`): the 38 permissions as a clinic reads them, the 35 of the base in six groups and then a group for each sold feature that has permissions, each with its keys and the ready roles
   it is suggested for. 32 words stand for one new key. Three stand for older ones: `managesDrugs` (5 keys), `managesProtocols` (5) and
   `writesPrescriptions` (`prescriptions.create`). Suggested: Owner 20, Manager 19, Doctor 23, Secretary 10, Assistant 5.
 - A sold feature's own permissions are registered by its module.
@@ -106,7 +106,7 @@ On the parts of `src/ui`; nothing below is loaded in a clinic that isn't a trial
 
 ### The role editor of a trial clinic
 `RoleList` and `RoleEditorDialog` (`features/roles`) take the clinic's permissions from the Owner's role. When it holds more than `GET /permissions` has, the clinic reads words: `WordPicker` shows
-the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in the list names the groups. An ordinary clinic's editor is as it was.
+the 38 by group and counts them ("Selected: 23 of 38"), and the role's line in the list names the groups. An ordinary clinic's editor is as it was.
 
 - `features/access/contract/permissionWords.ts` is a written copy of `PermissionWords` and of `[Requires]`. Texts: `permissions.<key>`, `permissionWords.<name>` for the three older words, `permissionGroups.<group>`.
 - The rules are in `features/roles/wordChoice.ts`. **How a word looks comes from the keys the role holds, and from nothing else**, so the same role looks the same just opened or after a word was unticked:

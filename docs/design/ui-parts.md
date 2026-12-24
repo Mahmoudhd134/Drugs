@@ -54,7 +54,29 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **SelectField**: a button that opens a list (`combobox` with a `listbox`). Arrows, Home, End, typing a letter, Enter, Esc.
 - **SearchField**: a `combobox`. The list opens when something is typed. ArrowDown goes to the first result, Enter chooses the marked one and nothing else (with none marked it does nothing), Esc closes the list and keeps the text. `undefined` results: «جارٍ التحميل» in the list. The number of results is read out; the rest of the page isn't hidden from a screen reader while the list is open. The page searches; the part doesn't filter. When results change, the mark stays on its item, and goes when the item is gone: it never passes to another. With nothing found, Tab or ArrowDown goes to the button in `nothingFound`. With `onSearchAgain` the search has failed: the list says so, never «لا نتائج», and offers «حاول مرة أخرى», reached the same way; the page takes it away when it searches again.
 - **SwitchField**: `role="switch"` with `aria-checked`, its word beside it. When `onChange` returns a promise the switch works until it ends: it keeps the state it has, a turning mark stands beside it, and a press does nothing. The page changes `on` when the answer came. **CheckboxField**: `role="checkbox"`. In both a press on the label counts.
+- **A switch that stays while its record changes** (in a panel that goes on to the next one) gets `subject`, the record's id. An act that still runs then belongs to the record it was pressed for: the next one shows its own state without the turning mark, and is turned by its own first press. Only a second press within half a second of the first, or of the answer that brought the next record, does nothing. Without `subject` the part can't tell one record from another.
 - **DateField**: the near days are choices («اليوم», «غدًا», then «الخميس 24 ديسمبر»), the last is «يوم آخر», which opens the typed date and the month under them and gives `null` until a day is chosen there. Typed: day, month and year are three stops (`spinbutton`), each with its name. A day that doesn't exist (31 November) stays as it was typed, gives `null`, and is marked wrong with its sentence when the typed date is left: it never becomes another day. A year of two digits is wrong in the same way, with its own sentence. The month is a `grid`: arrows by day, Page Up and Page Down by month, Home and End in the week; the week starts on Saturday in both languages; «اليوم» is the `today` the page gives, not the device's; days outside `min` and `max` can't be chosen. When the field already has such a day the month is closed behind «اعرض الشهر». When the typed date and the month can't be fetched, the field says «لم يظهر التقويم. حاول مرة أخرى.» beside its button, read out again at each failed try. A typed day gives `null` while it is incomplete or outside `min` and `max`; outside them the part says which days can be chosen when the typed date is left. A `Day` is `YYYY-MM-DD`, a type that a plain string doesn't fit: `dayOf(text)` (`field/days.ts`) makes one, or gives `null` when the text is no real day. If something else comes at run time, the field shows it as empty and reports it by `reportError`.
+
+## List
+
+`list/List.tsx`, `Line.tsx`
+
+- **List** is a `list` named by `label`, on one surface, with a line between its `Line`s. It has a PressGuard of its own: the page puts none round it. The page says what stands in its place: Placeholder while it loads the first time, EmptyBlock with none, ErrorBlock when it failed. With `busy` (it is read again) the old lines stay and can be used, a small mark turns on its upper edge, and the list has `aria-busy="true"`.
+- **Line** carries `data-line`, its `id`. Give it a `key` that is the same id, or React hands one person's line, with its focus and a button still working, to another.
+- **By keyboard** the list is one stop for Tab: the line that had the focus last, the first one before that. Up and down move between the lines, Home and End go to the first and the last, also from a line's button (on the button of a menu they open the menu). Tab goes on into the line's own buttons, then out of the list. A line that opens nothing takes the focus itself.
+- **`open`**: the name is the real button (`onPress`) or link (`href`), and its pressed area is the whole line. A plain press on a link calls `onNavigate`; with Ctrl or the middle button, or without `onNavigate`, it is the browser's. A second press within half a second opens nothing again. Opening guards nothing, whatever it answers: another line can be pressed at once.
+- **`act` and `menu`** lie over that area, so a press on them never opens the line. Their label stands on every line, so an `act` has a `name` with the line's in it; the menu names itself. On the phone the menu isn't there when the line opens something: the rarer acts are in what it opens. A line that opens nothing keeps it.
+- **`isOpen`**: a bar at the start side, `surface-quiet`, and `aria-current="true"` on the name. One line at a time, which the page sees to.
+- **When a line goes with the focus in it,** the focus goes to the next line, else to the one before it, else to the empty block that came in place of the list, else to the heading above. When only its act goes, to the line. When other lines come, go or change places, it stays with its own line, by its id. Whoever moved the focus meanwhile keeps it.
+- **Columns.** On the tablet and the computer: `mark`, `name`, `facts`, `state`, `reason`, then the act and the menu. They stand under each other in all lines, and a column that no line uses takes no room. At most four `facts`, in the same order on every line; one that is missing is `null` and keeps its place. On the phone two rows, the name with the facts and the state with the reason, between the mark and the act. Every text wraps, none is cut.
+- **`more`** (L18): under the list «اعرض 50 أخرى» (fewer when fewer are left) and «50 من 120». A press calls `onMore`; the page adds the lines at the end and changes `shown`. The lines that are there don't move, the focus goes to the first new one, and with none left the button is gone.
+
+## Empty block and error block
+
+`block/EmptyBlock.tsx`, `ErrorBlock.tsx`. In the place of a list or a part, under its heading.
+
+- **EmptyBlock:** `first` (nothing was ever there), `nothingFound` (a search found nothing: the text says what was searched, `act` is the next step), `allDone` (one calm line, and no button even when `act` is given). For whoever may not start it the page gives no `act` and a sentence that says whom to ask. It can hold the focus, which comes to it when the last line of a list went.
+- **ErrorBlock:** an `alert` with «لم نستطع عرض هذا الجزء.», or `text`, and «حاول مرة أخرى». `size="page"`: the whole page failed, «لم نستطع عرض هذه الصفحة.»; the Frame, the PageTop and the heading stay. Never a code. The button asks once until the answer; after `"notDone"` the sentence is read out again and the focus stays on the button. When the block goes, because the part came back, the focus goes from its button to the heading above, unless the person moved it.
 
 ## State mark
 
@@ -194,13 +216,14 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 ## Rules no part carries
 
-There is no part for a list, for its line ([L11 to L14](clinic-ui/reference/pages.md), [X6](clinic-ui/reference/access.md)), or for the empty and the error block ([S4 to S8](clinic-ui/reference/states.md)). A page doesn't make its own: the part is added to `src/ui` first, with its types, its section here and its scenes in the gallery.
+A page doesn't make a part of its own: it is added to `src/ui` first, with its types, its section here and its scenes in the gallery.
 
 The page keeps these itself:
 
 | Rule | |
 |---|---|
-| [L18](clinic-ui/reference/pages.md) | The first 50, then «اعرض 50 أخرى» |
+| [L17](clinic-ui/reference/pages.md) | A list that changes by itself doesn't move under the pointer. The List keeps the focus only |
+| [L18](clinic-ui/reference/pages.md) | Which 50 lines come first, and a search when there can be more than 30 |
 | [L8](clinic-ui/reference/pages.md) | The browser's Back closes the open panel or window first, and returns to the same scroll, search and line |
 | [L28](clinic-ui/reference/pages.md) | A line of settings: the name, the value in words, «غيّر» |
 | [P15](clinic-ui/reference/parts.md) | An alert about a patient, whole, on `danger-soft` |
@@ -213,7 +236,7 @@ The page keeps these itself:
 
 | In the address | |
 |---|---|
-| `part` | one of `button`, `field`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `page`, `booking`, `look` (the clinic's mark and the preview); none: a list of links to them |
+| `part` | one of `button`, `field`, `list`, `block`, `mark`, `count`, `menu`, `tooltip`, `window`, `panel`, `strip`, `result`, `call`, `placeholder`, `frame`, `page`, `booking`, `look` (the clinic's mark and the preview); none: a list of links to them |
 | `example` | the title of one example: it stands alone, without its section and heading. The Frame's examples fill the page, so they are opened this way |
 | `lang` | `ar` unless said, or `en` |
 | `look` | `nasim` unless said, or `nabd` |

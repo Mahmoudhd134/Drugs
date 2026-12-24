@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicHub.Application.Features.Access.StaffMembers;
 
-/// <summary>By name, then by id.</summary>
+/// <summary>In the order of <see cref="StaffNames"/>.</summary>
 internal sealed class ActiveStaff(IAppDbContext db) : IActiveStaff
 {
     public Task<IReadOnlyList<StaffName>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -15,8 +15,5 @@ internal sealed class ActiveStaff(IAppDbContext db) : IActiveStaff
         ReadAsync(db.Staff, cancellationToken);
 
     private static async Task<IReadOnlyList<StaffName>> ReadAsync(IQueryable<Staff> staff, CancellationToken cancellationToken) =>
-        await staff.AsNoTracking()
-            .OrderBy(s => s.FullName).ThenBy(s => s.Id)
-            .Select(s => new StaffName(s.Id, s.FullName, s.IsActive))
-            .ToListAsync(cancellationToken);
+        StaffNames.InOrder(await staff.AsNoTracking().Select(s => new StaffName(s.Id, s.FullName, s.IsActive)).ToListAsync(cancellationToken));
 }

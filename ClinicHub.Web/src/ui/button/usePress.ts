@@ -16,7 +16,7 @@ export const usePress = (onPress: Press, isOff = false) => {
     const deafUntil = useRef(0);
     const [isWorking, setIsWorking] = useState(false);
 
-    const press = async (event: MouseEvent<HTMLButtonElement>) => {
+    const press = async (event: MouseEvent<HTMLElement>) => {
         if (isOff || isBusy.current || pressBegan() < deafUntil.current) return;
         isBusy.current = true;
         const end = begin?.(event.currentTarget);

@@ -1,5 +1,5 @@
 import {useTranslation} from "react-i18next";
-import {wordTextKey} from "../access/contract/permissionWords.ts";
+import {groupTextKey, wordTextKey} from "../access/contract/permissionWords.ts";
 import type {ClinicWord} from "./wordChoice.ts";
 import {usePermissionLabels} from "./usePermissionLabels.ts";
 
@@ -9,6 +9,6 @@ export const useWordLabels = () => {
     const labels = usePermissionLabels();
     return {
         word: (word: ClinicWord) => word.group === null ? labels.permission(word.name) : t(wordTextKey(word)),
-        group: (group: ClinicWord["group"]) => group === null ? t("roles.editor.otherPermissions") : t(`permissionGroups.${group}`),
+        group: (group: ClinicWord["group"]) => group === null ? t("roles.editor.otherPermissions") : t(groupTextKey(group)),
     };
 };

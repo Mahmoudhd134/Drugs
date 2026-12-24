@@ -1,4 +1,4 @@
-import {PERMISSION_GROUPS, PERMISSION_NEEDS, PERMISSION_WORDS, type PermissionGroup} from "../access/contract/permissionWords.ts";
+import {PERMISSION_GROUPS, PERMISSION_NEEDS, PERMISSION_WORDS, type PermissionGroup, SOLD_GROUPS} from "../access/contract/permissionWords.ts";
 import {withRequirements} from "./permissionChoice.ts";
 
 /**
@@ -29,9 +29,9 @@ export const definitionsOfClinic = (catalog: readonly Definition[], ownerKeys: r
         ?? {key, module: "", resource: key.split(".")[0], action: key.split(".")[1] ?? "", requires: [...needs[key] ?? []]});
 };
 
-/** The words by group, in order; those without a group last. */
+/** The words by group, in order: the six, the sold features, then those without a group. */
 export const groupWords = (words: readonly ClinicWord[]) =>
-    [...PERMISSION_GROUPS, null].map(group => ({group, words: words.filter(word => word.group === group)})).filter(({words: own}) => own.length > 0);
+    [...PERMISSION_GROUPS, ...SOLD_GROUPS, null].map(group => ({group, words: words.filter(word => word.group === group)})).filter(({words: own}) => own.length > 0);
 
 /** What stays held without the word: the rest, with what it needs. */
 const without = (definitions: readonly Definition[], held: ReadonlySet<string>, word: ClinicWord) =>

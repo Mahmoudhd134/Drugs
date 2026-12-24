@@ -21,13 +21,18 @@ clinic-context policy; several attributes = all required). Checks inside use cas
 `IPermissionService.GetAsync()` and return `CommonErrors.Forbidden`.
 
 **Add a permission**: one constant in the `Permissions` class (`Application/Common/Access/Permissions.<Module>.cs`,
-one file per module), with `[Requires(...)]` for the permissions it needs. A new
+one file per module), with `[MedicalContent(true/false)]` (does it read what a doctor wrote about a patient? there is no default: the catalog refuses a key
+that doesn't say, so the app doesn't start), `[Requires(...)]` for the permissions it needs, `[Reveals(...)]` when whoever gives it must be warned (money, staff, the data
+download), and its feature in `[PartOf(...)]` on the class or the key. Give it a word: `PermissionWords` and its copy `features/access/contract/permissionWords.ts` (a sold
+feature's keys stand in a group under the feature's own name). A new
 resource is a nested class with `[PermissionModule("<module>")]` named after the resource (`Drugs` holds
 only `drugs.*`) and listed in `Permissions.Resources` (`Permissions.cs`), the order of the API and the role editor: the catalog refuses to start otherwise. Then the same key in `ClinicHub.Web/src/features/access/permissions.<module>.ts` (a new file is joined in `permissions.ts`), and its label
 under `permissions.<resource>.<action>` in `locales/en/access.ts` and `locales/ar/access.ts`. Decide whether the default roles get it
 (an ordinary clinic's: `ClinicPermissions` and `DefaultRoles.Templates`; a trial clinic's: the words of `PermissionWords`; its Owner gets every key). A new resource also
 needs `permissionResources.<resource>`, and a new module `permissionModules.<module>` (in the same two files;
 otherwise the role editor shows the raw name).
+
+**Declare a sold feature**: `services.AddSoldFeature<TNumbers>("<module>", declaration)` in `AddApplication`: [Sold features](#sold-features).
 
 **Gate a button**: change its name: `Button` → `PermissionButton` (also `PermissionIconButton`,
 `PermissionMenuItem`, `PermissionFab`) and add `permission` / `anyOf` / `allOf`; `whenDenied="disable"`
@@ -52,6 +57,7 @@ data step must give each clinic its default roles and each existing staff member
 | ClinicId | int | FK → Clinics, restrict; clinic query filter |
 | Name | varchar(100) | required; **unique `(ClinicId, Name)`** |
 | IsOwner | boolean | every permission, no `RolePermissions` rows; **one per clinic** (partial unique `IX_Roles_ClinicId_Owner` `(ClinicId) WHERE "IsOwner"`) |
+| Like | varchar(20), null | which ready job it is like: `owner`, `manager`, `doctor`, `secretary`, `assistant` (`RoleLikeness`); null = none. Set when the role is made: each ready role of a trial clinic, only the Owner in an ordinary one. A role someone makes has none, and a new name or other permissions leave it. In no answer |
 | CreatedAt, UpdatedAt | timestamptz | |
 | | | unique `(Id, ClinicId)` (target of the staff-role FK) |
 
@@ -68,6 +74,9 @@ Like every clinic-owned table it also has the FK `ClinicId` → `Clinics` (restr
 filled by the save interceptor from `FullName` since M1.7b: [platform admin](../platform-admin/tech.md#roles-and-staff-m153)).
 Permission keys are unchanged by M1.7b: the shared drugs and categories are read with `drugs.list` / `drugs.details`
 and written only by the super admin (`PlatformAdmin` policy).
+
+`Staff.FirstEnteredAt` (timestamptz, null = not yet): the first token issued for the member in this clinic, in every clinic. Those who were there before the column count as
+having entered (`FirstEnteredAt = CreatedAt`). Written past the timestamps (`UpdatedAt` stays), and in no answer.
 
 The join tables have no timestamps (only `Roles` does).
 
@@ -114,12 +123,12 @@ endpoint checks in `ClinicHub.Api/Features/Access`.
 | Piece | Layer | Role |
 |---|---|---|
 | `Permissions` | Application | `public static partial class` in `Common/Access`, one file per module, `Permissions.<Module>.cs` (catalog: `Drugs`, `Protocols`; prescription: `Prescriptions`). Nested constants (`Permissions.Drugs.Create = "drugs.create"`); `[Requires(...)]` on a constant lists what it needs; `[PermissionModule("<module>")]` on every resource class (`catalog` for `Drugs`/`Protocols`, `prescription` for `Prescriptions`). `Permissions.cs` holds `Resources`, the resource classes in catalog order. The single source of truth |
-| `PermissionCatalog` | Application | `All` (`PermissionDefinition(Key, Module, Resource, Action, Requires)`), built once by reflection from `Permissions`, resources in the order of `Permissions.Resources` and each one's keys in declaration order, and validated (every resource class listed once, format `resource.action`, unique, requirements known, every resource class has a module, every key's prefix matches its class). Built in `AddApplication`, so a bad declaration stops the app at startup. `IsKnown`, `Keys`, `ByResource()`, `WithRequirements(keys)` (transitive closure: `PermissionSet.Of` when reading, `RoleRules.SetPermissions` when a role is saved) |
+| `PermissionCatalog` | Application | `All` (`PermissionDefinition(Key, Module, Resource, Action, Requires)`), built once by reflection from `Permissions`, resources in the order of `Permissions.Resources` and each one's keys in declaration order, and validated (every resource class listed once, format `resource.action`, unique, requirements known, every resource class has a module, every key's prefix matches its class; and `Complete`: every key says whether it reads medical content). `Feature`, `ReadsMedicalContent` and `Reveals` aren't in the API's answer. Built in `AddApplication`, so a bad declaration stops the app at startup. `IsKnown`, `Keys`, `ByResource()`, `WithRequirements(keys)` (transitive closure: `PermissionSet.Of` when reading, `RoleRules.SetPermissions` when a role is saved) |
 | `ClinicPermissions` / `IClinicPermissionList` | Application | "Every permission" of a clinic. An ordinary clinic has the 11 written there **by name**, so a newly registered permission reaches nobody: not the Owner, the ready roles, the super admin in the template clinic, `GET /permissions`, or a role (a key outside the list is `unknownPermission`, and one stored in a row is ignored). A trial clinic has every registered one. `IClinicPermissionList` answers for the current clinic |
-| `DefaultRoles` | Application | Names and permissions only. `Templates`, an ordinary clinic's: Owner (`IsOwner`), Doctor (the 11 of an ordinary clinic), Assistant (the 11 but `drugs.delete`, `protocols.delete`). `TrialTemplates`, a trial clinic's: Owner, Manager, Doctor, Secretary, Assistant, each but the Owner with the keys of the words `PermissionWords` suggests for it ([foundation](../foundation/tech.md#features-permissions-words)). `Of(isTrial)` picks one. Clinic provisioning's `DefaultRolesSeeder` (M1.5.2) creates them, so every new clinic, the dev ones included, gets them |
+| `DefaultRoles` | Application | Names and permissions only. `Templates`, an ordinary clinic's: Owner (`IsOwner`), Doctor (the 11 of an ordinary clinic), Assistant (the 11 but `drugs.delete`, `protocols.delete`). `TrialTemplates`, a trial clinic's: Owner, Manager, Doctor, Secretary, Assistant, each but the Owner with the keys of the base words `PermissionWords` suggests for it ([foundation](../foundation/tech.md#features-permissions-words)); a sold feature's words are suggested to roles too and given to none. `Of(isTrial)` picks one. `IReadyRoles` (below) makes them; clinic provisioning's `DefaultRolesSeeder` asks it, so every new clinic, the dev ones included, gets them |
 | `IActCheck` / `ActCheck`, `IOpenFeatures` | Application | May the caller do an act: the clinic, the account, the release, the feature, the permission ([foundation](../foundation/tech.md#acts)). It asks `IPermissionService` for the first two and the last. For the application's own work (`ISystemCaller`) the first two are the clinic alone, and the act itself answers instead of the permissions |
 | `IRunningAct`, `IRunningActs` / `RunningActs` | Application | Scoped: the limit of the act that runs, for its handler, and the check that the handler asked for it and left an access line ([foundation](../foundation/tech.md#acts)) |
-| `IActiveStaff` / `ActiveStaff` | Application (`Contract` / `StaffMembers`) | The current clinic's active staff members (`StaffName`), by name, then by id |
+| `IActiveStaff` / `ActiveStaff` | Application (`Contract` / `StaffMembers`) | The current clinic's active staff members (`StaffName`), or with those who were stopped, marked. In the order of `StaffNames`: the Arabic names first, then the others, each in its alphabet, then by id; not the database's order, which depends on how it was made |
 | `IAccessCache` / `AccessCache` | Application / Infrastructure | Singleton. The only code that knows cache keys, tags and the library (below) |
 | `IPermissionService` / `PermissionService` | Application | Scoped, computed once per request. `CheckClinicAccessAsync()` (null or the `Error`: `AccessErrors.NoAccess`, `AccessErrors.ClinicSuspended`, `CommonErrors.Forbidden`), `GetAsync()` → `PermissionSet` |
 | `PermissionSet` | Application | `Has`, `HasAll`, `HasAny`, `IsAll`, `Keys` (expanded), `ToList()` (catalog order). `Of(keys)` adds the requirements (`WithRequirements`): a role with `drugs.update` but not `drugs.details` still gets both, so the UI never offers an action whose data it can't load. `IsAll` is true only for `PermissionSet.All` and `AllInTrial` (the Owner, or the super admin in the template): a role set holding every key is still not "all" (`IsAll` false, same keys). `HasAll()` with no key is true, `HasAny()` with no key false |
@@ -205,6 +214,40 @@ skips deleted clinics (so they leave the login contexts, refresh and switch), an
 login and picker refusal reasons, M1.6.0) leaves them out too: a deleted clinic gives `noAccess` and is never named,
 whatever its `Status`.
 
+### Sold features
+
+Everything here is in `Features/Access/SoldFeatures`; the shapes are in `Contract/ISoldFeatures.cs`.
+
+- A module declares its feature with a `FeatureDeclaration`: its sentence (`Is`), how a clinic manages without it (`Without`), the features it needs (`Needs`, empty = none), the keys
+  suggested for each ready job (`SuggestedFor`), what stops and what stays when it is closed (`Stops`, `Stays`), and the closing sentence (`Closing`), whose numbers its
+  `IClosingNumbers` reads. The sentences are keys of the module's own texts.
+- `AddSoldFeature` throws at the start of the application and names the module and every gap: a missing sentence, no answer about needs or suggestions, a feature that isn't
+  sold or is needed by itself, a suggested key that nobody registered or of another feature, the same feature declared twice. Suggesting nothing at all is refused only when the feature has registered keys.
+  `CheckSoldFeatures`, after every registration, refuses a needed feature that nobody declared. The rules are pure: `SoldFeatureRules`.
+- `ISoldFeatures.All`: the declarations, in the order of `Feature`. `ClosingAsync`: the closing sentence with this clinic's numbers; numbers that fail make it fail. `SuggestAsync`: for each
+  role of the clinic the keys suggested by what it is **like** (`Role.Like`), never by its name; it gives nothing to anyone. Both answer in a trial clinic, are `notReleased`
+  elsewhere, and throw for a feature nobody declared.
+- Declared today: `StaffAndPermissions` (module `access`): `staff.add`, `staff.changeJob`, `staff.editJobs`, suggested for the Owner and the Manager; numbers `staff` (active) and `jobs`. In a trial
+  clinic the Owner alone holds them; an ordinary clinic doesn't have them.
+
+### The staff agreement
+
+What other modules ask of the staff, in `Contract`. The ones called temporary are in `Access/Temporary`, one registration each.
+
+| Contract | Answers now |
+|---|---|
+| `IPinConfirmation` | Temporary, there is no PIN: `CheckAsync(proof, sentence)` accepts the one text `TemporaryPinConfirmation.Proof` (the SPA's `TEMPORARY_PROOF`) in a trial clinic; anything else, and any other clinic: `pinNotConfirmed`. The handler asks before it changes anything |
+| `IStaffJoining` | Temporary: sends `AddStaffCommand`, so with the staff page's checks and errors, in the caller's transaction. Already staff here is the answer `AlreadyHere`, not an error. `notReleased` outside a trial clinic. `SeesPatients` isn't kept yet |
+| `IReadyRoles` | Makes a new clinic's ready roles in one save and gives the ids of those the owner gets: the Owner's, and the Doctor's when they see patients. Provisioning passes "no" today, and `OwnerSeeder` gives the Owner role alone |
+| `IStaffCard` | A place, by module: a button or a line on a staff member's card, with who sees it said at the registration |
+| `IStaffEntries` | `EnteredAsync` when a token is issued for a staff member (login, refresh, switch), written after that commit (`IAfterCommit`) in one statement that only fills an empty value: it can't fail or hold up a login, two at once keep one moment, and one that is lost is written by the next token. A super admin has no staff row in the template clinic or the platform, so nothing is written there. `FirstAsync`: null = not yet |
+| `IBeganToReadVisits` (inside the module) | Temporary: nobody |
+
+At the shared places ([foundation](../foundation/tech.md#places)): `StaffLine` (the number of active members; missing: nobody sees patients), `StaffLeft` (nobody sees patients: blocks the handover; those who
+never entered, by name: doesn't), both by `ISeesPatients`; `StaffDownload` (`staff.csv`). They open `/staff`, which has no page yet.
+
+Stopping a member asks no module: what is still open in their name (`IOpenWork`) neither prevents nor delays it.
+
 ## Frontend (`src/features/access`)
 
 | Piece | Use |
@@ -258,6 +301,20 @@ whatever its `Status`.
   (`features/roles`: grouped by module → resource, a permission's `requires` ticked and locked with it; the same
   closure as `PermissionCatalog.WithRequirements`). A new permission shows there with its label (`permissions.<key>`;
   without one, the key itself) and needs no editor change.
+
+**`src/features/staffing/contract`**: what the modules' screens use of the staff, in the new look.
+
+| Piece | Use |
+|---|---|
+| `ConfirmWithPin` | The window before an act that needs a PIN: the sentence, "Confirm", "Not now". It answers once each time it is opened: `onConfirm(proof)` or `onCancel` (`useOneAnswer`). The proof is `TEMPORARY_PROOF` and goes with the command |
+| `RequestWindow` | What a request opens, for its six kinds: the request's name, "Done" and "Not done". `onAnswer({done, by, at})`: `by` is the signed-in staff member's id from `/me` (null for the platform team), `at` this device's time, until the server keeps the answer. "Not now", Esc and the close button: `onClose`, nothing was done |
+| `StaffCardItems` | The buttons and lines of `IStaffCard`, in the server's order. A module that failed says so and is asked again alone; nobody adds anything: nothing. A module the reader may not see isn't in the answer |
+| `neverLocks`, `unlockedScreens` | The list of screens that stay open when nobody touches them. One without a name, or that doesn't say it shows no patient's full name, throws |
+
+A window that goes on to another subject without closing needs its own `key`.
+
+**The role editor of a trial clinic** (`features/roles`): after the six groups each sold feature with permissions is a group under its own name (`features.*`), and its words count in the totals. An
+ordinary clinic's editor goes by `GET /permissions` and has none of it.
 
 ## Dev seed
 `StartupSeeder` (Infrastructure; Development, empty DB): both demo clinics are created with `CreateClinicCommand`
