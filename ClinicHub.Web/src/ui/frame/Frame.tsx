@@ -136,7 +136,14 @@ export const Frame = ({
         const words = bar.current?.querySelectorAll("nav, [data-words]") ?? [];
         for (const element of [bar.current, barEnd.current, callBox.current, searchBox.current, offlineBox.current, bottom.current, stripBox, mainBox, ...words])
             if (element) observer.observe(element);
-        return () => observer.disconnect();
+        // A look's font comes after the page and may take a line away: measured then too, whatever the observer told before
+        const again = () => measure.current();
+        void document.fonts?.ready.then(again);
+        document.fonts?.addEventListener("loadingdone", again);
+        return () => {
+            observer.disconnect();
+            document.fonts?.removeEventListener("loadingdone", again);
+        };
     }, [isOffline, hasSearch, hasMainButton, hasLock, hasReport, isCalled, sizes.isUnder, stripBox, mainBox]);
 
     // A call that was there when the page opened, or came with the first answer, came over nothing: its room only follows its

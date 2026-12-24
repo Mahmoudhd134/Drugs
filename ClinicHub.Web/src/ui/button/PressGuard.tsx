@@ -12,7 +12,7 @@ export const PressGuard = ({children}: PressGuardProps) => {
     }, [guard, outer]);
     return (
         <GuardContext value={begin}>
-            <div ref={guard.setList} className="contents">{children}</div>
+            <div ref={guard.setList} data-press-guard className="contents">{children}</div>
         </GuardContext>
     );
 };

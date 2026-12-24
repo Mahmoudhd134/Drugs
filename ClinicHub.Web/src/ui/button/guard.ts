@@ -1,7 +1,7 @@
 import {createContext} from "react";
 
-const PLACE_TIME = 3000;
-const KEYS_TIME = 1000;
+export const PLACE_TIME = 3000;
+export const KEYS_TIME = 1000;
 /** The second press of a double press has come by then. */
 const DOUBLE_PRESS = 500;
 /** From letting go to the click. */
@@ -11,7 +11,7 @@ export type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 /** `own`: what was pressed there. A press on that itself is meant. */
 type Place = { rect: Box; mouseLeft: boolean; own?: Element };
 /** An act that was pressed a moment ago or still runs. `hasMoved`: the person went on since then, by a key or by a press. */
-type Pressed = { button: Element; hasMoved: boolean };
+type Pressed = { button: Element; hasMoved: boolean; until: number };
 
 const isIn = ({left, right, top, bottom}: Box, x: number, y: number) => x >= left && x <= right && y >= top && y <= bottom;
 const isTypedIn = (target: EventTarget | null) =>
@@ -31,7 +31,8 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
     const places = new Set<Place>();
     const pressed = new Set<Pressed>();
     /** What `keep` keeps, by what was pressed last. */
-    const held = new WeakMap<Element, { timer: ReturnType<typeof setTimeout>; end: () => void; since: number }>();
+    const held = new WeakMap<Element, { timer: ReturnType<typeof setTimeout>; end: () => void; since: number; time: number; key?: Pressed }>();
+    let last: Element | null = null;
     let list: Element | null = null;
     let running = 0;
     let keysUntil = 0;
@@ -49,7 +50,7 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
     };
     const isGuarded = (event: Event) => everywhere || (event.target instanceof Node && !!list?.contains(event.target));
     /** The pressed button is gone, so the focus went to what took its place, and nobody chose that. */
-    const isFocusLeft = () => [...pressed].some(({button, hasMoved}) => !hasMoved && !button.isConnected);
+    const isFocusLeft = () => [...pressed].some(({button, hasMoved, until}) => !hasMoved && !button.isConnected && performance.now() < until);
     const areKeysDeaf = (event: Event) => isFocusLeft() ? onAnyPage || isGuarded(event) : performance.now() < keysUntil && isGuarded(event);
     const goOn = () => pressed.forEach(one => {
         one.hasMoved = true;
@@ -121,6 +122,11 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
         };
     };
 
+    const remember = (own: Element, time: number, end: () => void, key?: Pressed) => {
+        held.set(own, {timer: setTimeout(end, time), end, since: performance.now(), time, key});
+        last = own;
+    };
+
     return {
         /**
          * What was pressed goes at once (a menu), so its place is deaf from the press on, not from the end of its act. The answer
@@ -138,34 +144,34 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
                 timer = setTimeout(end, Math.max(0, left));
             };
         },
-        /** Something was pressed at this point of the screen: for the time of a double press only that itself is pressed there. */
-        keep: (own: Element, rect: Box) => {
-            const since = performance.now();
+        /** Something was pressed at this point of the screen: for this time only that itself is pressed there. */
+        keep: (own: Element, rect: Box, time = DOUBLE_PRESS) => {
             start();
-            const end = addPlace(rect, own);
-            const kept = {timer: setTimeout(end, DOUBLE_PRESS), end, since};
-            held.set(own, kept);
+            remember(own, time, addPlace(rect, own));
         },
         /** The same by a key: Enter and Space go nowhere else when it goes away. */
-        keepByKey: (own: Element) => {
-            const one = {button: own, hasMoved: false};
+        keepByKey: (own: Element, time = DOUBLE_PRESS) => {
+            const one = {button: own, hasMoved: false, until: performance.now() + time};
             start();
             pressed.add(one);
-            setTimeout(() => {
+            remember(own, time, () => {
                 pressed.delete(one);
                 stop();
-            }, DOUBLE_PRESS);
+            }, one);
         },
         /**
          * What was pressed has an act: its place is kept until the answer. The answer is called with whether it stays longer, as
          * when nothing was done and what the page says of it moves other buttons here.
          */
-        hold: (own: Element) => {
-            const kept = held.get(own);
+        hold: (own: Element | null = last) => {
+            const kept = own && held.get(own);
             if (!kept) return () => undefined;
             clearTimeout(kept.timer);
-            return (staysDeaf: boolean) => {
-                kept.timer = setTimeout(kept.end, staysDeaf ? PLACE_TIME : Math.max(0, kept.since + DOUBLE_PRESS - performance.now()));
+            if (kept.key) kept.key.until = Infinity;
+            return (staysDeaf = kept.time > DOUBLE_PRESS) => {
+                const rest = staysDeaf ? (kept.key ? KEYS_TIME : PLACE_TIME) : Math.max(0, kept.since + DOUBLE_PRESS - performance.now());
+                if (kept.key) kept.key.until = performance.now() + rest;
+                kept.timer = setTimeout(kept.end, rest);
             };
         },
         setList: (element: Element | null) => {
@@ -174,7 +180,7 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
         /** An act begins on `button`. The answer is called when it ends, with whether it ended well. */
         begin: (button: Element) => {
             const rect = (button.closest("[data-line]") ?? button).getBoundingClientRect();
-            const own = {button, hasMoved: false};
+            const own = {button, hasMoved: false, until: Infinity};
             start();
             // Until the answer only: right after a press `keepByKey` does it. A window or a panel tells when it closes
             if (!everywhere) pressed.add(own);
