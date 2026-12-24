@@ -18,7 +18,7 @@ const staffing: typeof en = {
             staff_many: "{{count, count}} موظفًا",
             staff_other: "{{count, count}} موظف",
             nobodySeesPatients: "لا أحد يستقبل مرضى",
-            neverEntered: "لا دخول بعد: {{names}}",
+            neverEntered: "لا دخول بعد: \u2068{{names}}\u2069",
         },
     },
 };

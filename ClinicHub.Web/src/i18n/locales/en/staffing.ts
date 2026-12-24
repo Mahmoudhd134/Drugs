@@ -17,7 +17,7 @@ const staffing = {
             staff_many: "{{count, count}} staff members",
             staff_other: "{{count, count}} staff members",
             nobodySeesPatients: "Nobody sees patients",
-            neverEntered: "Not signed in yet: {{names}}",
+            neverEntered: "Not signed in yet: \u2068{{names}}\u2069",
         },
     },
 };
