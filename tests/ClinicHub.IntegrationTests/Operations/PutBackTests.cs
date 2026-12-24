@@ -265,9 +265,11 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
 
     [Theory]
     [Trait("Case", "REQ-105")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_list_changed_in_place_two_commands_deep_is_the_outer_ones_again(bool saves)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task A_list_changed_in_place_two_commands_deep_is_the_outer_ones_again(bool changedBefore, bool saves)
     {
         var clinic = await Data.Clinic();
         var drug = await Data.Drug(clinic).WithDosing(Dosings.Taper("both", 4, 2));
@@ -278,13 +280,17 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
             var loaded = await DrugAsync(Db(outer), drug.Id);
             (await SendAsync(outer, async middle =>
             {
-                loaded.DefaultDosing.TaperSteps[0].FrequencyValue = 6;
+                // Not changed yet, all three have the same list to go back to
+                if (changedBefore)
+                    loaded.DefaultDosing.TaperSteps[0].FrequencyValue = 6;
                 if (saves)
                     await Db(middle).SaveChangesAsync();
                 await FailInsideAsync(middle, isRead: false, saves, _ => loaded.DefaultDosing.TaperSteps[0].FrequencyValue = 8);
-                loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", 6, 2), "the middle one's");
+                loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", changedBefore ? 6 : 4, 2), "the middle one's");
                 // In place on what came back
                 loaded.DefaultDosing.TaperSteps[1].FrequencyValue = 5;
+                if (saves)
+                    await Db(middle).SaveChangesAsync();
                 return Refused;
             })).IsSuccess.ShouldBeFalse();
             loaded.DefaultDosing.ShouldBeEquivalentTo(Dosings.Taper("both", 4, 2), "the outer one's");
