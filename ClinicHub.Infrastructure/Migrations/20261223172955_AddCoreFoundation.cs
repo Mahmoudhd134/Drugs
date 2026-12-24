@@ -125,6 +125,7 @@ namespace ClinicHub.Infrastructure.Migrations
                     IsCode = table.Column<bool>(type: "boolean", nullable: false),
                     State = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     Failure = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    IsTrialAnswer = table.Column<bool>(type: "boolean", nullable: false),
                     UsefulUntil = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
