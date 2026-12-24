@@ -12,13 +12,14 @@ namespace ClinicHub.Application.Features.Access.Roles.Commands.CreateRole;
 /// </summary>
 internal sealed class CreateRoleCommandValidator : AbstractValidator<CreateRoleCommand>
 {
-    public CreateRoleCommandValidator()
+    public CreateRoleCommandValidator(IClinicPermissionList permissions)
     {
         RuleFor(x => x.Name).ValidName(FieldLimits.RoleNameMaxLength);
         RuleFor(x => x.Permissions).NotNull().WithError(CommonErrors.InvalidRequest);
-        // One error for the whole list (not one per key), so a huge list of bad keys gives a small answer
+        // One error for the whole list (not one per key), so a huge list of bad keys gives a small answer. Against the clinic's
+        // own list: a registered permission it doesn't have is refused like one nobody knows
         RuleFor(x => x.Permissions)
-            .Must(keys => keys.All(PermissionCatalog.IsKnown)).When(x => x.Permissions is not null)
+            .MustAsync(async (keys, token) => keys.All((await permissions.GetAsync(token)).Contains)).When(x => x.Permissions is not null)
             .WithError(RoleErrors.UnknownPermission);
     }
 }

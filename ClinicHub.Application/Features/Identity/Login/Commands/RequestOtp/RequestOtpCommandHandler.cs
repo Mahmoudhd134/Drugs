@@ -34,15 +34,9 @@ internal sealed class RequestOtpCommandHandler(
         // can't slip past the limits
         await otpLock.AcquireAsync(phone, cancellationToken);
 
-        var lastHour = await db.OtpCodes.AsNoTracking()
-            .Where(c => c.Phone == phone && c.CreatedAt > now.AddHours(-1))
-            .OrderByDescending(c => c.CreatedAt)
-            .Select(c => c.CreatedAt)
-            .ToListAsync(cancellationToken);
-        if (lastHour.Count > 0 && lastHour[0].AddSeconds(otp.ResendSeconds) > now)
-            return new TooManyRequestsError(SecondsUntil(lastHour[0].AddSeconds(otp.ResendSeconds), now));
-        if (lastHour.Count >= otp.MaxPerPhonePerHour)
-            return new TooManyRequestsError(SecondsUntil(lastHour[^1].AddHours(1), now));
+        var lastHour = await db.OtpCodes.AsNoTracking().MadeInLastHour(phone, now).ToListAsync(cancellationToken);
+        if (LoginRules.NextCodeAt(lastHour, now, otp) is { } nextCodeAt)
+            return new TooManyRequestsError(SecondsUntil(nextCodeAt, now));
 
         var code = RandomNumberGenerator.GetInt32(0, (int)Math.Pow(10, otp.Length))
             .ToString(new string('0', otp.Length), CultureInfo.InvariantCulture);

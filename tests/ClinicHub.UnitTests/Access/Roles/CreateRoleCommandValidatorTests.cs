@@ -1,3 +1,5 @@
+using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Roles.Commands.CreateRole;
 using ClinicHub.UnitTests.TestSupport;
 using Shouldly;
@@ -12,7 +14,7 @@ namespace ClinicHub.UnitTests.Access.Roles;
 public class CreateRoleCommandValidatorTests
 {
     private static ApiValidationAnswer Validate(string name, List<string> permissions) =>
-        ApiValidation.Run(new CreateRoleCommandValidator(), new CreateRoleCommand(name, permissions));
+        ApiValidation.Run(new CreateRoleCommandValidator(new ClinicPermissionList(new ClinicContext(), null)), new CreateRoleCommand(name, permissions));
 
     [Fact]
     public void A_role_with_a_name_and_known_keys_is_valid()

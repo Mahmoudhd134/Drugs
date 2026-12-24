@@ -16,15 +16,27 @@ public class AttachmentSettings
     /// <summary>Per-module overrides that can only narrow. Keys are compared exactly with <c>AttachmentModules.All</c>.</summary>
     public Dictionary<string, AttachmentModuleSettings> Modules { get; set; } = new(StringComparer.Ordinal);
 
-    /// <summary>The module's effective limits: its own values where set, else the global ones. A module with no entry gets the global ones.</summary>
+    /// <summary>The module's effective limits: its config values where set, else its own from <see cref="AttachmentModules.Defaults"/> within the global ones, else the global ones.</summary>
     public AttachmentModuleRules RulesFor(string module)
     {
         AttachmentModuleSettings overrides = null;
+        AttachmentModuleSettings defaults = null;
         if (module is not null)
+        {
             Modules?.TryGetValue(module, out overrides);
+            AttachmentModules.Defaults.TryGetValue(module, out defaults);
+        }
         return new AttachmentModuleRules(
-            (overrides?.MaxFileSizeMb ?? MaxFileSizeMb) * BytesPerMb,
-            TypeKeysOf(overrides?.AllowedTypes ?? AllowedTypes));
+            (overrides?.MaxFileSizeMb ?? Math.Min(defaults?.MaxFileSizeMb ?? MaxFileSizeMb, MaxFileSizeMb)) * BytesPerMb,
+            overrides?.AllowedTypes is { } types ? TypeKeysOf(types) : WithinGlobal(defaults?.AllowedTypes));
+    }
+
+    private HashSet<string> WithinGlobal(string types)
+    {
+        var keys = TypeKeysOf(AllowedTypes);
+        if (types is not null)
+            keys.IntersectWith(TypeKeysOf(types));
+        return keys;
     }
 
     /// <summary>The root to use before it's checked: <paramref name="rootPath"/>; when blank, in Development <c>LocalApplicationData/ClinicHub/attachments</c>, else null.</summary>
