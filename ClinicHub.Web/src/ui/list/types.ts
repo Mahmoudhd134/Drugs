@@ -13,13 +13,13 @@ export type ListProps = {
     more?: { shown: number; total: number; onMore: Press };
 };
 export type LineProps = {
-    /** Who or what the line is about: the focus stays with it when the lines around it change. */
+    /** Who or what the line is about: the focus stays with it when the lines around it change. The line's `key` is the same. */
     id: string | number;
     /** The name, whole. When the line opens something it is the button or the link. */
     name: string;
     /** Before the name: the number in the queue, a file's kind. */
     mark?: ReactNode;
-    /** What is read beside the name, each in its own column on a wide screen. */
+    /** What is read beside the name, each in its own column on a wide screen: four at most. One that is missing on this line keeps its place as `null`. */
     facts?: readonly ReactNode[];
     /** What it is in now, as a `Mark`. */
     state?: ReactNode;
@@ -29,8 +29,11 @@ export type LineProps = {
     act?: Act;
     /** The line's other acts. */
     menu?: MenuProps["items"];
-    /** Where a press on the line leads: a page, or something shown beside the list. Without it the line opens nothing. */
-    open?: { href: string } | { onPress: Press };
+    /**
+     * Where a press on the line leads: a page, or something shown beside the list. Without it the line opens nothing. A plain press on a
+     * page's link calls `onNavigate`; with Ctrl, or without `onNavigate`, it is the browser's.
+     */
+    open?: { href: string; onNavigate?: (href: string) => void } | { onPress: Press };
     /** What it opens is on the screen now. One line at a time. */
     isOpen?: boolean;
 };
