@@ -70,7 +70,6 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
         "ISavedChanges.SaveAsync", // the rule every save goes through, inside a command that was let through already: CLIN-016 to 018
         "IPinConfirmation.CheckAsync", // refuses with its own answer everywhere but in a trial clinic: STF-021
         "IStaffJoining.AddAsync", // needs a job of the clinic: STF-010
-        "ISending.SendAsync", "ISending.GetAsync", // the operations' requests: REQ
     ];
 
     public static TheoryData<string> Questions => new(Asks.Keys);
