@@ -580,6 +580,33 @@ public class PutBackTests(OperationsAppFixture app) : IntegrationTest(app)
         (await SavedDrugAsync(first.Id)).SubCategoryId.ShouldBe(own);
     }
 
+    /// <summary>The other way round: what is missing from a list would be deleted by the next save that looks for changes.</summary>
+    [Theory]
+    [Trait("Case", "REQ-115")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_line_an_inner_one_took_out_of_its_list_unseen_is_not_deleted_by_the_outer_one(bool isRead)
+    {
+        var clinic = await Data.Clinic();
+        var (first, second) = (await Data.Drug(clinic), await Data.Drug(clinic));
+        var protocol = await Data.Protocol(clinic).With(first).With(second);
+
+        await InOneCommandAsync(clinic.Id, async outer =>
+        {
+            var tracker = ((DbContext)Db(outer)).ChangeTracker;
+            var loaded = await ProtocolAsync(Db(outer), protocol.Id);
+            await FailInsideAsync(outer, isRead, saves: false, _ =>
+            {
+                tracker.AutoDetectChangesEnabled = false;
+                loaded.Items.RemoveAt(0);
+            });
+            tracker.AutoDetectChangesEnabled = true;
+            await ShouldRefuseEverySaveAsync(outer);
+        });
+
+        DrugIdsOf(await SavedProtocolAsync(protocol.Id)).ShouldBe([first.Id, second.Id]);
+    }
+
     public enum Fault { AnotherValue, MarkedAsChanged, RowGone, RowMore }
 
     /// <summary>

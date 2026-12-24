@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {logOf, onlyOnce, openScene, rectOf, settle, SIZES, type GallerySettings} from "../support/gallery.ts";
+import {logOf, nextPress, onlyOnce, openScene, rectOf, settle, SIZES, type GallerySettings} from "../support/gallery.ts";
 
 /*
  * The place of a pressed button is deaf to everything but that button itself: from the press on, as long as its act runs and
@@ -433,6 +433,65 @@ const whereTheItemWas = (press: Way) => async ({page}: { page: Page }) => {
     await page.clock.resume();
 };
 
+/** A press with a down and an up of its own, and what happens between them. */
+type Held = (page: Page, spot: Spot, meanwhile: () => Promise<void>) => Promise<void>;
+const mouseHeld: Held = async (page, spot, meanwhile) => {
+    await page.mouse.move(...spot);
+    await page.mouse.down();
+    await meanwhile();
+    await page.mouse.up();
+};
+const fingerHeld: Held = async (page, [x, y], meanwhile) => {
+    // Playwright's tap has no down and up of its own
+    const browser = await page.context().newCDPSession(page);
+    await browser.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x, y}]});
+    await meanwhile();
+    await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+};
+const LATE = {
+    "the return strip, done": {scene: "Second press, a strip that answers later", own: "أكمل علي حسن", next: "أكمل منى", first: "continue علي حسن", then: "continue منى", held: 3_600},
+    "the return strip, opened": {scene: "Second press, a strip that opens later", own: "أكمل علي حسن", next: "أكمل منى", first: "continue علي حسن", then: "continue منى", held: 700},
+    "the call, opened": {scene: "Second press, calls that open later", own: "أدخل", next: "أدخل", first: "send in علي حسن", then: "send in منى", held: 700},
+} as const;
+/** The second press goes down 200 ms after the first, the answer comes at 300 ms, and it is let go when nothing is deaf any more. */
+const letGoOnTheNext = (press: Way, held: Held, {scene, own, next, first, then, held: time}: (typeof LATE)[keyof typeof LATE]) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene, {wait: 300});
+    await expect(page.getByText("علي حسن").first()).toBeVisible();
+    const place = await spotOf(page, own);
+    await press(page, place);
+    await page.clock.runFor(200);
+    await held(page, place, async () => {
+        await page.clock.runFor(100);
+        await expect.poll(() => nameAt(page, place), {message: "the next person's stands there"}).toBe(next);
+        await page.clock.runFor(time);
+    });
+    await page.clock.runFor(1);
+    expect(await logOf(page), "nothing of the next person").toEqual([first]);
+    await page.clock.runFor(100);
+    await expectActs(page, press, place, [first, then], "pressed anew it acts");
+    await page.clock.resume();
+};
+const lateButMeant = (held: Held) => async ({page}: { page: Page }) => {
+    await openStopped(page, "Second press, a strip");
+    await held(page, await spotOf(page, "أكمل علي حسن"), () => page.clock.runFor(1_500));
+    await expect.poll(() => logOf(page), {message: "it counts, once"}).toEqual(["continue علي حسن"]);
+    await page.clock.resume();
+};
+/** With the button down, to the middle of it, and let go there once a hand could have come so far. */
+const slideTo = async (page: Page, item: ReturnType<Page["getByRole"]>) => {
+    await expect(item).toBeVisible();
+    await settle(page);
+    const {left, right, top, bottom} = await rectOf(item);
+    await page.mouse.move((left + right) / 2, (top + bottom) / 2, {steps: 8});
+    await nextPress(page);
+    await page.mouse.up();
+};
+const letGoLate = (press: Way, held: Held, by: string) => {
+    for (const [what, late] of Object.entries(LATE))
+        test(`${by}, a press that went down before the answer and is let go on the next person's button does nothing: ${what} @PART-284`, letGoOnTheNext(press, held, late));
+    test(`${by}, a press that is let go late on the same button counts @PART-284`, lateButMeant(held));
+};
+
 const presses = (press: Way, by: string) => {
     test(`${by}, after an item that wasn't done the patient's own menu opens again where the first one stood @PART-282`, ownMenuAgain(press));
     test(`${by}, after an item that wasn't done and whose result moves the lines, its place reaches nothing @PART-282`, whereTheItemWas(press));
@@ -460,12 +519,26 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
     test.beforeEach(({page}) => page.setViewportSize(SIZES.phone));
 
     presses(byMouse, "by mouse");
-    test("by mouse, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byMouse, async (page, spot, meanwhile) => {
-        await page.mouse.move(...spot);
+    test("by mouse, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byMouse, mouseHeld));
+    letGoLate(byMouse, mouseHeld, "by mouse");
+
+    test("the mouse held down on a menu's button and let go on an item chooses that @PART-284", async ({page}) => {
+        await openScene(page, "Second press, menus");
+        const own = await rectOf(page.locator("li", {hasText: "منى"}).locator("[aria-haspopup=menu]"));
+        await page.mouse.move((own.left + own.right) / 2, (own.top + own.bottom) / 2);
         await page.mouse.down();
-        await meanwhile();
-        await page.mouse.up();
-    }));
+        await slideTo(page, page.getByRole("menuitem", {name: "اطبع", exact: true}));
+        await expect.poll(() => logOf(page)).toEqual(["print منى"]);
+    });
+
+    test("the mouse held down on a list's button and let go on an option chooses that @PART-284", async ({page}) => {
+        await openScene(page, "List over buttons");
+        const own = await rectOf(page.getByRole("combobox"));
+        await page.mouse.move((own.left + own.right) / 2, (own.top + own.bottom) / 2);
+        await page.mouse.down();
+        await slideTo(page, page.getByRole("option", {name: "سارة محمود", exact: true}));
+        await expect.poll(() => logOf(page)).toEqual(["chosen سارة محمود"]);
+    });
 
     sameButton(byEnter, "by Enter");
 
@@ -557,11 +630,6 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
 test.describe("Parts: a second press never reaches another person, by touch @area:ux", () => {
     onlyOnce("ar-phone");
     presses(byTouch, "by touch");
-    test("by touch, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byTouch, async (page, [x, y], meanwhile) => {
-        // Playwright's tap has no down and up of its own
-        const browser = await page.context().newCDPSession(page);
-        await browser.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x, y}]});
-        await meanwhile();
-        await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
-    }));
+    test("by touch, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byTouch, fingerHeld));
+    letGoLate(byTouch, fingerHeld, "by touch");
 });

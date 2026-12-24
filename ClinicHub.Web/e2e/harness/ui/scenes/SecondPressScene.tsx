@@ -8,6 +8,7 @@ import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
 import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Panel} from "../../../../src/ui/panel/Panel.tsx";
 import type {Result} from "../../../../src/ui/result/types.ts";
+import type {Outcome} from "../../../../src/ui/types.ts";
 import {ReturnStrip} from "../../../../src/ui/strip/ReturnStrip.tsx";
 import {Window} from "../../../../src/ui/window/Window.tsx";
 import type {ExampleTools} from "../Example.ts";
@@ -22,12 +23,14 @@ const SOMEONE_NEW = "دينا رضا";
  * `opens`: what a line's «تفاصيل» shows. `strip`: what is left to finish, whose act answers `done` or `opened`. `calls`: the
  * doctor's calls, one after another, whose act only opens the person's page.
  */
-export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = false, hasMenus = false, opens = "panel", strip, calls = false}: ExampleTools & {
+export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = false, hasMenus = false, opens = "panel", strip, calls = false, waits = false}: ExampleTools & {
     /** A button at the other end of each line too, where no panel lies over it. */
     hasFiles?: boolean;
     /** The line's menu, whose first item is «وصل» too. */
     hasMenus?: boolean;
     line?: "goes after" | "goes at once" | "gets one above"; opens?: "panel" | "window"; strip?: "done" | "opened"; calls?: boolean;
+    /** The acts of the strip and the call answer later, and only then the next person's stands there. */
+    waits?: boolean;
 }) => {
     const [names, setNames] = useState(PEOPLE.slice(0, 8));
     const [left, setLeft] = useState(PEOPLE.slice(0, 5));
@@ -45,6 +48,7 @@ export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = f
         else if (line !== "goes at once") goes(name);
         return outcome;
     };
+    const answered = (then: () => Outcome): Outcome | Promise<Outcome> => waits ? answer().then(then) : then();
     const close = () => {
         log("close");
         setOpen(null);
@@ -56,16 +60,20 @@ export const SecondPressScene = ({log, answer, line = "goes after", hasFiles = f
                    call: {id: call, number: call + 1, name: PEOPLE[call], doctor: "د. هدى"}, onNoReply: () => log("no reply"),
                    act: {label: "أدخل", onPress: () => {
                        log(`send in ${PEOPLE[call]}`);
-                       setCall(call + 1);
-                       return "opened";
+                       return answered(() => {
+                           setCall(call + 1);
+                           return "opened";
+                       });
                    }},
                } : undefined}>
             <PageTop title="مرضى اليوم" result={{result, onClose: () => setResult(null)}}/>
             {strip && <ReturnStrip rest={count => `${count} آخرون`} onOpenRest={() => log("rest")} items={left.map(name => ({id: name, text: `حجز لم يكتمل: ${name}`, act: {
                 label: "أكمل", name: `أكمل ${name}`, onPress: () => {
                     log(`continue ${name}`);
-                    setLeft(now => now.filter(one => one !== name));
-                    return strip === "opened" ? "opened" : undefined;
+                    return answered(() => {
+                        setLeft(now => now.filter(one => one !== name));
+                        return strip === "opened" ? "opened" : undefined;
+                    });
                 },
             }}))}/>}
             <PressGuard>
