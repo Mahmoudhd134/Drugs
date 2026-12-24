@@ -29,6 +29,9 @@ Sources: [foundation tech § Places](../../features/foundation/tech.md#places), 
 | PLACE-038 | Given the places a module announces at, then only the setup page's own two go by its lines and all the others by the module's name; the wrong kind throws when the application starts and names the module | P0 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-039 | Given modules without a line on the setup page that announce by their name, then they come in the order of the names, one that throws is marked in its own place and the others stay, and one can be asked again alone | P0 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
 | PLACE-040 | Given an announcer registered as any other service, with a line or without, then the application doesn't start and the place is named | P1 | unit | [foundation tech § Places](../../features/foundation/tech.md#places) |
+| PLACE-061 | Given the modules that announced, when a member asks for the setup page's lines, then the server gives those they may see, in order, each with its sentence and what is missing; one that fails is marked and the others stay; nothing of a line they may not see | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| PLACE-062 | Given an ordinary clinic, the template or the platform, then that question answers `notReleased` | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| PLACE-074 | Given a setup line registered without who sees it, then the application doesn't start and the module is named; a line that fails, or can't be built, is not mentioned to who may not see it | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | PLACE-029 | Given the application's assemblies, then no example module is in them | P0 | unit | [foundation tech § Testing notes](../../features/foundation/tech.md#testing-notes) |
 
 ## The menu, the setup page and the first screen
