@@ -13,7 +13,9 @@ import {PEOPLE} from "./people.ts";
 
 const KINDS = [{value: "first", label: "كشف"}, {value: "again", label: "إعادة"}, {value: "advice", label: "استشارة"}] as const;
 
-export const BookingScene = ({log, answer}: ExampleTools) => {
+/** `closes`: the panel goes when the booking is done, as a page would have it. */
+export const BookingScene = ({log, answer, closes}: ExampleTools & { closes?: boolean }) => {
+    const [open, setOpen] = useState(true);
     const [person, setPerson] = useState("");
     const [kind, setKind] = useState<(typeof KINDS)[number]["value"] | null>(null);
     const [day, setDay] = useState<string | null>(null);
@@ -22,21 +24,20 @@ export const BookingScene = ({log, answer}: ExampleTools) => {
         log(`booked ${person}, ${kind}, ${day}, ${price}`);
         await answer();
         log("done");
+        if (closes) setOpen(false);
     };
     return (
         <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={[{id: "patients", label: "المرضى", icon: Users, href: "?patients"}]}
                current="patients" onNavigate={log} person="سلمى" onLock={() => log("lock")} onReport={() => log("report")}
-               bell={{count: 0, onPress: () => log("bell")}}
-               panel={(
-                   <Panel open title="حجز جديد" hasFields onClose={() => log("closed")} buttons={<Button kind="main" size="big" wide onPress={book}>احجز</Button>}>
-                       <SearchField label="المريض" text={person} onTextChange={setPerson} onChoose={setPerson} keyOf={name => name}
-                                    nameOf={name => name} show={name => name} results={PEOPLE.filter(name => name.includes(person))}/>
-                       <ChoiceField label="نوع الزيارة" options={KINDS} value={kind} onChange={setKind}/>
-                       <DateField label="اليوم" near={["2026-12-23", "2026-12-24"]} today="2026-12-23" min="2026-12-23" value={day} onChange={setDay}/>
-                       <MoneyField label="السعر" value={price} onChange={setPrice}/>
-                   </Panel>
-               )}>
+               bell={{count: 0, onPress: () => log("bell")}}>
             <PageTop title="المرضى"/>
+            <Panel open={open} subject="booking" title="حجز جديد" hasFields onClose={() => log("closed")} buttons={<Button kind="main" size="big" wide onPress={book}>احجز</Button>}>
+                <SearchField label="المريض" text={person} onTextChange={setPerson} onChoose={setPerson} keyOf={name => name}
+                             nameOf={name => name} show={name => name} results={PEOPLE.filter(name => name.includes(person))}/>
+                <ChoiceField label="نوع الزيارة" options={KINDS} value={kind} onChange={setKind}/>
+                <DateField label="اليوم" near={["2026-12-23", "2026-12-24"]} today="2026-12-23" min="2026-12-23" value={day} onChange={setDay}/>
+                <MoneyField label="السعر" value={price} onChange={setPrice}/>
+            </Panel>
         </Frame>
     );
 };

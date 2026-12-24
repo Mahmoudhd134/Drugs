@@ -34,6 +34,8 @@ export const examples: Example[] = [
     {title: "Page with a call", show: tools => <FrameScene first={{call: "person"}} {...tools}/>},
     {title: "Page with a result", show: tools => <FrameScene first={{result: true}} {...tools}/>},
     {title: "Page without internet", show: tools => <FrameScene first={{offline: true}} {...tools}/>},
+    {title: "Page whose panel follows the line", show: tools => <FrameScene first={{follows: true}} {...tools}/>},
+    {title: "Booking that closes", show: tools => <BookingScene closes {...tools}/>},
     {title: "Booking", show: tools => <BookingScene {...tools}/>},
     {title: "Mixed text", show: () => <MixedText/>},
     {title: "Mixed text in a window", show: () => <MixedWindow/>},

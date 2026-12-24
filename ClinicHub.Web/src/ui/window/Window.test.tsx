@@ -7,6 +7,7 @@ import {ChoiceField} from "../field/ChoiceField.tsx";
 import {TextField} from "../field/TextField.tsx";
 import {Held} from "../testHeld.tsx";
 import {anAnswer, expectInOrder, pressBeside, show, stopClock} from "../testUi.tsx";
+import type {Press} from "../types.ts";
 import type {WindowProps} from "./types.ts";
 import {Window} from "./Window.tsx";
 
@@ -19,7 +20,7 @@ const Fields = () => <>
     <Held<string | null> start={null}>{(value, set) => <ChoiceField label="متى" options={[{value: "now", label: "الآن"}, {value: "later", label: "غدًا"}]} value={value} onChange={set}/>}</Held>
 </>;
 
-const showWindow = async ({onPress = vi.fn(), danger, ...props}: Partial<WindowProps> & { onPress?: () => void | Promise<void>; danger?: boolean } = {}) => {
+const showWindow = async ({onPress = vi.fn(), danger, ...props}: Partial<WindowProps> & { onPress?: Press; danger?: boolean } = {}) => {
     const onClose = vi.fn();
     const shown = await show(
         <Window open onClose={onClose} title={TITLE} act={{label: "أوقف الدخول", onPress, danger}} {...props}>{props.children ?? "كل ما سُجّل باسم منى يبقى."}</Window>);
@@ -139,7 +140,7 @@ describe("Window @area:ux", () => {
         expect(onClose).not.toHaveBeenCalled();
         expect(onPress).toHaveBeenCalledTimes(1);
         expect(await theWindow()).toBeInTheDocument();
-        await answer.fail();
+        await answer.come("notDone");
         await leave(user, dialog);
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     });

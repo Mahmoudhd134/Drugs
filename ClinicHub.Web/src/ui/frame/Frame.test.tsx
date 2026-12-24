@@ -1,13 +1,16 @@
 import {fireEvent, screen, waitFor, within} from "@testing-library/react";
 import {Users} from "lucide-react";
+import {useState} from "react";
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {setViewportWidth} from "../../test/viewport.ts";
-import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Panel} from "../panel/Panel.tsx";
-import {expectIcon, expectInOrder, plain, show} from "../testUi.tsx";
+import {expectIcon, expectInOrder, listen, plain, show} from "../testUi.tsx";
+import {ReturnStrip} from "../strip/ReturnStrip.tsx";
 import {BackButton} from "./BackButton.tsx";
+import {BarSearch} from "./BarSearch.tsx";
 import {Bell} from "./Bell.tsx";
 import {Frame} from "./Frame.tsx";
+import {MainButton} from "./MainButton.tsx";
 import {PageTop} from "./PageTop.tsx";
 
 const nothing = () => undefined;
@@ -26,9 +29,9 @@ const showFrame = async (count = 3) => {
     const onNavigate = vi.fn();
     const shown = await show(
         <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={DESTINATIONS.slice(0, count)} current="page1" onNavigate={onNavigate} person="سارة"
-               onLock={nothing} onReport={nothing} bell={{count: 3, onPress: nothing}} strip={<OfflineStrip>لا يوجد إنترنت.</OfflineStrip>}
-               panel={<Panel open onClose={nothing} title="علي حسن">موعده 5:30 م</Panel>}>
+               onLock={nothing} onReport={nothing} bell={{count: 3, onPress: nothing}} offline="لا يوجد إنترنت.">
             <PageTop title="المرضى"/>
+            <Panel open subject="1" onClose={nothing} title="علي حسن">موعده 5:30 م</Panel>
         </Frame>);
     return {...shown, onNavigate};
 };
@@ -150,5 +153,68 @@ describe("BackButton @area:ux", () => {
         fireEvent.click(link, {ctrlKey: true});
         expect(onNavigate).toHaveBeenCalledTimes(1);
         expect(seen).toEqual([false, true]);
+    });
+});
+
+describe("One Frame round every page @area:ux", () => {
+    const Booking = () => (
+        <>
+            <PageTop title="الحجز"/>
+            <section aria-label="القائمة">
+                <div>
+                    <Panel open subject="1" onClose={nothing} title="علي حسن">موعده 5:30 م</Panel>
+                    <MainButton onPress={nothing}>احجز</MainButton>
+                    <ReturnStrip items={[{id: "1", text: "حجز لم يكتمل: منى"}]} rest={String} onOpenRest={nothing}/>
+                </div>
+            </section>
+        </>
+    );
+    const App = () => {
+        const [page, setPage] = useState("/page0");
+        const [text, setText] = useState("");
+        return (
+            <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={DESTINATIONS.slice(0, 2)} onNavigate={setPage} person="سارة" onLock={nothing} onReport={nothing}
+                   search={<BarSearch label="ابحث عن مريض" text={text} onTextChange={setText} results={[]} keyOf={String} nameOf={String} show={String} onChoose={nothing}/>}
+                   call={{call: {id: 1, number: 5, name: "نعمة علي", doctor: "د. هدى"}, act: {label: "أدخل نعمة", onPress: nothing}, onNoReply: nothing}}>
+                {page === "/page0" ? <Booking/> : <PageTop title="المرضى"/>}
+            </Frame>
+        );
+    };
+    const drawnByThePage = () => [
+        screen.getByRole("complementary", {name: "علي حسن"}), screen.getByRole("button", {name: "احجز"}), screen.getByText("حجز لم يكتمل: منى"),
+    ];
+
+    test.each([390, 1366])("%d px: a page's panel, main button and return strip leave its content for their places, and go with it @PART-180", async width => {
+        setViewportWidth(width);
+        const {user} = await show(<App/>);
+        const content = screen.getByRole("region", {name: "القائمة"});
+        for (const part of drawnByThePage()) expect(content).not.toContainElement(part);
+        await user.click(within(computerMenu()).getByRole("link", {name: "المرضى"}));
+        expect(await screen.findByRole("heading", {level: 1, name: "المرضى"})).toBeInTheDocument();
+        expect(screen.queryByRole("complementary", {name: "علي حسن"})).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", {name: "احجز"})).not.toBeInTheDocument();
+        expect(screen.queryByText("حجز لم يكتمل: منى")).not.toBeInTheDocument();
+        expect(within(phoneMenu()).getAllByRole("link")).toHaveLength(2);
+    });
+
+    test("outside a Frame they stand where the page put them @PART-180", async () => {
+        await show(<Booking/>);
+        const content = screen.getByRole("region", {name: "القائمة"});
+        for (const part of drawnByThePage()) expect(content).toContainElement(part);
+    });
+
+    test("another page: the search with its text and the call are the same ones, and the call isn't read again @PART-181", async () => {
+        setViewportWidth(1366);
+        const {user} = await show(<App/>);
+        const search = screen.getAllByRole("combobox", {name: "ابحث عن مريض"})[0];
+        await user.type(search, "نع");
+        const call = screen.getByRole("button", {name: /^أدخل نعمة/});
+        const heard = listen();
+        await user.click(within(computerMenu()).getByRole("link", {name: "المرضى"}));
+        expect(await screen.findByRole("heading", {level: 1, name: "المرضى"})).toBeInTheDocument();
+        expect(screen.getAllByRole("combobox", {name: "ابحث عن مريض"})[0]).toBe(search);
+        expect(search).toHaveValue("نع");
+        expect(screen.getByRole("button", {name: /^أدخل نعمة/})).toBe(call);
+        expect(heard.filter(text => text.includes("نعمة"))).toEqual([]);
     });
 });

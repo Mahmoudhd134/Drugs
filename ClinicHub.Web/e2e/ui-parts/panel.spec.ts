@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectInside, expectNear, expectOnTop, focusWalk, fromStart, logOf, onlyOnce, openScene, rectOf, settle, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
+import {expectInside, expectNear, expectOnTop, focusWalk, fromStart, logOf, onlyOnce, openExample, openScene, rectOf, settle, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const panelOf = (page: Page) => page.getByRole("complementary", {name: "علي حسن"});
@@ -87,6 +87,50 @@ test.describe("Parts: the panel @area:ux", () => {
         await expect(page.getByRole("menu"), "then the page works again").toBeVisible();
         await page.keyboard.press("Escape");
         await expect(page.getByRole("menu")).toBeHidden();
+    });
+
+    for (const [width, height] of [[390, 700], [900, 1100], [1366, 650]] as const)
+        test(`a panel that a page puts in itself is on the screen and works, ${width} px, and leaves with the page @PART-182`, async ({page}) => {
+            await page.setViewportSize({width, height});
+            await openExample(page, "page", "Whole page");
+            await page.getByRole("button", {name: "منى سعيد", exact: true}).click();
+            const panel = page.getByRole("complementary", {name: "منى سعيد"});
+            await expect(panel).toBeVisible();
+            await settle(page);
+            expect(await panel.evaluate(e => e.contains(document.activeElement)), "the focus is in it").toBe(true);
+            const stop = panel.getByRole("button", {name: "أوقف دخول منى سعيد", exact: true});
+            await expectOnTop(stop, "its button");
+            await stop.click();
+            await expect.poll(() => logOf(page)).toEqual(["stop منى سعيد"]);
+            await expect(panel, "it closes with its act").toBeHidden();
+
+            await page.getByRole("button", {name: "كريم فؤاد", exact: true}).click();
+            await expect(page.getByRole("complementary", {name: "كريم فؤاد"})).toBeVisible();
+            if (width < 1100) return;
+            await expect(page.getByRole("button", {name: "أضف موظفًا", exact: true})).toBeVisible();
+            await page.getByRole("link", {name: "صفحة أخرى", exact: true}).first().click();
+            await expect(page.getByRole("heading", {level: 1, name: "صفحة أخرى"})).toBeVisible();
+            await expect(page.getByRole("complementary")).toHaveCount(0);
+            await expect(page.getByRole("button", {name: "أضف موظفًا", exact: true})).toHaveCount(0);
+        });
+
+    test("another person's panel starts at its top, and the page stays where it was @PART-183", async ({page}) => {
+        await page.setViewportSize(SIZES.computer);
+        await openScene(page, "Page whose panel follows the line");
+        const open = page.getByRole("button", {name: /^افتح /});
+        await open.nth(0).click();
+        await settle(page);
+        const last = page.getByRole("textbox", {name: "سؤال 14", exact: true});
+        await last.scrollIntoViewIfNeeded();
+        await settle(page);
+        const pageAt = await page.evaluate(() => scrollY);
+        await open.nth(2).click();
+        await settle(page);
+        const first = page.getByRole("textbox", {name: "سؤال 1", exact: true});
+        await expect(first).toBeFocused();
+        await expectOnTop(first, "the first field");
+        await expectOnTop(page.getByRole("complementary").getByRole("heading").first(), "the new name");
+        expect(await page.evaluate(() => scrollY)).toBe(pageAt);
     });
 
     test("on a tablet the page's result can still be read and pressed behind the panel @PART-118", async ({page}) => {

@@ -67,9 +67,9 @@ export const MixedFrame = () => {
     return (
         <Frame clinic={{name: text, letter: "ن"}} destinations={[{id: "1", label: text, icon: List, href: "?"}]} onNavigate={nothing}
                person={text} onLock={nothing} onReport={nothing} bell={{count: 0, onPress: nothing}}
-               call={{call: called ? {id: 1, number: 5, name: text, doctor: text} : null, act: {label: "أدخل علي", onPress: nothing}, onNoReply: nothing}}
-               panel={<Panel open title={text} onClose={nothing} returnTo={{label: text, onPress: nothing}}>منى</Panel>}>
+               call={{call: called ? {id: 1, number: 5, name: text, doctor: text} : null, act: {label: "أدخل علي", onPress: nothing}, onNoReply: nothing}}>
             <PageTop title={text} facts={text}/>
+            <Panel open subject="1" title={text} onClose={nothing} returnTo={{label: text, onPress: nothing}}>منى</Panel>
         </Frame>
     );
 };

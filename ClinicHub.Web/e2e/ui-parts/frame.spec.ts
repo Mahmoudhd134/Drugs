@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {expect, test} from "../support/fixtures.ts";
-import {expectOnTop, fromStart, onlyOnce, openScene, type Rect, rectOf, setKeyboard, SIZES, tell, UI_TEXTS} from "../support/gallery.ts";
+import {expectOnTop, fromStart, onlyOnce, openExample, openScene, rectOf, setKeyboard, settle, SIZES, tell, type Rect, UI_TEXTS} from "../support/gallery.ts";
 import type {Lang} from "../support/texts.ts";
 
 const bar = (page: Page) => page.getByRole("banner");
@@ -12,6 +12,26 @@ const LONG_CLINIC = {
 
 test.describe("Parts: the frame @area:ux", () => {
     onlyOnce();
+
+    for (const [size, width] of [["computer", 1366], ["phone", 390]] as const)
+        test(`no internet and something left open, ${width} px: a strip each, in its own place, apart @PART-188`, async ({page}) => {
+            await page.setViewportSize(SIZES[size]);
+            await openExample(page, "page", "Whole page, offline");
+            await settle(page);
+            const [offline, left] = [page.getByText("لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل.", {exact: true}), page.getByText("إضافة لم تكتمل: سارة", {exact: true})];
+            await expectOnTop(offline, "the strip of no internet");
+            await expectOnTop(left, "the return strip");
+            const [bar, above, below, title] = [await rectOf(page.getByRole("banner")), await rectOf(offline), await rectOf(left), await rectOf(page.getByRole("heading", {level: 1}))];
+            expect(above.top, "under the bar").toBeGreaterThanOrEqual(bar.bottom - 1);
+            expect(above.bottom, "apart").toBeLessThanOrEqual(below.top);
+            if (size === "computer") {
+                expect(below.bottom, "the return strip is over the page").toBeLessThanOrEqual(title.top);
+                return;
+            }
+            expect(below.top, "the return strip is under the page").toBeGreaterThan(title.bottom);
+            expect(below.bottom, "and over the main button").toBeLessThanOrEqual((await rectOf(page.getByRole("button", {name: "أضف موظفًا", exact: true}))).top + 1);
+        });
+
 
     for (const lang of ["ar", "en"] as Lang[]) {
         test(`the bell's badge is at its outer upper corner, over a quarter of the icon at most, ${lang} @PART-073`, async ({page}) => {

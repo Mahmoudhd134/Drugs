@@ -9,7 +9,7 @@ type State = { name: string; show: (settings?: GallerySettings) => Promise<void>
 type Role = "dialog" | "complementary" | "menu";
 
 /** These open over the page or fill it, so each of their examples is looked at alone, and open. */
-const ALONE: Partial<Record<GalleryPart, Role | "page">> = {window: "dialog", panel: "complementary", menu: "menu", tooltip: "page", frame: "page", booking: "page"};
+const ALONE: Partial<Record<GalleryPart, Role | "page">> = {window: "dialog", panel: "complementary", menu: "menu", tooltip: "page", frame: "page", page: "page", booking: "page"};
 
 /** Parts with many examples are looked at in several tests, side by side: every nth example each. */
 const SHARES: Partial<Record<GalleryPart, number>> = {window: 2, panel: 2, menu: 2, frame: 5};
@@ -154,7 +154,7 @@ test.describe("Parts: every part in every state @area:ux", () => {
                         const style = await page.addStyleTag({content: SPACING});
                         await resize(page, SIZES[size]);
                         const after = await names();
-                        add(`${name}, ${lang}, text spacing, ${SIZES[size].width} px`, [...await layout(page), ...before.filter(one => !after.includes(one) && !(part === "frame" && inIcon(one, after))).map(one => `${one} is lost`)]);
+                        add(`${name}, ${lang}, text spacing, ${SIZES[size].width} px`, [...await layout(page), ...before.filter(one => !after.includes(one) && !((part === "frame" || part === "page") && inIcon(one, after))).map(one => `${one} is lost`)]);
                         await style.evaluate(e => (e as Element).remove());
                     }
                 }
@@ -186,7 +186,7 @@ test.describe("Parts: every part in every state @area:ux", () => {
                     await page.evaluate(() => window.gallery.doubleTexts());
                     for (const size of ["computer", "phone"] as const) {
                         // The bar has one row on the computer: how it makes room is PART-161
-                        if (size === "computer" && (part === "frame" || part === "booking")) continue;
+                        if (size === "computer" && (part === "frame" || part === "page" || part === "booking")) continue;
                         await resize(page, SIZES[size]);
                         const where = `${name}, ${lang}, twice as long, ${SIZES[size].width} px`;
                         add(where, await layout(page));

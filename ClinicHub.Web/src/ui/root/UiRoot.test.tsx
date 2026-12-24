@@ -103,7 +103,7 @@ describe("the parts' own words @area:ux", () => {
     test.each([["ar", "رجوع"], ["en", "Back"]] as const)("%s: on the phone a panel has a back button @PART-014", async (lang, back) => {
         setViewportWidth(390);
         const onClose = vi.fn();
-        const {user} = await show(<Panel open onClose={onClose} title="‹1›">‹2›</Panel>, {lang});
+        const {user} = await show(<Panel open subject="1" onClose={onClose} title="‹1›">‹2›</Panel>, {lang});
         await user.click(await screen.findByRole("button", {name: back}));
         expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -134,7 +134,7 @@ const PARTS: [part: string, drawn: ReactNode, its: string, open?: string][] = [
     ["SearchField", <SearchField label="‹ابحث›" text="" onTextChange={nothing} results={undefined} keyOf={String} nameOf={String} show={String} onChoose={nothing}/>, "‹ابحث›", "combobox"],
     ["Menu", <Menu of="‹علي حسن›" items={[{id: "stop", label: "‹أوقف›", danger: true, opensWindow: true, onPress: nothing}]}/>, "‹خيارات أكثر", "button"],
     ["Window", <Window open onClose={nothing} forGood title="‹إيقاف›" act={{...anAct, danger: true}}>‹ما يبقى›</Window>, "‹ليس الآن›"],
-    ["Panel", <Panel open onClose={nothing} title="‹علي حسن›" returnTo={anAct}>‹الموعد›</Panel>, "‹إغلاق›"],
+    ["Panel", <Panel open subject="1" onClose={nothing} title="‹علي حسن›" returnTo={anAct}>‹الموعد›</Panel>, "‹إغلاق›"],
     ["Strips", <Strips items={[{id: "1", text: "‹1›"}, {id: "2", text: "‹2›"}]} most={1} rest={count => `‹${count} آخرون›`} onOpenRest={nothing}/>, "‹1 آخرون›"],
     ["OfflineStrip", <OfflineStrip>‹لا يوجد إنترنت›</OfflineStrip>, "‹لا يوجد إنترنت›"],
     ["ResultMessage", <ResultMessage result={{id: 1, kind: "unknown", text: "‹لا نعرف›", act: {onPress: nothing}}} onClose={nothing}/>, "‹تأكد الآن›"],

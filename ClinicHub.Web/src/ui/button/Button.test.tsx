@@ -6,6 +6,7 @@ import {anAnswer, expectIcon, listen, show, stopClock, tooltip} from "../testUi.
 import {Button} from "./Button.tsx";
 import {IconButton} from "./IconButton.tsx";
 import {PressGuard} from "./PressGuard.tsx";
+import type {Outcome} from "../types.ts";
 import type {ButtonKind} from "./types.ts";
 
 const theButton = (name = "احجز علي حسن") => screen.getByRole("button", {name});
@@ -118,7 +119,7 @@ describe("Button @area:ux", () => {
     });
 });
 
-const Lines = ({onEnter}: { onEnter: (name: string) => void | Promise<void> }) => (
+const Lines = ({onEnter}: { onEnter: (name: string) => Outcome | Promise<Outcome> }) => (
     <PressGuard>
         <ul>
             {["علي حسن", "منى سعيد"].map(name => (
@@ -184,14 +185,14 @@ describe("PressGuard @area:ux", () => {
         expect(onEnter).toHaveBeenCalledTimes(1);
     });
 
-    test("an act that failed: the same button, in its place, acts again at once by mouse @PART-037", async () => {
+    test("an act that isn't done: the same button, in its place, acts again at once by mouse @PART-037", async () => {
         const clock = stopClock();
         const answer = anAnswer();
-        const onEnter = vi.fn<(name: string) => Promise<void>>().mockReturnValueOnce(answer.promise).mockResolvedValue(undefined);
+        const onEnter = vi.fn<(name: string) => Promise<Outcome>>().mockReturnValueOnce(answer.promise).mockResolvedValue(undefined);
         const {user} = await show(<Lines onEnter={onEnter}/>);
         const button = theButton("أدخل علي حسن");
         await user.click(button);
-        await answer.fail();
+        await answer.come("notDone");
         await clock.pass(0);
         expect(theButton("أدخل علي حسن")).toBe(button);
         expect(button).not.toHaveAttribute("aria-busy", "true");

@@ -208,3 +208,17 @@ Source: [the parts' contract](../../design/ui-parts.md) and the [design rules](.
 | PART-195 | Given a day that doesn't exist typed (31 11, 31 2, 31 4, 29 2 of a common year), then the page never gets another day, what was typed stays, and the field is wrong | P0 | ui | [ui-parts](../../design/ui-parts.md), P10 |
 | PART-196 | Given a pressed button that goes away, at once or after its answer, in a list, in a guard or alone, then the focus is on what took its place, else on the section's heading | P0 | ui | [ui-parts](../../design/ui-parts.md), X7 |
 | PART-197 | Given a field whose error appears, or goes, when it is left, when the button under it is pressed, by mouse and by touch, then the press counts, once | P0 | e2e | [ui-parts](../../design/ui-parts.md), A15 |
+
+## One Frame, and what an act answers
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| PART-180 | Given one Frame round the application, when a page puts a panel, a main button and a return strip anywhere in its content, then each leaves it for the Frame's place and goes with the page; outside a Frame they stand where the page put them | P0 | ui | [ui-parts](../../design/ui-parts.md#frame) |
+| PART-181 | Given a search being typed and a call on the bar, when the page changes, then both are the same ones, with the text, and the call isn't read out again | P0 | ui | [ui-parts](../../design/ui-parts.md#frame) |
+| PART-182 | Given a panel in a page's content at 390, 900 and 1366 px, then it is on the screen with the focus in it and its button works; it leaves with the page | P0 | e2e | [ui-parts](../../design/ui-parts.md#panel) |
+| PART-183 | Given an open panel scrolled down, when it is about another person, then it is at its top with the focus as on opening and its content new, and closing returns to the line that opened the last one; the same person drawn again moves nothing | P0 | ui+e2e | [ui-parts](../../design/ui-parts.md#panel) |
+| PART-186 | Given an act of any part that answers `notDone`, then it acts again at once, in a guard too; after `unknown`, as after a done one, the guard keeps the place | P0 | ui | [ui-parts](../../design/ui-parts.md#for-all-parts), A15 |
+| PART-187 | Given an act of any part that fails as nobody expected, then the browser's error reporting gets it, once, and it counts as not done | P0 | ui | [ui-parts](../../design/ui-parts.md#for-all-parts) |
+| PART-188 | Given no internet and something left open, then the strip of the one is under the bar and the return strip in its own place, apart, on computer and phone | P1 | e2e | [ui-parts](../../design/ui-parts.md#frame), L4c, L4e |
+| PART-189 | Given no internet, then what records something looks disabled, takes the press, doesn't act and says why, at each press; what opens or reads works on; when the internet is back it acts | P0 | ui | [ui-parts](../../design/ui-parts.md#for-all-parts), L4e |
+| PART-193 | Given the booking panel on a phone closed by its act, when its place is touched again within 3 seconds, then no destination opens | P0 | e2e | [ui-parts](../../design/ui-parts.md), A4 |

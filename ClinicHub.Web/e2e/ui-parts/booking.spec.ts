@@ -127,3 +127,33 @@ test.describe("Parts: the booking panel by touch @area:ux", () => {
         await expect.poll(() => logOf(page), {message: "booked once"}).toEqual(DONE);
     });
 });
+
+test.describe("Parts: after the booking panel, by touch @area:ux", () => {
+    onlyOnce("ar-phone");
+
+    test("closed by its act, a second touch in its place opens no destination for 3 seconds @PART-193", async ({page}) => {
+        const start = new Date("2026-12-23T18:00:00");
+        await page.clock.install({time: start});
+        await openScene(page, "Booking that closes", {wait: 600});
+        await settle(page);
+        await page.clock.pauseAt(new Date(start.getTime() + 60_000));
+        // Not in the middle: in the half of the bar's one destination
+        const {left, width, top, bottom} = await rectOf(booking(page, "ar").book);
+        const touch = () => page.touchscreen.tap(left + width * .75, (top + bottom) / 2);
+        await touch();
+        await page.clock.runFor(600);
+        const done = ["booked , null, null, null", "done"];
+        let now = 0;
+        for (const at of [300, 600, 2900]) {
+            await page.clock.runFor(at - now);
+            now = at;
+            await expect(panelOf(page), `${at} ms: it is closed`).toBeHidden();
+            await touch();
+            expect(await logOf(page), `touched ${at} ms after the answer`).toEqual(done);
+        }
+        await page.clock.runFor(100);
+        await touch();
+        await expect.poll(() => logOf(page), {message: "at 3 seconds the destination opens"}).toEqual([...done, "?patients"]);
+        await page.clock.resume();
+    });
+});

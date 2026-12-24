@@ -1,0 +1,137 @@
+import {screen, waitFor} from "@testing-library/react";
+import type {UserEvent} from "@testing-library/user-event";
+import {Users} from "lucide-react";
+import type {ReactNode} from "react";
+import {describe, expect, test, vi} from "vitest";
+import {Button} from "./button/Button.tsx";
+import {PressGuard} from "./button/PressGuard.tsx";
+import {DoctorCall} from "./call/DoctorCall.tsx";
+import {Frame} from "./frame/Frame.tsx";
+import {MainButton} from "./frame/MainButton.tsx";
+import {PageTop} from "./frame/PageTop.tsx";
+import {Menu} from "./menu/Menu.tsx";
+import {ResultMessage} from "./result/ResultMessage.tsx";
+import {Strip} from "./strip/Strip.tsx";
+import {anAnswer, listen, plain, show, stopClock} from "./testUi.tsx";
+import type {Outcome, Press} from "./types.ts";
+import {Window} from "./window/Window.tsx";
+
+/** What an act of any part answers, and what records something (docs/design/ui-parts.md, "For all parts"). */
+
+const nothing = () => undefined;
+const button = (name = "سجّل") => screen.getByRole("button", {name});
+const press = (user: UserEvent) => user.click(button());
+const choose = async (user: UserEvent) => {
+    if (!screen.queryByRole("menu")) await user.click(screen.getByRole("button", {name: "خيارات أكثر"}));
+    await screen.findByRole("menu");
+    await user.click(screen.getByRole("menuitem", {name: /^سجّل/}));
+};
+type Acting = { onPress: Press; records?: boolean };
+const PARTS: [part: string, drawn: (act: Acting) => ReactNode, press: (user: UserEvent) => Promise<void>][] = [
+    ["a button", act => <Button {...act}>سجّل</Button>, press],
+    ["a main button", act => <MainButton {...act}>سجّل</MainButton>, press],
+    ["a menu item", act => <Menu items={[{id: "1", label: "سجّل", ...act}]}/>, choose],
+    ["a window", act => <Window open onClose={nothing} title="تسجيل الدفع" act={{label: "سجّل", ...act}}>300 ج</Window>, press],
+    ["a strip", act => <Strip act={{label: "سجّل", ...act}}>حجز لم يكتمل: علي</Strip>, press],
+    ["a result", act => <ResultMessage result={{id: 1, kind: "done", text: "وصل علي حسن.", next: [{label: "سجّل", ...act}]}} onClose={nothing}/>, press],
+    ["a call", act => <DoctorCall call={{id: 1, number: 5, name: "علي حسن", doctor: "د. هدى"}} act={{label: "سجّل", ...act}} onNoReply={nothing}/>, press],
+];
+
+describe("What an act answers @area:ux", () => {
+    test.each(PARTS)("%s: not done, and the page told the person: it acts again at once @PART-186", async (_part, drawn, press) => {
+        const onPress = vi.fn(async (): Promise<Outcome> => "notDone");
+        const {user} = await show(drawn({onPress}));
+        await press(user);
+        await press(user);
+        expect(onPress).toHaveBeenCalledTimes(2);
+    });
+
+    test.each([
+        ["not done", "notDone", 2], ["nobody knows", "unknown", 1], ["done", undefined, 1],
+    ] as const)("in a guard, %s: Enter right after it, and a second later @PART-186", async (_what, outcome, soon) => {
+        for (const onPress of [vi.fn((): Outcome => outcome), vi.fn(async (): Promise<Outcome> => outcome)]) {
+            const clock = stopClock();
+            const {user, unmount} = await show(<PressGuard><Button onPress={onPress}>سجّل</Button></PressGuard>);
+            await user.tab();
+            await user.keyboard("{Enter}");
+            await clock.pass(900);
+            await user.keyboard("{Enter}");
+            expect(onPress).toHaveBeenCalledTimes(soon);
+            await clock.pass(1_000);
+            await user.keyboard("{Enter}");
+            expect(onPress).toHaveBeenCalledTimes(soon + 1);
+            await clock.pass(5_000);
+            unmount();
+            vi.useRealTimers();
+        }
+    });
+
+    test.each(PARTS)("%s: an error nobody expected is reported once, and counts as not done @PART-187", async (_part, drawn, press) => {
+        const reported = vi.fn();
+        vi.stubGlobal("reportError", reported);
+        const answer = anAnswer();
+        const onPress = vi.fn<Press>().mockReturnValueOnce(answer.promise).mockReturnValue(undefined);
+        const {user} = await show(drawn({onPress}));
+        await press(user);
+        expect(reported).not.toHaveBeenCalled();
+        await answer.fail();
+        await waitFor(() => expect(reported.mock.calls).toEqual([[new Error("no answer")]]));
+        await press(user);
+        expect(onPress).toHaveBeenCalledTimes(2);
+        expect(reported).toHaveBeenCalledTimes(1);
+    });
+
+    test("an act that throws at once is reported too @PART-187", async () => {
+        const reported = vi.fn();
+        vi.stubGlobal("reportError", reported);
+        const {user} = await show(<Button onPress={() => { throw new Error("broken"); }}>سجّل</Button>);
+        await user.click(button());
+        expect(reported.mock.calls).toEqual([[new Error("broken")]]);
+    });
+});
+
+const NOT_RECORDED = {ar: "لم يُسجَّل: لا يوجد إنترنت، ولن يُرسل وحده. اضغط مرة أخرى عندما يعود.", en: "Not recorded: there is no internet, and it won't be sent by itself. Press again when it is back."};
+const inFrame = (page: ReactNode, offline: boolean) => (
+    <Frame clinic={{name: "عيادة النور", letter: "ن"}} destinations={[{id: "1", label: "المرضى", icon: Users, href: "/1"}]} onNavigate={nothing} person="سارة" onLock={nothing} onReport={nothing}
+           offline={offline ? "لا يوجد إنترنت." : undefined}>
+        <PageTop title="المرضى"/>
+        {page}
+    </Frame>
+);
+
+describe("What records something, with no internet @area:ux", () => {
+    test.each(PARTS)("%s: looks disabled, takes the press, doesn't act and says why; with the internet back it acts @PART-189", async (part, drawn, press) => {
+        const onPress = vi.fn();
+        const {user, again} = await show(inFrame(drawn({onPress, records: true}), true));
+        const heard = listen();
+        await press(user);
+        await press(user);
+        expect(onPress).not.toHaveBeenCalled();
+        expect(screen.getAllByText(NOT_RECORDED.ar).length).toBeGreaterThan(0);
+        const pressed = part === "a menu item" ? screen.getByRole("menuitem", {name: /^سجّل/}) : button();
+        expect(pressed).toHaveAttribute("aria-disabled", "true");
+        await waitFor(() => expect(heard.filter(text => text.includes(NOT_RECORDED.ar)), "read out at each press").toHaveLength(2));
+        again(inFrame(drawn({onPress, records: true}), false));
+        await waitFor(() => expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument());
+        await press(user);
+        expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    test.each(["ar", "en"] as const)("%s: the button's reason stands beside it after the first press, tied to it @PART-189", async lang => {
+        const {user} = await show(inFrame(<Button records onPress={nothing}>سجّل</Button>, true), {lang});
+        expect(screen.queryByText(NOT_RECORDED[lang])).not.toBeInTheDocument();
+        await user.tab();
+        button().focus();
+        await user.keyboard("{Enter}");
+        const reasons = (button().getAttribute("aria-describedby") ?? "").split(" ").map(id => plain(document.getElementById(id)?.textContent));
+        expect(reasons).toContain(NOT_RECORDED[lang]);
+    });
+
+    test.each(PARTS)("%s that only opens or reads works on @PART-189", async (_part, drawn, press) => {
+        const onPress = vi.fn();
+        const {user} = await show(inFrame(drawn({onPress}), true));
+        await press(user);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText(NOT_RECORDED.ar)).not.toBeInTheDocument();
+    });
+});

@@ -7,7 +7,6 @@ import {Frame} from "../../../../src/ui/frame/Frame.tsx";
 import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
 import {Menu} from "../../../../src/ui/menu/Menu.tsx";
 import {Panel} from "../../../../src/ui/panel/Panel.tsx";
-import {OfflineStrip} from "../../../../src/ui/strip/OfflineStrip.tsx";
 import type {ExampleTools} from "../Example.ts";
 import {LONG_PERSON, PEOPLE} from "./people.ts";
 import {useStage} from "./useStage.ts";
@@ -21,6 +20,9 @@ export type FrameStage = {
     call: "" | "person" | "long";
     /** The open panel: none, a long one with fields, or one to read. */
     panel: "" | "fields" | "read";
+    /** Whose panel it is, once a line opened it; the panel is always the same person's unless the scene follows the lines. */
+    person: string;
+    follows: boolean;
     result: boolean;
     menu: boolean;
 };
@@ -32,7 +34,7 @@ const Field = ({label}: { label: string }) => {
 
 export const FrameScene = ({log, first}: ExampleTools & { first?: Partial<FrameStage> }) => {
     const [stage, change] = useStage<FrameStage>({
-        clinic: "عيادة النور", destinations: 3, waiting: 3, offline: false, call: "", panel: "", result: false, menu: false, ...first,
+        clinic: "عيادة النور", destinations: 3, waiting: 3, offline: false, call: "", panel: "", person: "علي حسن", follows: false, result: false, menu: false, ...first,
     });
     const [search, setSearch] = useState("");
     const answered = (how: string) => () => {
@@ -50,26 +52,26 @@ export const FrameScene = ({log, first}: ExampleTools & { first?: Partial<FrameS
                    call: stage.call ? {id: stage.call, number: 5, name: stage.call === "long" ? LONG_PERSON : "علي حسن", doctor: "د. هدى"} : null,
                    act: {label: "أدخل علي", onPress: answered("entered")}, onNoReply: answered("no reply"),
                }}
-               strip={stage.offline && <OfflineStrip>لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل.</OfflineStrip>}
-               panel={stage.panel && (
-                   <Panel open title="علي حسن" hasFields={stage.panel === "fields"} onClose={() => change({panel: ""})}
-                          buttons={<Button kind="main" onPress={() => log("saved")}>احفظ التعديل</Button>}>
-                       {stage.panel === "fields" ? Array.from({length: 14}, (_, index) => <Field key={index} label={`سؤال ${index + 1}`}/>)
-                           : <p>آخر زيارة 19 ديسمبر: ألم متكرر في الكتف، متابعة بعد أسبوعين.</p>}
-                   </Panel>
-               )}>
+               offline={stage.offline ? "لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل." : undefined}>
             <PageTop title="مرضى اليوم" facts="3 ينتظرون" actions={<Button onPress={() => log("new")}>حجز جديد</Button>}
                      result={{
                          result: stage.result ? {id: 1, kind: "done", text: "وصل علي حسن.", number: 5, act: {onPress: () => log("undo")}} : null,
                          onClose: () => change({result: false}),
                      }}/>
             {stage.menu && <Menu items={[{id: "print", label: "اطبع القائمة", onPress: () => log("print")}]}/>}
+            {stage.panel && (
+                <Panel open subject={stage.person} title={stage.person} hasFields={stage.panel === "fields"} onClose={() => change({panel: ""})}
+                       buttons={<Button kind="main" onPress={() => log("saved")}>احفظ التعديل</Button>}>
+                    {stage.panel === "fields" ? Array.from({length: 14}, (_, index) => <Field key={index} label={`سؤال ${index + 1}`}/>)
+                        : <p>آخر زيارة 19 ديسمبر: ألم متكرر في الكتف، متابعة بعد أسبوعين.</p>}
+                </Panel>
+            )}
             <ul className="flex flex-col gap-2 p-4">
                 {PEOPLE.map((name, index) => (
                     <li key={name} className="flex flex-col gap-2">
                         <div className="flex min-h-row-list items-center gap-3">
                             <span className="grow">{name}</span>
-                            <Button size="line" name={`افتح ${name}`} onPress={() => change({panel: "fields"})}>افتح</Button>
+                            <Button size="line" name={`افتح ${name}`} onPress={() => change({panel: "fields", ...(stage.follows && {person: name})})}>افتح</Button>
                         </div>
                         {index % 5 === 2 && <Field label={`ملاحظة ${name}`}/>}
                     </li>

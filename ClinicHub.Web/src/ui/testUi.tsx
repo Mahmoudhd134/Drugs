@@ -5,6 +5,7 @@ import {afterEach, expect, vi} from "vitest";
 import i18n from "../i18n";
 import type {LanguageCode} from "../i18n/languages.ts";
 import {type Look, UiRoot} from "./root/UiRoot.tsx";
+import type {Outcome} from "./types.ts";
 
 /** Helpers of the parts' tests. */
 
@@ -58,17 +59,18 @@ afterEach(async () => {
     if (vi.isFakeTimers()) await act(async () => void await vi.advanceTimersByTimeAsync(5_000));
 });
 
-/** An answer that comes when the test says so. */
+/** An answer that comes when the test says so; `fail` is an error nobody expected. */
 export const anAnswer = () => {
-    let come!: () => void;
+    let come!: (outcome: Outcome) => void;
     let fail!: (error: Error) => void;
-    const promise = new Promise<void>((resolve, reject) => {
+    const promise = new Promise<Outcome>((resolve, reject) => {
         come = resolve;
         fail = reject;
     });
     return {
         promise,
-        come: () => act(async () => come()),
+        /** Done, unless said. */
+        come: (outcome?: Outcome) => act(async () => come(outcome)),
         fail: () => act(async () => fail(new Error("no answer"))),
     };
 };
