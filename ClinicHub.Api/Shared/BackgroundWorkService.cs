@@ -5,14 +5,14 @@ namespace ClinicHub.Api.Shared;
 
 /// <summary>
 /// Runs one <see cref="IBackgroundWork"/> for as long as the application does: its first round at once, then one every
-/// <see cref="IBackgroundWork.Every"/>, never two together. Does nothing when <c>Deployment:RunsBackgroundWork</c> is off.
+/// <see cref="BackgroundWorkEntry.Every"/>, never two together. Does nothing when <c>Deployment:RunsBackgroundWork</c> is off.
 /// </summary>
-public sealed class BackgroundWorkService<TWork>(
+public sealed class BackgroundWorkService(
+    BackgroundWorkEntry entry,
     IServiceScopeFactory scopes,
     DeploymentSettings deployment,
     TimeProvider clock,
-    ILogger<BackgroundWorkService<TWork>> logger) : BackgroundService
-    where TWork : IBackgroundWork
+    ILogger<BackgroundWorkService> logger) : BackgroundService
 {
     private bool started;
 
@@ -24,7 +24,7 @@ public sealed class BackgroundWorkService<TWork>(
         // The application doesn't wait for the first round to start answering
         await Task.Yield();
         BackgroundLogs.EnterRound();
-        using var timer = new PeriodicTimer(EveryOfWork(), clock);
+        using var timer = new PeriodicTimer(entry.Every, clock);
         try
         {
             do await RunRoundAsync(stoppingToken);
@@ -36,19 +36,14 @@ public sealed class BackgroundWorkService<TWork>(
         }
     }
 
-    private TimeSpan EveryOfWork()
-    {
-        using var scope = scopes.CreateScope();
-        return WorkOf(scope.ServiceProvider).Every;
-    }
-
     private async Task RunRoundAsync(CancellationToken stoppingToken)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<ISystemCaller>().Enter();
-            var work = WorkOf(scope.ServiceProvider);
+            // Built here and alone: one that can't be fails its own round only
+            var work = (IBackgroundWork)scope.ServiceProvider.GetRequiredService(entry.Work);
             if (!started)
                 await work.StartAsync(stoppingToken);
             started = true;
@@ -56,21 +51,19 @@ public sealed class BackgroundWorkService<TWork>(
         }
         catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
         {
-            // The type only: a message may hold what a log must not
-            logger.LogError("A round of {Work} failed: {ExceptionType}", typeof(TWork).Name, exception.GetType().FullName);
+            // One line a round, and the type only: a message may hold what a log must not
+            logger.LogError("A round of {Work} failed: {ExceptionType}", entry.Work.Name, exception.GetType().FullName);
         }
     }
-
-    private static IBackgroundWork WorkOf(IServiceProvider services) => services.GetServices<IBackgroundWork>().OfType<TWork>().First();
 }
 
-public static class BackgroundWorkSetup
+public static class BackgroundWorkServices
 {
-    /// <summary>One hosted service for each <see cref="IBackgroundWork"/> registered so far.</summary>
-    public static IServiceCollection AddBackgroundWork(this IServiceCollection services)
+    /// <summary>One hosted service for each work registered so far (<see cref="BackgroundWorkSetup"/>).</summary>
+    public static IServiceCollection RunBackgroundWork(this IServiceCollection services)
     {
-        foreach (var work in services.Where(s => s.ServiceType == typeof(IBackgroundWork)).Select(s => s.ImplementationType).ToList())
-            services.AddSingleton(typeof(IHostedService), typeof(BackgroundWorkService<>).MakeGenericType(work));
+        foreach (var entry in services.BackgroundWorks())
+            services.AddSingleton<IHostedService>(provider => ActivatorUtilities.CreateInstance<BackgroundWorkService>(provider, entry));
         return services;
     }
 }

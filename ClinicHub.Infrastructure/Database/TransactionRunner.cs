@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace ClinicHub.Infrastructure.Database;
 
@@ -142,6 +143,7 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             var result = await work(token);
             if (commit(result))
             {
+                await CheckNothingFailedAsync(transaction, token);
                 await transaction.CommitAsync(token);
             }
             else
@@ -153,6 +155,28 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             }
             return result;
         }, cancellationToken);
+    }
+
+    /// <summary>
+    /// PostgreSQL refuses everything after a failed statement and turns the commit into a rollback, without an error. A handler that caught
+    /// that failure and answered success would lose what it saved in silence: here it fails instead, and what waits for the commit is forgotten.
+    /// </summary>
+    /// <remarks>Past EF, so it isn't one more line in the log for every command.</remarks>
+    private static async Task CheckNothingFailedAsync(IDbContextTransaction transaction, CancellationToken cancellationToken)
+    {
+        var inDatabase = transaction.GetDbTransaction();
+        await using var question = inDatabase.Connection!.CreateCommand();
+        question.Transaction = inDatabase;
+        question.CommandText = "SELECT 1";
+        try
+        {
+            await question.ExecuteScalarAsync(cancellationToken);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.InFailedSqlTransaction)
+        {
+            throw new InvalidOperationException(
+                "A statement failed in this transaction and the failure was caught, so nothing in it can be saved. A query that may fail goes through ITransactionRunner.ReadAsync.", exception);
+        }
     }
 
     /// <summary>
@@ -170,6 +194,12 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
         try
         {
             result = await work(cancellationToken);
+            // Fails when a statement in it had failed and was caught: gone back to like any other failure
+            if (commit(result))
+            {
+                await transaction.ReleaseSavepointAsync(savepoint, cancellationToken);
+                return result;
+            }
         }
         catch
         {
@@ -186,13 +216,8 @@ public sealed class TransactionRunner(AppDbContext db, ClinicContext clinic, ILo
             throw;
         }
 
-        if (commit(result))
-            await transaction.ReleaseSavepointAsync(savepoint, cancellationToken);
-        else
-        {
-            ForgetQueuedSince(queuedBefore);
-            await transaction.RollbackToSavepointAsync(savepoint, cancellationToken);
-        }
+        ForgetQueuedSince(queuedBefore);
+        await transaction.RollbackToSavepointAsync(savepoint, cancellationToken);
         return result;
     }
 

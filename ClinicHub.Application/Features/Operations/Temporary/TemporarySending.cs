@@ -12,6 +12,7 @@ namespace ClinicHub.Application.Features.Operations.Temporary;
 internal sealed class TemporarySending(
     IAppDbContext db,
     IRequestRows rows,
+    ITransactionRunner transaction,
     IAfterCommit afterCommit,
     IEnumerable<ICarrier> carriers,
     DeploymentSettings deployment,
@@ -20,6 +21,7 @@ internal sealed class TemporarySending(
 {
     private static readonly string Waiting = StateNames.NameOf(SendState.Waiting);
     private static readonly string Unknown = StateNames.NameOf(SendState.Unknown);
+    private static readonly SendAnswer NotAvailable = new(SendState.NotDelivered, FailureKind.NotAvailable);
 
     private readonly ICarrier carrier = carriers.LastOrDefault();
 
@@ -47,8 +49,9 @@ internal sealed class TemporarySending(
             State = Waiting,
             UsefulUntil = usefulUntil,
         };
-        // Of two at the same moment the second waits for the end of the first one's transaction, then reads its state
-        if (!await rows.AddAsync(request, cancellationToken))
+        // Of two at the same moment the second waits for the end of the first one's transaction, then reads its state. Behind a
+        // savepoint: a write that fails doesn't take the caller's transaction down with it
+        if (!await transaction.RunAsync(token => rows.AddAsync(request, token), _ => true, cancellationToken))
             return (await StateOfAsync(key, cancellationToken), false);
         // The row is committed before the carrier hears of it: whatever happens then, the same key never sends again
         if (!afterCommit.IsInTransaction)
@@ -63,7 +66,10 @@ internal sealed class TemporarySending(
 
     private async Task<SendAnswer> StateOfAsync(RequestKey key, CancellationToken cancellationToken)
     {
-        var row = await RowOf(key).Select(r => new { r.State, r.Failure }).SingleAsync(cancellationToken);
+        var row = await RowOf(key).Select(r => new { r.State, r.Failure, r.IsTrialAnswer }).SingleAsync(cancellationToken);
+        // Asked when this was a trial copy: a real one never says that it was sent
+        if (row.IsTrialAnswer && !deployment.IsTrialCopy)
+            return NotAvailable;
         return new SendAnswer(StateNames.Read<SendState>(row.State), StateNames.ReadOrNull<FailureKind>(row.Failure));
     }
 
@@ -73,12 +79,14 @@ internal sealed class TemporarySending(
         var answer = await CarryAsync(phone, text, usefulUntil);
         var state = StateNames.NameOf(answer.State);
         var failure = StateNames.NameOf(answer.Failure);
+        var isTrialAnswer = carrier is null && answer.State == SendState.Sent;
         var now = clock.GetUtcNow().UtcDateTime;
         // A round may have given it up in the meantime (SendingRound): what the carrier said is worth more
         await RowOf(key).Where(r => r.State == Waiting || r.State == Unknown)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(r => r.State, state)
                 .SetProperty(r => r.Failure, failure)
+                .SetProperty(r => r.IsTrialAnswer, isTrialAnswer)
                 .SetProperty(r => r.UpdatedAt, now), CancellationToken.None);
         return answer;
     }
@@ -92,7 +100,7 @@ internal sealed class TemporarySending(
         if (carrier is null)
             return deployment.IsTrialCopy
                 ? new SendAnswer(SendState.Sent)
-                : new SendAnswer(SendState.NotDelivered, FailureKind.NotAvailable);
+                : NotAvailable;
         using var limit = new CancellationTokenSource(ICarrier.Longest, clock);
         try
         {

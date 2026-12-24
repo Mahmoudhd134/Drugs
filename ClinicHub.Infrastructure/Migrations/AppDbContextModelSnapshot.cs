@@ -724,6 +724,9 @@ namespace ClinicHub.Infrastructure.Migrations
                     b.Property<bool>("IsCode")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsTrialAnswer")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(200)

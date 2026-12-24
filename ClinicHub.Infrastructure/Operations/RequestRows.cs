@@ -13,8 +13,8 @@ public sealed class RequestRows(AppDbContext db, TimeProvider clock) : IRequestR
     {
         var now = clock.GetUtcNow().UtcDateTime;
         return await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO "SendRequests" ("ClinicId", "Module", "Key", "IsCode", "State", "Failure", "UsefulUntil", "CreatedAt", "UpdatedAt")
-            VALUES ({db.ClinicId}, {request.Module}, {request.Key}, {request.IsCode}, {request.State}, {request.Failure}, {request.UsefulUntil}, {now}, {now})
+            INSERT INTO "SendRequests" ("ClinicId", "Module", "Key", "IsCode", "State", "Failure", "IsTrialAnswer", "UsefulUntil", "CreatedAt", "UpdatedAt")
+            VALUES ({db.ClinicId}, {request.Module}, {request.Key}, {request.IsCode}, {request.State}, {request.Failure}, {request.IsTrialAnswer}, {request.UsefulUntil}, {now}, {now})
             ON CONFLICT ("ClinicId", "Module", "Key") DO NOTHING
             """, cancellationToken) == 1;
     }

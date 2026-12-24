@@ -8,7 +8,8 @@ public interface ITransactionRunner
 {
     /// <summary>
     /// Runs <paramref name="work"/> in a transaction and commits only when <paramref name="commit"/>
-    /// returns true for its result; otherwise, or on an exception, everything it wrote is rolled back.
+    /// returns true for its result; otherwise, or on an exception, everything it wrote is rolled back. A statement that failed in it, though
+    /// the work caught that, throws here instead of committing nothing. (A <c>SaveChanges</c> that fails goes back to its own savepoint, so that one may be caught.)
     /// Inside an existing transaction it joins it through a savepoint instead of nesting: a failure
     /// rolls back to the savepoint, and the outer transaction decides the commit.
     /// </summary>
