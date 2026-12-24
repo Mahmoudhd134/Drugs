@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {CalendarDays, Flag, List, Settings2, ShieldCheck, Stethoscope, Users, Wallet} from "lucide-react";
 import {Button} from "../../../../src/ui/button/Button.tsx";
 import {CalledLine} from "../../../../src/ui/call/CalledLine.tsx";
@@ -23,6 +23,8 @@ type Options = {
     five?: boolean;
     long?: boolean;
     called?: boolean;
+    /** The first answer about a call takes a moment. */
+    asked?: boolean;
     more?: number;
     count?: number;
     offline?: boolean;
@@ -50,6 +52,11 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
     const [text, setText] = useState("");
     const [note, setNote] = useState("");
     const [called, setCalled] = useState(Boolean(options.called));
+    const [isAsked, setIsAsked] = useState(Boolean(options.asked));
+    useEffect(() => {
+        const timer = window.setTimeout(() => setIsAsked(false), 1500);
+        return () => window.clearTimeout(timer);
+    }, []);
     const [open, setOpen] = useState<number | null>(options.panel ? 1 : null);
     const [result, setResult] = useState<Result | null>(options.result ? {
         id: 1, kind: options.result,
@@ -118,7 +125,7 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
             person={options.long ? say("د. منى عبد العزيز", "Dr. Mona Abdelaziz") : say("منى", "Mona")}
             onLock={() => log("lock")}
             onReport={() => log("report")}
-            call={call}
+            call={isAsked ? "loading" : call}
             offline={options.offline
                 ? say("لا يوجد إنترنت. هذه القائمة كما كانت 8:31 م. ما تضغطه الآن لا يُسجَّل.", "No internet. This list is as it was at 8:31 PM. What you press now isn't recorded.")
                 : undefined}
@@ -205,6 +212,8 @@ export const examples: Example[] = [
     page("Logo that fails", {logo: "data:image/png;base64,AAAA"}),
     page("No search", {noSearch: true}),
     page("Called", {called: true}),
+    page("Call still loading", {asked: true, called: true}),
+    page("No call after loading", {asked: true}),
     page("Called, short page", {called: true, short: true}),
     page("Two calls", {called: true, more: 1}),
     page("Offline", {offline: true}),

@@ -27,8 +27,8 @@ export type FrameProps = {
     /** «اقفل أو بدّل» and «مشكلة أو طلب»: not there without what they do. */
     onLock?: Act["onPress"];
     onReport?: Act["onPress"];
-    /** The doctor's call: in the bar, above everything. */
-    call?: DoctorCallProps;
+    /** The doctor's call: in the bar, above everything. `"loading"`: nobody answered yet whether there is one. */
+    call?: DoctorCallProps | "loading";
     /** There is no internet: what still works, and what a press does now. It stays under the bar; `records` buttons say why they don't act. */
     offline?: string;
     /** The open page brings its own width, sides and look. */
