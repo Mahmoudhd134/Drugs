@@ -70,6 +70,7 @@ export const examples: Example[] = [
     {title: "Guarded choices", show: tools => <GuardedFields field="choice" {...tools}/>},
     {title: "Guarded lists", show: tools => <GuardedFields field="select" {...tools}/>},
     {title: "Next patient", show: tools => <NextPatient {...tools}/>},
+    {title: "Next patient, in a guard", show: tools => <NextPatient isGuarded {...tools}/>},
     {title: "Next patient, only opens", show: tools => <NextPatient opens {...tools}/>},
     {title: "Guarded switches that stay", show: tools => <GuardedFields field="switch" stays {...tools}/>},
     {title: "List over buttons", show: tools => <OverButtons field="select" {...tools}/>},

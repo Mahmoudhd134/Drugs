@@ -448,6 +448,53 @@ const fingerHeld: Held = async (page, [x, y], meanwhile) => {
     await meanwhile();
     await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
 };
+const spaceHeld: Held = async (page, _, meanwhile) => {
+    await page.keyboard.down(" ");
+    await meanwhile();
+    await page.keyboard.up(" ");
+};
+const bySpace: PressAgain = page => page.keyboard.press(" ");
+/**
+ * The button stays and its patient changes with the answer at 300 ms. A press that began for the patient of before, or within half
+ * a second of the answer, is let go when nothing is deaf any more, also not in a guard.
+ */
+const letGoOnTheSame = (press: PressAgain, held: Held, scene: string, answer: GallerySettings["answer"], downAt: number) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene, {answer, wait: 300});
+    const place = await spotOf(page, "أدخل علي حسن");
+    if (press === bySpace) await button(page, "أدخل علي حسن").focus();
+    await press(page, place);
+    await page.clock.runFor(downAt);
+    await held(page, place, async () => {
+        await page.clock.runFor(Math.max(0, 300 - downAt));
+        await expect(button(page, "أدخل منى"), "it is the next one's turn").toBeVisible();
+        await page.clock.runFor(downAt < 300 ? 3_200 : 900);
+    });
+    await page.clock.runFor(1);
+    expect(await logOf(page), "nothing of the next patient").toEqual(["send in علي حسن"]);
+    await page.clock.runFor(3_000);
+    await press(page, place);
+    await expect.poll(() => logOf(page), {message: "pressed anew it acts"}).toEqual(["send in علي حسن", "send in منى"]);
+    await page.clock.resume();
+};
+/** Nothing was done, or something only opened: the patient is the same, so the late press is meant. */
+const letGoLateAgain = (press: PressAgain, held: Held, scene: string, answer: GallerySettings["answer"]) => async ({page}: { page: Page }) => {
+    await openStopped(page, scene, {answer, wait: 300});
+    const place = await spotOf(page, "أدخل علي حسن");
+    if (press === bySpace) await button(page, "أدخل علي حسن").focus();
+    await press(page, place);
+    await page.clock.runFor(200);
+    await held(page, place, () => page.clock.runFor(1_000));
+    await expect.poll(() => logOf(page), {message: "it counts"}).toEqual(["send in علي حسن", "send in علي حسن"]);
+    await page.clock.resume();
+};
+const staysAndLetGoLate = (press: PressAgain, held: Held, by: string) => {
+    for (const [what, answer] of [["done", "ok"], ["unknown", "unknown"]] as const)
+        for (const [when, downAt] of [["before the answer", 200], ["200 ms after the answer", 500]] as const)
+            test(`${by}, a button that stays while its patient changes doesn't count a press that began ${when} and is let go late, ${what} @PART-285`, letGoOnTheSame(press, held, NEXT, answer, downAt));
+    test(`${by}, in a guard too, a press that began before the answer and is let go late doesn't count @PART-285`, letGoOnTheSame(press, held, "Next patient, in a guard", "ok", 200));
+    test(`${by}, after an act that wasn't done a press let go late counts @PART-285`, letGoLateAgain(press, held, NEXT, "fail"));
+    test(`${by}, after one that only opened something a press let go late counts @PART-285`, letGoLateAgain(press, held, "Next patient, only opens", "ok"));
+};
 const LATE = {
     "the return strip, done": {scene: "Second press, a strip that answers later", own: "أكمل علي حسن", next: "أكمل منى", first: "continue علي حسن", then: "continue منى", held: 3_600},
     "the return strip, opened": {scene: "Second press, a strip that opens later", own: "أكمل علي حسن", next: "أكمل منى", first: "continue علي حسن", then: "continue منى", held: 700},
@@ -521,6 +568,8 @@ test.describe("Parts: a second press never reaches another person @area:ux", () 
     presses(byMouse, "by mouse");
     test("by mouse, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byMouse, mouseHeld));
     letGoLate(byMouse, mouseHeld, "by mouse");
+    staysAndLetGoLate(byMouse, mouseHeld, "by mouse");
+    staysAndLetGoLate(bySpace, spaceHeld, "by Space");
 
     test("the mouse held down on a menu's button and let go on an item chooses that @PART-284", async ({page}) => {
         await openScene(page, "Second press, menus");
@@ -632,4 +681,11 @@ test.describe("Parts: a second press never reaches another person, by touch @are
     presses(byTouch, "by touch");
     test("by touch, a press that began in the half second and is let go after it does nothing @PART-276", letGoLater(byTouch, fingerHeld));
     letGoLate(byTouch, fingerHeld, "by touch");
+    staysAndLetGoLate(byTouch, fingerHeld, "by touch");
+
+    for (const what of ["the return strip, opened", "the call, opened"] as const)
+        test(`by touch on a wide screen, a press let go on the next person's button does nothing: ${what} @PART-284`, async ({page}) => {
+            await page.setViewportSize({width: 1280, height: 800});
+            await letGoOnTheNext(byTouch, fingerHeld, LATE[what])({page});
+        });
 });
