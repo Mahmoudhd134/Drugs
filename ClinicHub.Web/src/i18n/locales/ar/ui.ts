@@ -9,6 +9,7 @@ const ui: typeof en = {
         undo: "تراجع",
         notNow: "ليس الآن",
         tryAgain: "حاول مرة أخرى",
+        noCalendar: "لم يظهر التقويم. حاول مرة أخرى.",
         checkNow: "تأكد الآن",
         moreOptions: "خيارات أكثر",
         moreOptionsOf: "خيارات أكثر: \u2068{{name}}\u2069",

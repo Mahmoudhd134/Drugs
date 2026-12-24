@@ -8,6 +8,7 @@ const ui = {
         undo: "Undo",
         notNow: "Not now",
         tryAgain: "Try again",
+        noCalendar: "The calendar didn't appear. Try again.",
         checkNow: "Check now",
         moreOptions: "More options",
         moreOptionsOf: "More options: \u2068{{name}}\u2069",
