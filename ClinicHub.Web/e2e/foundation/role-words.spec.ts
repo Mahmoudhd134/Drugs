@@ -11,12 +11,17 @@ import {expectNoCutOrOverlap, expectNotCut} from "../support/ux.ts";
 // The role editor of a trial clinic on the smallest phone: docs/features/foundation/tech.md "The role editor of a trial clinic",
 // business.md «القواعد التشغيلية».
 
+/** The 35 words of the base and the three of "staff and permissions", under its name. */
+const WORDS = 38;
+const STAFF_GROUP = {ar: "الموظفون والصلاحيات", en: "Staff and permissions"};
+const PICKED = {ar: (selected: number) => `المختار: ${selected} من ${WORDS}.`, en: (selected: number) => `Selected: ${selected} of ${WORDS}.`};
+
 const openRole = async (page: Page, t: Texts, clinic: ClinicHandle, name: string) => {
     await page.setViewportSize({width: 320, height: 700});
     await signInSuperAdmin(page, `/admin/clinics/${clinic.id}/roles`);
     await page.getByRole("button", {name: t.roleEditNamed(name)}).click();
     const dialog = page.getByRole("dialog", {name: t.roleEditTitle(name)});
-    await expect(dialog.getByRole("checkbox")).toHaveCount(35);
+    await expect(dialog.getByRole("checkbox")).toHaveCount(WORDS);
     return dialog;
 };
 const word = (dialog: Locator, name: string) => dialog.getByRole("checkbox", {name, exact: true});
@@ -24,22 +29,22 @@ const keysOf = async (data: Data, clinic: ClinicHandle, name: string) =>
     [...(await data.roles(clinic.id)).find(role => role.name === name)!.permissions].sort();
 
 test.describe("The role editor of a trial clinic at 320 px @area:access", () => {
-    test("six groups in order, every word whole and within reach; a tick is saved @ACT-024", async ({page, t, lang, data, healthy}) => {
+    test("the six groups in order and the sold feature after them, every word whole and within reach; a tick is saved @ACT-024", async ({page, t, lang, data, healthy}) => {
         const f = FOUNDATION_TEXTS[lang];
         const clinic = await trialClinic(data);
         const role = await trialRole(data, clinic, ["bookings.dayList", "bookings.edit"], "Front desk");
         const dialog = await openRole(page, t, clinic, role.name);
-        expect(await namesOf(dialog.getByRole("region").getByRole("heading"))).toEqual(f.groups);
-        await expect(dialog.getByText(f.picked(2))).toBeVisible();
+        expect(await namesOf(dialog.getByRole("region").getByRole("heading"))).toEqual([...f.groups, STAFF_GROUP[lang]]);
+        await expect(dialog.getByText(PICKED[lang](2))).toBeVisible();
         await expectNoCutOrOverlap(dialog, "the editor");
         const labels = dialog.locator("label").filter({has: page.getByRole("checkbox")});
-        await expect(labels).toHaveCount(35);
+        await expect(labels).toHaveCount(WORDS);
         await expectNotCut(labels, "the words");
         await expectUncovered(labels, "the words");
         await healthy();
 
         await word(dialog, f.seesPatients).check();
-        await expect(dialog.getByText(f.picked(3))).toBeVisible();
+        await expect(dialog.getByText(PICKED[lang](3))).toBeVisible();
         await dialog.getByRole("button", {name: t.save}).click();
         await expectToast(page, t.roleSaved(role.name));
         await expect(dialog).toHaveCount(0);
@@ -57,12 +62,12 @@ test.describe("The role editor of a trial clinic at 320 px @area:access", () => 
             await expect(word(dialog, f.managesDrugs)).toHaveAccessibleDescription(f.partOfIt);
             await expectNotCut(sentence, "the sentence");
             await expectUncovered(sentence, "the sentence");
-            await expect(dialog.getByText(f.picked(0))).toBeVisible();
+            await expect(dialog.getByText(PICKED[lang](0))).toBeVisible();
             await healthy();
 
             await word(dialog, f.managesDrugs).click();
             await expect(sentence).toHaveCount(0);
-            await expect(dialog.getByText(f.picked(1))).toBeVisible();
+            await expect(dialog.getByText(PICKED[lang](1))).toBeVisible();
             await dialog.getByRole("button", {name: t.save}).click();
             await expectToast(page, t.roleSaved(role.name));
             expect(await keysOf(data, clinic, role.name)).toEqual(["drugs.create", "drugs.delete", "drugs.details", "drugs.list", "drugs.update"]);
