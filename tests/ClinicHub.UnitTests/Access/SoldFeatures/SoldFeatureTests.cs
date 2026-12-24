@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using ClinicHub.Application;
 using ClinicHub.Application.Common.Access;
+using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Access.Roles;
@@ -131,6 +132,23 @@ public class SoldFeatureTests
     public void A_sold_feature_without_its_suggestion_per_job_is_refused_and_the_module_and_the_gap_are_named() =>
         ShouldName(Refusal(Whole() with { SuggestedFor = null }), nameof(FeatureDeclaration.SuggestedFor));
 
+    private static IReadOnlyDictionary<ReadyJob, IReadOnlyList<string>> Suggesting(params (ReadyJob Job, string[] Keys)[] jobs) =>
+        jobs.ToDictionary(j => j.Job, j => (IReadOnlyList<string>)j.Keys);
+
+    [Theory]
+    [Trait("Case", "ACT-078")]
+    [InlineData(new ReadyJob[0])]
+    [InlineData(new[] { ReadyJob.Owner })]
+    [InlineData(new[] { ReadyJob.Owner, ReadyJob.Manager, ReadyJob.Doctor, ReadyJob.Secretary, ReadyJob.Assistant })]
+    public void A_sold_feature_with_keys_that_suggests_none_of_them_to_any_job_is_refused_and_the_gap_is_named(ReadyJob[] jobs)
+    {
+        ShouldName(Refusal(Whole() with { SuggestedFor = Suggesting([.. jobs.Select(job => (job, new string[0]))]) }), nameof(FeatureDeclaration.SuggestedFor));
+
+        // One key to one job is an answer, and so is nothing from a feature that has no key
+        Should.NotThrow(() => Register(Whole() with { SuggestedFor = Suggesting((ReadyJob.Owner, []), (ReadyJob.Manager, ["staff.add"])) }));
+        Should.NotThrow(() => Register(Whole(Feature.OnlineBooking) with { SuggestedFor = Suggesting([.. jobs.Select(job => (job, new string[0]))]) }));
+    }
+
     [Fact]
     [Trait("Case", "ACT-078")]
     public void A_sold_feature_that_needs_one_nobody_registered_is_refused_and_both_are_named()
@@ -141,6 +159,67 @@ public class SoldFeatureTests
         message.ShouldContain(Module, Case.Sensitive);
         message.ShouldContain(nameof(Feature.OnlineBooking), Case.Sensitive);
         Should.NotThrow(() => Register(needy, Whole(Feature.OnlineBooking)), "registered after the one that needs it");
+    }
+
+    private static readonly Dictionary<string, (FeatureDeclaration Declaration, string[] Named)> Contradictions = new()
+    {
+        ["a feature that isn't sold"] = (Whole() with { Feature = Feature.Base, SuggestedFor = Suggesting((ReadyJob.Owner, [Permissions.Clinic.Details])) }, ["Base", "no feature that is sold"]),
+        ["it needs itself"] = (Whole() with { Needs = [Feature.StaffAndPermissions] }, ["StaffAndPermissions", "needs itself"]),
+        ["it needs one that isn't sold"] = (Whole() with { Needs = [Feature.Base] }, ["StaffAndPermissions", "needs Base"]),
+        ["a suggested key nobody registered"] = (Whole() with { SuggestedFor = Suggesting((ReadyJob.Manager, ["staff.add", "staff.fly"])) }, ["'staff.fly'", "Manager"]),
+        ["a suggested key of another feature"] = (Whole() with { SuggestedFor = Suggesting((ReadyJob.Manager, ["staff.add", Permissions.Clinic.Details])) }, ["'clinic.details'", "Manager"]),
+    };
+
+    public static TheoryData<string> Contradictory => [.. Contradictions.Keys];
+
+    [Theory]
+    [Trait("Case", "ACT-081")]
+    [MemberData(nameof(Contradictory))]
+    public void A_declaration_that_lacks_nothing_and_cannot_be_true_is_refused_naming_the_module_and_what_is_wrong(string fault)
+    {
+        var (declaration, named) = Contradictions[fault];
+
+        var message = Refusal(declaration);
+
+        foreach (var part in named.Prepend(Module)) message.ShouldContain(part, Case.Sensitive);
+        message.ShouldNotContain("'staff.add'", Case.Sensitive, "a key of its own is right");
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-081")]
+    public void A_feature_declared_by_two_modules_is_refused_and_both_are_named()
+    {
+        var services = new ServiceCollection().AddSoldFeature<NoNumbers>("firstModule", Whole());
+
+        var message = Should.Throw<InvalidOperationException>(() => services.AddSoldFeature<NoNumbers>("secondModule", Whole())).Message;
+
+        foreach (var part in new[] { "firstModule", "secondModule", nameof(Feature.StaffAndPermissions) }) message.ShouldContain(part, Case.Sensitive);
+    }
+
+    // ---- The closing sentence ----
+
+    private sealed class NumbersThatFail : IClosingNumbers
+    {
+        public Task<IReadOnlyDictionary<string, object>> ReadAsync(CancellationToken cancellationToken = default) => throw new InvalidOperationException("The example can't count.");
+    }
+
+    private sealed class NumbersThatAreNot : IClosingNumbers
+    {
+        public Task<IReadOnlyDictionary<string, object>> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyDictionary<string, object>>(null);
+    }
+
+    private static Task<Result<Sentence>> ClosingAsync<TNumbers>() where TNumbers : class, IClosingNumbers =>
+        new ClinicInMemory { Modules = services => services.AddSoldFeature<TNumbers>(Module, Whole(Feature.OnlineBooking)) }
+            .AskAsync<ISoldFeatures, Result<Sentence>>(sold => sold.ClosingAsync(Feature.OnlineBooking));
+
+    [Fact]
+    [Trait("Case", "ACT-082")]
+    public async Task Without_its_numbers_there_is_no_closing_sentence()
+    {
+        (await ClosingAsync<NoNumbers>()).Data.Key.ShouldBe("example.closing");
+
+        await Should.ThrowAsync<InvalidOperationException>(ClosingAsync<NumbersThatFail>);
+        await Should.ThrowAsync<InvalidOperationException>(ClosingAsync<NumbersThatAreNot>);
     }
 
     [Fact]

@@ -187,6 +187,7 @@ public class ClinicDayTests
             ["today"] = async day => Found(await day.TodayAsync()),
             ["the day of a moment"] = async day => Found(await day.DayOfAsync(CairoNights.TwelveForty)),
             ["the start of a day"] = async day => Found(await day.StartOfAsync(CairoNights.Sunday)),
+            ["the bounds of a day"] = async day => Found(await day.BoundsOfAsync(CairoNights.Sunday)),
         };
 
         foreach (var (question, ask) in questions)
@@ -368,5 +369,90 @@ public class ClinicDayTests
         (await StartOfAsync(At(CairoNights.HalfPastMidnight, module), CairoNights.Sunday)).ShouldBe(CairoNights.Midnight);
         // Nor from a module that sends it whatever day it is asked about
         (await TodayAsync(At(CairoNights.HalfPastMidnight, new Module("booking", _ => [fridays])))).ShouldBe(CairoNights.Sunday);
+    }
+
+    /// <summary>An evening nobody closed, and the latest moment it can hold: the midnight after the day that waits for it.</summary>
+    public static TheoryData<DateOnly, DateTime, DateTime> EveningsNobodyClosed => new()
+    {
+        { CairoNights.Saturday, CairoNights.SaturdaySixPm, MondayMidnight },
+        { CairoNights.Forward.Day, CairoNights.Forward.SixPm, CairoNights.Utc("2027-04-30T21:00:00Z") },
+        { CairoNights.Back.Day, CairoNights.Back.SixPm, CairoNights.Utc("2027-10-29T22:00:00Z") },
+    };
+
+    private static readonly DateTime MondayMidnight = CairoNights.Utc("2027-01-03T22:00:00Z");
+
+    [Theory]
+    [Trait("Case", "DAY-019")]
+    [MemberData(nameof(EveningsNobodyClosed))]
+    public async Task The_day_after_an_evening_nobody_closed_starts_at_the_next_midnight_and_not_before(DateOnly evening, DateTime sixPm, DateTime latest)
+    {
+        var session = Module.Keeping(evening, CairoNights.Running(sixPm));
+        var waiting = evening.AddDays(1);
+
+        foreach (var before in new[] { sixPm, latest.AddHours(-22), latest.AddTicks(-1) })
+            (await StartOfAsync(At(before, session), waiting)).ShouldBeNull($"at {before:O} it may still be held");
+        foreach (var now in new[] { latest, latest.AddTicks(1), latest.AddHours(10), latest.AddDays(7) })
+        {
+            var start = (await StartOfAsync(At(now, session), waiting)).ShouldNotBeNull($"at {now:O} nothing holds it any more");
+            (start, start.Kind).ShouldBe((latest, DateTimeKind.Utc), $"{now:O}");
+        }
+    }
+
+    [Theory]
+    [Trait("Case", "DAY-019")]
+    [MemberData(nameof(EveningsNobodyClosed))]
+    public async Task Today_and_the_starts_of_the_days_agree_at_every_moment_of_an_evening_nobody_closed(DateOnly evening, DateTime sixPm, DateTime latest)
+    {
+        var session = Module.Keeping(evening, CairoNights.Running(sixPm));
+        var moments = Enumerable.Range(0, 60).Select(hour => sixPm.AddHours(hour)).Concat([latest.AddTicks(-1), latest, latest.AddTicks(1), latest.AddDays(7)]);
+
+        foreach (var now in moments)
+        {
+            var clinic = At(now, session);
+            var today = await TodayAsync(clinic);
+            foreach (var day in Enumerable.Range(-1, 10).Select(evening.AddDays))
+                // What starts "from this day" holds as soon as today is that day or a later one
+                (await StartOfAsync(clinic, day) <= now).ShouldBe(day <= today, $"at {now:O} today is {today:O}, asked for {day:O}");
+        }
+    }
+
+    // ---- From where to where ----
+
+    /// <summary>How Saturday's session ended, and when Sunday then begins.</summary>
+    public static TheoryData<string, DateTime?, DateTime> HowTheEveningEnds => new()
+    {
+        { "it still runs", null, MondayMidnight },
+        { "at 1:05 AM", CairoNights.FivePastOne, CairoNights.FivePastOne },
+        { "at 11 PM", CairoNights.SaturdayElevenPm, CairoNights.Midnight },
+        { "closed on Monday at noon", CairoNights.Utc("2027-01-04T10:00:00Z"), MondayMidnight },
+    };
+
+    [Theory]
+    [Trait("Case", "DAY-020")]
+    [MemberData(nameof(HowTheEveningEnds))]
+    public async Task A_day_with_a_session_lasts_until_it_ends_and_the_next_midnight_at_the_latest(string how, DateTime? end, DateTime sundayBegins)
+    {
+        foreach (var now in new[] { CairoNights.HalfPastMidnight, CairoNights.Utc("2027-01-10T10:00:00Z") })
+        {
+            var clinic = At(now, Module.Keeping(CairoNights.Saturday, Saturdays(end)));
+            Task<DayBounds> BoundsAsync(DateOnly day) => AnswerAsync(clinic, x => x.BoundsOfAsync(day));
+
+            (await BoundsAsync(CairoNights.Saturday)).ShouldBe(new DayBounds(CairoNights.Midnight.AddDays(-1), sundayBegins), how);
+            (await BoundsAsync(CairoNights.Sunday)).ShouldBe(new DayBounds(sundayBegins, MondayMidnight), how);
+
+            // Neighbours meet, and each day holds its own first and last moment
+            var previous = await BoundsAsync(CairoNights.Saturday.AddDays(-1));
+            foreach (var day in Enumerable.Range(0, 5).Select(CairoNights.Saturday.AddDays))
+            {
+                var bounds = await BoundsAsync(day);
+                bounds.Start.ShouldBe(previous.End, $"{how}, {day:O}");
+                if (bounds.Start < bounds.End)
+                {
+                    (await DayOfAsync(clinic, bounds.Start)).ShouldBe(day, how);
+                    (await DayOfAsync(clinic, bounds.End.AddTicks(-1))).ShouldBe(day, how);
+                }
+                previous = bounds;
+            }
+        }
     }
 }

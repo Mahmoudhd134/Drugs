@@ -32,6 +32,7 @@ Sources: [foundation tech § Places](../../features/foundation/tech.md#places), 
 | PLACE-061 | Given the modules that announced, when a member asks for the setup page's lines, then the server gives those they may see, in order, each with its sentence and what is missing; one that fails is marked and the others stay; nothing of a line they may not see | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | PLACE-062 | Given an ordinary clinic, the template or the platform, then that question answers `notReleased` | P0 | api | [foundation tech](../../features/foundation/tech.md) |
 | PLACE-074 | Given a setup line registered without who sees it, then the application doesn't start and the module is named; a line that fails, or can't be built, is not mentioned to who may not see it | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| PLACE-075 | Given a setup line or a button of the staff card that says by half who sees it (an act without its part or its feature, any of nothing, a key nobody registered), then the application doesn't start, and the line or the module and the gap are named | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | PLACE-029 | Given the application's assemblies, then no example module is in them | P0 | unit | [foundation tech § Testing notes](../../features/foundation/tech.md#testing-notes) |
 
 ## The menu, the setup page and the first screen

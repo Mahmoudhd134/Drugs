@@ -148,11 +148,11 @@ public class SetupLinesTests(FoundationAppFixture app) : FoundationTest(app)
         var clinic = await Data.Clinic().Trial();
         var owner = await Login.OwnerAsync(clinic);
 
-        await ShouldLackAsync("clinicProfile.line.bothMissing");
+        await ShouldLackAsync("clinicProfile.line.bothMissing", shortNameMissing, phoneMissing);
         await owner.WriteProfileAsync(phone: "01000000099");
-        await ShouldLackAsync(shortNameMissing);
+        await ShouldLackAsync(shortNameMissing, shortNameMissing);
         await owner.WriteProfileAsync(shortName: "عيادة النور", phone: "");
-        await ShouldLackAsync(phoneMissing);
+        await ShouldLackAsync(phoneMissing, phoneMissing);
 
         // The address isn't asked for
         await owner.WriteProfileAsync(phone: "01000000099");
@@ -162,7 +162,7 @@ public class SetupLinesTests(FoundationAppFixture app) : FoundationTest(app)
         nothing.Failed.ShouldBeFalse();
         nothing.Answers.ShouldBeEmpty();
 
-        async Task ShouldLackAsync(string sentence)
+        async Task ShouldLackAsync(string sentence, params string[] missing)
         {
             var said = await SaidAsync(owner, "clinicProfile");
             said.State.Key.ShouldBe("clinicProfile.line.state");
@@ -170,8 +170,7 @@ public class SetupLinesTests(FoundationAppFixture app) : FoundationTest(app)
 
             var left = (await LeftAsync(Caller.Of(clinic.Owner))).ShouldHaveSingleItem();
             left.Failed.ShouldBeFalse();
-            left.Answers.ShouldNotBeEmpty(sentence);
-            left.Answers.ShouldAllBe(l => !l.BlocksHandover);
+            left.Answers.Select(l => (l.What.Key, l.Opens, l.BlocksHandover)).ShouldBe(missing.Select(m => (m, "/clinic-profile", false)));
         }
     }
 }

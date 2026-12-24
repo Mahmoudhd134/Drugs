@@ -36,6 +36,13 @@ public class MoneySplitTests
     }
 
     [Fact]
+    public void Money_given_back_is_split_as_what_was_taken_with_the_sign_on_each_part()
+    {
+        Money.Split(-100m, 3).ShouldBe([-33.34m, -33.33m, -33.33m]);
+        Money.Split(-0.01m, 2).ShouldBe([-0.01m, 0m]);
+    }
+
+    [Fact]
     public void Over_one_it_is_the_amount() => Money.Split(12.5m, 1).ShouldBe([12.5m]);
 
     [Theory]
