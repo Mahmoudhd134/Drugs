@@ -188,6 +188,24 @@ test.each([
     await waitFor(() => expect(asked).toHaveLength(1));
 });
 
+test.each([
+    ["ar", "a destination", "/", SETUP_TEXTS.ar.setup, "ar"],
+    ["en", "a destination", "/", SETUP_TEXTS.en.setup, "en"],
+    ["ar", "the other language", "/setup", "English", "en"],
+    ["en", "the other language", "/setup", "العربية", "ar"],
+] as const)("%s: after %s behind «المزيد» what lies where the menu stood can be pressed, later than a double press @area:access @PLACE-048", async (lang, _what, route, item, then) => {
+    const {user} = await openAs({lang, route});
+    await user.click(await screen.findByRole("button", {name: SETUP_TEXTS[lang].moreOfMenu}));
+    await user.click(await screen.findByRole("menuitem", {name: item}));
+    expect(await screen.findByRole("heading", {level: 1, name: SETUP_TEXTS[then].setup})).toBeInTheDocument();
+    await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 700));
+    });
+    const more = within(screen.getByRole("main")).getByRole("button", {name: SETUP_TEXTS[then].moreOptions});
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+});
+
 describe.each([["ar", "تسجيل الخروج"], ["en", "Log out"]] as const)("logging out of a trial clinic with unsaved changes (%s) @area:auth", (lang, logOut) => {
     test.each([["staying", false], ["leaving", true]])("the question comes before the logout; %s @TPL-248", async (_answer, leaves) => {
         const app = await openAs({lang, route: "/setup"});
