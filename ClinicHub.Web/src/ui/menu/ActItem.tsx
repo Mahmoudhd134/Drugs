@@ -10,7 +10,7 @@ import type {Choose} from "./OpenMenu.tsx";
 import type {MenuItem} from "./types.ts";
 
 /** One act of a menu. The menu stays open when the act can't be done, and the reason stands under its words. */
-export const ActItem = ({item: {id: key, label, icon: Icon, opensWindow, danger, records, onPress}, choose, isRunning}: { item: MenuItem; choose: Choose; isRunning: boolean }) => {
+export const ActItem = ({item: {id: key, label, lang, icon: Icon, opensWindow, danger, records, onPress}, choose, isRunning}: { item: MenuItem; choose: Choose; isRunning: boolean }) => {
     const id = useId();
     const {cannotRecord, told, tell} = useCannotRecord(records);
     // Its icon gives its place to the mark; without one the words move a little inside the menu
@@ -31,7 +31,7 @@ export const ActItem = ({item: {id: key, label, icon: Icon, opensWindow, danger,
         >
             {isRunning ? <WorkingMark sizeClassName="size-icon"/> : Icon && <Icon className={cx("size-icon", !danger && !isOff && "text-main-ink")} aria-hidden/>}
             <span className="min-w-0 wrap-break-word">
-                <span id={`${id}-label`} className="block"><Words>{opensWindow ? `${label}…` : label}</Words></span>
+                <span id={`${id}-label`} lang={lang} className="block"><Words>{opensWindow ? `${label}…` : label}</Words></span>
                 {cannotRecord && <NotRecorded id={`${id}-reason`} told={told}/>}
             </span>
         </Base.Item>

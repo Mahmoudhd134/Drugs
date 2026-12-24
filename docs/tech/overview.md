@@ -620,7 +620,7 @@ Swagger UI is available in Development at `/swagger`.
   **Dismissing** (the user's decision, 2026-10-16): every toast also has a small × icon button (tooltip and accessible
   name «إغلاق» / "Close", `common.close`) that closes it at once, and on a touch phone swiping it sideways closes it;
   closing one toast leaves the others; a swipe shorter than 60 px springs back. Closing removes the toast at once
-  (`toast.remove`, no exit delay). The toaster is `components/common/AppToaster.tsx` (`AppToaster`: react-hot-toast
+  (`toast.remove`, no exit delay). In a trial clinic's frame they stand above its bottom bar (`--frame-end-height`). The toaster is `components/common/AppToaster.tsx` (`AppToaster`: react-hot-toast
   headless through `useToaster`, laid out as the library's `Toaster`; each toast a `ToastBar` with the button at its
   end, so on the left in Arabic), mounted by `AppProviders` and by the Vitest `renderWithProviders`. As in the library,
   a mouse over the toasts pauses their timers; a finger doesn't (a tap also fires mouse events, and once the tapped

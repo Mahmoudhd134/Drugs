@@ -29,10 +29,14 @@ $publishDir = Join-Path $root "publish"
 Write-Host "==> 1/3  Building frontend (Vite -> ClinicHub.Api/wwwroot)" -ForegroundColor Cyan
 Push-Location $webDir
 try {
-    if (-not (Test-Path (Join-Path $webDir "node_modules"))) {
+    # Installed again whenever package-lock.json isn't the one installed last. Its contents tell; a date may not
+    $lock = (Get-FileHash (Join-Path $webDir "package-lock.json")).Hash
+    $installedMark = Join-Path $webDir "node_modules\.installed-lock"
+    if (-not (Test-Path $installedMark) -or (Get-Content $installedMark) -ne $lock) {
         Write-Host "    installing npm dependencies..."
         npm ci
         if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+        Set-Content $installedMark $lock
     }
     npm run build
     if ($LASTEXITCODE -ne 0) { throw "frontend build failed" }

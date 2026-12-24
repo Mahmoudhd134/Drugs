@@ -31,7 +31,7 @@ import {usePermissionCatalog} from "../../access/api.ts";
 import {useDeleteRole, useRoles} from "../useRoles.ts";
 import {usePermissionLabels} from "../usePermissionLabels.ts";
 import {useWordLabels} from "../useWordLabels.ts";
-import {definitionsOfClinic, groupWords, stateOfWord, wordsOfClinic} from "../wordChoice.ts";
+import {type ClinicWord, definitionsOfClinic, groupWords, stateOfWord, type WordState, wordsOfClinic} from "../wordChoice.ts";
 import {useRoleLabel} from "../roleLabel.ts";
 import type {Role, RolesAdapter} from "../types.ts";
 import {RoleEditorDialog} from "./RoleEditorDialog.tsx";
@@ -84,11 +84,12 @@ export const RoleList = ({adapter}: { adapter: RolesAdapter }) => {
             const definitions = definitionsOfClinic(catalog.data, clinicPermissions ?? []);
             const held = new Set(role.permissions);
             if (words.every(word => stateOfWord(definitions, held, word) === "ticked")) return t("roles.allPermissions");
-            const given = words.filter(word => stateOfWord(definitions, held, word) !== "empty");
-            return t("roles.permissionSummary", {
-                count: given.length,
-                resources: groupWords(given).map(({group}) => wordLabels.group(group)).join(t("common.listSeparator")),
-            });
+            // A word counts when it is held whole, as in the editor
+            const inState = (state: WordState) => words.filter(word => stateOfWord(definitions, held, word) === state);
+            const groupsOf = (some: readonly ClinicWord[]) => groupWords(some).map(({group}) => wordLabels.group(group)).join(t("common.listSeparator"));
+            const whole = inState("ticked");
+            if (whole.length === 0) return t("roles.onlyParts", {resources: groupsOf(inState("part"))});
+            return t("roles.permissionSummary", {count: whole.length, resources: groupsOf(whole)});
         }
         if (role.permissions.length >= catalog.data.length) return t("roles.allPermissions");
         const resources = [...new Set(catalog.data.filter(p => role.permissions.includes(p.key)).map(p => p.resource))];

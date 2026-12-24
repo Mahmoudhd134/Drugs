@@ -7,17 +7,19 @@ import type {FieldProps} from "./types.ts";
 type Tied = { "aria-labelledby": string; "aria-describedby": string | undefined; "aria-invalid": true | undefined };
 
 /** A switch or a checkbox with its label beside it: a press anywhere on the line counts. */
-export const ToggleFrame = ({label, help, error, state, mark, atEnd, children}: Pick<FieldProps, "label" | "help" | "error"> & {
+export const ToggleFrame = ({label, help, error, state, mark, atEnd, note, children}: Pick<FieldProps, "label" | "help" | "error"> & {
     /** The state in words beside the control. It repeats `aria-checked`, so a screen reader doesn't get it. */
     state?: string;
     /** Beside the state: it works. */
     mark?: ReactNode;
     /** The control at the end of the line, not before its label. */
     atEnd?: boolean;
+    /** Under the line, tied to the control by the id it carries: why a press isn't done now. */
+    note?: { id: string; isSaid: boolean; text: ReactNode };
     children: (tied: Tied) => ReactNode;
 }) => {
     const ids = useFieldIds({help, error});
-    const control = children({"aria-labelledby": ids.label, "aria-describedby": ids.describedBy, "aria-invalid": error ? true : undefined});
+    const control = children({"aria-labelledby": ids.label, "aria-describedby": [ids.describedBy, note?.isSaid && note.id].filter(Boolean).join(" ") || undefined, "aria-invalid": error ? true : undefined});
     return (
         <div className="flex flex-col gap-2">
             <label className="flex min-h-control cursor-pointer items-center gap-3">
@@ -30,6 +32,7 @@ export const ToggleFrame = ({label, help, error, state, mark, atEnd, children}: 
                 {mark}
                 {atEnd && control}
             </label>
+            {note?.text}
             {error && <FieldError id={ids.error}>{error}</FieldError>}
         </div>
     );
