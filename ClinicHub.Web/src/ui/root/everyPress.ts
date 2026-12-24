@@ -42,17 +42,24 @@ let label: { element: Element; at: number } | null = null;
 
 const pressableOf = (target: Element) => target.closest("label") ?? target.closest(TAKES_PRESSES);
 
+/** When the press or the key that is on its way went down. */
+let since: number | null = null;
+/** When the press of the click that is heard now began: long before it, when it was let go late. */
+export const pressBegan = () => since ?? performance.now();
+
 /** What a finger went down on. */
 let down: Element | null = null;
 const onDown = ({target, pointerType}: PointerEvent) => {
+    since = performance.now();
     // A mouse is left out: the browser sees to it, and it may slide from a menu's button to an item and be let go there
     down = pointerType !== "mouse" && isOurs(target) ? pressableOf(target) ?? target : null;
 };
 /** Its click comes right after, when there is one. A click with no press before it, as of a screen reader, isn't compared with an older one. */
 const onUp = () => {
-    const own = down;
+    const [own, began] = [down, since];
     setTimeout(() => {
         if (down === own) down = null;
+        if (since === began) since = null;
     }, PRESS_ENDS);
 };
 
@@ -99,7 +106,11 @@ const onKeyDown = (event: KeyboardEvent) => {
     event.stopPropagation();
 };
 
-const ENDS = ["pointerup", "pointercancel"] as const;
+const ENDS = ["pointerup", "pointercancel", "keyup"] as const;
+/** Space acts when it is let go, Enter when it goes down. */
+const onKeyBegins = ({key, repeat}: KeyboardEvent) => {
+    if (!repeat && (key === "Enter" || key === " ")) since = performance.now();
+};
 let roots = 0;
 
 /** On the document, under the window: a press that a guard stops there never comes here, and counts for nothing. */
@@ -107,6 +118,7 @@ export const watchEveryPress = () => {
     if (roots++ === 0) {
         // On the window: also of a press that a guard stops there
         window.addEventListener("pointerdown", onDown, true);
+        window.addEventListener("keydown", onKeyBegins, true);
         for (const type of ENDS) window.addEventListener(type, onUp, true);
         document.addEventListener("click", onClick, true);
         document.addEventListener("keydown", onKeyDown, true);
@@ -114,8 +126,9 @@ export const watchEveryPress = () => {
     return () => {
         if (--roots > 0) return;
         window.removeEventListener("pointerdown", onDown, true);
+        window.removeEventListener("keydown", onKeyBegins, true);
         for (const type of ENDS) window.removeEventListener(type, onUp, true);
-        down = null;
+        [down, since] = [null, null];
         document.removeEventListener("click", onClick, true);
         document.removeEventListener("keydown", onKeyDown, true);
     };

@@ -1,12 +1,13 @@
 import {type MouseEvent, useContext, useRef, useState} from "react";
-import {pressedPlaces} from "../root/everyPress.ts";
+import {pressBegan, pressedPlaces} from "../root/everyPress.ts";
 import {runPress} from "../root/runPress.ts";
 import {isActed, type Outcome, type Press} from "../types.ts";
 import {DOUBLE_PRESS, GuardContext} from "./guard.ts";
 
 /**
  * One press at a time: from a press until its promise ends the button works and is deaf. When it was done, or nobody knows, also for
- * the half second after: the button may stand there still and be about the next patient by then.
+ * the half second after: the button may stand there still and be about the next patient by then. So a press that began before
+ * that is over counts for nothing, however late it is let go.
  */
 export const usePress = (onPress: Press, isOff = false) => {
     const begin = useContext(GuardContext);
@@ -16,7 +17,7 @@ export const usePress = (onPress: Press, isOff = false) => {
     const [isWorking, setIsWorking] = useState(false);
 
     const press = async (event: MouseEvent<HTMLButtonElement>) => {
-        if (isOff || isBusy.current || performance.now() < deafUntil.current) return;
+        if (isOff || isBusy.current || pressBegan() < deafUntil.current) return;
         isBusy.current = true;
         const end = begin?.(event.currentTarget);
         const release = pressedPlaces.hold(event.currentTarget);
