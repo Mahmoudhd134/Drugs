@@ -115,6 +115,7 @@ public static class DependencyInjection
         // Work with nobody pressing: the Api runs a hosted service for each
         services.AddScoped<IBackgroundWork, SelfCheckRound>();
         services.AddScoped<IBackgroundWork, TimedWorkRound>();
+        services.AddScoped<IBackgroundWork, SendingRound>();
 
         // Clinic provisioning (design D5): the seeders run in their Order
         services.AddScoped<IClinicProvisioner, ClinicProvisioner>();

@@ -490,7 +490,7 @@ handler calls it, and the dev seed for its trial clinics; everyone else sends th
   class next to it (`SessionRules`, Infrastructure's `JwtValidation`). An interface of an `internal` class may
   stay internal.
 - Used concretely on purpose (not services): `ClinicContext`, per-request state that readers use through
-  `IClinicContext`; only its fillers take the settable class (the clinic middleware and `ClinicScope`; the startup
+  `IClinicContext`; only its fillers take the settable class (the clinic middleware, `ClinicScope` and `TransactionRunner`, which runs an `IAfterCommit` action in the clinic it was queued in; the startup
   seeder goes through `IClinicScope.Use` since M1.5.2). Also EF
   plumbing: `AppDbContext` inside Infrastructure where `IAppDbContext` hides what is needed, plus `Program.cs`'s
   `Database.MigrateAsync()`, and `ClinicAndTimestampsInterceptor`.

@@ -12,15 +12,15 @@ namespace ClinicHub.Application.Features.Operations.Temporary;
 internal sealed class TemporarySending(
     IAppDbContext db,
     IRequestRows rows,
-    ITransactionRunner transaction,
     IAfterCommit afterCommit,
-    IClinicContext clinic,
-    IClinicScope clinicScope,
     IEnumerable<ICarrier> carriers,
     DeploymentSettings deployment,
     TimeProvider clock,
     ILogger<TemporarySending> logger) : ISending
 {
+    private static readonly string Waiting = StateNames.NameOf(SendState.Waiting);
+    private static readonly string Unknown = StateNames.NameOf(SendState.Unknown);
+
     private readonly ICarrier carrier = carriers.LastOrDefault();
 
     public async Task<SendAnswer> SendAsync(CodeToSend code, CancellationToken cancellationToken = default)
@@ -44,26 +44,17 @@ internal sealed class TemporarySending(
             Module = key.Module,
             Key = key.Key,
             IsCode = isCode,
-            State = StateNames.NameOf(SendState.Waiting),
+            State = Waiting,
             UsefulUntil = usefulUntil,
         };
-        if (!afterCommit.IsInTransaction)
-            // One of its own, so the same key at the same moment waits for the end of the first one, then reads its state
-            return await transaction.RunAsync(async token =>
-                await rows.AddAsync(request, token)
-                    ? (await CarryAndKeepAsync(key, phone, text, usefulUntil, token), true)
-                    : (await StateOfAsync(key, token), false), _ => true, cancellationToken);
-
+        // Of two at the same moment the second waits for the end of the first one's transaction, then reads its state
         if (!await rows.AddAsync(request, cancellationToken))
             return (await StateOfAsync(key, cancellationToken), false);
+        // The row is committed before the carrier hears of it: whatever happens then, the same key never sends again
+        if (!afterCommit.IsInTransaction)
+            return (await CarryAndKeepAsync(key, phone, text, usefulUntil), true);
         // The number and the text wait in memory only
-        var clinicId = clinic.ClinicId;
-        await afterCommit.AddAsync(async token =>
-        {
-            // The commit may come after the block that had set the clinic
-            using var inClinic = clinicId is { } id ? clinicScope.Use(id) : null;
-            await CarryAndKeepAsync(key, phone, text, usefulUntil, token);
-        });
+        await afterCommit.AddAsync(_ => CarryAndKeepAsync(key, phone, text, usefulUntil));
         return (new SendAnswer(SendState.Waiting), true);
     }
 
@@ -76,18 +67,25 @@ internal sealed class TemporarySending(
         return new SendAnswer(StateNames.Read<SendState>(row.State), StateNames.ReadOrNull<FailureKind>(row.Failure));
     }
 
-    private async Task<SendAnswer> CarryAndKeepAsync(RequestKey key, string phone, string text, DateTime usefulUntil, CancellationToken cancellationToken)
+    /// <summary>No token of the caller: once it is carried, its state is written, also when the caller has gone.</summary>
+    private async Task<SendAnswer> CarryAndKeepAsync(RequestKey key, string phone, string text, DateTime usefulUntil)
     {
-        var answer = await CarryAsync(phone, text, usefulUntil, cancellationToken);
+        var answer = await CarryAsync(phone, text, usefulUntil);
         var state = StateNames.NameOf(answer.State);
         var failure = StateNames.NameOf(answer.Failure);
-        await RowOf(key).ExecuteUpdateAsync(s => s.SetProperty(r => r.State, state).SetProperty(r => r.Failure, failure), cancellationToken);
+        var now = clock.GetUtcNow().UtcDateTime;
+        // A round may have given it up in the meantime (SendingRound): what the carrier said is worth more
+        await RowOf(key).Where(r => r.State == Waiting || r.State == Unknown)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.State, state)
+                .SetProperty(r => r.Failure, failure)
+                .SetProperty(r => r.UpdatedAt, now), CancellationToken.None);
         return answer;
     }
 
     private bool IsTooLate(DateTime usefulUntil) => usefulUntil <= clock.GetUtcNow().UtcDateTime;
 
-    private async Task<SendAnswer> CarryAsync(string phone, string text, DateTime usefulUntil, CancellationToken cancellationToken)
+    private async Task<SendAnswer> CarryAsync(string phone, string text, DateTime usefulUntil)
     {
         if (IsTooLate(usefulUntil))
             return new SendAnswer(SendState.TooLate);
@@ -95,12 +93,19 @@ internal sealed class TemporarySending(
             return deployment.IsTrialCopy
                 ? new SendAnswer(SendState.Sent)
                 : new SendAnswer(SendState.NotDelivered, FailureKind.NotAvailable);
+        using var limit = new CancellationTokenSource(ICarrier.Longest, clock);
         try
         {
-            var answer = await carrier.CarryAsync(phone, text, cancellationToken);
+            // Not waited for past its time either: it may never look at the token
+            var answer = await carrier.CarryAsync(phone, text, limit.Token).WaitAsync(ICarrier.Longest, clock, CancellationToken.None);
             return new SendAnswer(answer.State, answer.Failure);
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
+        {
+            logger.LogError("The carrier did not answer in time: {ExceptionType}", exception.GetType().FullName);
+            return new SendAnswer(SendState.Unknown);
+        }
+        catch (Exception exception)
         {
             // The type only: the message may hold the number or the text
             logger.LogError("The carrier failed: {ExceptionType}", exception.GetType().FullName);

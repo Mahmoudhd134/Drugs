@@ -12,7 +12,6 @@ namespace ClinicHub.Application.Features.Foundation.Temporary;
 /// <summary>The answer until the mechanism exists; replacing it is one registration.</summary>
 internal sealed class TemporaryApprovals(
     ICurrentClinic clinic,
-    IClinicScope clinicScope,
     IAppDbContext db,
     IFoundationEntryWriter entries,
     IFoundationRows rows,
@@ -87,13 +86,7 @@ internal sealed class TemporaryApprovals(
                 .SetProperty(e => e.EndedAt, now), cancellationToken);
         if (withdrawn == 0)
             return;
-        var clinicId = (await clinic.GetAsync(cancellationToken)).Id;
-        await afterCommit.AddAsync(async token =>
-        {
-            // The commit may come after the block that had set the clinic
-            using var inClinic = clinicScope.Use(clinicId);
-            await publisher.Publish(new ApprovalEnded(id, subject), token);
-        });
+        await afterCommit.AddAsync(token => publisher.Publish(new ApprovalEnded(id, subject), token));
     }
 
     private IQueryable<FoundationEntry> Approvals =>
