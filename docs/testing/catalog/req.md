@@ -20,6 +20,9 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-011 | Given a code or a message whose time to be useful has come or passed, then `TooLate` and it isn't sent; one second before, it is | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-012 | Given a message taken by a carrier that never tells of an arrival, when a day passes, then it is still `Sent`, never `Delivered` | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-013 | Given the states, then a message has its six and a task its six, by these names, each with a text of its own in Arabic and English | P1 | unit | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-014 | Given a code asked for again with the same key, then the state comes back and no code for the screen: that one was never sent | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-015 | Given a carrier that throws, then `NotDelivered` with the reason `Fault`, kept for the same key, and what the exception says is in no table and no log line | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-016 | Given a blank module or key, a module over 50 or a key over 200, then the request throws and nothing is saved; at 50 and 200 it is taken | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 
 ## What a request must have, and failures
 
@@ -29,6 +32,7 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-021 | Given a failure type with a place for a patient, a number, a message's text or a code, then a check over the types refuses it and names it | P0 | unit | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-022 | Given an urgent failure, one for the morning message and a success are reported, in a clinic or in none, then each is saved with what, clinic, time and level, and nobody is alerted | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-023 | Given a failure caused by an exception whose text holds a phone number, then neither the saved failure nor a log line has it; the log has the exception's type | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-024 | Given a failure told in a transaction that rolls back, then it is kept | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 
 ## Timed work
 
@@ -40,10 +44,11 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-033 | Given a task of a module that was taken out, then `NoLongerNeeded`, once, and never a failure | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-034 | Given a task that throws, then `Failed` with the reason `Fault`, not run again, and the other due tasks still run | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-035 | Given the application was stopped at a task's time, when it starts again while the task is still useful, then it runs once; from the moment its time to be useful has passed, `Missed`, not run | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
-| REQ-036 | Given a real copy, then a timed request answers `Failed` (`NotAvailable`) and never runs | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-036 | Given a real copy, then a timed request answers `Failed` (`NotAvailable`), stays so and never runs | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-037 | Given a task of clinic A, then it sees A's data only, what it saves is A's and another clinic doesn't find it by its key; given a suspended or deleted clinic, then `NoLongerNeeded`, not run | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-038 | Given two tasks of two clinics one after the other, then the second sees nothing of the first's clinic, and nothing the first left unsaved reaches it | P0 | api | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |
 | REQ-039 | Given the application stopped in the middle of a task, when it starts again, then the task is `Failed` (`Interrupted`) and isn't run again | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-045 | Given a task still waiting when a trial copy becomes a real one, then at its time it is `Failed` (`NotAvailable`) and never runs; before its time it still waits | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 
 ## Erasing, backups, attempts
 
@@ -52,8 +57,9 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-040 | Given the test patient's files are to be erased in a real copy, then `Failed`, and the files are as they were | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-041 | Given a trial copy and an example answer that names the test patient, then the files of the named records are hidden as a delete hides them and the bytes stay; other records keep theirs | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-042 | Given nobody is the test patient (the answer for now), or another patient is named, then `Refused` and nothing is hidden; given a record of another clinic, then that clinic's files stay | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-046 | Given several records and one whose files can't be hidden, then none are and the answer isn't `Erased` | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-043 | Given the last backup is asked for, then there is none yet, in either copy | P1 | unit | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
-| REQ-044 | Given whether an attempt is allowed, then the answer is today's login's for that number at that moment: yes up to its limits, then no with the time to try again; asking uses nothing up; the same in either copy | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-044 | Given whether an attempt is allowed, then the answer is today's login's for that number at that moment: yes up to its limits, then no with the time to try again; after the wrong tries of a code, the time when a new one may be asked for; asking uses nothing up; the same in either copy | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 
 ## After a commit
 
@@ -66,3 +72,13 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-054 | Given one of the queued throws, then it is logged, the saved data stays, the others run and the caller gets its success | P1 | api | [operations tech § After a commit](../../features/operations/tech.md#after-a-commit) |
 | REQ-055 | Given the older actions for after a commit (`IPostCommitActions`), then they still run after a rollback, an exception and every lost try too | P0 | api | [operations tech § After a commit](../../features/operations/tech.md#after-a-commit) |
 | REQ-056 | Given something queued with no transaction open, then it runs at once; inside a transaction the runner didn't open, then it throws and nothing runs | P1 | api | [operations tech § After a commit](../../features/operations/tech.md#after-a-commit) |
+| REQ-057 | Given both kinds of action queued by one command, then the older ones (`IPostCommitActions`) run first | P1 | api | [operations tech § After a commit](../../features/operations/tech.md#after-a-commit) |
+
+## Work with nobody pressing
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| REQ-060 | Given the application starts, then a work is told so once, before its first round; the first round runs at once, then one every time its `Every` passes, each in a scope of its own; a start that throws is tried again before the next round | P0 | unit | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |
+| REQ-061 | Given a round that throws, then it is logged by its type, not its text, and the next still runs | P0 | unit | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |
+| REQ-062 | Given a round that takes longer than `Every`, then no second one runs beside it | P0 | unit | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |
+| REQ-063 | Given `RunsBackgroundWork` off, then nothing starts and nothing runs | P1 | unit | [operations tech § Work with nobody pressing](../../features/operations/tech.md#work-with-nobody-pressing) |

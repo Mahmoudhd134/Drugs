@@ -24,8 +24,8 @@ public class LastSelfCheckTests
         .AddLogging()
         .AddSingleton<TimeProvider>(clock)
         .AddSingleton(new DeploymentSettings())
-        .AddScoped<ICheckedPart>(_ => data)
-        .AddScoped<ICheckedPart>(_ => files)
+        .AddSingleton<ICheckedPart>(data)
+        .AddSingleton<ICheckedPart>(files)
         .AddSingleton<ISelfCheck, LastSelfCheck>()
         .BuildServiceProvider()
         .GetRequiredService<ISelfCheck>();
@@ -45,13 +45,15 @@ public class LastSelfCheckTests
     public async Task A_yes_counts_for_3_minutes_exactly_and_is_a_no_without_a_part_from_then_on()
     {
         await CheckAsync();
-        check.Last.CheckedAt.ShouldBe(clock.GetUtcNow().UtcDateTime);
+        var checkedAt = clock.GetUtcNow().UtcDateTime;
 
         clock.Advance(TimeSpan.FromMinutes(3));
         ShouldSay(true);
+        check.Last.CheckedAt.ShouldBe(checkedAt);
 
         clock.Advance(OneTick);
         ShouldSay(false);
+        check.Last.CheckedAt.ShouldBe(checkedAt);
     }
 
     [Fact]

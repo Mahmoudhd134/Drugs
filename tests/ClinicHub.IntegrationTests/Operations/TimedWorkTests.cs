@@ -196,6 +196,7 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
         (await App.OutsideTheApp.ExecuteAsync("""UPDATE "TimedTasks" SET "State" = 'working' WHERE "Key" = @p0""", request.Key.Key)).ShouldBe(1);
 
         await using var again = app.CreateCopy();
+        await again.StartBackgroundWorkAsync();
         MoveTo(again, request.DueAt);
         await again.RunBackgroundRoundAsync();
 
@@ -212,13 +213,34 @@ public class TimedWorkTests(OperationsAppFixture app) : IntegrationTest(app)
         await using var real = app.CreateCopy(isTrial: false);
         var request = NewRequest(real);
 
-        (await AskAsync(real, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.NotAvailable));
+        var failed = new TimedAnswer(TimedState.Failed, FailureKind.NotAvailable);
+        (await AskAsync(real, clinic, request)).ShouldBe(failed);
+        (await StateAsync(real, clinic, request)).ShouldBe(failed);
 
         foreach (var moment in new[] { request.DueAt, request.UsefulUntil })
         {
             MoveTo(real, moment);
             await real.RunBackgroundRoundAsync();
         }
+        app.Works.RunsOf(request.Subject).ShouldBe(0);
+        (await StateAsync(real, clinic, request)).ShouldBe(failed);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-045")]
+    public async Task A_task_still_waiting_when_a_trial_copy_becomes_a_real_one_fails_at_its_time_and_is_not_run()
+    {
+        var (clinic, request) = await AskedAsync();
+        await using var real = app.CreateCopy(isTrial: false);
+        await real.StartBackgroundWorkAsync();
+
+        MoveTo(real, request.DueAt - OneSecond);
+        await real.RunBackgroundRoundAsync();
+        (await StateAsync(real, clinic, request)).ShouldBe(new TimedAnswer(TimedState.WaitingForItsTime));
+
+        MoveTo(real, request.DueAt);
+        await real.RunBackgroundRoundAsync();
+        (await StateAsync(real, clinic, request)).ShouldBe(new TimedAnswer(TimedState.Failed, FailureKind.NotAvailable));
         app.Works.RunsOf(request.Subject).ShouldBe(0);
     }
 

@@ -1,3 +1,4 @@
+using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Operations.Contract;
 using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Databases;
@@ -44,6 +45,26 @@ public class OutcomeTests(OperationsAppFixture app) : IntegrationTest(app)
         ]);
         carrier.Carried.ShouldBeEmpty();
         (await App.QueryDbAsync(db => db.SendRequests.IgnoreQueryFilters().CountAsync(r => r.CreatedAt >= start))).ShouldBe(0);
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-024")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_failure_told_in_a_transaction_that_rolls_back_is_kept(bool inAClinic)
+    {
+        int? clinicId = inAClinic ? (await Data.Clinic()).Id : null;
+        var what = $"example{Unique.Next()}";
+
+        await App.Factory.InScopeAsync(clinicId, services => services.Get<ITransactionRunner>().RunAsync(async _ =>
+        {
+            await services.Get<IOutcomes>().ReportAsync(new Outcome.Failure(what, FailureLevel.Urgent, FailureKind.Fault));
+            return false;
+        }, commit: saved => saved));
+
+        var row = await App.QueryDbAsync(db => db.OutcomeReports.IgnoreQueryFilters().SingleAsync(r => r.What == what));
+        row.ClinicId.ShouldBe(clinicId);
+        row.Failure.ShouldBe("fault");
     }
 
     [Fact]

@@ -294,6 +294,20 @@ public class AfterCommitTests(OperationsAppFixture app) : IntegrationTest(app)
     }
 
     [Fact]
+    [Trait("Case", "REQ-057")]
+    public async Task It_runs_after_the_older_actions_whatever_was_queued_first()
+    {
+        (await SendAsync(async services =>
+        {
+            await QueueAsync(services, "new");
+            await QueueOldAsync(services, "old");
+            return Result.Success();
+        })).ShouldSucceed();
+
+        ran.ShouldBe(["old", "new"]);
+    }
+
+    [Fact]
     [Trait("Case", "REQ-056")]
     public async Task With_no_transaction_open_it_runs_at_once()
     {

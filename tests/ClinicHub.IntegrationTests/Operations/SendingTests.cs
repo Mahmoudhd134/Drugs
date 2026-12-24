@@ -214,6 +214,75 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
         (await RowsAsync(first.Key.Key)).ShouldHaveSingleItem().UsefulUntil.ShouldBe(second.UsefulUntil);
     }
 
+    [Fact]
+    [Trait("Case", "REQ-014")]
+    public async Task A_code_asked_for_again_with_the_same_key_gets_the_state_and_no_code()
+    {
+        var code = new CodeToSend(OperationsKit.NewKey(), "+201000000001", "482913", Tomorrow);
+        (await SendAsync(App.Factory, null, code)).CodeForScreen.ShouldBe("482913");
+
+        (await SendAsync(App.Factory, null, code with { Code = "775510" })).ShouldBe(new SendAnswer(SendState.Sent));
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-015")]
+    public async Task A_carrier_that_throws_is_not_delivered_by_a_fault_and_its_text_is_kept_nowhere()
+    {
+        var phone = Unique.Phone();
+        var text = $"Example text {Guid.NewGuid():N}";
+        var logs = new CapturedLogs();
+        await using var copy = app.CreateCopy(isTrial: false, new ExampleCarrier(new InvalidOperationException($"{phone} refused {text}")), logs: logs);
+        var message = new MessageToSend(OperationsKit.NewKey(), phone, text, Tomorrow);
+        var fault = new SendAnswer(SendState.NotDelivered, FailureKind.Fault);
+
+        (await SendAsync(copy, null, message)).ShouldBe(fault);
+
+        // Kept, so the same key says the same
+        (await SendAsync(copy, null, message)).ShouldBe(fault);
+        logs.All.ShouldContain(e => e.Message.Contains(nameof(InvalidOperationException)));
+        foreach (var secret in new[] { phone, text })
+        {
+            (await new EveryTable(copy.ConnectionString).HoldingAsync(secret)).ShouldBeEmpty();
+            logs.All.Where(e => e.Message.Contains(secret) || e.Exception?.Contains(secret) == true).ShouldBeEmpty();
+        }
+    }
+
+    public static TheoryData<string, string> WrongKeys => new()
+    {
+        { null, "example" }, { "", "example" }, { " ", "example" }, { new string('m', 51), "example" },
+        { "examples", null }, { "examples", "" }, { "examples", " " }, { "examples", new string('k', 201) },
+    };
+
+    [Theory]
+    [Trait("Case", "REQ-016")]
+    [MemberData(nameof(WrongKeys))]
+    public async Task A_blank_or_too_long_module_or_key_throws(string module, string key)
+    {
+        var clinic = await Data.Clinic();
+        var wrong = new RequestKey(module, key);
+
+        await Should.ThrowAsync<Exception>(() => SendAsync(App.Factory, clinic.Id, new MessageToSend(wrong, "+201000000001", Text, Tomorrow)));
+        await Should.ThrowAsync<Exception>(() => SendAsync(App.Factory, clinic.Id, new CodeToSend(wrong, "+201000000001", "482913", Tomorrow)));
+        await Should.ThrowAsync<Exception>(() => App.Factory.InScopeAsync(clinic.Id, services =>
+            services.Get<ITimedRequests>().AskAsync(new TimedRequest(wrong, ExampleWorks.Name, Tomorrow, Tomorrow.AddHours(1), "example"))));
+
+        (await App.QueryDbAsync(db => db.SendRequests.IgnoreQueryFilters().CountAsync(r => r.ClinicId == clinic.Id))).ShouldBe(0);
+        (await App.QueryDbAsync(db => db.TimedTasks.IgnoreQueryFilters().CountAsync(r => r.ClinicId == clinic.Id))).ShouldBe(0);
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-016")]
+    public async Task The_longest_module_and_key_are_taken()
+    {
+        var clinic = await Data.Clinic();
+        var longest = new RequestKey(new string('m', 50), new string('k', 200));
+
+        (await SendAsync(App.Factory, clinic.Id, new MessageToSend(longest, "+201000000001", Text, Tomorrow))).State.ShouldBe(SendState.Sent);
+        (await App.Factory.InScopeAsync(clinic.Id, services =>
+            services.Get<ITimedRequests>().AskAsync(new TimedRequest(longest, ExampleWorks.Name, Tomorrow, Tomorrow.AddHours(1), "example"))))
+            .State.ShouldBe(TimedState.WaitingForItsTime);
+    }
+
     [Theory]
     [Trait("Case", "REQ-011")]
     [InlineData(1, SendState.Sent)]

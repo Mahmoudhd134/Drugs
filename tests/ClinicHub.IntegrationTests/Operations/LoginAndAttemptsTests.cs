@@ -115,10 +115,27 @@ public class LoginAndAttemptsTests(OperationsAppFixture app) : IntegrationTest(a
             await new ApiClient(copy).VerifyOtpAsync(phone, AuthKit.WrongCode(code));
         }
 
-        var answer = await MayTryAsync(copy, phone, AttemptKind.WrongCode);
+        // When a new code may be asked for
+        (await MayTryAsync(copy, phone, AttemptKind.WrongCode)).ShouldBe(new AttemptAnswer(false, copy.Now().AddSeconds(60)));
+    }
 
-        answer.IsAllowed.ShouldBeFalse();
-        answer.TryAgainAt.ShouldNotBeNull();
+    [Fact]
+    [Trait("Case", "REQ-044")]
+    public async Task After_five_codes_and_five_wrong_tries_the_time_is_when_the_oldest_code_is_an_hour_old()
+    {
+        await using var copy = app.CreateCopy();
+        var phone = Unique.Phone();
+        var again = copy.Now().AddHours(1);
+        string code = null;
+        for (var i = 0; i < 5; i++)
+        {
+            code = await CodeAsync(copy, phone);
+            copy.Clock.Advance(TimeSpan.FromSeconds(60));
+        }
+        for (var i = 0; i < 5; i++)
+            await new ApiClient(copy).VerifyOtpAsync(phone, AuthKit.WrongCode(code));
+
+        (await MayTryAsync(copy, phone, AttemptKind.WrongCode)).ShouldBe(new AttemptAnswer(false, again));
     }
 
     [Fact]

@@ -139,8 +139,7 @@ public class SelfCheckTests(SelfCheckAppFixture app) : IntegrationTest(app)
         (await RowAsync()).Id.ShouldBe(1);
         // Added, changed or gone, by its path
         var touched = disk.All().Except(filesBefore).Concat(filesBefore.Except(disk.All())).Select(f => f.Split('|')[0]).Distinct().ToList();
-        touched.Count.ShouldBeLessThanOrEqualTo(1);
-        touched.ShouldNotContain("example-of-a-clinic");
+        touched.ShouldBe(["self-check.txt"]);
     }
 
     [Fact]

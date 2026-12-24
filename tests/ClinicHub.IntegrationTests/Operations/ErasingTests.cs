@@ -3,6 +3,7 @@ using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Application.Features.Operations.Contract;
 using ClinicHub.Domain.Attachments;
+using ClinicHub.Infrastructure.Database;
 using ClinicHub.Infrastructure.Identity;
 using ClinicHub.IntegrationTests.Attachments.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
@@ -11,6 +12,7 @@ using ClinicHub.IntegrationTests.Harness.Hosting;
 using ClinicHub.IntegrationTests.Operations.TestHost;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
@@ -25,8 +27,11 @@ public class ErasingTests(OperationsAppFixture app) : IntegrationTest(app)
     private const int TestPatient = 7;
 
     /// <summary>A copy where someone is the test patient (an example answer), or nobody is: the app's own answer for now.</summary>
-    private ClinicHubFactory Copy(bool isTrial, bool hasTestPatient = true) => app.CreateCopy(isTrial, services: services =>
+    /// <param name="stuck">A record whose files can't be saved as hidden.</param>
+    private ClinicHubFactory Copy(bool isTrial, bool hasTestPatient = true, AttachmentOwner stuck = null) => app.CreateCopy(isTrial, services: services =>
     {
+        if (stuck is not null)
+            services.ConfigureDbContext<AppDbContext>((_, options) => options.AddInterceptors(new StuckRecord(stuck)));
         if (!hasTestPatient)
             return;
         services.RemoveAll<ITestMode>();
@@ -137,6 +142,34 @@ public class ErasingTests(OperationsAppFixture app) : IntegrationTest(app)
         await ShouldChangeNothingAsync(trial, () => EraseAsync(trial, clinic, TestPatient, record));
 
         (await ListAsync(trial, other, record)).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-046")]
+    public async Task When_one_records_files_cannot_be_hidden_none_are()
+    {
+        var clinic = await Data.Clinic();
+        var (first, stuck) = (NewRecord(), NewRecord());
+        await using var trial = Copy(isTrial: true, stuck: stuck);
+        await AddFileAsync(trial, clinic, first);
+        await AddFileAsync(trial, clinic, stuck);
+
+        await ShouldChangeNothingAsync(trial, async () =>
+        {
+            // How it says so is open; that it isn't "erased" is not
+            EraseAnswer answer = null;
+            var fault = await Record.ExceptionAsync(async () => answer = await EraseAsync(trial, clinic, TestPatient, first, stuck));
+            (fault is not null || answer.State == EraseState.Failed).ShouldBeTrue($"answered {answer}");
+        });
+    }
+
+    private sealed class StuckRecord(AttachmentOwner record) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default) =>
+            eventData.Context!.ChangeTracker.Entries<Attachment>().Any(e => e.State == EntityState.Modified && e.Entity.RefId == record.RefId)
+                ? throw new InvalidOperationException("example: the save failed")
+                : ValueTask.FromResult(result);
     }
 
     private sealed class ExampleTestMode : ITestMode

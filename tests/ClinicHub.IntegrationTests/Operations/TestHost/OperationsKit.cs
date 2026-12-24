@@ -37,12 +37,17 @@ internal static class OperationsKit
         });
 
     /// <summary>One round of the background work, as its hosted services do it (off in the tests): each work in a new scope, with no clinic.</summary>
-    public static async Task RunBackgroundRoundAsync(this ClinicHubFactory app)
+    public static Task RunBackgroundRoundAsync(this ClinicHubFactory app) => app.ForEachBackgroundWorkAsync(work => work.RunAsync(CancellationToken.None));
+
+    /// <summary>What the hosted services do once, before their first round: the application has started.</summary>
+    public static Task StartBackgroundWorkAsync(this ClinicHubFactory app) => app.ForEachBackgroundWorkAsync(work => work.StartAsync(CancellationToken.None));
+
+    private static async Task ForEachBackgroundWorkAsync(this ClinicHubFactory app, Func<IBackgroundWork, Task> act)
     {
         var count = await app.InScopeAsync(null, services => Task.FromResult(services.GetServices<IBackgroundWork>().Count()));
         count.ShouldBeGreaterThan(0, $"no {nameof(IBackgroundWork)} is registered: nothing does the timed work");
         for (var i = 0; i < count; i++)
-            await app.InScopeAsync(null, services => services.GetServices<IBackgroundWork>().ElementAt(i).RunAsync(CancellationToken.None));
+            await app.InScopeAsync(null, services => act(services.GetServices<IBackgroundWork>().ElementAt(i)));
     }
 
     /// <summary>Waits for <paramref name="moment"/> inside <paramref name="call"/>; a call that ends before it shows its own error.</summary>

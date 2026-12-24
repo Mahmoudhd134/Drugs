@@ -58,8 +58,8 @@ public sealed class ExampleWork(ExampleWorks works, IServiceProvider services) :
     public Task RunAsync(string subject, CancellationToken cancellationToken) => works.RunAsync(subject, services);
 }
 
-/// <summary>An example company: takes every message and, as told, never says that one arrived.</summary>
-public sealed class ExampleCarrier : ICarrier
+/// <summary>An example company: takes every message and never says that one arrived, unless it breaks with <paramref name="fault"/>.</summary>
+public sealed class ExampleCarrier(Exception fault = null) : ICarrier
 {
     private readonly ConcurrentQueue<(string Phone, string Text)> carried = new();
 
@@ -68,6 +68,6 @@ public sealed class ExampleCarrier : ICarrier
     public Task<SendAnswer> CarryAsync(string phone, string text, CancellationToken cancellationToken)
     {
         carried.Enqueue((phone, text));
-        return Task.FromResult(new SendAnswer(SendState.Sent));
+        return fault is null ? Task.FromResult(new SendAnswer(SendState.Sent)) : Task.FromException<SendAnswer>(fault);
     }
 }
