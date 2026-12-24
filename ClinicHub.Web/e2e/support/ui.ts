@@ -50,7 +50,7 @@ export const navTo = async (page: Page, t: Texts, label: string) => {
     await nav.getByRole("link", {name: label, exact: true}).click();
 };
 
-/** The sidebar's entries as shown (opening the drawer on a phone, closed again after). */
+/** The sidebar's entries as shown (opening the drawer on a phone, closed again after). A trial clinic's menu: `readFrame` (foundation.ts). */
 export const sidebarEntries = async (page: Page, t: Texts) => {
     const {nav, phone} = await openSidebar(page, t);
     const links = nav.getByRole("link");
@@ -60,17 +60,23 @@ export const sidebarEntries = async (page: Page, t: Texts) => {
     return names.map(n => n.trim());
 };
 
-export const openAccountMenu = async (page: Page, t: Texts) => {
-    await page.getByRole("button", {name: t.account}).click();
+/** Below this width a trial clinic's menu is a bar at the bottom of the screen (docs/design/ui-parts.md "Frame"). */
+const BOTTOM_BAR_BELOW = 1100;
+export const hasBottomBar = (page: Page) => (page.viewportSize()?.width ?? BOTTOM_BAR_BELOW) < BOTTOM_BAR_BELOW;
+
+/** `person`: in a trial clinic, whose account button is the person's name, on phones and tablets «المزيد». */
+export const openAccountMenu = async (page: Page, t: Texts, person?: string) => {
+    const name = person === undefined ? t.account : hasBottomBar(page) ? t.moreOfMenu : person;
+    await page.getByRole("button", {name, exact: person !== undefined}).click();
 };
 
-export const logout = async (page: Page, t: Texts) => {
-    await openAccountMenu(page, t);
+export const logout = async (page: Page, t: Texts, person?: string) => {
+    await openAccountMenu(page, t, person);
     await page.getByRole("menuitem", {name: t.logout}).click();
 };
 
-export const openSwitchClinic = async (page: Page, t: Texts) => {
-    await openAccountMenu(page, t);
+export const openSwitchClinic = async (page: Page, t: Texts, person?: string) => {
+    await openAccountMenu(page, t, person);
     await page.getByRole("menuitem", {name: t.switchContext}).click();
     await expect(page).toHaveURL(/\/select-clinic$/);
 };

@@ -25,7 +25,7 @@ test.describe("A trial clinic beside an ordinary one @area:isolation", () => {
             await expect(page.getByText(t.rxEmpty)).toHaveCount(0);
             await healthy();
 
-            await openSwitchClinic(page, t);
+            await openSwitchClinic(page, t, trial.owner.fullName);
             await expect(pickerEntry(page, trial.name)).toBeVisible();
             await pickerEntry(page, ordinary.name).click();
             await expectContextLabel(page, ordinary.name);

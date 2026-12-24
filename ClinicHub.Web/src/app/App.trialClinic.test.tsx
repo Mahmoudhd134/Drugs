@@ -1,0 +1,176 @@
+import {beforeEach, describe, expect, test} from "vitest";
+import {screen, waitFor, within} from "@testing-library/react";
+import {http, HttpResponse} from "msw";
+import {
+    aClinicContext,
+    adminClinicsHandlers,
+    ALL_PERMISSIONS,
+    aMe,
+    api,
+    clinicPrintTemplateHandler,
+    drugCategoriesHandler,
+    drugsHandlers,
+    drugTreeHandler,
+    expectPath,
+    installLayout,
+    PLATFORM_CONTEXT,
+    problem,
+    protocolsHandlers,
+    refreshSequence,
+    server,
+    sessionIn,
+    startApp,
+} from "../test";
+import {installIntersectionObserver} from "../test/intersection.ts";
+import {read, SETUP_TEXTS} from "../test/pages/foundation.tsx";
+import type {LanguageCode} from "../i18n/languages.ts";
+import type {Context, Me} from "../features/auth/types.ts";
+
+// A trial clinic in the running app: docs/features/foundation/tech.md "In the SPA" (the setup page, the first screen, every
+// other clinic), business.md «شاشات العيادة التجريبية» and «القواعد التشغيلية». In a browser: e2e/foundation.
+
+const trial = aClinicContext({clinicId: 1, clinicName: "Trial 1", isTrial: true});
+
+/** What the ready roles of a trial clinic hold (tests/fixtures/permissions.json). */
+const ROLES = {
+    assistant: ["visits.prepare", "files.upload", "prescriptions.reprint", "bookings.dayList", "bookings.queue"],
+    secretary: [
+        "patients.list", "patients.edit", "patients.consent", "files.upload", "bookings.dayList", "bookings.edit", "bookings.queue",
+        "bookings.order", "bookings.doctorDelay", "bookings.enterMissed",
+    ],
+    drugsOnly: ["drugs.list", "drugs.details"],
+    prescriptions: ["drugs.list", "prescriptions.create"],
+};
+
+beforeEach(() => {
+    installIntersectionObserver();
+    installLayout();
+    server.use(
+        drugTreeHandler([]),
+        ...drugsHandlers([]),
+        ...protocolsHandlers([]),
+        drugCategoriesHandler(),
+        clinicPrintTemplateHandler(),
+        ...adminClinicsHandlers([]),
+    );
+});
+
+/** The app loaded at `route` by someone in `context` with `permissions`. */
+const openAs = async ({lang = "en", route = "/", context = trial, contexts = [context], permissions = ALL_PERMISSIONS, me, meFails = false}: {
+    lang?: LanguageCode; route?: string; context?: Context; contexts?: Context[]; permissions?: readonly string[]; me?: Partial<Me>; meFails?: boolean;
+}) => {
+    server.use(
+        refreshSequence(sessionIn(context, contexts)).handler,
+        http.get(api("/me"), () => meFails ? problem(500, "unexpected") : HttpResponse.json({...aMe({context}), permissions, ...me})),
+    );
+    return startApp({route, lang});
+};
+
+const namesOf = (elements: HTMLElement[]) => elements.map(element => read(element.textContent));
+const currentPages = (name: string) => screen.queryByRole("region", {name});
+
+describe.each(["ar", "en"] as const)("the setup page of a trial clinic (%s) @area:access", lang => {
+    const t = SETUP_TEXTS[lang];
+
+    test.each([["the owner", ALL_PERMISSIONS], ["an assistant", ROLES.assistant]])(
+        "%s: seven lines, eight more behind «more options», in their order @PLACE-021", async (_who, permissions) => {
+            const {user} = await openAs({lang, route: "/setup", permissions});
+            expect(await screen.findByRole("heading", {level: 1, name: t.setup})).toBeInTheDocument();
+            const main = screen.getByRole("main");
+            const [seven] = within(main).getAllByRole("list");
+            expect(namesOf(within(seven).getAllByRole("listitem"))).toEqual(t.lines);
+            expect(within(main).queryByText(t.more[0])).not.toBeInTheDocument();
+
+            const more = within(main).getByRole("button", {name: t.moreOptions});
+            expect(more).toHaveAttribute("aria-expanded", "false");
+            await user.click(more);
+            expect(more).toHaveAttribute("aria-expanded", "true");
+            expect(namesOf(within(within(main).getByRole("list", {name: t.moreOptions})).getAllByRole("listitem"))).toEqual(t.more);
+        });
+
+    test("«current pages» is the last thing on the page @PLACE-021", async () => {
+        const {user} = await openAs({lang, route: "/setup"});
+        await user.click(await screen.findByRole("button", {name: t.moreOptions}));
+        const block = await screen.findByRole("region", {name: t.currentPages});
+        const all = within(screen.getByRole("main")).getAllByRole("listitem");
+        expect(namesOf(all)).toEqual([...t.lines, ...t.more, t.prescription, t.protocols, t.drugs]);
+        expect(all.slice(-3).every(item => block.contains(item))).toBe(true);
+    });
+
+    test.each([
+        ["all of them", ALL_PERMISSIONS, [["/", t.prescription], ["/protocols", t.protocols], ["/drugs", t.drugs]]],
+        ["prescriptions", ROLES.prescriptions, [["/", t.prescription], ["/drugs", t.drugs]]],
+        ["drugs only", ROLES.drugsOnly, [["/drugs", t.drugs]]],
+    ])("someone who may open %s finds those links in «current pages» and no other @PLACE-030", async (_what, permissions, links) => {
+        await openAs({lang, route: "/setup", permissions});
+        const block = await screen.findByRole("region", {name: t.currentPages});
+        expect(within(block).getByRole("heading", {name: t.currentPages})).toBeInTheDocument();
+        expect(within(block).getAllByRole("link").map(link => [link.getAttribute("href"), read(link.textContent)])).toEqual(links);
+    });
+
+    test.each([["assistant", ROLES.assistant], ["secretary", ROLES.secretary]])(
+        "an %s, who may open none of them, has no such block, its heading included @PLACE-030", async (_role, permissions) => {
+            await openAs({lang, route: "/setup", permissions});
+            // Their name comes with the same answer as their permissions
+            expect((await screen.findAllByText("Dr. Sara")).length).toBeGreaterThan(0);
+            expect(currentPages(t.currentPages)).not.toBeInTheDocument();
+            expect(screen.queryByText(t.currentPages)).not.toBeInTheDocument();
+            expect(within(screen.getByRole("main")).queryAllByRole("link")).toEqual([]);
+        });
+
+    test("the permissions couldn't be read: the block says so, and «try again» brings the links @PLACE-030", async () => {
+        const {user} = await openAs({lang, route: "/setup", meFails: true});
+        const block = await screen.findByRole("region", {name: t.currentPages});
+        expect(await within(block).findByText(t.failed)).toBeInTheDocument();
+        expect(within(block).queryByRole("link")).not.toBeInTheDocument();
+
+        server.use(http.get(api("/me"), () => HttpResponse.json(aMe({context: trial}))));
+        await user.click(within(block).getByRole("button", {name: t.tryAgain}));
+        expect(await screen.findByRole("link", {name: t.protocols})).toBeInTheDocument();
+        expect(screen.queryByText(t.failed)).not.toBeInTheDocument();
+    });
+
+    test.each([
+        ["prescriptions", ROLES.prescriptions, "/"],
+        ["all of today's pages", ALL_PERMISSIONS, "/"],
+        ["drugs only", ROLES.drugsOnly, "/setup"],
+        ["none of them", ROLES.secretary, "/setup"],
+        ["nothing at all", [], "/setup"],
+    ])("someone who may open %s starts at the right screen @PLACE-031", async (_what, permissions, path) => {
+        await openAs({lang, permissions});
+        if (path === "/") expect(await screen.findByRole("heading", {level: 1, name: t.prescription})).toBeInTheDocument();
+        else expect(await screen.findByRole("heading", {level: 1, name: t.setup})).toBeInTheDocument();
+        await expectPath(path);
+        expect(screen.queryByText(t.noPermission)).not.toBeInTheDocument();
+    });
+});
+
+describe.each(["ar", "en"] as const)("the template clinic and the platform (%s) @area:access", lang => {
+    const t = SETUP_TEXTS[lang];
+    const template = aClinicContext({clinicId: 9, clinicName: "Template", isTemplate: true, roles: []});
+    const superAdmin = {user: {id: 1, phone: "+201001234567", isSuperAdmin: true}, staff: null};
+    /** Links of the menu; the phone's drawer is a copy of it. */
+    const menuLinks = async () => {
+        const [menu] = await screen.findAllByRole("navigation");
+        return within(menu).getAllByRole("link").map(link => [link.getAttribute("href"), read(link.textContent)]);
+    };
+    const expectNothingNew = () => {
+        for (const name of [...t.menu, ...t.lines]) expect(screen.queryByText(name), name).not.toBeInTheDocument();
+        expect(document.querySelector("[data-clinic-ui]")).toBeNull();
+    };
+
+    test("the template has the menu of before, and no setup page @PLACE-027", async () => {
+        await openAs({lang, route: "/setup", context: template, contexts: [PLATFORM_CONTEXT, template], me: superAdmin});
+        await expectPath("/");
+        await waitFor(async () => expect(await menuLinks()).toEqual([["/", t.prescription], ["/protocols", t.protocols], ["/drugs", t.drugs]]));
+        expectNothingNew();
+    });
+
+    test("the platform has its own menu, and no setup page @PLACE-027", async () => {
+        await openAs({lang, route: "/setup", context: PLATFORM_CONTEXT, contexts: [PLATFORM_CONTEXT, template], permissions: [], me: superAdmin});
+        await expectPath("/admin");
+        const [clinics, categories] = lang === "ar" ? ["العيادات", "التصنيفات"] : ["Clinics", "Categories"];
+        expect(await menuLinks()).toEqual([["/admin", clinics], ["/admin/drugs", t.drugs], ["/admin/categories", categories]]);
+        expectNothingNew();
+    });
+});

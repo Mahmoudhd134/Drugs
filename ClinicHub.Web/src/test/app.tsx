@@ -40,6 +40,9 @@ const LAZY_PAGES = [
     () => import("../features/drugs/pages/DrugsPage.tsx"),
     () => import("../features/protocols/pages/ProtocolsPage.tsx"),
     () => import("../features/protocols/pages/ProtocolEditorPage.tsx"),
+    // A trial clinic's frame and setup page (a test that opens them needs `installLayout()`)
+    () => import("../app/TrialClinicLayout.tsx"),
+    () => import("../app/SetupRoute.tsx"),
 ];
 
 /**
