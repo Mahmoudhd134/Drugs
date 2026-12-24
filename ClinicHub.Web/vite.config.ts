@@ -2,6 +2,8 @@
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
+import {firstPaint} from './tools/firstPaint.ts'
+import {notices} from './tools/notices/notices.ts'
 
 /**
  * The pure-logic files (design M1.6 D3 "Frontend rules", plus the other pure modules with rules): each must reach the
@@ -31,6 +33,7 @@ const PURE_LOGIC = [
     'src/features/printTemplates/layoutHistory.ts',
     'src/features/printTemplates/testPrintSample.ts',
     'src/features/attachments/functions.ts',
+    'src/ui/theme/derive.ts',
 ]
 
 // https://vite.dev/config/
@@ -42,6 +45,8 @@ export default defineConfig({
     plugins: [
         react(),
         tailwindcss(),
+        firstPaint(),
+        notices(),
     ],
     server: {
         // Same origin as the SPA in development, so the refresh cookie (SameSite=Strict) is sent

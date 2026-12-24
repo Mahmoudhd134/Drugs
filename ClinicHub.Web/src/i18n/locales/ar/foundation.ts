@@ -46,9 +46,60 @@ const foundation: typeof en = {
     places: {
         failed: "لم نستطع عرض هذا الجزء",
         tryAgain: "حاول مرة أخرى",
+        tryAgainOf: "حاول مرة أخرى: \u2068{{name}}\u2069",
+    },
+    /** The strip under the bar with no internet */
+    offline: "لا يوجد إنترنت. ما تضغطه الآن لا يُسجَّل.",
+    amount: "{{amount}} ج",
+    confirmChange: {
+        now: "الآن",
+        after: "بعد التغيير",
+        startsNow: "يبدأ الآن.",
+        notDone: "لم يُحفظ. حاول مرة أخرى.",
+        unknown: "لا نعرف هل حُفظ. تأكد قبل أن تكرر.",
+    },
+    saveItself: {
+        saving: "يُحفظ الآن…",
+        saved: "محفوظ",
+        failed: "لم يُحفظ بعد",
+        unknown: "لا نعرف هل حُفظ",
+        tryAgain: "حاول مرة أخرى",
+    },
+    leftOpen: {
+        rest_zero: "لا شيء آخر ينتظر",
+        rest_one: "واحد آخر ينتظر",
+        rest_two: "اثنان آخران ينتظران",
+        rest_few: "{{count, count}} آخرون ينتظرون",
+        rest_many: "{{count, count}} آخرون ينتظرون",
+        rest_other: "{{count, count}} آخرون ينتظرون",
+        all: "كل ما بقي مفتوحًا",
+    },
+    startFrom: {
+        empty: "ابدأ فارغًا",
+    },
+    readyMessage: {
+        copy: "انسخ النص",
+        copied: "نُسخ النص",
+        notCopied: "لم يُنسخ النص. حدّده وانسخه بنفسك.",
     },
     clinicLook: {
         changed: "تغيّر شكل «\u2068{{clinic}}\u2069». كل الأزرار في مكانها.",
+        preview: {
+            name: "معاينة الشكل",
+            time: "الوقت",
+            day: "نهارًا",
+            night: "ليلًا",
+            screen: "الشاشة",
+            computer: "كمبيوتر",
+            phone: "موبايل",
+            language: "اللغة",
+            alert: {name: "سلمى فاروق", state: "حساسية: بنسلين"},
+            called: {name: "يوسف حمدي"},
+            paid: {name: "هدى كامل", state: "دفعت 300 ج"},
+            owed: {name: "طارق عادل", state: "عليه 150 ج"},
+            mainButton: "سجّل الوصول",
+            dangerButton: "ألغِ الحجز",
+        },
     },
 };
 

@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {
     Alert,
     Box,
@@ -22,9 +22,11 @@ import {useDialogSave} from "../../../hooks/useDialogSave.ts";
 import {useOpeningKey} from "../../../hooks/useOpeningKey.ts";
 import {type PermissionDefinition, usePermissionCatalog} from "../../access/api.ts";
 import {withRequirements} from "../permissionChoice.ts";
+import {definitionsOfClinic, stateOfWord, wordsOfClinic} from "../wordChoice.ts";
 import {useSaveRole} from "../useRoles.ts";
 import type {Role, RolesAdapter} from "../types.ts";
 import {PermissionPicker} from "./PermissionPicker.tsx";
+import {WordPicker} from "./WordPicker.tsx";
 
 /** The longest role name the API takes (`FieldLimits.RoleNameMaxLength`). */
 const NAME_MAX_LENGTH = 100;
@@ -34,11 +36,15 @@ type Props = {
     /** null = a new role */
     role: Role | null;
     adapter: RolesAdapter;
+    /** The permissions of this clinic, those its Owner holds: more than the catalog in a trial clinic, which reads them in its words */
+    clinicPermissions?: readonly string[];
     onClose: () => void;
 };
 
+const NONE: readonly string[] = [];
+
 /** Create or edit a role: its name and permissions (never the Owner role: it is locked). */
-export const RoleEditorDialog = ({open, role, adapter, onClose}: Props) => {
+export const RoleEditorDialog = ({open, role, adapter, clinicPermissions = NONE, onClose}: Props) => {
     const {t} = useTranslation();
     const fullScreen = useMediaQuery(useTheme().breakpoints.down("sm"));
     const save = useSaveRole(adapter);
@@ -53,7 +59,7 @@ export const RoleEditorDialog = ({open, role, adapter, onClose}: Props) => {
                 {role === null ? t("roles.editor.newTitle") : t("roles.editor.editTitle", {name: role.name})}
             </DialogTitle>
             {catalog.data ? (
-                <RoleForm key={opening} role={role} catalog={catalog.data} save={save} onClose={onClose}/>
+                <RoleForm key={opening} role={role} catalog={catalog.data} clinicPermissions={clinicPermissions} save={save} onClose={onClose}/>
             ) : (
                 <>
                     <DialogContent>
@@ -80,19 +86,23 @@ export const RoleEditorDialog = ({open, role, adapter, onClose}: Props) => {
 type FormProps = {
     role: Role | null;
     catalog: PermissionDefinition[];
+    clinicPermissions: readonly string[];
     save: ReturnType<typeof useSaveRole>;
     onClose: () => void;
 };
 
-const RoleForm = ({role, catalog, save, onClose}: FormProps) => {
+const RoleForm = ({role, catalog: ordinaryCatalog, clinicPermissions, save, onClose}: FormProps) => {
     const {t} = useTranslation();
+    const words = useMemo(() => wordsOfClinic(ordinaryCatalog, clinicPermissions), [ordinaryCatalog, clinicPermissions]);
+    const catalog = useMemo(() => words ? definitionsOfClinic(ordinaryCatalog, clinicPermissions) : ordinaryCatalog, [words, ordinaryCatalog, clinicPermissions]);
     const nameInput = useRef<HTMLInputElement>(null);
     const [name, setName] = useState(role?.name ?? "");
     const [permissions, setPermissions] = useState(() => new Set(withRequirements(catalog, role?.permissions ?? [])));
     // Keys the role has that the loaded catalog doesn't know (the API was updated since the app loaded it): kept as they are
     const unknownKeys = (role?.permissions ?? []).filter(key => !catalog.some(p => p.key === key));
     const [nameError, setNameError] = useState<string | null>(null);
-    const total = catalog.length;
+    const total = words?.length ?? catalog.length;
+    const selected = words ? words.filter(word => stateOfWord(catalog, permissions, word) === "ticked").length : permissions.size;
     // An API error on the name: the input gets the focus once it is enabled again (disabled while saving)
     const focusName = useRef(false);
     useEffect(() => {
@@ -157,14 +167,24 @@ const RoleForm = ({role, catalog, save, onClose}: FormProps) => {
                             {t("roles.editor.permissions")}
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}} aria-live="polite">
-                            {t("roles.editor.permissionsHint")} {t("roles.editor.picked", {selected: permissions.size, total})}
+                            {t("roles.editor.permissionsHint")} {t("roles.editor.picked", {selected, total})}
                         </Typography>
-                        <PermissionPicker
-                            catalog={catalog}
-                            value={permissions}
-                            onChange={keys => setPermissions(new Set(keys))}
-                            disabled={save.isPending}
-                        />
+                        {words ? (
+                            <WordPicker
+                                words={words}
+                                definitions={catalog}
+                                value={permissions}
+                                onChange={keys => setPermissions(new Set(keys))}
+                                disabled={save.isPending}
+                            />
+                        ) : (
+                            <PermissionPicker
+                                catalog={catalog}
+                                value={permissions}
+                                onChange={keys => setPermissions(new Set(keys))}
+                                disabled={save.isPending}
+                            />
+                        )}
                     </div>
                 </Stack>
             </DialogContent>

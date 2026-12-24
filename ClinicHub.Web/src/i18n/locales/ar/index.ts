@@ -14,6 +14,7 @@ import attachments from "./attachments.ts";
 import access from "./access.ts";
 import foundation from "./foundation.ts";
 import operations from "./operations.ts";
+import ui from "./ui.ts";
 
 // The Arabic texts, one file per module like the English ones. Each file is typed against its English file, and the whole
 // against Translations, so a missing key or module is a compile error.
@@ -33,6 +34,7 @@ const ar: Translations = {
     ...access,
     ...foundation,
     ...operations,
+    ...ui,
 };
 
 export default ar;

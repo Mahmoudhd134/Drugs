@@ -1,0 +1,46 @@
+import {useLanguage} from "../../hooks/useLanguage.ts";
+import {directionOf} from "../text/direction.ts";
+import {FieldFrame, ReadOnlyField} from "./FieldFrame.tsx";
+import {useFieldIds} from "./fieldIds.ts";
+import {cleanInPlace, onlyDigits, phoneDigits, phoneInGroups} from "./digits.ts";
+import {box} from "./look.ts";
+import {cx} from "../cx.ts";
+import type {TextFieldProps} from "./types.ts";
+
+const INPUT = {
+    text: {type: "text"},
+    phone: {type: "tel", clean: phoneDigits},
+    pin: {type: "password", inputMode: "numeric", clean: onlyDigits},
+} as const;
+
+export const TextField = ({value, onChange, kind = "text", long, short, maxLength, readOnly, ...texts}: TextFieldProps) => {
+    const {dir: page} = useLanguage();
+    const ids = useFieldIds(texts);
+    if (readOnly) return <ReadOnlyField {...texts} ltr={kind === "phone"}>{kind === "pin" ? value.replace(/./g, "•") : kind === "phone" ? phoneInGroups(value) : value}</ReadOnlyField>;
+
+    const {type, ...how} = INPUT[kind];
+    const clean = "clean" in how ? (text: string) => how.clean(text).slice(0, maxLength) : null;
+    // «Panadol (500)» is written from left to right, and still stands at the start side
+    const own = clean ? "ltr" : directionOf(value, page);
+    const isTurned = own !== page;
+    // Patients' names and numbers are never offered from what was typed on this device before
+    const shared = {id: ids.control, value, dir: clean || isTurned ? own : undefined, autoComplete: "off", "aria-describedby": ids.describedBy, "aria-invalid": texts.error ? true : undefined};
+    return (
+        <FieldFrame ids={ids} {...texts}>
+            {long && kind === "text"
+                // The text itself, unseen behind the field, gives both their height
+                ? <div data-text={value} className="grid after:invisible after:col-start-1 after:row-start-1 after:outlined after:min-w-0 after:px-3 after:py-2 after:whitespace-pre-wrap after:wrap-anywhere after:content-[attr(data-text)_'_']">
+                    <textarea {...shared} rows={3} maxLength={maxLength} onChange={event => onChange(event.target.value)}
+                              className={cx(box, isTurned && "text-end", "col-start-1 row-start-1 resize-none overflow-hidden py-2 wrap-anywhere")}/>
+                </div>
+                : <input {...shared} type={type} inputMode={"inputMode" in how ? how.inputMode : undefined}
+                         // A pasted number is cleaned before it is cut
+                         maxLength={clean ? undefined : maxLength}
+                         onChange={event => {
+                             const next = clean ? cleanInPlace(event.currentTarget, clean) : event.target.value;
+                             if (next !== value) onChange(next);
+                         }}
+                         className={cx(box, clean && "tabular", isTurned && "text-end", short && "max-w-field-short")}/>}
+        </FieldFrame>
+    );
+};

@@ -42,6 +42,9 @@ const roles: typeof en = {
             permissionsHint: "عند اختيار صلاحية تُختار معها الصلاحيات التي تحتاج إليها.",
             picked: "المختار: {{selected}} من {{total}}.",
             requiredBy: "مطلوبة لـ: {{names}}",
+            // A trial clinic's editor: under a half-ticked box, and the heading of what has no group
+            partOfIt: "للدور جزء من هذه الصلاحية. اخترها لتعطيه كلها.",
+            otherPermissions: "صلاحيات أخرى",
         },
     },
 };

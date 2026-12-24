@@ -1,0 +1,1 @@
+{ "$schema": "../theme.schema.json", "version": 1, "id": "nabd", "name": { "ar": "نبض", "en": "Nabd" }, "colour": "#8D1C4C", "topBar": "dark", "corners": "very", "font": "rubik", "logo": null }

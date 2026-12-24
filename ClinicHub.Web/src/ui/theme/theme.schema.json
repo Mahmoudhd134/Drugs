@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Clinic theme",
+  "description": "The choices of one look. Shades are never stored here: they are calculated from colour.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "name", "colour", "topBar", "corners", "font"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "name": { "type": "object", "additionalProperties": false, "required": ["ar", "en"], "properties": { "ar": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } } },
+    "colour": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "topBar": { "enum": ["light", "dark"] },
+    "corners": { "enum": ["slight", "medium", "very"] },
+    "font": { "enum": ["readex-pro", "rubik"] },
+    "logo": { "description": "The clinic's own logo, or null. Always null in a ready-made look.", "oneOf": [{ "type": "null" }, { "type": "object", "additionalProperties": false, "required": ["url", "width", "height", "isLight"], "properties": { "url": { "type": "string" }, "width": { "type": "integer", "minimum": 128 }, "height": { "type": "integer", "minimum": 128 }, "isLight": { "type": "boolean" } } }] }
+  }
+}
