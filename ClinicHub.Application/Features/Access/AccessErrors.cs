@@ -20,6 +20,10 @@ public static class AccessErrors
     public static readonly Error FeatureClosed =
         new("featureClosed", "This feature is not open for the clinic.", ErrorType.Forbidden);
 
+    /// <summary>A question of this module asked in a clinic that doesn't have it yet: the foundation's own code and words.</summary>
+    public static readonly Error NotReleased =
+        new("notReleased", "This part is not released to the clinic yet.", ErrorType.Forbidden);
+
     /// <summary>The act needs its person's PIN and came without a good proof of it.</summary>
     public static readonly Error PinNotConfirmed =
         new("pinNotConfirmed", "This was not confirmed.", ErrorType.Validation);

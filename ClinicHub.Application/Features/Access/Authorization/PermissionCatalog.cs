@@ -16,7 +16,7 @@ public sealed record PermissionDefinition(string Key, string Module, string Reso
     /// <summary>Its feature; null when nobody wrote one (a unit test refuses that). Not part of the API's answer.</summary>
     [JsonIgnore]
     public Feature? Feature { get; init; }
-    /// <summary>Does it read what a doctor wrote about a patient? Null when nobody said (a unit test refuses that).</summary>
+    /// <summary>Does it read what a doctor wrote about a patient? Null when nobody said: the running catalog refuses that (<see cref="PermissionCatalog.Complete"/>).</summary>
     [JsonIgnore]
     public bool? ReadsMedicalContent { get; init; }
     /// <summary>What whoever gives it is warned about; null = nothing.</summary>
@@ -27,11 +27,11 @@ public sealed record PermissionDefinition(string Key, string Module, string Reso
 /// <summary>
 /// The permission catalog, read once from the constants in <see cref="Permissions"/> (resources in the
 /// order of <see cref="Permissions.Resources"/>, each one's keys in declaration order) and validated: keys are unique <c>resource.action</c>, each resource class has a module and
-/// only holds its own resource's keys, and every requirement is a known key.
+/// only holds its own resource's keys, every requirement is a known key, and every key says whether it reads medical content.
 /// </summary>
 public static partial class PermissionCatalog
 {
-    public static readonly IReadOnlyList<PermissionDefinition> All = Build(typeof(Permissions), Permissions.Resources);
+    public static readonly IReadOnlyList<PermissionDefinition> All = Complete(Build(typeof(Permissions), Permissions.Resources));
 
     private static readonly Dictionary<string, PermissionDefinition> ByKey = All.ToDictionary(p => p.Key);
 
@@ -105,7 +105,19 @@ public static partial class PermissionCatalog
             throw new InvalidOperationException($"Permission '{definition.Key}' is declared twice.");
         foreach (var definition in definitions)
             foreach (var required in definition.Requires.Where(r => !keys.Contains(r) || r == definition.Key))
-                throw new InvalidOperationException($"Permission '{definition.Key}' requires unknown or itself: '{required}'.");
+                throw new InvalidOperationException(
+                    $"The module '{definition.Module}': permission '{definition.Key}' requires '{required}', {(required == definition.Key ? "itself" : "which nobody registered")}.");
+        return definitions;
+    }
+
+    /// <summary>
+    /// Refuses a permission that doesn't say whether it reads medical content (<see cref="MedicalContentAttribute"/>): there is no answer by default.
+    /// </summary>
+    internal static IReadOnlyList<PermissionDefinition> Complete(IReadOnlyList<PermissionDefinition> definitions)
+    {
+        if (definitions.FirstOrDefault(d => d.ReadsMedicalContent is null) is { } silent)
+            throw new InvalidOperationException(
+                $"The module '{silent.Module}': permission '{silent.Key}' doesn't say whether it reads medical content ([MedicalContent]).");
         return definitions;
     }
 }
