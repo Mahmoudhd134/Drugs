@@ -1,5 +1,6 @@
 import {useTranslation} from "react-i18next";
 import {cx} from "../cx.ts";
+import {ignoreHeld} from "../root/heldKey.ts";
 import {Words} from "../text/Words.tsx";
 import {IN_BAR} from "./look.ts";
 import {followInside} from "./pressed.ts";
@@ -23,6 +24,7 @@ export const Destinations = ({destinations, current, onNavigate, isCalled}: Prop
                         <a
                             href={href}
                             aria-current={id === current ? "page" : undefined}
+                            onKeyDown={ignoreHeld}
                             onClick={event => followInside(event, href, onNavigate)}
                             className={cx(IN_BAR, "inline-flex min-h-control min-w-target px-3 whitespace-nowrap", id === current ? "bg-bar-lift font-strong text-on-bar-lift" : "font-label")}
                         >

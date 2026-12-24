@@ -3,6 +3,7 @@ import {Menu as Base} from "@base-ui/react/menu";
 import {Flag, Lock, Menu as MenuIcon} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {cx} from "../cx.ts";
+import {ignoreHeld} from "../root/heldKey.ts";
 import {MENU_ITEM} from "../menu/look.ts";
 import {MenuItems} from "../menu/MenuItems.tsx";
 import {OpenMenu} from "../menu/OpenMenu.tsx";
@@ -29,6 +30,7 @@ const PlaceLink = ({destination: {label, icon: Icon, href}, isCurrent, onNavigat
             ref={own}
             href={href}
             aria-current={isCurrent ? "page" : undefined}
+            onKeyDown={ignoreHeld}
             onClick={event => followInside(event, href, onNavigate)}
             className={cx(PLACE, isCurrent ? OPEN : "font-label")}
         >
