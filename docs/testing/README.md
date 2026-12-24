@@ -105,7 +105,7 @@ All at once; none stops the others (so one run reports every failure).
 | Vitest (1/3, 2/3, 3/3) | The tests in parallel parts, by file (`--shard`), with coverage on `full`/`release` | 5 to 6 min each |
 | Vitest report | `full`/`release`: merges the parts (`--merge-reports`) and runs the coverage gates on all the tests, which a part alone can't (`vite.config.ts` turns its thresholds off under `--shard`) | 1 min |
 | E2E (smoke) | `step`: the `@smoke` tests of every project in one job | 8 min |
-| E2E (1/7 … 7/7) | `full`/`release`: the three main Playwright projects (`ar-desktop`, `en-desktop`, `ar-phone`) in 7 shards of about the same time (`PWTEST_SHARD_WEIGHTS` in `ci.yml`, from a measured run), each with its own API and database | 9 to 11 min each |
+| E2E (1/8 … 8/8) | `full`/`release`: the three main Playwright projects (`ar-desktop`, `en-desktop`, `ar-phone`) in 8 shards of about the same time (`PWTEST_SHARD_WEIGHTS` in `ci.yml`, from a measured run), each with its own API and database | 9 to 11 min each |
 | E2E (template) | `full`/`release`: `ar-desktop-template` alone (`--no-deps`): its `dependencies` in `playwright.config.ts` would keep the whole suite in one shard | 2 min |
 | E2E (shared-catalog) | `full`/`release`: `ar-desktop-shared-catalog` alone (`--no-deps`), for the same reason | 4 min |
 | Mutation (`<file>`) | `release` (the 6 critical files; a pull request: [those it touched](#what-a-pull-request-into-main-mutates)), or `-Mutate`: Stryker.NET on one file per job, 85% gate (`tests/tools/mutation/mutation-score.ps1`) | 7 to 26 min; the longest, `VerifyOtpCommandHandler` and `ClinicAndTimestampsInterceptor`, set the time of `release` |

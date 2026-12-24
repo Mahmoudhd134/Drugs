@@ -84,6 +84,8 @@ describe("the css of the parts and of today's pages @area:ux", () => {
         expect(layers(parts).filter((name, i, all) => name !== "properties" && all.indexOf(name) === i).slice(0, 4)).toEqual(["theme", "base", "components", "utilities"]);
         const unlayered: string[] = [];
         postcss.parse(parts).walkRules(rule => {
+            // The system's own colours win over every class, as they do in the browser
+            if (inside(rule).some(({name, params}) => name === "media" && params.replace(/\s/g, "") === "(forced-colors:active)")) return;
             const around = inside(rule).map(({name}) => name);
             if (!around.includes("layer") && !around.includes("keyframes") && rule.nodes.some(node => node.type === "decl" && !node.prop.startsWith("--") && node.prop !== "color-scheme")) unlayered.push(rule.selector);
         });

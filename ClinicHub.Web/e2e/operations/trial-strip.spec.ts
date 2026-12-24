@@ -371,7 +371,7 @@ test.describe("The strip of a trial copy @area:ux", () => {
             await signIn(page, trial.owner.phone, {clinicId: trial.id});
             await expectContextLabel(page, trial.name);
             await expectStripClear(page, lang, "the trial clinic");
-            await openSwitchClinic(page, t);
+            await openSwitchClinic(page, t, trial.owner.fullName);
             await pickerEntry(page, ordinary.name).click();
             await expectContextLabel(page, ordinary.name);
             await expectStripClear(page, lang, "the ordinary clinic");
