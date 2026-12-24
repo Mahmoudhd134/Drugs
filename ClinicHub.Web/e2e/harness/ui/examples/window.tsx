@@ -26,7 +26,7 @@ type OpenerProps = {
 /** The page's side of a window: it opens it, and closes it when the answer came. */
 const Opener = ({tools: {log, answer}, label, window: {act, children, ...texts}, goes, waits}: OpenerProps) => {
     const [open, setOpen] = useState(false);
-    const [error, setError] = useState(false);
+    const [error, setError] = useState<"notDone" | "unknown">();
     const [isGone, setIsGone] = useState(false);
     const press = () => {
         log("act");
@@ -36,20 +36,19 @@ const Opener = ({tools: {log, answer}, label, window: {act, children, ...texts},
             setIsGone(Boolean(goes));
         };
         if (!waits) return done();
-        setError(false);
+        setError(undefined);
         return answer().then(outcome => {
             if (!outcome) return done();
-            setError(true);
+            setError(outcome);
             return outcome;
         });
     };
     return (
         <>
             {!isGone && <Button onPress={() => setOpen(true)}>{label}</Button>}
-            <Window {...texts} open={open} onClose={() => { log("close"); setOpen(false); }} act={{...act, onPress: press}}>
+            <InLanguage>{say => <Window {...texts} error={error && (error === "notDone" ? say("لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again.") : say("لا نعرف هل حُفظ. تأكد قبل أن تكرر.", "We don't know if it was saved. Check before you repeat it."))} open={open} onClose={() => { log("close"); setOpen(false); }} act={{...act, onPress: press}}>
                 {children}
-                {error && <InLanguage>{say => <p role="alert" className="text-danger-ink">{say("لم يُحفظ. حاول مرة أخرى.", "Not saved. Try again.")}</p>}</InLanguage>}
-            </Window>
+            </Window>}</InLanguage>
         </>
     );
 };

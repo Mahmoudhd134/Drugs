@@ -6,15 +6,15 @@ import {followInside} from "./pressed.ts";
 import type {FrameProps} from "./types.ts";
 
 type Props = Pick<FrameProps, "destinations" | "current" | "onNavigate"> & {
-    /** No search and no call stands beside them: they take the room they need. */
-    isAlone: boolean;
+    /** A call is in the bar: they keep their place. */
+    isCalled: boolean;
 };
 
-/** The computer's, in words. Below its width the bottom bar has them: css shows one of the two. */
-export const Destinations = ({destinations, current, onNavigate, isAlone}: Props) => {
+/** The computer's, in words, in one row: the search and the words at the bar's end give way first. Below its width the bottom bar has them: css shows one of the two. */
+export const Destinations = ({destinations, current, onNavigate, isCalled}: Props) => {
     const {t} = useTranslation();
     return (
-        <nav aria-label={t("ui.mainMenu")} className={cx("hidden computer:block", isAlone ? "min-w-0" : "max-w-1/3 shrink-0")}>
+        <nav aria-label={t("ui.mainMenu")} className={cx("hidden computer:block", isCalled ? "shrink-0" : "min-w-0")}>
             <ul className="flex flex-wrap items-center gap-x-2">
                 {destinations.map(({id, label, href}) => href === undefined ? (
                     <li key={id} className="flex min-h-control items-center px-3 whitespace-nowrap text-on-bar-soft"><span><Words>{label}</Words></span></li>

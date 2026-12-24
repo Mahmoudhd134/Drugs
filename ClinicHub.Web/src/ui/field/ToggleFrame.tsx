@@ -7,9 +7,11 @@ import type {FieldProps} from "./types.ts";
 type Tied = { "aria-labelledby": string; "aria-describedby": string | undefined; "aria-invalid": true | undefined };
 
 /** A switch or a checkbox with its label beside it: a press anywhere on the line counts. */
-export const ToggleFrame = ({label, help, error, state, atEnd, children}: Pick<FieldProps, "label" | "help" | "error"> & {
+export const ToggleFrame = ({label, help, error, state, mark, atEnd, children}: Pick<FieldProps, "label" | "help" | "error"> & {
     /** The state in words beside the control. It repeats `aria-checked`, so a screen reader doesn't get it. */
     state?: string;
+    /** Beside the state: it works. */
+    mark?: ReactNode;
     /** The control at the end of the line, not before its label. */
     atEnd?: boolean;
     children: (tied: Tied) => ReactNode;
@@ -25,6 +27,7 @@ export const ToggleFrame = ({label, help, error, state, atEnd, children}: Pick<F
                     {help && <span id={ids.help} className="block text-support text-ink-soft"><Words>{help}</Words></span>}
                 </span>
                 {state && <span aria-hidden className="shrink-0 text-ink-soft"><Words>{state}</Words></span>}
+                {mark}
                 {atEnd && control}
             </label>
             {error && <FieldError id={ids.error}>{error}</FieldError>}

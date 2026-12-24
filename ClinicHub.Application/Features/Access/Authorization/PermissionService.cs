@@ -12,7 +12,7 @@ namespace ClinicHub.Application.Features.Access.Authorization;
 /// the template clinic get every permission of the clinic
 /// (<see cref="ClinicPermissions"/>).
 /// </summary>
-internal sealed class PermissionService(ICurrentUser currentUser, IAccessCache cache) : IPermissionService
+internal sealed class PermissionService(ICurrentUser currentUser, ISystemCaller system, IClinicContext context, IAccessCache cache) : IPermissionService
 {
     private sealed record Check(PermissionSet Permissions, Error Error);
 
@@ -23,10 +23,21 @@ internal sealed class PermissionService(ICurrentUser currentUser, IAccessCache c
     private Task<Check> check;
 
     public async Task<Error> CheckClinicAccessAsync(CancellationToken cancellationToken = default) =>
-        (await GetCheckAsync(cancellationToken)).Error;
+        system.IsSystem ? await CheckClinicOfSystemAsync(cancellationToken) : (await GetCheckAsync(cancellationToken)).Error;
 
     public async Task<PermissionSet> GetAsync(CancellationToken cancellationToken = default) =>
         (await GetCheckAsync(cancellationToken)).Permissions;
+
+    /// <summary>The clinic its work entered, asked each time: one scope may go from clinic to clinic.</summary>
+    private async Task<Error> CheckClinicOfSystemAsync(CancellationToken cancellationToken)
+    {
+        if (context.ClinicId is not { } clinicId)
+            return CommonErrors.Forbidden;
+        var access = await cache.GetClinicAsync(clinicId, cancellationToken);
+        if (access is null || access.IsDeleted)
+            return AccessErrors.NoAccess;
+        return access.Status == ClinicStatus.Active ? null : AccessErrors.ClinicSuspended;
+    }
 
     // Scoped: one request, not thread safe
     private Task<Check> GetCheckAsync(CancellationToken cancellationToken) =>

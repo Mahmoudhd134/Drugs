@@ -12,7 +12,7 @@ export const NAMES = new Set([...namesIn(theme("fixed.css")), ...namesIn(theme("
 const COLOURS = "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgr[ae]y darkgreen darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategr[ae]y darkturquoise darkviolet deeppink deepskyblue dimgr[ae]y dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gr[ae]y green greenyellow honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgr[ae]y lightgreen lightpink lightsalmon lightseagreen lightskyblue lightslategr[ae]y lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategr[ae]y snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ").join("|");
 
 const RULES = [
-    ["colour by hand", /#[0-9a-f]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(\s*[\d.]/gi],
+    ["colour by hand", /#(?!0000(?![\w-]))[0-9a-f]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(\s*[\d.]/gi],
     ["named colour", new RegExp(`(?:color|background[\\w-]*|fill|stroke|border[\\w-]*|outline|shadow|image)\\s*:\\s*[^;]*(?<![\\w-])(?:${COLOURS})(?![\\w-])`, "gi")],
     ["size by hand", /(?<![\w-])(?!0px)\d*\.?\d+(?:px|rem|em|pt)\b/g],
     ["time by hand", /(?<![\w-])(?!0s\b)\d*\.?\d+m?s\b/g],
@@ -27,10 +27,26 @@ export const faultsOf = (css, own = new Set()) => {
     // A width in a media query is a plain number, and a comment is no style
     const text = css.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, " ")).replace(/@media[^{]*/g, query => query.replace(/[^\n]/g, " "))
         // The empty start values Tailwind registers with a shadow name are its own
-        .replace(/@property --tw-[^}]*\}/g, block => block.replace(/[^\n]/g, " "));
+        .replace(/@property --tw-[^}]*\}/g, block => block.replace(/[^\n]/g, " "))
+        // Both upper or both lower corners alike are no side
+        .replace(/border-(top|bottom)-left-radius\s*:\s*([^;]+);\s*border-\1-right-radius\s*:\s*\2;/g, both => both.replace(/[^\n]/g, " "));
     const faults = RULES.flatMap(([what, pattern]) => [...text.matchAll(pattern)].map(match => ({what, text: match[0].trim(), at: match.index})));
     for (const match of text.matchAll(/var\(\s*--([\w-]+)/g))
         if (!NAMES.has(match[1]) && !own.has(match[1]) && !match[1].startsWith("tw-")) faults.push({what: "unknown name", text: `--${match[1]}`, at: match.index});
     return faults.sort((a, b) => a.at - b.at);
 };
+
+/** What the code may not say in a class or a style. A sheet of css may: it has a breath and the layers inside a part. */
+const DRAWING = [
+    ["layer by hand", /(?<![\w-])z-index\s*:\s*-?(?:[2-9]|\d{2,})(?![\w.])/g],
+    ["see-through by hand", /(?<![\w-])opacity\s*:\s*(?!(?:0|1|0%|100%)\s*(?:;|$))[\d.]+%?/g],
+    ["line height by hand", /line-height\s*:\s*[\d.]+/g],
+    ["part of the screen by hand", /(?<![\w.-])(?!100(?:[dls]?v[hw]|vmax)\b)[\d.]+[dls]?v(?:[hwib]|min|max)\b/g],
+    ["side, not start or end", /transform-origin\s*:\s*(?:0|100%)(?![\w.])/g],
+];
+export const faultsOfDrawing = css => [
+    ...faultsOf(css),
+    ...DRAWING.flatMap(([what, pattern]) => [...css.matchAll(pattern)].map(match => ({what, text: match[0].trim(), at: match.index}))),
+];
+
 export const ownNames = css => new Set(namesIn(css));

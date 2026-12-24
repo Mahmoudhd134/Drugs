@@ -7,7 +7,7 @@ public enum FailureKind
 {
     /// <summary>The mechanism isn't built or switched on in this copy.</summary>
     NotAvailable,
-    /// <summary>The other side refused it.</summary>
+    /// <summary>The other side refused it, or a rule of the application did.</summary>
     Refused,
     /// <summary>The other side didn't answer.</summary>
     NoAnswer,

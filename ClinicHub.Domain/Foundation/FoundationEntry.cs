@@ -20,6 +20,12 @@ public class FoundationEntry : IClinicOwned
     public string Subject { get; set; }
     /// <summary>A published version's number; null for every other kind.</summary>
     public int? Number { get; set; }
+    /// <summary>An approval's: one of <see cref="FoundationApprovalState"/>; null for every other kind.</summary>
+    public string State { get; set; }
+    /// <summary>Who ended it, of a settled item and an approval that waits no more; null for the system too.</summary>
+    public int? EndedBy { get; set; }
+    /// <summary>When it ended; null while it waits, and for the kinds that don't wait.</summary>
+    public DateTime? EndedAt { get; set; }
     public string Data { get; set; }
 }
 
@@ -33,4 +39,10 @@ public static class FoundationEntryKind
     public const string Approval = "approval";
     public const string Draft = "draft";
     public const string Version = "version";
+}
+
+public static class FoundationApprovalState
+{
+    /// <summary>The one state a unique index names; the others are the contract's, in camel case.</summary>
+    public const string Waiting = "waiting";
 }

@@ -2,9 +2,10 @@
  * node src/ui/theme/check.mjs
  * Proves the calculation on the example colours, every look here, and more than 1,000 colours with white, black and greys,
  * both top bars, day and night (about 15 seconds): no text under 4.5 to 1, no edge or mark under 3 to 1, no main button too
- * close to a meaning colour, no clear colour turned neutral, and the right sentence.
+ * close to a meaning colour, no clear colour turned neutral, and the right sentence. Also that every look has the shape of
+ * theme.schema.json, that ui.css brings each one, and that every font file is there.
  */
-import {readdirSync, readFileSync} from "node:fs";
+import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {APART, derive, GREY_BELOW, lch, measure, room} from "./derive.ts";
 
 const at = path => new URL(path, import.meta.url);
@@ -20,12 +21,12 @@ const lowest = {};
 const test = (name, theme, colour) => {
     for (const mode of ["light", "dark"]) {
         for (const {fg, bg, min, ratio} of measure(theme, mode, fixed)) {
-            if (ratio < min) fail(`${name} ${mode} ${fg} on ${bg} ${ratio.toFixed(2)} < ${min}`);
+            if (!(ratio >= min)) fail(`${name} ${mode} ${fg} on ${bg} ${ratio.toFixed(2)} < ${min}`);
             if (!lowest[min] || ratio < lowest[min][0]) lowest[min] = [ratio, name, mode, fg, bg];
         }
         for (const token of Object.keys(APART[mode])) {
             const {margin, what, eye} = room(token, theme[mode][token], mode, fixed);
-            if (margin < 0) fail(`${name} ${mode} ${token} too close to ${what} (${eye}) by ${(-margin).toFixed(1)}`);
+            if (!(margin >= 0)) fail(`${name} ${mode} ${token} too close to ${what} (${eye}) by ${(-margin).toFixed(1)}`);
         }
         if (theme.result.kind !== "neutral" && lch(theme[mode].main)[1] < Math.min(.018, lch(colour)[1] * .7)) fail(`${name} ${mode} clear colour became neutral`);
     }
@@ -38,8 +39,33 @@ for (const [colour, kind, near = null] of EXAMPLES) {
     const {result} = themeOf(colour);
     if (result.kind !== kind || result.near !== near) fail(`${colour}: ${result.kind} ${result.near}, expected ${kind} ${near}`);
 }
-for (const file of readdirSync(at("looks/")).filter(name => name.endsWith(".json"))) {
+/** What of the schema a look breaks: only the words theme.schema.json uses. */
+const wrongIn = (value, schema, place) => {
+    if (schema.oneOf) return schema.oneOf.some(one => wrongIn(value, one, place).length === 0) ? [] : [`${place} fits nothing`];
+    const type = value === null ? "null" : Number.isInteger(value) ? "integer" : typeof value;
+    if (schema.type && schema.type !== type) return [`${place} is no ${schema.type}`];
+    return [
+        ...("const" in schema && value !== schema.const ? [`${place} is not ${schema.const}`] : []),
+        ...(schema.enum && !schema.enum.includes(value) ? [`${place} "${value}" is none of ${schema.enum.join(", ")}`] : []),
+        ...(schema.pattern && !new RegExp(schema.pattern).test(value) ? [`${place} "${value}" is written wrongly`] : []),
+        ...(schema.minLength && value.length < schema.minLength ? [`${place} is empty`] : []),
+        ...(schema.minimum && value < schema.minimum ? [`${place} is under ${schema.minimum}`] : []),
+        ...(schema.required ?? []).filter(name => !(name in value)).map(name => `${place} has no ${name}`),
+        ...(type === "object" ? Object.entries(value).flatMap(([name, part]) => schema.properties[name] ? wrongIn(part, schema.properties[name], `${place} ${name}`) : [`${place} knows no ${name}`]) : []),
+    ];
+};
+const schema = json("theme.schema.json");
+const files = readdirSync(at("looks/")).filter(name => name.endsWith(".json"));
+const brought = [...readFileSync(at("../ui.css"), "utf8").matchAll(/@import "\.\/theme\/looks\/([\w-]+)\.css"/g)].map(([, name]) => `${name}.json`);
+for (const file of files.filter(name => !brought.includes(name))) fail(`${file} isn't imported in ui.css`);
+for (const file of brought.filter(name => !files.includes(name))) fail(`${file} is imported in ui.css and isn't there`);
+for (const [, url] of readFileSync(at("fixed.css"), "utf8").matchAll(/url\("(\.[^"]+)"\)/g)) if (!existsSync(at(url))) fail(`the font ${url} isn't there`);
+
+for (const file of files) {
     const choices = json(`looks/${file}`);
+    const wrong = [...wrongIn(choices, schema, file), ...(`${choices.id}.json` === file ? [] : [`${file} has the id ${choices.id}`])];
+    wrong.forEach(fail);
+    if (wrong.length > 0) continue;
     test(file, derive(choices, fixed), choices.colour.toLowerCase());
 }
 

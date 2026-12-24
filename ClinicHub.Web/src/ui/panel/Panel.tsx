@@ -14,6 +14,7 @@ import {useRoom} from "../frame/useRoom.ts";
 import {underScreenTop} from "../root/screenTop.ts";
 import {useKeyboard} from "../root/useKeyboard.ts";
 import {useKept} from "../root/useKept.ts";
+import {OfflineStrip} from "../strip/OfflineStrip.tsx";
 import {Words} from "../text/Words.tsx";
 import type {PanelProps} from "./types.ts";
 import {usePanelFocus} from "./usePanelFocus.ts";
@@ -34,12 +35,14 @@ export const Panel = (props: PanelProps) => {
 const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, caller, hasFields = false, onGone}: PanelProps & { onGone: (isLeaving: false) => void }) => {
     const {t} = useTranslation();
     const {dir} = useLanguage();
-    const {bar, call, result, setPanel} = useFramePlace();
+    const {bar, call, result, setPanel, offline} = useFramePlace();
     const {covered} = useKeyboard();
     const titleId = useId();
     const [fills, setFills] = useState(false);
     /** The heading stays while the rest scrolls, except on the phone and the tablet. */
     const [headHeight, setHeadHeight] = useState(0);
+    const [stripHeight, setStripHeight] = useState(0);
+    const strip = useRef<HTMLDivElement>(null);
     const panel = useRef<HTMLElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const scroller = useRef<HTMLDivElement>(null);
@@ -70,19 +73,20 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
             // Drawn on the tablet alone
             const cover = behind.current && getComputedStyle(behind.current);
             setPanel({width, fills: isWhole, isOver: cover?.position === "fixed" && cover.display !== "none"});
+            setStripHeight(strip.current?.offsetHeight ?? 0);
             setHeadHeight(head.current && getComputedStyle(head.current).position === "sticky" ? head.current.offsetHeight : 0);
         };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(element);
-        if (head.current) observer.observe(head.current);
+        for (const part of [head.current, strip.current]) if (part) observer.observe(part);
         window.addEventListener("resize", measure);
         return () => {
             observer.disconnect();
             window.removeEventListener("resize", measure);
             setPanel(null);
         };
-    }, [open, setPanel]);
+    }, [open, setPanel, offline]);
 
     useEffect(() => {
         if (open) return;
@@ -100,8 +104,8 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
     useRoom(callRoom, isKnown ? call : null, {scroller, filled: content, whole: "100%", isHeld: true});
     useRoom(resultRoom, isKnown ? resultHeight : null, {scroller, filled: content, whole: "100%", isHeld: false});
 
-    useKeptClear(body, call + resultHeight + headHeight, 0);
-    useKeptClear(head, call + resultHeight, 0);
+    useKeptClear(body, call + resultHeight + stripHeight + headHeight, 0);
+    useKeptClear(head, call + resultHeight + stripHeight, 0);
     // What comes over the panel's top moves nothing, but the button of the way back may not keep the focus unseen
     useLayoutEffect(() => {
         const focused = head.current?.querySelector("button:focus-visible");
@@ -130,6 +134,8 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
                 <div ref={content} className="flex min-h-full flex-col">
                     <div ref={callRoom} className="shrink-0"/>
                     <div ref={resultRoom} className="shrink-0"/>
+                    {/* On the phone the page's own is behind the panel */}
+                    {offline && <div ref={strip} style={{insetBlockStart: call + resultHeight}} className="sticky z-sticky shrink-0 tablet:hidden"><OfflineStrip>{offline}</OfflineStrip></div>}
                     <div
                         ref={head}
                         data-kept-clear
@@ -155,7 +161,7 @@ const OpenPanel = ({open, onClose, subject, title, children, buttons, returnTo, 
                 <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3 tablet:px-6">
                     <GuardContext value={guard.begin}>
                         <Fragment key={subject}>
-                            {returnTo && <Button records={returnTo.records} onPress={returnTo.onPress}>{returnTo.label}</Button>}
+                            {returnTo && <Button name={returnTo.name} records={returnTo.records} onPress={returnTo.onPress}>{returnTo.label}</Button>}
                             {buttons}
                         </Fragment>
                     </GuardContext>

@@ -9,7 +9,7 @@ export type Result = {
     text: string;
     /** The number to call out, before the sentence. */
     number?: number;
-    /** The way back; its label is «تراجع» unless said. For `unknown` the act that checks, «تأكد الآن». */
+    /** The way back; its label is «تراجع» unless said. For `failed` the same act again, «حاول مرة أخرى»; for `unknown` the one that checks, «تأكد الآن». */
     act?: Omit<Act, "label"> & { label?: string };
     /** At most two next steps. */
     next?: readonly Act[];

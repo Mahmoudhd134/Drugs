@@ -15,7 +15,8 @@ export const DoctorCall = ({call, more = 0, act, onNoReply}: DoctorCallProps) =>
                 className={cx(call && "on-the-call relative flex min-h-full w-full flex-col justify-center gap-x-4 gap-y-1 px-3 py-1 text-on-call computer:flex-row computer:flex-wrap computer:items-center computer:justify-between")}
             >
                 {call && (
-                    <div key={call.id} aria-hidden className="absolute inset-0 arrive-fade">
+                    // The bar's colour behind it: nothing of the page shows through while it breathes
+                    <div key={call.id} aria-hidden className="absolute inset-0 arrive-fade bg-bar computer:rounded-control">
                         <div className="breathing outlined size-full border-call-edge bg-call computer:rounded-control"/>
                     </div>
                 )}
@@ -35,7 +36,7 @@ export const DoctorCall = ({call, more = 0, act, onNoReply}: DoctorCallProps) =>
                 </div>
                 {call && (
                     <div key={`buttons ${call.id}`} className="relative grid shrink-0 grid-cols-2 items-center gap-2 computer:grid-cols-[auto_auto]">
-                        <Button size="line" wide records={act.records} onPress={act.onPress}>{act.label}</Button>
+                        <Button size="line" wide name={act.name} records={act.records} onPress={act.onPress}>{act.label}</Button>
                         <Button size="line" wide records onPress={onNoReply}>{t("ui.noReply")}</Button>
                     </div>
                 )}

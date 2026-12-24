@@ -73,6 +73,7 @@ export const BarSearch = <T, >({label, onLeave, onChoose, ...search}: BarSearchP
                     <SearchBox
                         {...search}
                         ids={ids}
+                        placeholder={label}
                         onChoose={item => {
                             if (isOpen) close();
                             onChoose(item);

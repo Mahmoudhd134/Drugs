@@ -1,5 +1,4 @@
 import {type ReactNode, useEffect, useState} from "react";
-import {CircleAlert} from "lucide-react";
 import {useTranslation} from "react-i18next";
 import {Words} from "../../../ui/text/Words.tsx";
 import type {Act, Outcome} from "../../../ui/types.ts";
@@ -44,8 +43,9 @@ export const ConfirmChange = ({open, onClose, title, from, to, act, problem, chi
     };
 
     const values = [[t("confirmChange.now"), from], [t("confirmChange.after"), to]];
+    const error = outcome ? problem ?? t(outcome === "unknown" ? "confirmChange.unknown" : "confirmChange.notDone") : undefined;
     return (
-        <Window open={open} onClose={onClose} title={title} act={{label: act.label, onPress: change, records: true}}>
+        <Window open={open} onClose={onClose} title={title} error={error} act={{label: act.label, onPress: change, records: true}}>
             <div className="flex flex-col gap-4">
                 <dl className="line-between rounded-inner bg-surface-quiet px-4">
                     {values.map(([name, value]) => (
@@ -57,9 +57,6 @@ export const ConfirmChange = ({open, onClose, title, from, to, act, problem, chi
                 </dl>
                 {children && <div><Words>{children}</Words></div>}
                 <p>{t("confirmChange.startsNow")}</p>
-                <div role="alert">
-                    {Boolean(outcome) && <p className="flex items-start gap-2 text-danger-ink"><CircleAlert className="size-icon" aria-hidden/><span className="min-w-0"><Words>{problem ?? t(outcome === "unknown" ? "confirmChange.unknown" : "confirmChange.notDone")}</Words></span></p>}
-                </div>
             </div>
         </Window>
     );

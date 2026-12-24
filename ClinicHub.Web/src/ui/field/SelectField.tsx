@@ -16,7 +16,7 @@ export const SelectField = <T extends string | number>({options, value, onChange
     const {t} = useTranslation();
     const ids = useFieldIds(texts);
     const place = usePortalPlace();
-    const {layer, tell} = usePressOutside();
+    const {layerClassName, tell} = usePressOutside();
     const trigger = useRef<HTMLButtonElement>(null);
     const chosen = options.find(option => option.value === value)?.label;
     if (readOnly) return <ReadOnlyField {...texts}>{chosen}</ReadOnlyField>;
@@ -38,7 +38,7 @@ export const SelectField = <T extends string | number>({options, value, onChange
                     )}
                 </div>
                 <Select.Portal container={place}>
-                    <Select.Backdrop className={layer}/>
+                    <Select.Backdrop className={layerClassName}/>
                     <Select.Positioner alignItemWithTrigger={false} sideOffset={8} collisionPadding={8} className="z-dialog outline-none">
                         <Select.Popup className={list} {...partOfField(ids)}>
                             {options.map(option => (

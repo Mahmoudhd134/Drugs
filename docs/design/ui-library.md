@@ -18,10 +18,10 @@ Arabic, by keyboard alone, at 390 × 844, 390 × 480 and 320 × 480 (the height 
 ## The choice
 
 - **Base UI** (`@base-ui/react`) for every part but dates.
-- **React Aria** (`react-aria-components`) for the date alone: `DateField` and `Calendar`. Its day, month and year are separate stops that say their name in Arabic and take typed digits; the month's arrows, the week's first day and the days' full names follow the language. Building the same by hand would be the hardest part to get right. It is loaded only with the date part, and nothing else is taken from it.
+- **React Aria** (`react-aria-components`) for the date alone: `DateField` and `Calendar`. Its day, month and year are separate stops that say their name in Arabic and take typed digits; the month's arrows and the days' names follow the language. Building the same by hand would be the hardest part to get right. It is loaded only with the date part, and nothing else is taken from it.
 - **Lucide** (`lucide-react`) for icons.
 
-Not taken: `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`. Our names leave no two classes to merge, and the few movements are in `ui.css`.
+Not taken: `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`. `cx()` only joins, and the css decides by its own order, not the written one: so no two classes on one element may say the same thing in the same state (`menu/look.ts` keeps an item apart from its colours). And the few movements are in `ui.css`.
 
 | Package | Licence |
 |---|---|

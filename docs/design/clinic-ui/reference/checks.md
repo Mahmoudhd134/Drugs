@@ -7,7 +7,7 @@ Write how each number was measured. What you didn't check, say so.
 From `ClinicHub.Web`:
 
 1. `npx eslint src` and `npm run check:ui`: no value by hand, no left or right, no unknown name. A comment doesn't switch the rule off. A place that truly needs a value needs a name for it: report it under Gaps.
-2. `node tools/ui-checks/page.mjs <pictures folder> 1366x650,390x700 <address> …`: no script error, no sideways scroll, no small target, no cut text, no control off the screen, no axe violation. The same with `900x700,320x700` and `NOAXE=1`: every state at 320, in both languages. Then again with `DARK=1`, and with `LOOK=nabd`. Then `FOCUS=1 NOAXE=1` on the main states: Tab goes through the page and no focused control may be covered. It needs a running page: the app, or the gallery of the parts (`npm run gallery`).
+2. `node tools/ui-checks/page.mjs <pictures folder> 1366x650,390x700 <address> …`: no script error, no sideways scroll, no small target, no cut text, no control off the screen, no axe violation. The same with `900x700,320x700` and `NOAXE=1`: every state at 320, in both languages. Then again with `DARK=1`, and with `LOOK=nabd`. Then `FOCUS=1 NOAXE=1` on the main states: Tab goes through the page and no focused control may be covered. `BROWSER=msedge` uses the installed Edge, where Playwright's own browser is missing. It needs a running page: the app, or the gallery of the parts (`npm run gallery`).
 3. The same pages in English.
 
 What the scripts can't see: a second press, focus order, words. Those are by hand, below.

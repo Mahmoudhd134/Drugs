@@ -61,7 +61,7 @@ export const DateField = ({value: givenValue, onChange, near: givenNear, min: gi
             {(other || near.length === 0) && (
                 Picker === "failed" ? <div><Button onPress={load}>{t("ui.tryAgain")}</Button></div>
                     : Picker ? <Picker ids={ids} named={near.length === 0} invalid={Boolean(texts.error)} value={value} onChange={give} min={min} max={max} today={today}/>
-                        : <DayPickerPlace/>
+                        : <DayPickerPlace hasMonth={value === null}/>
             )}
         </FieldFrame>
     );

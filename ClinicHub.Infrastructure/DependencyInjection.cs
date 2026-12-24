@@ -1,6 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Foundation.Temporary;
 using ClinicHub.Application.Features.Identity.Login;
 using ClinicHub.Application.Features.Identity.Sessions;
 using ClinicHub.Application.Features.Operations.Requests;
@@ -8,6 +9,7 @@ using ClinicHub.Application.Features.Operations.SelfCheck;
 using ClinicHub.Infrastructure.Access;
 using ClinicHub.Infrastructure.Attachments;
 using ClinicHub.Infrastructure.Database;
+using ClinicHub.Infrastructure.Foundation;
 using ClinicHub.Infrastructure.Identity;
 using ClinicHub.Infrastructure.Operations;
 using ClinicHub.Infrastructure.Platform;
@@ -50,6 +52,7 @@ public static class DependencyInjection
         // The only provider so far; a cloud bucket goes here (docs/design/attachments.md § 3)
         services.AddSingleton<IAttachmentFileProvider, PhysicalAttachmentFileProvider>();
 
+        services.AddScoped<IFoundationRows, FoundationRows>();
         services.AddScoped<IRequestRows, RequestRows>();
         services.AddSingleton<ICheckedPart, CheckedData>();
         services.AddSingleton<ICheckedPart, CheckedFiles>();

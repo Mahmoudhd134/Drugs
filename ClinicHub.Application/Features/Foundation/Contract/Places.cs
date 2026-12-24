@@ -46,6 +46,17 @@ public sealed record WorthALookOn(DateOnly Day);
 
 public sealed record WorthALook(Sentence What, DateOnly Day, string Who, string Opens, bool IsMoney);
 
+/// <summary>
+/// Where a thing of another module is used (<see cref="IStopping"/> asks it). Registered by the module's name, not at a line:
+/// <c>services.AddAnnouncer&lt;IUsedIn, BookingUses&gt;("booking")</c>. Not used: an empty list.
+/// </summary>
+public interface IUsedIn : IAnnouncer<Subject, Use>;
+
+/// <param name="What">Where it is used ("in coming bookings").</param>
+/// <param name="Count">How many times.</param>
+/// <param name="Blocks">While this is there, the thing can't be stopped.</param>
+public sealed record Use(Sentence What, int Count, bool Blocks);
+
 /// <summary>What is copied with a whole setup.</summary>
 public interface ICopiedSetup : IAnnouncer<NoQuestion, CopiedSetup>;
 

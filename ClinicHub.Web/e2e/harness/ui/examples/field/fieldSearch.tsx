@@ -15,7 +15,7 @@ const PEOPLE: Person[] = [
     {id: 8, name: ["كريم علي", "Karim Ali"], age: 3, phone: "01000000859"},
 ];
 
-type How = "found" | "loading" | "late" | "changing";
+type How = "found" | "loading" | "late" | "changing" | "failed";
 
 const People = ({log, start = "", how = "found", error, help, readOnly}: { log: ExampleTools["log"]; start?: string; how?: How; error?: [string, string]; help?: [string, string]; readOnly?: boolean }) => {
     const w = useWords();
@@ -45,6 +45,7 @@ const People = ({log, start = "", how = "found", error, help, readOnly}: { log: 
                              </span>
                          </>
                      )}
+                     onSearchAgain={how === "failed" ? () => log("search again") : undefined}
                      onChoose={person => log(`chosen: ${person.id}`)}
                      onLeave={() => log("left")}
                      nothingFound={
@@ -62,6 +63,7 @@ export const searchExamples: Example[] = [
     {title: "Search", show: ({log}) => <People log={log}/>},
     {title: "Search with text", show: ({log}) => <People log={log} start="ali" help={["الاسم أو الموبايل أو رقم الملف.", "Name, mobile or file number."]}/>},
     {title: "Search still looking", show: ({log}) => <People log={log} how="loading"/>},
+    {title: "Search that failed", show: ({log}) => <People log={log} how="failed"/>},
     {title: "Search with late results", show: ({log}) => <People log={log} how="late"/>},
     {title: "Search with changing results", show: ({log}) => <People log={log} how="changing"/>},
     {title: "Search with error", show: ({log}) => <People log={log} error={["اختر المريض.", "Choose the patient."]}/>},

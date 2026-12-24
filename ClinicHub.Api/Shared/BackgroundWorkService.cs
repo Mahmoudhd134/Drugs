@@ -23,6 +23,7 @@ public sealed class BackgroundWorkService<TWork>(
 
         // The application doesn't wait for the first round to start answering
         await Task.Yield();
+        BackgroundLogs.EnterRound();
         using var timer = new PeriodicTimer(EveryOfWork(), clock);
         try
         {
@@ -46,6 +47,7 @@ public sealed class BackgroundWorkService<TWork>(
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<ISystemCaller>().Enter();
             var work = WorkOf(scope.ServiceProvider);
             if (!started)
                 await work.StartAsync(stoppingToken);

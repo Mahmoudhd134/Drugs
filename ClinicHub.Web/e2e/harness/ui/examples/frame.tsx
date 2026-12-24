@@ -19,6 +19,8 @@ import {InLanguage, type Say} from "../InLanguage.tsx";
 /** A Frame fills the page: open one at a time, with `example` in the address. */
 type Options = {
     many?: boolean;
+    /** Five destinations. */
+    five?: boolean;
     long?: boolean;
     called?: boolean;
     more?: number;
@@ -64,9 +66,11 @@ const Page = ({say, log, answer, ...options}: ExampleTools & Options & { say: Sa
         {id: "today", label: say("قائمة اليوم", "Today's list"), icon: List, href: "/today"},
         {id: "patients", label: say("المرضى", "Patients"), icon: Users, href: "/patients"},
         {id: "setup", label: say("إعداد العيادة", "Clinic setup"), icon: Settings2, href: "/setup"},
-        ...options.many ? [
+        ...options.many || options.five ? [
             {id: "calendar", label: say("المواعيد", "Calendar"), icon: CalendarDays, href: "/calendar"},
             {id: "money", label: say("الحسابات", "Money"), icon: Wallet, href: "/money"},
+        ] : [],
+        ...options.many ? [
             {id: "access", label: say("الصلاحيات", "Access"), icon: ShieldCheck, href: "/access"},
         ] : [],
     ];
@@ -192,6 +196,8 @@ export const examples: Example[] = [
     page("Rest"),
     page("Short page", {short: true}),
     page("Many destinations", {many: true}),
+    page("Five destinations", {five: true}),
+    page("Five destinations, called", {five: true, called: true}),
     page("Long text", {long: true, many: true, called: true, count: 120, more: 1}),
     page("Nothing waits", {count: 0}),
     page("Many wait", {count: 120}),

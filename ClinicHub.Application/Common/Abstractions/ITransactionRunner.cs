@@ -17,7 +17,8 @@ public interface ITransactionRunner
 
     /// <summary>
     /// Runs a read that may fail without taking an open transaction down with it (PostgreSQL refuses everything after a
-    /// failed query): behind a savepoint, gone back to when it throws. The exception goes up. No transaction open: just runs it.
+    /// failed query): behind a savepoint, gone back to when it throws. The exception goes up, and what the read had added to
+    /// the context is forgotten, so the caller's next save doesn't write it. No transaction open: just runs it.
     /// </summary>
     Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken = default);
 }

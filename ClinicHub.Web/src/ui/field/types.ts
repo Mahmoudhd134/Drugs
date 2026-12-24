@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import type {Outcome, Press} from "../types.ts";
 
 /** What every field has. */
 export type FieldProps = {
@@ -74,13 +75,16 @@ export type SearchFieldProps<T> = FieldProps & {
     nameOf: (item: T) => string;
     show: (item: T) => ReactNode;
     onChoose: (item: T) => void;
+    /** The search failed: given, the list says so, and its button «حاول مرة أخرى» does this. */
+    onSearchAgain?: Press;
     /** Shown when nothing was found: what was searched, and the next step. */
     nothingFound?: ReactNode;
 };
 
 export type SwitchFieldProps = Pick<FieldProps, "label" | "help" | "error"> & {
     on: boolean;
-    onChange: (on: boolean) => void;
+    /** It answers like any act (`Press`). While its promise runs the switch works: it keeps the state it has and takes no press. */
+    onChange: (on: boolean) => Outcome | Promise<Outcome>;
     /** The state in words beside the switch («مفتوح», «مقفول»). */
     words?: { on: string; off: string };
 };

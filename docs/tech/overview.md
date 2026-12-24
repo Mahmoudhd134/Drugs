@@ -41,14 +41,15 @@ ClinicHub.Domain/              entities and pure rules; no references (no EF Cor
 ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs, errors; no ASP.NET
   Common/Abstractions/         IAppDbContext, IClinicContext (+ ClinicContext), ICurrentUser, ITransactionRunner,
                                IPostCommitActions (side effects once the transaction ended, committed or not), IAfterCommit (only once
-                               it committed), IBackgroundWork (work with nobody pressing), IClinicScope (sets the current
+                               it committed), IBackgroundWork (work with nobody pressing), ISystemCaller (that work as the caller), IClinicScope (sets the current
                                clinic: EnterAsync, Use; implemented in Features/Platform/Clinics), IStartupSeeder
   Common/Messaging/            ICommand, ICommand<T>, IQuery<T> (+ ICommandBase, ICommitOnFailure) and their
                                handler interfaces
   Common/Results/              Result, Result<T>, Error, ErrorType, CommonErrors, TooManyRequestsError
   Common/Settings/             AuthSettings, OtpSettings (+ OtpModes), PlatformSettings, AttachmentSettings (+ AttachmentRootRule), DeploymentSettings
                                (bound and validated by the Api)
-  Common/Behaviors/            LoggingBehavior → ValidationBehavior → TransactionBehavior
+  Common/Behaviors/            LoggingBehavior → ActBehavior → ValidationBehavior → TransactionBehavior → RunningActBehavior
+                               (the act of a command: [foundation](../features/foundation/tech.md#acts))
   Common/Validation/           .WithError(error), the shared ValidName(maxLength = 256) (nameRequired; nameInvalid: control, line/paragraph
                                separator or bidi override or isolate characters; nameTooLong), ValidText() (invalidText),
                                ValidMultilineText() (invalidText) and SingleLineText(1000) (invalidText, textTooLong) rules
@@ -109,6 +110,8 @@ ClinicHub.Infrastructure/      → Application, Domain. EF Core + PostgreSQL
                                                guards shared drugs (M1.7 D2)
   Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints),
                                                IPostCommitActions and IAfterCommit (their queues run when its outermost transaction ends)
+  Database/DatabaseVersion.cs  stops the start on a PostgreSQL older than 15, before migrating
+  Foundation/                  FoundationRows (IFoundationRows: one-statement writes)
   Operations/                  RequestRows (IRequestRows: the requests' one-statement writes), CheckedData, CheckedFiles (the self-check's parts)
   Migrations/                  EF Core migrations (applied automatically on startup)
   Identity/                    TokenService (JWT; ITokenService) + AuthClaims, JwtValidation, DisplayOtpSender, OtpLock
@@ -329,8 +332,8 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   `await postCommit.AddAsync(token => accessCache.InvalidateX(id, token))` (`IPostCommitActions`).
 - **After the commit:** `IPostCommitActions` also runs after a rollback, so only for what is harmless then (clearing a cache entry). What may happen only when the data was really saved is
   queued with `IAfterCommit`. A transaction is opened with `ITransactionRunner`: `IAfterCommit` refuses one opened elsewhere.
-- **Work with nobody pressing** is an `IBackgroundWork` registered in `AddApplication`; something to do once at a time is an `ITimedWork` asked for through `ITimedRequests`. Neither has a
-  caller: enter each clinic with `IClinicScope.Use`. Reading every clinic's timed tasks is the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).
+- **Work with nobody pressing** is an `IBackgroundWork` registered in `AddApplication`; something to do once at a time is an `ITimedWork` asked for through `ITimedRequests`. The caller of both is the
+  system (`ISystemCaller`): enter each clinic with `IClinicScope.Use`. The rounds over every clinic's timed tasks and send requests are the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).
 - **Clinics** are soft deleted (`DeletedAt`); there is no query filter on `Clinics`, so every place that decides
   whether a clinic can be used checks it explicitly (admin code: `db.Clinics.NotDeleted()` / `Manageable()`;
   [platform admin](../features/platform-admin/tech.md)).
@@ -581,10 +584,10 @@ Swagger UI is available in Development at `/swagger`.
   (print templates, step 1: one new empty table, no existing row touched; down drops it) → `AddAttachments` (one new
   empty table, no existing row touched; down drops it) → `AddCoreFoundation` (`Clinics.IsTrial`, false for existing rows, and the check
   constraint `CK_Clinics_TemplateNotTrial`; and six new empty tables: `FoundationEntries`, `ClinicLooks`, `OutcomeReports`, `SelfCheck`,
-  `SendRequests` and `TimedTasks`; down drops all of it; tested up → down → up with data).
-- **`AddCoreFoundation` had an earlier version** with the mark and the check only, under the same id. A development database that ran it
-  starts and then fails at the first use of a new table: drop it, or take it down to `AddAttachments` with the code that made it, first.
-- **PostgreSQL 15 or newer**: `SendRequests` has a unique index with `NULLS NOT DISTINCT`.
+  `SendRequests` and `TimedTasks`; four partial unique indexes keep one draft, one open item, one waiting approval and one version per number for a subject; down drops all of it; tested up → down → up with data).
+- **`AddCoreFoundation` had earlier versions** under the same id: with the mark and the check only, and without `State`, `EndedBy`, `EndedAt` and the last two unique indexes of `FoundationEntries`. A development database that ran one
+  starts and then fails at the first use of what is missing: drop it, or take it down to `AddAttachments` with the code that made it, first.
+- **PostgreSQL 15 or newer**: `SendRequests` has a unique index with `NULLS NOT DISTINCT`. On an older one the application stops at startup with a sentence that says so, before migrating.
   To reset a dev DB: `docker compose down -v && docker compose up -d`, then
   `dotnet ef database update <ef args>`, then `python data/drug-catalog/tools/load_catalog.py --connection
   "host=localhost port=5432 dbname=drags user=drags password=drags"` before the first start (the dev seed's template

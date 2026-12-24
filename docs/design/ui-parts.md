@@ -10,9 +10,11 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **One import for each part,** by file: `import {Button} from "../../ui/button/Button.tsx"`.
 - **What an act answers.** Every act of every part (`onPress`, `onLock`, `onNoReply`) is a `Press` from `types.ts`. It answers, at once or by a promise: nothing, when it is done; `"notDone"`, when it isn't and the page told the person: the button is ready at once and no PressGuard ignores the retry; `"unknown"`, when the answer never came (A15) and the page said so: a PressGuard keeps the place as after a done act. So a page catches the errors it knows, tells the person, and returns `"notDone"`. An error it doesn't catch counts as not done and goes to `reportError`, like any uncaught error of the page: the person sees nothing of it, so it is a fault to repair.
 - **`records`** marks what records something: a Button, a MainButton, a menu item, and every `Act` (of a Window, a strip, a result, a call). While the Frame is `offline` it looks disabled, takes the press, doesn't call `onPress`, and says why beside it, read out at each press (L4e). A button that opens or reads something doesn't have the mark, and works on.
-- **Names.** The accessible name is the visible label, unless said below.
-- **Mixed text** (X13). Every text a part takes is drawn by `text/Words.tsx`, so the page gives plain strings: a Latin name, a phone number, a time, a number with a sign and «500 mg» keep their own order inside an Arabic sentence, and an Arabic name inside an English one. A text with letters of both kinds has the direction of the page, whatever word it begins with; one with no Arabic letter reads from left to right. All stand at the start side. What a page draws itself (the content of a panel, a line of a list) it wraps in `Words`; in a `flex` row with an element of its own round it.
+- **An act never waits for ever** (S16). The parts wait as long as the promise does, and a window whose act works can't be left. So the page ends every promise after 10 seconds at most, with `"unknown"` and its sentence.
+- **Names.** The accessible name is the visible label, unless said below. Where the same button stands more than once on a page, its `name` says which: «أكمل حجز علي حسن». It contains the label. A Button and every `Act` take it.
+- **Mixed text** (X13). Every text a part takes is drawn by `text/Words.tsx`, so the page gives plain strings: a Latin name, a phone number, a time, a number with a sign and «500 mg» keep their own order inside an Arabic sentence (a phone number also stays on one line), and an Arabic name inside an English one. A text with letters of both kinds has the direction of the page, whatever word it begins with; one with no Arabic letter reads from left to right. All stand at the start side. What a page draws itself (the content of a panel, a line of a list) it wraps in `Words`; in a `flex` row with an element of its own round it.
 - **Values.** No part and no new page writes a colour, size, time, font or weight: they come from the names in `src/ui/theme/names.md`. The lint (`ui/values`) and `npm run check:ui` refuse anything else.
+- **What the lint reads and refuses** (`eslint/uiValues.js`): the code of every new page, `.ts` too; `npm run check:ui` reads the css files. No other library with a look of its own (components, styles, icons, fonts): a page is made of these parts, `lucide-react` and classes. A class is written where it can be checked: in `className`, in `cx()`, in a constant or a map whose values are `cx()`, or in a property named `className` or `…ClassName`; not put together from pieces. The two new files that stand round today's pages are named in `eslint/oldLibraryUses.js`. That list and `oldPages.js` may only shrink (`tests/tools/crossings`).
 - **States** every part shows where they can happen: rest, hover, focus, pressed, working, disabled, error, read-only, empty, long text. Focus is a ring of `focus-width` in the area's ring colour. Every pressed thing is at least `target` both ways.
 - **A press outside** an open menu or a SelectField's list only closes it, by mouse and by touch, also inside a window: what lies under the pointer isn't pressed. Two things differ: a SearchField's list belongs to a field someone is typing in, so the press also does what it was meant to; the DateField's month is part of the page and doesn't close by a press outside.
 - **Movement** is short and never makes anyone wait. With reduced motion everything arrives at once.
@@ -43,11 +45,12 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **NumberField**: the number keyboard, no arrow buttons. It takes Arabic digits and shows 0 to 9, with a comma for thousands after leaving. Empty is `null`. The unit is beside it and part of its accessible description. Digits past `decimals` are refused («12.5» in a field of whole numbers is 12, not 125), and a minus can be typed only when `min` is below zero. A number past `min` or `max` is given as typed, never corrected in silence: the page says what is wrong.
 - **MoneyField**: a number whose unit is the currency; a screen reader hears the currency's full name.
 - **ChoiceField**: a `radiogroup` named by the label, one stop for Tab, arrows move and choose; in Arabic the left arrow goes on. A chosen option has a filled mark, the edge of `main` and its tint. Nothing is chosen in advance. A note is tied to its option.
+- **A chosen thing in the system's own colours** (forced colours): the mark, the box, the switch and its thumb are drawn in those colours, so the chosen one is seen.
 - **`onClear`**, on ChoiceField and SelectField: given, a button «امسح» stands beside the choice while something is chosen, named «امسح: المحافظة» and reached by Tab. It calls `onClear`, the page sets `null`, and the focus goes to the choice. Its place is kept, so nothing moves.
 - **SelectField**: a button that opens a list (`combobox` with a `listbox`). Arrows, Home, End, typing a letter, Enter, Esc.
-- **SearchField**: a `combobox`. The list opens when something is typed. ArrowDown goes to the first result, Enter chooses the marked one and nothing else (with none marked it does nothing), Esc closes the list and keeps the text. `undefined` results: «جارٍ التحميل» in the list. The number of results is read out; the rest of the page isn't hidden from a screen reader while the list is open. The page searches; the part doesn't filter. When results change, the mark stays on its item, and goes when the item is gone: it never passes to another. With nothing found, Tab or ArrowDown goes to the button in `nothingFound`.
-- **SwitchField**: `role="switch"` with `aria-checked`, its word beside it. **CheckboxField**: `role="checkbox"`. In both a press on the label counts.
-- **DateField**: the near days are choices («اليوم», «غدًا», then «الخميس 24 ديسمبر»), the last is «يوم آخر», which opens the typed date and the month under them and gives `null` until a day is chosen there. Typed: day, month and year are three stops (`spinbutton`), each with its name. A day that doesn't exist (31 November) stays as it was typed, gives `null`, and is marked wrong with its sentence when the typed date is left: it never becomes another day. The month is a `grid`: arrows by day, Page Up and Page Down by month, Home and End in the week; the week starts on Saturday in Arabic and on Sunday in English; days outside `min` and `max` can't be chosen. A typed day gives `null` while it is incomplete or outside `min` and `max`; outside them the part says which days can be chosen when the typed date is left. A `Day` is `YYYY-MM-DD`, a type that a plain string doesn't fit: `dayOf(text)` (`field/days.ts`) makes one, or gives `null` when the text is no real day. If something else comes at run time, the field shows it as empty and reports it by `reportError`.
+- **SearchField**: a `combobox`. The list opens when something is typed. ArrowDown goes to the first result, Enter chooses the marked one and nothing else (with none marked it does nothing), Esc closes the list and keeps the text. `undefined` results: «جارٍ التحميل» in the list. The number of results is read out; the rest of the page isn't hidden from a screen reader while the list is open. The page searches; the part doesn't filter. When results change, the mark stays on its item, and goes when the item is gone: it never passes to another. With nothing found, Tab or ArrowDown goes to the button in `nothingFound`. With `onSearchAgain` the search has failed: the list says so, never «لا نتائج», and offers «حاول مرة أخرى», reached the same way; the page takes it away when it searches again.
+- **SwitchField**: `role="switch"` with `aria-checked`, its word beside it. When `onChange` returns a promise the switch works until it ends: it keeps the state it has, a turning mark stands beside it, and a press does nothing. The page changes `on` when the answer came. **CheckboxField**: `role="checkbox"`. In both a press on the label counts.
+- **DateField**: the near days are choices («اليوم», «غدًا», then «الخميس 24 ديسمبر»), the last is «يوم آخر», which opens the typed date and the month under them and gives `null` until a day is chosen there. Typed: day, month and year are three stops (`spinbutton`), each with its name. A day that doesn't exist (31 November) stays as it was typed, gives `null`, and is marked wrong with its sentence when the typed date is left: it never becomes another day. A year of two digits is wrong in the same way, with its own sentence. The month is a `grid`: arrows by day, Page Up and Page Down by month, Home and End in the week; the week starts on Saturday in both languages; «اليوم» is the `today` the page gives, not the device's; days outside `min` and `max` can't be chosen. When the field already has such a day the month is closed behind «اعرض الشهر». A typed day gives `null` while it is incomplete or outside `min` and `max`; outside them the part says which days can be chosen when the typed date is left. A `Day` is `YYYY-MM-DD`, a type that a plain string doesn't fit: `dayOf(text)` (`field/days.ts`) makes one, or gives `null` when the text is no real day. If something else comes at run time, the field shows it as empty and reports it by `reportError`.
 
 ## State mark
 
@@ -64,6 +67,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - Enter, Space, ArrowDown or a press opens it with the focus on the first item; arrows move and go round; Home and End; Esc closes and returns to the button; Tab closes and goes on. An item closes the menu. When its act takes the menu's button away, at once or after an answer, the focus goes to what took its place, else to the section's heading.
 - An item whose act still runs has the turning mark and `aria-busy`, and does nothing; so has the menu's button.
 - An item that `records`, while offline, keeps the menu open and says why under its words.
+- A line's menu is for the computer. On the phone the line shows its one act, and the rarer ones are in its panel (A2).
 - `opensWindow` adds «…». The dangerous item is drawn last after a separator, wherever it is in `items`.
 - With `of` the button is «⋯», named «خيارات أكثر: علي حسن».
 - It is whole on the screen, whichever side its button is on.
@@ -81,6 +85,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - **Enter does the act when the focus is on its button, and in the PIN field.** In any other field it does nothing.
 - The act works like a Button (promise, working). While it works nothing closes the window. The page closes it when the answer came.
 - After an act that closes it, a second press on the place of its button, or Enter, does nothing, for the times of PressGuard; the keys in the whole page. Not when the person closes it, nor after `"notDone"`.
+- `error` says why the act wasn't done, or that nobody knows, above the buttons and read out when it comes: the page's own result lies under the shade. The window stays open; the page takes the sentence away at the next press.
 - `forGood` writes «لا يمكن الرجوع.» alone above the buttons.
 - The act first at the start side, then the leaving button. On the phone a sheet from the bottom; a tall body scrolls, the title and the buttons stay.
 - Never a window over a window.
@@ -93,6 +98,7 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 - `subject` is the id of who or what it is about. Another one while it is open: the panel starts at its top, the focus goes in as when it opened, and closing returns to what opened this one. What is inside is new: a half typed date or a button still working for one person never passes to the next. What must stay is kept by the page.
 - Esc closes it, unless something over it (a list, a menu, a window) is open: that closes first.
 - Computer: `width-panel`, at the end side, under the bar; the page narrows (Frame). Tablet: over the page's end side, and the page waits: nothing on it takes a press, the focus or a screen reader, except its result; a press on it calls `onClose`, like the close button. Phone: everything under the top bar, with a back button named «رجوع» in place of the close button.
+- On the phone the sentence of being offline stands at its top, as the page's own is behind it.
 - An act in it that closes it, or goes on to another `subject`, is guarded like a Window's.
 - `buttons` stay at the bottom, above the on-screen keyboard. `returnTo` is the first button in it.
 - What lies over its top (a call, a result) moves nothing in it, but its back button, when it has the focus by keyboard, is scrolled clear of it.
@@ -113,7 +119,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - The live region is there from the first load, empty. A new `id` is read out: the sentence only. `failed` is an alert.
 - A check, a cross or a question mark, then the number, the sentence, the way back, at most two next steps, the close button. On the phone the buttons have a row of their own under the sentence, the close button at its end; Tab goes in the same order.
-- `unknown` says neither done nor failed; its act is «تأكد الآن». It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
+- `unknown` says neither done nor failed; its act is «تأكد الآن». A failed one's is «حاول مرة أخرى»: nothing was done, so there is nothing to take back. When the answer of an act in a panel never came, close the panel and give the page this result: «تأكد الآن» stands there alone, not in the panel too. It stays until the page gives another result: also after the part was removed and shown again, since the page holds it.
+- The sentence is the page's, already in words: after a change of language it stays in the one it was written in, until the next result.
 - **It never leaves by itself.** The page replaces it with the next act's result. The focus never goes to it by itself. When the pressed button goes with its result, the focus stays on the message, on none of its buttons.
 
 ## The doctor's call
@@ -141,21 +148,20 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 
 - **One Frame, in the shell, round every page.** No page builds one. The shell gives it the bar's things (the destinations, the search, the bell, the call, the person) and `offline`; its content is the open page. A page draws its PageTop and its content, and puts its Panel, MainButton and ReturnStrip anywhere in itself: they appear in the Frame's places and leave with the page. A part that stands outside a Frame is drawn where it is.
 - **Order in the page and for Tab:** «اذهب إلى المحتوى», the bar (`banner`), the destinations (`navigation`, named «القائمة الرئيسية»), the page (`main`), the panel, the phone's bottom bar.
-- **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». When it is tight the search becomes an icon.
+- **Computer:** the letter or logo, the clinic's name, the destinations in words, the search, «مشكلة أو طلب», the bell, the person, «اقفل أو بدّل». The destinations stand in one row. What gives way first is the search, which becomes an icon, then the words at the bar's end, which wrap; only when that isn't enough do the destinations take a second row.
 - **Phone and tablet:** the top bar has the letter, the name, the search as an icon, the bell. The bottom bar has 4 destinations at most and «المزيد», whose menu holds the rest. A MainButton takes the bottom bar's place, and so does an open panel. The bottom bar hides while the on-screen keyboard is open.
-- With no search and no call the destinations take the room they need, so that they stay in one row; else a third of the bar at most.
 - A destination without `href` has no page yet: plain text, not pressed and no stop for Tab.
 - **The person:** with `account` the name is a button that opens a menu of these items; the phone has them in «المزيد» under the name. «مشكلة أو طلب» and «اقفل أو بدّل» are there only with `onReport` and `onLock`.
 - **`ownLook`:** the open page brings its own width, sides and look, and gets the whole room under the bar (today's pages).
 - **Under the strip of a trial copy:** what is stuck to the top or as tall as the screen (the bar, what lies under it, Panel, Window) starts below `--trial-strip-height` (`root/screenTop.ts`); without that strip nothing changes.
 - Destinations are links with an address; the open one has `aria-current="page"`. A plain press calls `onNavigate`; with Ctrl or the middle button it is the browser's.
-- **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. What it replaces is hidden from the keyboard.
+- **The call:** computer: in the bar, in place of «مشكلة أو طلب», the bell and the person; with no room beside the destinations it lies under the bar at its end. Phone: it takes the top bar's place except the search, and one row under it; the page gets the same room at its top and is scrolled by the same amount, so nothing on the screen moves. A call that is there when the page opens covers nothing: the page starts below it, also when the call grows as its font arrives. What it replaces is hidden from the keyboard.
 - **MainButton:** the main button of a page for one piece of work, a Button of kind `main` or `money`. On the phone and the tablet it stays at the bottom as wide as the screen; on the computer it stands at the end of the page, at the start side, as wide as its words. `leave` is the button after it that changes nothing (L26).
 - **Offline:** `offline` is the sentence of the strip under the bar, which stays while scrolling. The return strip may stand at the same time, each in its own place.
 - **Bell:** named with its count («التنبيهات: 3 تنتظر ردًا»). A badge over its outer upper corner (on the left in Arabic), none at zero, «99+» above 99.
 - **BackButton:** a link with the arrow of its direction, named by its word.
 - **PageTop:** the title is the page's `h1`. With a `result` the title and the facts are hidden from sight, keyboard and screen reader, the actions stay, and the result stands under the bar when the row is scrolled away. Where the row has no room for a sentence and its buttons beside the actions, it lies under the row. A PageTop stands directly in the Frame, not in a box of its own: a page returns a fragment. Its result stays as long as what holds it.
-- **BarSearch:** a SearchField in the bar, its label hidden from sight.
+- **BarSearch:** a SearchField in the bar, its label hidden from sight and shown in the empty field: what can be searched for (P6).
 
 ## The clinic's mark
 
@@ -179,6 +185,21 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 | 6. What was typed stays | every field's value is the page's; `onClose` only says that the person leaves |
 | 11. A change from outside never moves the line in use | lines are the page's; no part sorts or scrolls them |
 
+## Rules no part carries
+
+The page keeps these itself:
+
+| Rule | |
+|---|---|
+| [L11 to L14](clinic-ui/reference/pages.md), [X6](clinic-ui/reference/access.md) | The lines of a list: `data-line` on each, one stop for Tab, arrows between them |
+| [L18](clinic-ui/reference/pages.md) | The first 50, then «اعرض 50 أخرى» |
+| [S4 to S8](clinic-ui/reference/states.md) | The blocks for empty and for an error |
+| [L8](clinic-ui/reference/pages.md) | The browser's Back closes the open panel or window first, and returns to the same scroll, search and line |
+| [L28](clinic-ui/reference/pages.md) | A line of settings: the name, the value in words, «غيّر» |
+| [P15](clinic-ui/reference/parts.md) | An alert about a patient, whole, on `danger-soft` |
+| [S16](clinic-ui/reference/states.md) | A promise ends after 10 seconds (above) |
+| `h1` | PageTop draws it from `title`, also with `back`: the page has no other |
+
 ## The gallery
 
 `e2e/harness/ui`, outside the app's build. `npm run gallery` opens it alone at `http://localhost:5811/__harness/ui/`; the browser tests find it at `/__harness/ui/index.html`.
@@ -194,6 +215,8 @@ What each part of `ClinicHub.Web/src/ui` takes, is called, does by keyboard, and
 | `wait` | how long an answer takes, in milliseconds: 600 unless said |
 
 Every example is a `section` named by its `h2`: the name of its state in English, the same in both languages (`Working`, `Disabled`, `Long text`). What was pressed is added, one line each, to the element with `data-testid="log"`. `booking` is the booking panel in a Frame: search, choices, date, price and the main button. `page` is the example below.
+
+**A new page gets its own:** a folder `e2e/harness/<feature>` with `index.html`, `main.tsx` and `vite.config.ts`, and its line in `build:harness` (`package.json`), as `e2e/harness/foundation` has: a `UiRoot`, the page with made-up data, and its state chosen in the address (`?page=…&state=…&lang=…`), so that every state can be opened, looked at and tested without the server.
 
 ## A whole page
 

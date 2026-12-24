@@ -76,7 +76,7 @@ export const PageTop = ({title, back, facts, actions, result}: PageTopProps) => 
     // What of it doesn't fit in the row would lie over the first things of the page, with nothing above them to scroll to
     useRoom(room, spot && Math.max(0, height - spot.up), {isHeld: false});
 
-    const isHidden = hasResult && "invisible";
+    const isHidden = cx(hasResult && "invisible");
     return (
         <>
             <div ref={row} className="flex min-h-page-top flex-wrap items-center gap-x-2 gap-y-1 py-1 tablet:gap-x-4">
