@@ -62,14 +62,19 @@ describe.each(["ar", "en"] as const)("leaving the clinic's details (%s) @area:ac
         expect(fieldOf(t.phone)).toHaveValue(NEW_PHONE);
         expect(answers.puts).toEqual([]);
 
+        answers.how.save = "fails";
         const release = answers.holdSaves();
         await press(user, within(await askToSave()).getByRole("button", {name: t.change}));
         await waitFor(() => expect(answers.puts).toHaveLength(1));
         await act(() => router!.navigate(-1));
-        expect(screen.getByRole("dialog", {name: t.confirm})).toBeInTheDocument();
+        release();
+        // It failed: the window is still there to say so and to be pressed again
+        const dialog = await screen.findByRole("dialog", {name: t.confirm});
+        await waitFor(() => expect(within(dialog).getByText(text => t.notSaved.test(read(text)))).toBeVisible());
         expect(screen.queryByRole("dialog", {name: t.leave})).not.toBeInTheDocument();
         expect(location().pathname).toBe("/clinic-profile");
-        release();
+        answers.how.save = "saves";
+        await press(user, within(dialog).getByRole("button", {name: t.change}));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(answers.profile().phone).toBe(NEW_PHONE);
         expect(location().pathname).toBe("/clinic-profile");

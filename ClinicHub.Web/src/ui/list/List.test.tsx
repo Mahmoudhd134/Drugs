@@ -564,6 +564,8 @@ describe("A long list @area:ux", () => {
     });
 
     test("pressed twice quickly by the mouse, 50 more come once @PART-301", async () => {
+        // However long this machine takes to draw the lines between the two
+        stopClock();
         const {user} = await show(<Long total={170}/>);
         await user.dblClick(more()!);
         await waitFor(() => expect(lines()).toHaveLength(100));

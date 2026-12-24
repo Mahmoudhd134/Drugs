@@ -239,6 +239,21 @@ describe.each(["ar", "en"] as const)("saving the clinic's details (%s) @area:acc
             expect(answers.puts).toHaveLength(3);
         });
 
+        test("«check now» tells that it wasn't saved: «try again» beside that asks about what is typed by then, and from what is saved then, had the lost one still arrived @CLIN-022 @CLIN-044", async () => {
+            const page = await loseTheAnswer("lostUnsaved");
+            const {user, answers, t} = page;
+            await press(user, screen.getByRole("button", {name: t.check}));
+            await waitFor(() => expect(isSaid(t.notSaved)).toBe(true));
+            await write(user, t.phone, CORRECTED);
+            answers.arrivesLate();
+            await press(user, screen.getByRole("button", {name: t.tryAgain}));
+            const dialog = await findWindow(page);
+            expect(digitsOf(dialog)).toEqual([OTHER_PHONE, CORRECTED]);
+            expect(answers.puts, "nothing is sent before they agree").toHaveLength(1);
+            await press(user, within(dialog).getByRole("button", {name: t.change}));
+            await waitFor(() => expect(answers.profile()).toMatchObject({phone: CORRECTED, numbers: {phone: 2}}));
+        });
+
         test("it was saved and nothing else is changed: no window, the page says that it is saved, and nothing is sent again @CLIN-022 @CLIN-044", async () => {
             const page = await loseTheAnswer("lostSaved");
             const {answers, t} = page;

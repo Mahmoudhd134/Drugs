@@ -154,6 +154,10 @@ export const clinicProfileServer = (start: Partial<ClinicProfile> = {}) => {
         /** Someone else saves these meanwhile. */
         otherSaves: (values: Partial<Record<ProfileField, string>>) =>
             write(Object.fromEntries(Object.entries(values).map(([field, value]) => [field, {value, seen: 0}]))),
+        /** The save that was lost on its way reaches the server after all. */
+        arrivesLate: () => {
+            save(puts[puts.length - 1]);
+        },
         /** The platform gives the clinic another full name. */
         rename: (name: string) => {
             profile = {...profile, name};
