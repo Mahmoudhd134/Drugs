@@ -38,6 +38,7 @@ public sealed class ExampleWorks
     private readonly ConcurrentQueue<string> runs = new();
     private readonly ConcurrentDictionary<string, Func<IServiceProvider, Task<Result>>> doing = new();
     private readonly ConcurrentDictionary<string, bool> notNeeded = new();
+    private readonly ConcurrentDictionary<string, CancellationToken> tokens = new();
 
     public void When(string subject, Func<IServiceProvider, Task> run) => WhenItGives(subject, async services =>
     {
@@ -59,8 +60,12 @@ public sealed class ExampleWorks
 
     public bool IsNeeded(string subject) => !notNeeded.TryGetValue(subject, out var says) || (says ? false : throw new InvalidOperationException("example fault"));
 
-    public Task<Result> RunAsync(string subject, IServiceProvider services)
+    /// <summary>The token its run got.</summary>
+    public CancellationToken TokenOf(string subject) => tokens[subject];
+
+    public Task<Result> RunAsync(string subject, IServiceProvider services, CancellationToken cancellationToken)
     {
+        tokens[subject] = cancellationToken;
         runs.Enqueue(subject);
         return doing.TryGetValue(subject, out var run) ? run(services) : Task.FromResult(Result.Success());
     }
@@ -72,7 +77,19 @@ public sealed class ExampleWork(ExampleWorks works, IServiceProvider services) :
 
     public Task<bool> IsStillNeededAsync(string subject, CancellationToken cancellationToken) => Task.FromResult(works.IsNeeded(subject));
 
-    public Task<Result> RunAsync(string subject, CancellationToken cancellationToken) => works.RunAsync(subject, services);
+    public Task<Result> RunAsync(string subject, CancellationToken cancellationToken) => works.RunAsync(subject, services, cancellationToken);
+}
+
+/// <summary>A module whose work can't be built.</summary>
+public sealed class ExampleBrokenWork : ITimedWork
+{
+    public const string WorkName = "examples.broken";
+
+    public ExampleBrokenWork() => throw new InvalidOperationException("example fault");
+
+    public string Name => WorkName;
+    public Task<bool> IsStillNeededAsync(string subject, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task<Result> RunAsync(string subject, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
 }
 
 /// <summary>An example company: takes every message and never says that one arrived, unless it breaks with <paramref name="fault"/>.</summary>
@@ -82,9 +99,14 @@ public sealed class ExampleCarrier(Exception fault = null) : ICarrier
 
     public IReadOnlyList<(string Phone, string Text)> Carried => carried.ToList();
 
+    /// <summary>What happens once it has taken a message.</summary>
+    public Func<CancellationToken, Task<SendAnswer>> Then { get; set; }
+
     public Task<SendAnswer> CarryAsync(string phone, string text, CancellationToken cancellationToken)
     {
         carried.Enqueue((phone, text));
+        if (Then is { } then)
+            return then(cancellationToken);
         return fault is null ? Task.FromResult(new SendAnswer(SendState.Sent)) : Task.FromException<SendAnswer>(fault);
     }
 }

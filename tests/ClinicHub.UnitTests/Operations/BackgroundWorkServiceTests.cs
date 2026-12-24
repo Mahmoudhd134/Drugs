@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Threading.Channels;
 using ClinicHub.Api.Shared;
 using ClinicHub.Application.Common.Abstractions;
@@ -23,30 +24,33 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
     private readonly Diary diary = new();
     private readonly KeptLogs logs = new();
     private ServiceProvider services;
+    /// <summary>The example round's own, and all.</summary>
     private IHostedService service;
+    private List<IHostedService> running;
 
     public Task InitializeAsync() => Task.CompletedTask;
 
     public async Task DisposeAsync()
     {
-        await service.StopAsync(CancellationToken.None).WaitAsync(Patience);
+        foreach (var one in running) await one.StopAsync(CancellationToken.None).WaitAsync(Patience);
         await services.DisposeAsync();
     }
 
-    private async Task StartAsync(bool runsBackgroundWork = true)
+    private async Task StartAsync(bool runsBackgroundWork = true, Action<IServiceCollection> more = null)
     {
-        services = new ServiceCollection()
+        var all = new ServiceCollection()
             .AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs))
             .AddSingleton<TimeProvider>(clock)
             .AddSingleton(new DeploymentSettings { RunsBackgroundWork = runsBackgroundWork })
             .AddSingleton(diary)
             .AddSingleton<ICurrentUser>(new ClinicInMemory { IsTheSystem = true })
             .AddScoped<ISystemCaller, SystemCaller>()
-            .AddScoped<IBackgroundWork, ExampleRound>()
-            .AddBackgroundWork()
-            .BuildServiceProvider(validateScopes: true);
-        service = services.GetServices<IHostedService>().ShouldHaveSingleItem();
-        await service.StartAsync(CancellationToken.None).WaitAsync(Patience);
+            .AddScoped<IBackgroundWork, ExampleRound>();
+        more?.Invoke(all);
+        services = all.AddBackgroundWork().BuildServiceProvider(validateScopes: true);
+        running = services.GetServices<IHostedService>().ToList();
+        service = running[0];
+        foreach (var one in running) await one.StartAsync(CancellationToken.None).WaitAsync(Patience);
     }
 
     private async Task<string> NextAsync() => await diary.Lines.Reader.ReadAsync().AsTask().WaitAsync(Patience);
@@ -143,6 +147,33 @@ public sealed class BackgroundWorkServiceTests : IAsyncLifetime
         await service.StopAsync(CancellationToken.None).WaitAsync(Patience);
 
         diary.Lines.Reader.TryRead(out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-087")]
+    public async Task A_work_that_can_not_be_built_is_logged_and_neither_the_application_nor_the_others_stop()
+    {
+        await StartAsync(more: all => all.AddScoped<IBackgroundWork, ExampleBrokenRound>());
+
+        (await NextAsync()).ShouldBe("start");
+        (await NextAsync()).ShouldBe("round");
+        var waited = Stopwatch.StartNew();
+        while (!logs.Lines.Any(line => line.Contains(nameof(ExampleException))) && waited.Elapsed < Patience)
+            await Task.Delay(10);
+
+        logs.Lines.ShouldContain(line => line.Contains(nameof(ExampleException)));
+        logs.Lines.ShouldNotContain(line => line.Contains("201000000001"));
+        // A hosted service that ends with an exception stops the application
+        running.ShouldAllBe(s => !((BackgroundService)s).ExecuteTask.IsCompleted);
+        (await NextRoundAsync()).ShouldBe("round");
+    }
+
+    private sealed class ExampleBrokenRound : IBackgroundWork
+    {
+        public ExampleBrokenRound() => throw new ExampleException("The number +201000000001 was refused");
+
+        public TimeSpan Every => BackgroundWorkServiceTests.Every;
+        public Task RunAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class ExampleException(string message) : Exception(message);
