@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {runPress} from "../../../ui/root/runPress.ts";
-import type {Outcome} from "../../../ui/types.ts";
+import type {Done} from "../../../ui/types.ts";
 
 /** `saving` also while the person types: what is on the screen isn't kept yet. `unknown`: the answer never came. */
 export type SaveState = "rest" | "saving" | "saved" | "failed" | "unknown";
@@ -10,7 +10,7 @@ export type SaveItself<T> = {
     /** For each change of what is typed. */
     change: (value: T) => void;
     /** After `failed` and `unknown`: the same text again. */
-    tryAgain: () => Promise<Outcome>;
+    tryAgain: () => Promise<Done>;
 };
 
 /** Typing has stopped after this long without a change. */
@@ -21,7 +21,7 @@ const STOPPED_AFTER = 800;
  * text; `saved` only when what is on the screen was saved. `save` answers like every act; what wasn't surely saved stays for
  * `tryAgain` and the next change.
  */
-export const useSaveItself = <T>(save: (value: T) => Outcome | Promise<Outcome>): SaveItself<T> => {
+export const useSaveItself = <T>(save: (value: T) => Done | Promise<Done>): SaveItself<T> => {
     const [state, setState] = useState<SaveState>("rest");
     const latestSave = useRef(save);
     useEffect(() => {
@@ -31,7 +31,7 @@ export const useSaveItself = <T>(save: (value: T) => Outcome | Promise<Outcome>)
     const timer = useRef<number | undefined>(undefined);
     const isSaving = useRef(false);
 
-    const saveNow = useCallback(async (): Promise<Outcome> => {
+    const saveNow = useCallback(async (): Promise<Done> => {
         window.clearTimeout(timer.current);
         timer.current = undefined;
         if (isSaving.current) return;
