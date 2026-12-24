@@ -60,6 +60,9 @@ namespace ClinicHub.Infrastructure.Migrations
                     At = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Subject = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     Number = table.Column<int>(type: "integer", nullable: true),
+                    State = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    EndedBy = table.Column<int>(type: "integer", nullable: true),
+                    EndedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     Data = table.Column<string>(type: "jsonb", nullable: false)
                 },
                 constraints: table =>
@@ -173,6 +176,13 @@ namespace ClinicHub.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_FoundationEntries_Approval",
+                table: "FoundationEntries",
+                columns: new[] { "ClinicId", "Subject" },
+                unique: true,
+                filter: "\"Kind\" = 'approval' AND \"State\" = 'waiting'");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_FoundationEntries_ClinicId_Kind_At",
                 table: "FoundationEntries",
                 columns: new[] { "ClinicId", "Kind", "At" });
@@ -190,6 +200,13 @@ namespace ClinicHub.Infrastructure.Migrations
                 columns: new[] { "ClinicId", "Subject", "Number" },
                 unique: true,
                 filter: "\"Kind\" = 'version'");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_FoundationEntries_Waiting",
+                table: "FoundationEntries",
+                columns: new[] { "ClinicId", "Subject" },
+                unique: true,
+                filter: "\"Kind\" = 'waiting'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_OutcomeReports_At",

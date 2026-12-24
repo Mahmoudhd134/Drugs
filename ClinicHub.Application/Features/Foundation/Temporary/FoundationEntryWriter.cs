@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Domain.Foundation;
 
@@ -8,21 +6,18 @@ namespace ClinicHub.Application.Features.Foundation.Temporary;
 /// <inheritdoc />
 internal sealed class FoundationEntryWriter(IAppDbContext db, ICurrentUser currentUser, TimeProvider clock) : IFoundationEntryWriter
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    public FoundationEntry New(string kind, string subject, object data) => new()
     {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        Kind = kind,
+        StaffId = currentUser.StaffId,
+        At = clock.GetUtcNow().UtcDateTime,
+        Subject = subject,
+        Data = KeptJson.Write(data),
     };
 
     public async Task AddAsync(string kind, string subject, object data, CancellationToken cancellationToken)
     {
-        db.FoundationEntries.Add(new FoundationEntry
-        {
-            Kind = kind,
-            StaffId = currentUser.StaffId,
-            At = clock.GetUtcNow().UtcDateTime,
-            Subject = subject,
-            Data = JsonSerializer.Serialize(data, JsonOptions),
-        });
+        db.FoundationEntries.Add(New(kind, subject, data));
         await db.SaveChangesAsync(cancellationToken);
     }
 }
