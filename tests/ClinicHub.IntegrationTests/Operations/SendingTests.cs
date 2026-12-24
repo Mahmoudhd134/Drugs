@@ -1,4 +1,5 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Features.Operations.Contract;
 using ClinicHub.Domain.Operations;
 using ClinicHub.IntegrationTests.Access;
@@ -6,6 +7,7 @@ using ClinicHub.IntegrationTests.Harness.Builders;
 using ClinicHub.IntegrationTests.Harness.Databases;
 using ClinicHub.IntegrationTests.Harness.Hosting;
 using ClinicHub.IntegrationTests.Operations.TestHost;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Shouldly;
@@ -314,5 +316,69 @@ public class SendingTests(OperationsAppFixture app) : IntegrationTest(app)
 
         (await SendAsync(copy, null, message)).ShouldBe(new SendAnswer(SendState.Sent));
         (await RowsAsync(message.Key.Key)).ShouldHaveSingleItem().State.ShouldBe("sent");
+    }
+
+    // ---- Inside a transaction ----
+
+    private Task<Result> InACommandAsync(ClinicHubFactory copy, Func<IServiceProvider, Task<Result>> work) =>
+        copy.InScopeAsync(null, services => services.Get<ISender>().Send(new ExampleCommand(work)));
+
+    [Theory]
+    [Trait("Case", "REQ-065")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Asked_in_a_command_a_message_waits_and_goes_out_after_the_commit_or_never(bool commits)
+    {
+        var carrier = new ExampleCarrier();
+        await using var copy = app.CreateCopy(isTrial: false, carrier);
+        var message = new MessageToSend(OperationsKit.NewKey(), "+201000000001", Text, Tomorrow);
+
+        var result = await InACommandAsync(copy, async services =>
+        {
+            (await services.Get<ISending>().SendAsync(message)).ShouldBe(new SendAnswer(SendState.Waiting));
+            carrier.Carried.ShouldBeEmpty("nothing is committed yet");
+            return commits ? Result.Success() : CommonErrors.Conflict;
+        });
+
+        result.IsSuccess.ShouldBe(commits);
+        carrier.Carried.ShouldBe(commits ? [(message.Phone, Text)] : []);
+        (await RowsAsync(message.Key.Key)).Select(r => r.State).ShouldBe(commits ? ["sent"] : []);
+    }
+
+    [Theory]
+    [Trait("Case", "REQ-065")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Asked_in_a_command_a_code_comes_back_for_the_screen_in_a_trial_copy_alone(bool isTrial)
+    {
+        await using var copy = app.CreateCopy(isTrial);
+        var code = new CodeToSend(OperationsKit.NewKey(), "+201000000001", "482913", Tomorrow);
+
+        (await InACommandAsync(copy, async services =>
+        {
+            (await services.Get<ISending>().SendAsync(code)).ShouldBe(new SendAnswer(SendState.Waiting, CodeForScreen: isTrial ? "482913" : null));
+            return Result.Success();
+        })).IsSuccess.ShouldBeTrue();
+
+        (await RowsAsync(code.Key.Key)).ShouldHaveSingleItem().State.ShouldBe(isTrial ? "sent" : "notDelivered");
+    }
+
+    [Fact]
+    [Trait("Case", "REQ-066")]
+    public async Task The_same_key_twice_in_a_command_and_once_more_after_it_is_one_message()
+    {
+        var carrier = new ExampleCarrier();
+        await using var copy = app.CreateCopy(carrier: carrier);
+        var message = new MessageToSend(OperationsKit.NewKey(), "+201000000001", Text, Tomorrow);
+
+        (await InACommandAsync(copy, async services =>
+        {
+            for (var i = 0; i < 2; i++) (await services.Get<ISending>().SendAsync(message)).ShouldBe(new SendAnswer(SendState.Waiting));
+            return Result.Success();
+        })).IsSuccess.ShouldBeTrue();
+        (await SendAsync(copy, null, message)).ShouldBe(new SendAnswer(SendState.Sent));
+
+        carrier.Carried.ShouldHaveSingleItem();
+        (await RowsAsync(message.Key.Key)).ShouldHaveSingleItem();
     }
 }

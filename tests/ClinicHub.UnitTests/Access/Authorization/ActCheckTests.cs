@@ -148,4 +148,38 @@ public class ActCheckTests
                 (await AskAsync(new ClinicInMemory(), act)).ShouldBe(Yes, $"{feature}, {part}");
             }
     }
+
+    // ---- The system ----
+
+    [Fact]
+    [Trait("Case", "ACT-064")]
+    public async Task The_system_does_what_an_act_says_it_may_and_nothing_else()
+    {
+        var system = new ClinicInMemory { IsTheSystem = true };
+        var books = ActOf(new ActWho.Holds(Permissions.Bookings.Edit));
+
+        (await AskAsync(system, books with { SystemToo = true })).ShouldBe(Yes);
+        (await AskAsync(system, ActOf(new ActWho.TheSystem()))).ShouldBe(Yes);
+        foreach (var who in new ActWho[] { books.Who, new ActWho.EveryStaffMember(), new ActWho.OwnerAsOwner(), new ActWho.LinkHolder(), new ActWho.PlatformTeam(PlatformLevel.Operator) })
+            (await AskAsync(system, ActOf(who))).ShouldBe(No(ActRefusal.Permission), who.ToString());
+        // Its own acts are nobody else's
+        foreach (var somebody in new[] { new ClinicInMemory { IsOwner = true }, new ClinicInMemory { Holds = [.. AgreedPermissions.Keys] } })
+            (await AskAsync(somebody, ActOf(new ActWho.TheSystem()))).ShouldBe(No(ActRefusal.Permission));
+        (await AskAsync(new ClinicInMemory { Place = Place.Platform }, ActOf(new ActWho.TheSystem()))).Verdict.ShouldBe(ActVerdict.No);
+    }
+
+    [Fact]
+    [Trait("Case", "ACT-064")]
+    public async Task The_system_is_asked_for_the_clinic_the_release_and_the_feature_as_anyone()
+    {
+        var act = ActOf(new ActWho.TheSystem());
+        var sold = act with { Feature = Feature.SessionPackages, WhenClosed = ActKind.New };
+
+        (await AskAsync(new ClinicInMemory { IsTheSystem = true, Suspended = true }, act)).ShouldBe(No(ActRefusal.Clinic));
+        (await AskAsync(new ClinicInMemory { IsTheSystem = true, Deleted = true }, act)).ShouldBe(No(ActRefusal.Account));
+        (await AskAsync(new ClinicInMemory { IsTheSystem = true, Place = Place.OrdinaryClinic }, act)).ShouldBe(No(ActRefusal.Release));
+        (await AskAsync(new ClinicInMemory { IsTheSystem = true, Modules = Closed }, sold)).ShouldBe(No(ActRefusal.Feature));
+        (await AskAsync(new ClinicInMemory { IsTheSystem = true, Modules = Closed }, sold with { WhenClosed = ActKind.FinishBegun })).ShouldBe(Yes);
+        (await AskAsync(new ClinicInMemory { IsTheSystem = true, Place = Place.Platform }, act)).Verdict.ShouldBe(ActVerdict.No, "in no clinic");
+    }
 }

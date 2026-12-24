@@ -61,6 +61,14 @@ The examples (a module, a carrier, timed work, a test patient) exist in the test
 | REQ-043 | Given the last backup is asked for, then there is none yet, in either copy | P1 | unit | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-044 | Given whether an attempt is allowed, then the answer is today's login's for that number at that moment: yes up to its limits, then no with the time to try again; after the wrong tries of a code, the time when a new one may be asked for; asking uses nothing up; the same in either copy | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 | REQ-047 | Given a number without a code, or whose code has expired, then another try is allowed: only used-up tries block | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-048 | Given a task whose work gives back a refusal, then `Failed` with the reason `Refused`, not run again | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-049 | Given a waiting task, when it is replaced, then it runs once at its new time and not at the old one; replacing what nobody asked for asks for it | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-060 | Given a waiting task, when it is cancelled, then `NoLongerNeeded` and never run; asked for again it stays so, replaced it waits again; a key nobody used answers none | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-061 | Given a task that is done or being done, when it is replaced or cancelled, then it stays as it was; one that was missed or failed waits again when it is replaced | P1 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-062 | Given a task is replaced at the moment a round finds it due, then it runs once, never at both times | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-064 | Given the same key in another clinic or of another module, then replacing and cancelling leave that one alone | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-065 | Given a message or a code sent inside a command, then the answer is `Waiting` and it goes out after the commit, never when it is rolled back; the code for the screen comes back in a trial copy alone | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
+| REQ-066 | Given the same key twice in a command and once more after it, then one request and one message | P0 | api | [operations tech § The six requests](../../features/operations/tech.md#the-six-requests) |
 
 ## After a commit
 

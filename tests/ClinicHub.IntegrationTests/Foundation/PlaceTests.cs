@@ -53,6 +53,28 @@ public class PlaceTests(FoundationAppFixture app) : FoundationTest(app)
         ShouldHaveFormsAloneFailed(await Host.AsAsync(Caller.Of((await Data.Clinic().Trial()).Owner), ReadLinesAsync));
 
     [Fact]
+    [Trait("Case", "PLACE-032")]
+    public async Task What_a_failed_line_had_added_is_never_saved_and_what_the_caller_had_is()
+    {
+        var trial = await Data.Clinic().Trial();
+
+        foreach (var inTransaction in new[] { true, false })
+            await Host.AsAsync(Caller.Of(trial.Owner), async services =>
+            {
+                var (db, clock) = (services.GetRequiredService<IAppDbContext>(), services.GetRequiredService<TimeProvider>());
+                async Task<int> WorkAsync(CancellationToken token)
+                {
+                    db.FoundationEntries.Add(ExampleModules.Row($"the caller's, {inTransaction}", clock));
+                    ShouldHaveFormsAloneFailed(await ReadLinesAsync(services));
+                    return await db.SaveChangesAsync(token);
+                }
+                return inTransaction ? await services.GetRequiredService<ITransactionRunner>().RunAsync(WorkAsync, _ => true) : await WorkAsync(CancellationToken.None);
+            });
+
+        (await Host.EntriesAsync(trial.Id)).Select(e => e.Subject).ShouldBe(["the caller's, True", "the caller's, False"]);
+    }
+
+    [Fact]
     [Trait("Case", "PLACE-009")]
     public async Task A_failed_part_says_nothing_of_the_exception_and_the_log_names_its_module()
     {

@@ -17,7 +17,7 @@ namespace ClinicHub.IntegrationTests.Foundation;
 [Trait("Area", "access")]
 public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
 {
-    private static readonly VersionedThing Thing = new("exampleForm", "1");
+    private static readonly Subject Thing = new("examples", "form:1");
 
     private static Func<IServiceProvider, Task<Result>> Ask<TMechanism>(params Func<TMechanism, Task<Result>>[] asks) => async services =>
     {
@@ -31,18 +31,27 @@ public class MechanismTests(FoundationAppFixture app) : FoundationTest(app)
     {
         ["IClinicProfile"] = Ask<IClinicProfile>(async x => await x.GetAsync()),
         ["IClinicDay"] = Ask<IClinicDay>(async x => await x.TodayAsync()),
+        ["IClinicDay.DayOf"] = Ask<IClinicDay>(async x => await x.DayOfAsync(new DateTime(2027, 1, 2, 19, 0, 0, DateTimeKind.Utc))),
+        ["IClinicDay.BoundsOf"] = Ask<IClinicDay>(async x => await x.BoundsOfAsync(new DateOnly(2027, 1, 2))),
         ["ISeesPatients"] = Ask<ISeesPatients>(async x => await x.ListAsync()),
         ["IWaysOfWorking"] = Ask<IWaysOfWorking>(async x => await x.GetAsync(ExampleQueueOrder.Key)),
-        ["IStopping"] = Ask<IStopping>(async x => await x.AskAsync("exampleService", "8")),
+        ["IStopping"] = Ask<IStopping>(async x => await x.AskAsync(ExampleChangePriceHandler.Of("service:8"))),
         ["IChangeLog"] = Ask<IChangeLog>(x => x.AddAsync(new SettingChange(Application.Common.Access.Part.Services, "service:8", new Sentence("example.priceChanged"), "300", "350"))),
         ["IAccessLog"] = Ask<IAccessLog>(x => x.AddAsync(new PatientAccess(1, "example", PatientAccessKind.Opened))),
         ["IWaitingForYou.Add"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8"))),
-        ["IWaitingForYou.Settle"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8")), x => x.SettleAsync("service:8")),
+        ["IWaitingForYou.Settle"] = Ask<IWaitingForYou>(x => x.AddAsync(ExampleChangePriceHandler.Waiting("service:8")), x => x.SettleAsync(ExampleChangePriceHandler.Of("service:8"))),
         ["IApprovals.Ask"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8"))),
-        ["IApprovals.Get"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8")), async x => await x.GetAsync("service:8")),
+        ["IApprovals.Get"] = Ask<IApprovals>(async x => await x.GetAsync(1)),
+        ["IApprovals.GetLast"] = Ask<IApprovals>(async x => await x.AskAsync(ExampleChangePriceHandler.Approval("service:8")), async x => await x.GetLastAsync(ExampleChangePriceHandler.Of("service:8"))),
+        ["IApprovals.Withdraw"] = Ask<IApprovals>(async x => await x.WithdrawAsync(1)),
         ["IVersions.SaveDraft"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null))),
         ["IVersions.GetDraft"] = Ask<IVersions>(async x => await x.GetDraftAsync(Thing)),
-        ["IVersions.Publish"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null)), async x => await x.PublishAsync(Thing)),
+        ["IVersions.Publish"] = Ask<IVersions>(async x => await x.SaveDraftAsync(Thing, "{}", new SeenVersion(null, null)),
+            async x =>
+            {
+                var draft = await x.GetDraftAsync(Thing);
+                return await x.PublishAsync(Thing, new SeenVersion(draft.IsSuccess ? draft.Data.ChangedAt : null, null));
+            }),
         ["IVersions.GetPublished"] = Ask<IVersions>(async x => await x.GetPublishedAsync(Thing)),
     };
 
