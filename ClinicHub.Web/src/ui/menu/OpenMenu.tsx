@@ -54,7 +54,8 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
         // Its line, or what it stands in, is guarded like for a button there
         const endLine = button.current ? begin?.(button.current) : undefined;
         const end = (outcome: Outcome) => {
-            uncover?.(isActed(outcome));
+            // Not done, the page says so and may move the lines: trying again goes through the menu, which is spared
+            uncover?.(outcome !== "opened");
             endLine?.(isActed(outcome));
         };
         const answer = runPress(act);

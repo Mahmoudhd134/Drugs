@@ -129,19 +129,15 @@ export const createGuard = ({everywhere = false, spares, onAnyPage = false}: { e
 
     return {
         /**
-         * What was pressed goes at once (a menu), so its place is deaf from the press on, not from the end of its act. The answer
-         * is called when that ends: when nothing was done or something only opened, only the second press of a double press is still kept away.
+         * What was pressed goes at once (a menu), so its place is deaf from the press on, and until the answer. That is called with
+         * whether it stays longer: not when something only opened, then only the second press of a double press is still kept away.
          */
         cover: (element: Element) => {
             const since = performance.now();
             start();
             const end = addPlace(element.getBoundingClientRect());
-            let timer = setTimeout(end, PLACE_TIME);
-            return (isWell: boolean) => {
-                const left = since + DOUBLE_PRESS - performance.now();
-                if (isWell || performance.now() - since >= PLACE_TIME) return;
-                clearTimeout(timer);
-                timer = setTimeout(end, Math.max(0, left));
+            return (staysDeaf: boolean) => {
+                setTimeout(end, staysDeaf ? PLACE_TIME : Math.max(0, since + DOUBLE_PRESS - performance.now()));
             };
         },
         /** Something was pressed at this point of the screen: for this time only that itself is pressed there. */
