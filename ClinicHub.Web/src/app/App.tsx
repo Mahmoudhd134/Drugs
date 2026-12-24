@@ -1,14 +1,16 @@
 import {lazy, type ReactNode, useState} from "react";
 import {createBrowserRouter, Navigate, Route, RouterProvider, Routes} from "react-router-dom";
 import {AppProviders} from "./AppProviders.tsx";
-import {AppLayout} from "../components/layout/AppLayout.tsx";
+import {ClinicLayout, OnlyInTrialClinic} from "./ClinicLayout.tsx";
 import {SimpleLayout} from "../components/layout/SimpleLayout.tsx";
 import {RequireAuth} from "../features/auth/components/RequireAuth.tsx";
 import {RequirePermission} from "../features/access/components/RequirePermission.tsx";
 import {PERMISSIONS, type PermissionRule} from "../features/access/permissions.ts";
 import {FirstAllowedPage} from "./FirstAllowedPage.tsx";
+import {PART_PAGES} from "./partPages.ts";
 import {AdminLayout} from "../features/admin/components/AdminLayout.tsx";
 import {CLINIC_TABS} from "../features/admin/clinicTabs.tsx";
+import {TrialStrip} from "../features/operations/components/TrialStrip.tsx";
 
 // Each page is its own chunk, loaded on first visit
 const LoginPage = lazy(() => import("../features/auth/pages/LoginPage.tsx")
@@ -33,6 +35,8 @@ const ProtocolsPage = lazy(() => import("../features/protocols/pages/ProtocolsPa
     .then(m => ({default: m.ProtocolsPage})));
 const ProtocolEditorPage = lazy(() => import("../features/protocols/pages/ProtocolEditorPage.tsx")
     .then(m => ({default: m.ProtocolEditorPage})));
+const SetupRoute = lazy(() => import("./SetupRoute.tsx")
+    .then(m => ({default: m.SetupRoute})));
 
 type ClinicRoute = PermissionRule & {
     /** Omit for the index route ("/") */
@@ -77,13 +81,16 @@ const AppRoutes = () => (
         {/* The platform's placeholder page before the admin area (M1.5.4) */}
         <Route path="platform" element={<Navigate to="/admin" replace/>}/>
         <Route element={<RequireAuth context="clinic"/>}>
-            <Route element={<AppLayout/>}>
+            <Route element={<ClinicLayout/>}>
                 {CLINIC_ROUTES.map(({path, page, denied, ...rule}) => {
                     const element = <RequirePermission {...rule} fallback={denied}>{page}</RequirePermission>;
                     return path === undefined
                         ? <Route key="index" index element={element}/>
                         : <Route key={path} path={path} element={element}/>;
                 })}
+                <Route path="setup" element={<OnlyInTrialClinic><SetupRoute/></OnlyInTrialClinic>}/>
+                {PART_PAGES.map(({path, element}) =>
+                    <Route key={path} path={`${path}/*`} element={<OnlyInTrialClinic>{element}</OnlyInTrialClinic>}/>)}
                 {/* Old URL from before the redesign */}
                 <Route path="manage" element={<Navigate to="/drugs" replace/>}/>
                 <Route path="*" element={<Navigate to="/" replace/>}/>
@@ -94,6 +101,6 @@ const AppRoutes = () => (
 
 // A data router (what `useBlocker` needs, print templates D16), created at mount so each test's URL is read; the routes stay descendants of its splat route
 export const App = () => {
-    const [router] = useState(() => createBrowserRouter([{path: "*", element: <AppProviders><AppRoutes/></AppProviders>}]));
+    const [router] = useState(() => createBrowserRouter([{path: "*", element: <AppProviders><TrialStrip/><AppRoutes/></AppProviders>}]));
     return <RouterProvider router={router}/>;
 };

@@ -72,7 +72,7 @@ checklist. Only then is the system handed to the client.
 
 ## Checklist
 
-Every `manual` case and every P0 case of the [test catalog](test-catalog.md), grouped by journey (372 items: the 359 P0 cases, the 11 other `manual` ones (13 `manual` in all), and 2 real-phone
+Every `manual` case and every P0 case of the [test catalog](catalog/README.md), grouped by journey (372 items: the 359 P0 cases, the 11 other `manual` ones (13 `manual` in all), and 2 real-phone
 checks: UX-013, UX-038 / UX-039). The
 catalog holds each case's source; the level says how to check it here (`api`: an HTTP script; `unit`: check the visible
 result in the app, e.g. the exact sentence or the copied text).
@@ -661,8 +661,8 @@ result in the app, e.g. the exact sentence or the copied text).
 - [ ] `I18N-005` (P0, e2e) Given the Arabic UI, then the layout is mirrored: sidebar on the right (drawer opens from the right on a phone), text right-aligned, back arrows pointing right, number avatars and action buttons on the mirrored sides
 - [ ] `I18N-008` (P0, e2e) Given drug and protocol names/descriptions in Arabic and English, when switching the UI language, then they show exactly as typed in both (not translated)
 - [ ] `I18N-009` (P0, e2e) Given the English UI, then dosing sentences (drugs table, pickers, protocol lines, prescription lines, previews, conflict boxes) and copied text are Arabic
-- [ ] `I18N-011` (P0, unit) Given both locale files, then every key of `en.ts` exists in `ar.ts` and vice versa (type check + test), and `rxText` is identical in both
-- [ ] `I18N-013` (P0, unit) Given every message quoted in the business docs' message tables (every feature), then the Arabic text equals the `ar.ts` value
+- [ ] `I18N-011` (P0, unit) Given the English and the Arabic texts (`locales/en`, `locales/ar`), then every key of one exists in the other (type check + test), and `rxText` is identical in both
+- [ ] `I18N-013` (P0, unit) Given every message quoted in the business docs' message tables (every feature), then the Arabic text equals the value in `locales/ar`
 - [ ] `I18N-014` (P0, e2e) Given numbers in the UI (counts «الأدوية: 12», pagination «1–20 من 10002», step numbers, totals, sentences), then all use Western digits in both languages
 - [ ] `I18N-015` (P0, e2e) Given a Latin name (drug, protocol, clinic, role or staff member) in an Arabic message (e.g. «Tobradex» موجود بالفعل في القائمة) or an Arabic name in an English message, then the quotes stay around the name and the rest of the sentence stays in order (bidi isolates U+2068/U+2069)
 

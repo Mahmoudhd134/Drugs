@@ -9,7 +9,7 @@
            known-bug tests that never run fail).
   full     everything: all unit, Vitest with coverage gates, all integration with coverage, the whole e2e suite
            (Chromium), the backend coverage gates (D5), the traceability gate (100% P0 and P1; P2 reported, not gated).
-  release  full + Stryker.NET on the 6 critical backend files of tests/stryker-config.json (gate 85% on each) +
+  release  full + Stryker.NET on the 49 critical backend files of tests/stryker-config.json (gate 85% on each) +
            StrykerJS (npm run test:mutation). E2E stays Chromium only (CLINICHUB_E2E_BROWSERS=chromium).
   -Mutate  (any tier) also runs Stryker.NET on the files you name (to prove the tests of a file you changed).
   PostgreSQL: the compose container (docker compose up -d). Test databases: drags_it_<run>_* (dropped at the end).

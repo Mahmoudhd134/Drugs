@@ -98,7 +98,8 @@ describe("staying logged in @area:auth", () => {
         expect(app.path()).toBe("/drugs");
         expect(screen.queryByRole("button", {name: "إرسال الكود"})).not.toBeInTheDocument();
         // Nothing ended the session (the cookie is only cleared by a 401 refresh or a logout)
-        expect(requests.requests.map(r => r.path)).toEqual(["/auth/refresh"]);
+        // What the app asks without one: is this a trial copy
+        expect(requests.requests.map(r => r.path).sort()).toEqual(["/auth/refresh", "/deployment"]);
         expect(app.session.getSession()).toEqual({status: "offline"});
     });
 

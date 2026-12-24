@@ -21,7 +21,7 @@ public class ErrorCodeTextsTests
 
     /// <summary>The error classes the tech overview names, plus the routing-only <c>methodNotAllowed</c>.</summary>
     private static readonly string[] DocumentedClasses =
-        ["CommonErrors", "DrugErrors", "ProtocolErrors", "CategoryErrors", "SharedDrugErrors", "IdentityErrors", "AccessErrors", "ClinicErrors", "RoleErrors", "StaffErrors", "PrescriptionTemplateErrors", "AttachmentErrors", nameof(ApiProblemFactory)];
+        ["CommonErrors", "DrugErrors", "ProtocolErrors", "CategoryErrors", "SharedDrugErrors", "IdentityErrors", "AccessErrors", "ClinicErrors", "RoleErrors", "StaffErrors", "PrescriptionTemplateErrors", "AttachmentErrors", "FoundationErrors", nameof(ApiProblemFactory)];
 
     /// <summary>Every <c>static</c> <see cref="Error"/> the Application and Api declare, by declaring class.</summary>
     private static readonly IReadOnlyList<(string Class, string Code)> Declared =
@@ -38,26 +38,26 @@ public class ErrorCodeTextsTests
     {
         Declared.Select(d => d.Class).Distinct().ShouldBe(DocumentedClasses, ignoreOrder: true,
             "a new error class (or one gone): name it in docs/tech/overview.md § Conventions and in DocumentedClasses here; " +
-            "its codes then need errors.<code> in en.ts and ar.ts");
+            "its codes then need errors.<code> in locales/en/errors.ts and locales/ar/errors.ts");
         Declared.Select(d => d.Code).ShouldAllBe(code => !string.IsNullOrWhiteSpace(code));
         foreach (var code in WithoutText) Declared.Select(d => d.Code).ShouldContain(code);
     }
 
     [Theory]
     [Trait("Case", "ERR-030")]
-    [InlineData("en.ts")]
-    [InlineData("ar.ts")]
-    public void Every_api_error_code_has_its_text_except_the_transport_codes_and_noContexts(string localeFile)
+    [InlineData("en")]
+    [InlineData("ar")]
+    public void Every_api_error_code_has_its_text_except_the_transport_codes_and_noContexts(string language)
     {
-        var texts = SpaSources.LocaleKeys(localeFile);
+        var texts = SpaSources.LocaleKeys(language);
         var codes = Declared.Select(d => d.Code).Distinct().ToList();
 
         var missing = codes.Except(WithoutText).Where(code => !texts.Contains($"errors.{code}")).ToList();
         var unexpected = WithoutText.Where(code => texts.Contains($"errors.{code}")).ToList();
 
-        missing.ShouldBeEmpty($"{localeFile}: codes without errors.<code>: a new error code needs its text in en.ts and ar.ts " +
+        missing.ShouldBeEmpty($"{language}: codes without errors.<code>: a new error code needs its text in locales/en/errors.ts and locales/ar/errors.ts " +
             $"(docs/tech/overview.md § Conventions), or, if it is a transport code, the doc's list and WithoutText here ({SpaSources.ReaderHint})");
-        unexpected.ShouldBeEmpty($"{localeFile}: transport codes / noContexts with a text");
+        unexpected.ShouldBeEmpty($"{language}: transport codes / noContexts with a text");
         codes.Except(WithoutText).Count().ShouldBeGreaterThanOrEqualTo(26);
     }
 

@@ -1,3 +1,4 @@
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Messaging;
 
 namespace ClinicHub.Application.Features.Access.Roles.Commands.CreateRole;

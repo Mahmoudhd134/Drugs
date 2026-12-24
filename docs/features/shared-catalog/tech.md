@@ -155,7 +155,7 @@ withdrawn chip and the clinic-side changes: see the contract § 3 and the [presc
 
 ## Testing notes
 Catalog area CAT (CAT-001 to CAT-229, M1.7b and M1.7c), with ISO-044–046, ADM-293–295 and the changed DRUG, GRP, ISO, ADM
-cases ([test catalog](../../testing/test-catalog.md)). Integration tests under `tests/ClinicHub.IntegrationTests/Catalog/`
+cases ([test catalog](../../testing/catalog/README.md)). Integration tests under `tests/ClinicHub.IntegrationTests/Catalog/`
 (`SharedCatalog/`, `Withdrawn/`, `SharedProtocols/`) and `Admin/` (`SharedDrugs/`, `Categories/`, `Provisioning/`); they
 use their own shared drugs and categories (`Data.SharedDrug()`, `Data.Category()`, `Data.SubCategory()`), never imported
 rows (the reset's baseline check).

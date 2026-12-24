@@ -87,7 +87,7 @@ export const AppShell = ({homeTo, homeLabel, contextLabel, contextTitle, navItem
     );
 
     return (
-        <Box sx={{display: "flex", minHeight: "100vh"}}>
+        <Box sx={{display: "flex", minHeight: "calc(100vh - var(--trial-strip-height, 0px))"}}>
             <AppBar
                 position="fixed"
                 color="inherit"

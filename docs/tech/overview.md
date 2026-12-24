@@ -20,6 +20,7 @@ Drug and protocol **content is not translated**: it is stored once, as typed.
 | Backend | ASP.NET Core 9 (controllers), MediatR 13, FluentValidation 12, EF Core 9, PostgreSQL (Npgsql), JWT bearer auth, HybridCache, libphonenumber-csharp |
 | Frontend | React 19, TypeScript 5.8, Vite 6, MUI 7 (+ icons), TanStack Query 5, React Router 6 |
 | i18n | i18next + react-i18next + browser language detector; MUI RTL via emotion + `@mui/stylis-plugin-rtl` |
+| Parts for new pages | `src/ui`: our own copies in the way of shadcn/ui on Base UI (`@base-ui/react`), React Aria for dates, Lucide icons, Tailwind with our names only ([parts](../design/ui-parts.md), [rules](../design/clinic-ui/SKILL.md)) |
 | Other UI libs | dnd-kit (drag-to-reorder), Quill 1 (rich-text editor, through our own `QuillEditor` wrapper), react-hot-toast |
 | Hosting | One IIS site: the API serves the built SPA from `wwwroot` (see `DEPLOY.md`) |
 
@@ -39,14 +40,16 @@ ClinicHub.Domain/              entities and pure rules; no references (no EF Cor
   Attachments/                 Attachment (a stored file's metadata; IClinicOrShared)
 ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs, errors; no ASP.NET
   Common/Abstractions/         IAppDbContext, IClinicContext (+ ClinicContext), ICurrentUser, ITransactionRunner,
-                               IPostCommitActions (after-commit side effects), IClinicScope (sets the current
+                               IPostCommitActions (side effects once the transaction ended, committed or not), IAfterCommit (only once
+                               it committed), IRolledBack (what is kept in memory about saved rows, put back at a rollback), IBackgroundWork (work with nobody pressing), ISystemCaller (that work as the caller), IClinicScope (sets the current
                                clinic: EnterAsync, Use; implemented in Features/Platform/Clinics), IStartupSeeder
   Common/Messaging/            ICommand, ICommand<T>, IQuery<T> (+ ICommandBase, ICommitOnFailure) and their
                                handler interfaces
   Common/Results/              Result, Result<T>, Error, ErrorType, CommonErrors, TooManyRequestsError
-  Common/Settings/             AuthSettings, OtpSettings (+ OtpModes), PlatformSettings, AttachmentSettings (+ AttachmentRootRule)
+  Common/Settings/             AuthSettings, OtpSettings (+ OtpModes), PlatformSettings, AttachmentSettings (+ AttachmentRootRule), DeploymentSettings
                                (bound and validated by the Api)
-  Common/Behaviors/            LoggingBehavior → ValidationBehavior → TransactionBehavior
+  Common/Behaviors/            LoggingBehavior → ActBehavior → ValidationBehavior → TransactionBehavior → RunningActBehavior
+                               (the act of a command: [foundation](../features/foundation/tech.md#acts))
   Common/Validation/           .WithError(error), the shared ValidName(maxLength = 256) (nameRequired; nameInvalid: control, line/paragraph
                                separator or bidi override or isolate characters; nameTooLong), ValidText() (invalidText),
                                ValidMultilineText() (invalidText) and SingleLineText(1000) (invalidText, textTooLong) rules
@@ -67,8 +70,8 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
     Users/                     IPhoneNormalizer/PhoneNormalizer (+ ValidPhone(), ConfigPhones), IUserAccounts/UserAccounts
                                (GetOrCreateAsync: the one way to find or create a user by phone), IIdentitySeeder/IdentitySeeder
                                (super admins); Queries/GetMe
-  Features/Access/             AccessErrors, Permissions.cs (every permission, grouped by module with
-                               [PermissionModule], + RequiresAttribute, PermissionModuleAttribute); sub-features:
+  Features/Access/             AccessErrors; every permission is in Common/Access (Permissions.<Module>.cs per module, their
+                               order in Permissions.cs, its two attributes); sub-features:
     Authorization/             PermissionCatalog, PermissionSet, IPermissionService/PermissionService, IAccessCache;
                                Queries/GetPermissions
     Roles/                     DefaultRoles, RoleDto, RoleErrors, RoleRules; Commands/ (CreateRole, UpdateRole,
@@ -90,6 +93,10 @@ ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs
                                (SavePrescriptionTemplate, DeletePrescriptionTemplate), Queries/GetPrescriptionTemplate;
                                PaperImages/ (the paper's picture: six use cases on IAttachmentService); no
                                clinic id anywhere: the current clinic's template
+  Common/Access/               Permissions.<Module>.cs, Feature, Part (the pieces of the clinic's screens), RequiresAttribute, PartOfAttribute
+  Features/Foundation/         FoundationErrors; Contract/ (the places where modules announce, one interface per shared mechanism),
+                               Places/, Looks/ (what a clinic chose for its look, its logo), Temporary/ (the answers until a mechanism exists): [foundation](../features/foundation/tech.md)
+  Features/Operations/         Contract/ (the six requests), Requests/, SelfCheck/, Temporary/: [operations](../features/operations/tech.md)
   Features/Attachments/        AttachmentErrors; Files/ (IAttachmentService/AttachmentService, IAttachmentFileProvider, AttachmentRecords,
                                AttachmentModules, AttachmentFileName, AttachmentSettingsValidation), FileTypes/ (AttachmentType, AttachmentTypes, AttachmentContentCheck);
                                no use cases: features call the service from their own
@@ -101,8 +108,12 @@ ClinicHub.Infrastructure/      → Application, Domain. EF Core + PostgreSQL
                                       SearchNameConfiguration: the search columns and their source annotation)
   Database/ClinicAndTimestampsInterceptor.cs   fills ClinicId + CreatedAt/UpdatedAt and the search columns on save;
                                                guards shared drugs (M1.7 D2)
-  Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints) and
-                                               IPostCommitActions (runs the queue when its outermost transaction ends)
+  Database/TrackedRows.cs                      the rows a context tracked at one moment, to go back to after a rollback
+  Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints),
+                                               IPostCommitActions and IAfterCommit (their queues run when its outermost transaction ends)
+  Database/DatabaseVersion.cs  stops the start on a PostgreSQL older than 15, before migrating
+  Foundation/                  FoundationRows (IFoundationRows: one-statement writes)
+  Operations/                  RequestRows (IRequestRows: the requests' one-statement writes), CheckedData, CheckedFiles (the self-check's parts)
   Migrations/                  EF Core migrations (applied automatically on startup)
   Identity/                    TokenService (JWT; ITokenService) + AuthClaims, JwtValidation, DisplayOtpSender, OtpLock
                                (pg_advisory_xact_lock)
@@ -120,6 +131,7 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
                                net, 500 handler
   Features/Drugs, Protocols/   thin controllers (+ their request records)
   Features/Prescriptions/      PrescriptionTemplateController (the clinic's own read, /prescription-template)
+  Features/Foundation/         ClinicLookController (the clinic's logo, /clinic-look)
   Features/Identity/           AuthController (+ the refresh cookie), MeController, CurrentUser (ICurrentUser
                                from the claims), IdentitySetup (JWT bearer, AuthPolicies, clinic middleware)
   Features/Platform/           AdminClinicsController (api/v1/admin/clinics, PlatformAdmin policy),
@@ -132,18 +144,24 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
                                PermissionsController, AccessSetup (DI)
   Features/Attachments/        [AttachmentUpload(module)] + AttachmentUploadFilter (owns an upload's form read), ToAttachmentUpload(); no routes:
                                each feature brings its own
-  Shared/                      AppSettings (root of the config + startup validation, MediatRSettings)
+  Features/Operations/         DeploymentController, SelfCheckController (no login)
+  Shared/                      AppSettings (root of the config + startup validation, MediatRSettings), BackgroundWorkService (one hosted
+                               service per IBackgroundWork)
   Program.cs                   settings, DI, middleware, migrate-on-startup, seeding (IStartupSeeder)
 ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwroot. Also holds a stub
                                ClinicHub.Web.csproj (in the solution; its Program.cs "Hello World" is unused)
-  src/app/                     App (routes), AppProviders, theme, chunkReload (reload once after a new deployment)
+  tools/notices/               writes THIRD-PARTY-NOTICES.txt beside index.html at every build: the licence of each package and
+                               font the build itself says went into it. One without a licence text stops the build and says
+                               where to put the text (notices.ts)
+  src/app/                     App (routes), AppProviders, theme, chunkReload (reload once after a new deployment), ClinicLayout (today's frame or a trial
+                               clinic's), partPages.ts (the modules' pages in a trial clinic)
   src/api/                     axios client, error → message, shared API types
   src/components/common/       reusable UI (PageHeader, BackButton, ListPagination, PageBoundary, SearchField, …)
   src/components/layout/       AppShell (app bar + sidebar + page), navButtonSx, AppLayout (clinic app), SimpleLayout
                                (login etc.), LanguageMenu
   src/app/navigation.tsx       NAV_ITEMS (sidebar) with the permission each page needs, ADMIN_NAV_ITEMS (platform admin)
   src/features/<feature>/      api.ts, types.ts, components/, pages/
-  src/features/access/         permissions.ts, usePermissions, withPermission, <Can>, Permission* controls,
+  src/features/access/         permissions.ts (joins permissions.<module>.ts), usePermissions, withPermission, <Can>, Permission* controls,
                                <RequirePermission>, api.ts (the permission catalog)
   src/features/roles/, staff/  reusable role and staff lists + editors; data only through an adapter (no URLs)
   src/features/admin/          admin layout, clinic pages and tabs, adapters.ts (adminRolesApi / adminStaffApi)
@@ -152,11 +170,19 @@ ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwro
                                usePrintPrescription, TemplateSheet, TemplateDesigner, TemplateWorkspace, PrintDialog, PrintRoot
   src/features/attachments/    reusable file components, no route and no URLs: useAttachments, AttachmentManager, AttachmentPicker,
                                AttachmentList, AttachmentPreview, attachmentRequests, functions.ts
+  src/ui/                      the parts of new pages (docs/design/ui-parts.md), in force only under a UiRoot; theme/: the values, the looks, the
+                               calculation of a clinic's colours and the script that writes the css. Today's pages don't use them
+  src/features/foundation/     contract/ (what the modules share: parts.ts, the places, the temporary answers), frame/, setup/: a trial clinic's frame and
+                               setup page ([foundation](../features/foundation/tech.md))
+  src/features/operations/     TrialStrip (the strip of a trial copy, mounted by App above every page)
   src/hooks/                   useLanguage, useDebouncedValue, useFormatDate, useSingleFlight, useDialogSave, useOpeningKey
-  src/i18n/                    languages.ts, locales/en.ts, locales/ar.ts
+  src/i18n/                    languages.ts, locales/en/ and locales/ar/ (one file per module, joined by index.ts)
   src/utils/                   clipboard
   src/**/*.test.ts(x)          Vitest unit + component tests, next to the code; src/test/: their helpers (providers,
                                MSW handlers, builders, page harnesses)
+  eslint/                      moduleBorders.js (the lint rule on uses between modules), moduleCrossings.js (the older uses, only shrinks), oldPages.js (the pages older than `src/ui`, only shrinks), uiValues.js (no value written by hand in
+                               src/ui and new pages; the older folders are a list that only shrinks), lintComments.js (no comment switches these two rules off)
+  tools/ui-checks/             the same check for css files (npm run check:ui) and a check of a running page
   e2e/                         Playwright end-to-end specs per area (auth/, catalog/, prescription/, …); support/:
                                fixtures, API data builders, expected texts, page checks; global-setup.ts (own API + DB);
                                harness/attachments/: a page outside the production build that only wires the attachment components
@@ -167,10 +193,10 @@ tests/                         automated tests (docs/testing/README.md)
   fixtures/                    dosing-cases.json: dosing/taper rule parity cases; print-layout-cases.json: the print
                                template's rounding and layout rules, the same rows for C# and TypeScript
   tools/                       traceability (catalog IDs ↔ tests), coverage gates, mutation score
-  stryker-config.json, coverage.runsettings   Stryker.NET (the 6 critical files) and coverage settings
+  stryker-config.json, coverage.runsettings   Stryker.NET (the 49 critical files) and coverage settings
 ci.ps1                         runs a test tier on GitHub Actions (-Tier step | full | release, -Mutate): how tests run
 test.ps1                       the same tiers on the laptop, to debug the runner (reports in artifacts/, git-ignored)
-.github/workflows/ci.yml       the CI workflow (pull requests: full, into main release; by hand: any tier)
+.github/workflows/ci.yml       the CI workflow (pull requests: full; by hand: any tier)
 docs/                          this documentation (docs/testing/: the test guide, catalog, known bugs, dress rehearsal)
 deploy.ps1, DEPLOY.md          production build + IIS guide
 ```
@@ -198,12 +224,16 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   **provisioned from it** through `CreateClinicCommand` (default roles, owner, a copy of the template's own drugs and
   protocol): "Demo clinic" and "Second demo clinic" (2 own drugs + 1 protocol each; no bulk drugs since M1.7b), the
   `Platform:DevOwnerPhone` user as staff "Dev Owner" (Owner) in both, and `Platform:DevAssistantPhone` as "Dev
-  Assistant" (Assistant in the first, read-only "Viewer" in the second). An empty `DevOwnerPhone` skips only the demo
-  clinics (a warning: a clinic needs an owner; the template is still filled when empty). Without the shared catalog loaded nothing is seeded (no template content, no
+  Assistant" (Assistant in the first, read-only "Viewer" in the second), and two **trial clinics** (`Clinics.IsTrial`), "Trial 1" and "Trial 2", with the same template copy, owner and
+  assistant (Assistant in both). An empty `DevOwnerPhone` skips only the demo
+  and trial clinics (a warning: a clinic needs an owner; the template is still filled when empty). Without the shared catalog loaded nothing is seeded (no template content, no
   demo clinic) and a warning names `data/drug-catalog/tools/load_catalog.py`; the first start after the load seeds all.
 - **Files:** attachments live on the server's disk under `Attachments:Physical:RootPath`, an absolute folder outside the site (env var
   `Attachments__Physical__RootPath`; required outside Development, in Development it defaults to `LocalApplicationData/ClinicHub/attachments`), with
   their metadata in the `Attachments` table. So one server only ([attachments](../features/attachments/tech.md)).
+- **Trial copy:** `Deployment:IsTrialCopy` marks a running copy for trying things, with invented data only (on in Development, off unless written): a strip on every
+  page and trial answers where the machine can't do a thing yet. `Deployment:RunsBackgroundWork` (on unless written) turns off the work that runs with nobody
+  pressing ([operations](../features/operations/tech.md)).
 - **Login:** phone + one-time code; a JWT access token per context (a clinic, or the platform for a
   super admin) and a rotating refresh token in an HttpOnly cookie ([login](../features/auth/tech.md)).
 - **Clinic scoping:** every catalog row belongs to a clinic and every query is filtered to the
@@ -224,10 +254,14 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   `ClinicHub.Application/Features/<Module>/<SubFeature>/Commands|Queries/<UseCase>/`, files named after it
   (`CreateDrugCommand.cs`, `CreateDrugCommandHandler.cs`, `CreateDrugCommandValidator.cs`). DTOs, services and
   the sub-feature's error class (`DrugErrors`) sit at the sub-feature root; a module root only holds
-  `<Module>Errors.cs` (and Access's `Permissions.cs`). Sub-feature folder names never equal a type name (`StaffMembers`, not
+  `<Module>Errors.cs`. Sub-feature folder names never equal a type name (`StaffMembers`, not
   `Staff`); namespaces follow folders. Every service and seeder is used through an interface and registered under it
   (exemptions in [architecture § 3.7](../design/architecture.md#37-folder-structure-and-naming)).
   No shared interfaces or base validators between create and update.
+- **Module borders:** a module (a folder of `ClinicHub.Application/Features`, with its counterparts in the other projects) uses another one only
+  through `Features/<Module>/Contract`: interfaces and small records, no entities. Reading another module's tables through `IAppDbContext`
+  counts as using it. `Common` is open to all. Older uses are a written list that may only shrink
+  ([architecture § 3.7](../design/architecture.md#module-borders)).
 - **Controllers are thin** (`ClinicHub.Api/Features/<Feature>/`, Identity and Access included): build the command/query, `sender.Send` it,
   map the `Result` with `ToOk()`, `ToCreated(nameof(GetById), d => new { id = d.Id })` or `ToNoContent()`
   (`Api/Errors/ResultHttpExtensions`). Request records (`SaveDrugRequest`) live next to the controller.
@@ -269,7 +303,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
 - **Errors**: every error response is one ProblemDetails shape (see [Errors](#errors-problemdetails)). Codes are
   API contracts: declared once in the feature's error class (`CommonErrors`, `DrugErrors`, `ProtocolErrors`,
   `CategoryErrors`, `SharedDrugErrors`, `IdentityErrors`, `AccessErrors`, `ClinicErrors`, `RoleErrors`,
-  `StaffErrors`, `PrescriptionTemplateErrors`, `AttachmentErrors`). Add new codes
+  `StaffErrors`, `PrescriptionTemplateErrors`, `AttachmentErrors`, `FoundationErrors`). Add new codes
   there **and** under `errors.*` in both locale files. A code that may name a clinic (`clinicSuspended`,
   `staffInactive`: the `clinicNames` field below) also has `errors.<code>_named` (plural forms, `{{clinics}}`). The transport codes (`unauthorized`, `invalidRequest`,
   `conflict`, `methodNotAllowed`, `unexpected`) have no keys on purpose: the SPA shows `errors.generic` for them;
@@ -291,12 +325,18 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   (a platform token whose user is still a super admin; anything else 403 `forbidden`). Read the caller from
   `ICurrentUser` (claims), never from the body.
 - **Permissions:** every clinic action carries `[HasPermission(Permissions.X.Y)]` (implies the clinic
-  policy). Adding a permission is one constant in `Application/Features/Access/Permissions.cs` (one class, its
-  resource classes grouped by module; a new resource class needs `[PermissionModule("…")]`) (+ the SPA mirror
-  and labels). Changes to staff, roles, clinics or
+  policy). One open to the clinic's whole staff carries `[InClinic]` (the policy alone). Adding a permission is one constant in its module's file, `Application/Common/Access/Permissions.<Module>.cs` (one partial
+  class; a new resource class needs `[PermissionModule("…")]` and its line in `Permissions.Resources`, the catalog's order) (+ the SPA
+  mirror and labels). Changes to staff, roles, clinics or
   users must call the `IAccessCache.Invalidate*` method from the
   [invalidation table](../features/access/tech.md#cache-accesscache), **after the commit**: queue it with
   `await postCommit.AddAsync(token => accessCache.InvalidateX(id, token))` (`IPostCommitActions`).
+- **After the commit:** `IPostCommitActions` also runs after a rollback, so only for what is harmless then (clearing a cache entry). What may happen only when the data was really saved is
+  queued with `IAfterCommit`. A transaction is opened with `ITransactionRunner`: `IAfterCommit` refuses one opened elsewhere.
+- **A command that sends another**, or uses a service that opens a transaction: what it hasn't saved yet is saved first. When the inner one fails and the outer one goes on, the rows it had loaded have the values of before (`ITransactionRunner`). Save before the clinic changes (`IClinicScope.Use`): a new row that still waits from another clinic is refused.
+- **A query that may fail inside a command** goes through `ITransactionRunner.ReadAsync` (a savepoint). PostgreSQL refuses everything after a failed statement, so a command that only catches the failure and answers success throws before its commit instead of saving nothing. A failed `SaveChanges` has EF's own savepoint and may be caught.
+- **Work with nobody pressing** is an `IBackgroundWork` registered in `AddApplication` with `AddBackgroundWork<T>(every)`; something to do once at a time is an `ITimedWork` (`AddTimedWork<T>(name)`) asked for through `ITimedRequests`. The caller of both is the
+  system (`ISystemCaller`): enter each clinic with `IClinicScope.Use`. The rounds over every clinic's timed tasks and send requests are the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).
 - **Clinics** are soft deleted (`DeletedAt`); there is no query filter on `Clinics`, so every place that decides
   whether a clinic can be used checks it explicitly (admin code: `db.Clinics.NotDeleted()` / `Manageable()`;
   [platform admin](../features/platform-admin/tech.md)).
@@ -362,7 +402,7 @@ constraint; the non-GET quirk in [architecture](../design/architecture.md#carry-
 3. `<Name>CommandHandler(IAppDbContext db) : ICommandHandler<<Name>Command, TData>` (`internal sealed`),
    returning data or an `Error` from `<Feature>Errors`.
 4. `<Name>CommandValidator : AbstractValidator<<Name>Command>` (`internal sealed`), each rule ending with
-   `.WithError(...)`, in report order. New codes: in `<Feature>Errors` + `errors.*` in `en.ts` and `ar.ts`.
+   `.WithError(...)`, in report order. New codes: in `<Feature>Errors` + `errors.*` in `locales/en/errors.ts` and `locales/ar/errors.ts`.
 5. Controller action: `[HasPermission(...)]`, `(await sender.Send(new <Name>Command(...), ct)).ToOk()`.
    Handlers and validators are found by assembly scanning; nothing to register.
 
@@ -371,6 +411,7 @@ constraint; the non-GET quirk in [architecture](../design/architecture.md#carry-
 ```
 Clinics (Platform)
 - Id (PK), Name (≤256), Status ("active" | "suspended"), IsTemplate (only one: partial unique index),
+  IsTrial (default false, set on insert only; check constraint: never the template),
   DeletedAt (timestamptz null: set = soft deleted, Status untouched; no query filter), SearchName (filled by the app)
 Categories (Platform)  Id (fixed 1–23 imported), NameEn, NameAr (≤100); no ClinicId (M1.7b)
 SubCategories          Id (fixed 1–182), CategoryId (restrict), NameEn, NameAr; unique (Id, CategoryId)
@@ -397,7 +438,7 @@ Attachments (Attachments)
 ```
 
 Details: [login tech](../features/auth/tech.md), [access tech](../features/access/tech.md),
-[print templates tech](../features/prescription-templates/tech.md), [attachments tech](../features/attachments/tech.md).
+[print templates tech](../features/prescription-templates/tech.md), [foundation](../features/foundation/tech.md#data-model) (`FoundationEntries`, `ClinicLooks`), [operations](../features/operations/tech.md#data-model) (`SendRequests`, `TimedTasks`, `OutcomeReports`, `SelfCheck`), [attachments tech](../features/attachments/tech.md).
 
 Every table except the join tables `RolePermissions` and `StaffRoles` has `CreatedAt`/`UpdatedAt`
 (`timestamptz`, UTC, set on save). `Drugs`, `Protocols`
@@ -449,7 +490,10 @@ Drugs                       Protocols
 | GET | `/auth/contexts` | Contexts the user can pick |
 | POST | `/auth/logout` | Revokes the session, clears the cookie → 204 |
 | GET | `/me` | User, context, staff, permissions (expanded keys in a clinic context) |
-| GET | `/permissions` | The permission catalog `[{ key, module, resource, action, requires }]` (any access token) |
+| GET | `/clinic-look/logo/{id}` | The current clinic's logo file, for all its staff; 404 for any other id and in a clinic that isn't a trial one ([foundation](../features/foundation/tech.md#the-look)) |
+| GET | `/deployment` | `{ isTrialCopy }`, no login ([operations](../features/operations/tech.md)) |
+| GET | `/self-check` | Does it work? 200 or 503, no login ([operations](../features/operations/tech.md)) |
+| GET | `/permissions` | The permissions of an ordinary clinic `[{ key, module, resource, action, requires }]` (any access token) |
 | GET | `/drugs?search=&source=&categoryId=&subCategoryId=&page=1&pageSize=20` | Paged own + active shared drugs (`source` = `all`/`shared`/`own`; category filters; `subCategoryId` = id or `none`), own first (newest first; with a search prefix matches first, then by name) |
 | GET | `/drugs/tree?search=&source=` | The drug tree's counts: categories → subcategories (the «بدون تصنيف فرعي» bucket last) with their match counts for the same search and `source` as `/drugs`; rows with 0 matches left out (`drugs.list`, M1.7c) |
 | GET | `/drugs/{id}` | One drug, own or shared (a withdrawn shared one with `withdrawn: true`) |
@@ -520,8 +564,8 @@ Swagger UI is available in Development at `/swagger`.
   `--project ClinicHub.Infrastructure --startup-project ClinicHub.Api` (shown below as `<ef args>`).
 - If the API is running from Rider, the Debug `bin` is locked: run EF commands with
   `--configuration Release`.
-- **Nothing is in production yet**, so the schema may still be reset. Once deployed, review every
-  generated migration: renames/restructures must copy data (create new tables → `INSERT … SELECT`
+- **Migrations preserve data**: the schema is never reset. Review every generated migration:
+  renames/restructures must copy data (create new tables → `INSERT … SELECT`
   keeping ids → drop old), never drop-and-recreate. Test up, down to the previous migration, and
   up again on a copy of a real DB.
 - M1.4 moved the migrations from the Api project to `ClinicHub.Infrastructure` (namespace
@@ -541,7 +585,12 @@ Swagger UI is available in Development at `/swagger`.
   and `SearchOther` added; no rows (the shared catalog is loaded by `data/drug-catalog/tools/load_catalog.py`, once);
   down restores the generated columns and fails, rolled back, while shared drugs exist) → `AddPrescriptionTemplates`
   (print templates, step 1: one new empty table, no existing row touched; down drops it) → `AddAttachments` (one new
-  empty table, no existing row touched; down drops it).
+  empty table, no existing row touched; down drops it) → `AddCoreFoundation` (`Clinics.IsTrial`, false for existing rows, and the check
+  constraint `CK_Clinics_TemplateNotTrial`; and six new empty tables: `FoundationEntries`, `ClinicLooks`, `OutcomeReports`, `SelfCheck`,
+  `SendRequests` and `TimedTasks`; four partial unique indexes keep one draft, one open item, one waiting approval and one version per number for a subject; down drops all of it; tested up → down → up with data).
+- **`AddCoreFoundation` had earlier versions** under the same id: with the mark and the check only, and without `State`, `EndedBy`, `EndedAt` and the last two unique indexes of `FoundationEntries` or `SendRequests.IsTrialAnswer`. A development database that ran one
+  starts and then fails at the first use of what is missing: drop it, or take it down to `AddAttachments` with the code that made it, first.
+- **PostgreSQL 15 or newer**: `SendRequests` has a unique index with `NULLS NOT DISTINCT`. On an older one the application stops at startup with a sentence that says so, before migrating.
   To reset a dev DB: `docker compose down -v && docker compose up -d`, then
   `dotnet ef database update <ef args>`, then `python data/drug-catalog/tools/load_catalog.py --connection
   "host=localhost port=5432 dbname=drags user=drags password=drags"` before the first start (the dev seed's template
@@ -573,7 +622,7 @@ Swagger UI is available in Development at `/swagger`.
   **Dismissing** (the user's decision, 2026-10-16): every toast also has a small × icon button (tooltip and accessible
   name «إغلاق» / "Close", `common.close`) that closes it at once, and on a touch phone swiping it sideways closes it;
   closing one toast leaves the others; a swipe shorter than 60 px springs back. Closing removes the toast at once
-  (`toast.remove`, no exit delay). The toaster is `components/common/AppToaster.tsx` (`AppToaster`: react-hot-toast
+  (`toast.remove`, no exit delay). In a trial clinic's frame they stand above its bottom bar (`--frame-end-height`). The toaster is `components/common/AppToaster.tsx` (`AppToaster`: react-hot-toast
   headless through `useToaster`, laid out as the library's `Toaster`; each toast a `ToastBar` with the button at its
   end, so on the left in Arabic), mounted by `AppProviders` and by the Vitest `renderWithProviders`. As in the library,
   a mouse over the toasts pauses their timers; a finger doesn't (a tap also fires mouse events, and once the tapped
@@ -598,6 +647,7 @@ Swagger UI is available in Development at `/swagger`.
 | `/groups`, `/groups/new`, `/groups/:id` | redirect (replace) to the same `/protocols…` route, id, query and hash kept (M1.7a) |
 | `/drugs` | `DrugsPage` (`drugs.list`) |
 | `/manage` | redirects to `/drugs` (old URL) |
+| `/setup` | `SetupPage`, in a trial clinic only; elsewhere an unknown address, as below |
 | `*` | redirects to `/` |
 
 - `AppShell` (`components/layout`): fixed app bar (logo + app name, a link to the context's home; a context label;
@@ -606,6 +656,8 @@ Swagger UI is available in Development at `/swagger`.
   the entries (the sidebar is a `<nav>` landmark), an optional banner, the page in a `PageBoundary` (`Suspense` + an
   error boundary: "Couldn't load — Reload" instead of a blank app when a page's chunk fails; `SimpleLayout` and the
   clinic page's tabs use it too).
+- `ClinicLayout` (`app/`) chooses the frame of a clinic: `AppLayout`, or in a trial clinic the frame and setup page of [foundation](../features/foundation/tech.md#in-the-spa), loaded only there with their styles.
+  Today's pages work in both.
 - `AppLayout` (clinic app) = `AppShell` with the clinic name (the template as "Template clinic", translated:
   `useContextLabel`), a warning banner in the template clinic (with "Back to platform admin" for the super admin), and `NAV_ITEMS`
   (`app/navigation.tsx`, each with its `permission`; items the user can't open are hidden). Add new modules to
@@ -623,14 +675,19 @@ Swagger UI is available in Development at `/swagger`.
 
 - Languages are declared once in `src/i18n/languages.ts` (`code`, `label`, `dir`). First visit: the browser's language when supported (any Arabic
   locale → `ar`), else `en` (`fallbackLng`); after that, the stored choice.
-- Strings: `src/i18n/locales/en.ts` is the source; `ar.ts` is typed `Translations` (= `typeof en`),
-  so **a missing Arabic key fails the build**. Always add keys to both files.
+- Strings: one file per module and language, `src/i18n/locales/en/<module>.ts` and `locales/ar/<module>.ts`, joined by each
+  folder's `index.ts`. English is the source; every Arabic file is typed `typeof en` from its English file and the whole is
+  typed `Translations`, so **a missing Arabic key or module fails the build**. Always add keys to both files. A new module is
+  a new file plus one line in each index. A top-level key lives in one file only (`locales.test.ts` refuses a second one):
+  every error code's text is in `errors.ts`, every permission label in `access.ts`.
 - UI counts are written as `"Label: {{count}}"`, not plural forms, to stay correct in Arabic. Where a sentence reads
   better (e.g. `admin.clinics.subtitle`, "3 clinics" / «3 عيادات»), use i18next plural keys with all six suffixes
-  (`_zero/_one/_two/_few/_many/_other`) in **both** files (`ar.ts` is typed from `en.ts`).
+  (`_zero/_one/_two/_few/_many/_other`) in **both** files (the Arabic one is typed from the English one).
 - **Prescription output is Arabic in every UI language.** Its wording lives in
   `locales/rxTextAr.ts`, plugged into both locales as `rxText`, and is rendered with
   `i18n.getFixedT("ar")` using Arabic plural suffixes (`_zero/_one/_two/_few/_many/_other`).
+- `index.html` gets one small script at build time and in development (`tools/firstPaint.ts`): the first paint of a trial clinic's look, before the application is loaded. Everywhere else it draws
+  nothing ([foundation](../features/foundation/tech.md#the-look)).
 - The chosen language persists in `localStorage["language"]`; `<html lang/dir>` follows it.
 - `useLanguage()` returns `{ language, dir, setLanguage }`.
 - RTL: use logical properties in `sx` (`marginInlineStart`, `paddingInlineEnd`, `borderInlineStart`…)
@@ -644,7 +701,7 @@ Swagger UI is available in Development at `/swagger`.
   quotes and the text after it stay in place in either direction.
 - MUI's built-in English labels must be passed translated: e.g. `TablePagination`/`Pagination`
   `getItemAriaLabel` from `common.pagination.*`.
-- Adding a language: add it to `LANGUAGES`, create `locales/<code>.ts` typed `Translations`,
+- Adding a language: add it to `LANGUAGES`, create `locales/<code>/` like `ar/` (its `index.ts` typed `Translations`),
   register it in `i18n/index.ts`.
 
 ### Data fetching
@@ -741,6 +798,11 @@ Those rules exist only with the root, so Ctrl+P elsewhere prints the app as it d
 | `prescription.lines` | Legacy (before login): moved to the first clinic opened, then removed |
 | `prescription.selection` | Legacy (pre-dosing) list of drugs; migrated the same way, then removed |
 | `clinichub:chunkReloadAt` (`sessionStorage`) | When the app last reloaded itself after a failed chunk (`app/chunkReload.ts`: at most once per 30 s, and only when the server answers `/` with a success: unreachable, or an answer that isn't ok (e.g. 5xx), means no reload, and the page shows "Couldn't load — Reload"; without `sessionStorage` it never reloads by itself) |
+| `clinichub.clinicLook.<clinicId>` | A trial clinic's last look here, for the first paint: `{v, theme, color}`. Never its name, letter or logo |
+| `clinichub.clinicLook.<clinicId>.seenBy.<userId>` | The look this person last saw there, the same shape: whether to say that it changed |
+| `clinichub.clinicLook.last` | The id of the trial clinic this device is in; removed in any other context and at logout |
+
+A look that can't be read, or a browser that keeps nothing, is a new device ([the look](../features/foundation/tech.md#the-look)).
 
 Not in storage: the access token (memory only). The refresh token is an `HttpOnly` cookie
 (`clinichub_refresh`, path `/api/v1/auth`) that scripts cannot read.
@@ -749,7 +811,12 @@ Not in storage: the access token (memory only). The refresh token is an `HttpOnl
 
 - TypeScript `strict`, `verbatimModuleSyntax` (use `import type`), `erasableSyntaxOnly` (no enums).
 - Import local files with the `.ts`/`.tsx` extension (existing style).
-- UI built with MUI components + `sx`. Tailwind is installed but not used by current code.
+- **Module borders:** a folder of `src/features` uses another one only through `features/<module>/contract`; everything outside
+  `src/features` is open to all. ESLint refuses any other use (type imports, re-exports and `import()` included). The older ones are listed
+  file to file in `eslint/moduleCrossings.js`, which may only shrink: remove an entry with its use, never add one
+  ([architecture § 3.7](../design/architecture.md#module-borders)).
+- Today's pages are built with MUI components + `sx`. New pages use the parts of `src/ui` under a `UiRoot`, and Tailwind classes made
+  of our names only: ESLint (`ui/values`) refuses a value written by hand, a left or right side and an unknown name, and no comment switches it off.
 - Components are named exports; pages are lazy-imported in `App.tsx`.
 - Heavy, rarely used code (the Quill editor) is lazy-loaded.
 - Every icon-only button has a `Tooltip` (and `aria-label`); explain non-obvious fields or options
@@ -785,8 +852,8 @@ so a `--no-build` update would apply nothing); check with `migrations list`. Add
 
 Login in Development: `Otp:Mode` is `Display`, so the code is shown on the login page (and logged
 by the API). Seeded phones (`appsettings.Development.json`): `01000000002` = "Dev Owner", Owner in
-both demo clinics; `01000000003` = "Dev Assistant", Assistant (no deletes) in "Demo clinic" and
-Viewer (read only) in "Second demo clinic"; `01000000001` = super admin (platform + template clinic). Any other valid number
+both demo clinics and both trial clinics; `01000000003` = "Dev Assistant", Assistant (no deletes) in "Demo clinic" and
+Viewer (read only) in "Second demo clinic", the ready Assistant of a trial clinic (none of today's pages) in "Trial 1" and "Trial 2"; `01000000001` = super admin (platform + template clinic). Any other valid number
 gets a code but no access. API calls need a token:
 
 ```bash
@@ -810,16 +877,16 @@ Checks before committing (the laptop, seconds), then the tests on GitHub Actions
 ```bash
 cd ClinicHub.Web && npx tsc -b && npx eslint src
 dotnet build ClinicHub.sln             # all projects; use -c Release if Rider is running the Debug build
-./ci.ps1                               # the step tier on CI (pushes the branch, waits), ≈ 5 min
-./ci.ps1 -Tier full                    # the full tier on CI (also every pull request but into main), ≈ 8 min
+./ci.ps1                               # the step tier on CI (pushes the branch, waits), ≈ 10 min
+./ci.ps1 -Tier full                    # the full tier on CI (also every pull request but into main), ≈ 11 min
 ```
 
 Tests: tiers, reports, gates and how to add a test at each level are in the [testing README](../testing/README.md);
-what to test is the [test catalog](../testing/test-catalog.md). The test runs build in Release and use their own
+what to test is the [test catalog](../testing/catalog/README.md). The test runs build in Release and use their own
 databases (`drags_it_*`, `drags_e2e_*`), never `drags`, so Rider can keep running the API. Still check UI changes in
 the browser at `http://localhost:5173` (Arabic and English, phone width).
 
-Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.md` (`deploy.ps1`).
+Small fixes the owner asks for go directly to `main`; everything else on its own branch, merged by a pull request. Production build and IIS deployment: see `DEPLOY.md` (`deploy.ps1`).
 
 ## Known limitations / tech debt
 
@@ -858,7 +925,7 @@ Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.
   reflected in an already-built prescription, and deleted drugs stay in it until removed.
 - Dosing code lists are fixed in code (`DosingCodes` / `features/dosing/types.ts`), not admin-managed.
 - Printing: alignment on real paper and the real print dialog are not verified, since no printer is available for now; TPL-190, TPL-191, TPL-347, TPL-687 and TPL-688 stay manual cases for the dress rehearsal, not a gate for merging. CI proves the PDF's page size, item positions after the correction and every drug present once across the pages ([print templates](../features/prescription-templates/tech.md)).
-- Tests run on GitHub Actions (`ci.ps1`, `.github/workflows/ci.yml`; every pull request runs `full`, into `main` `release`). Bugs found by the tests (none open): [known bugs](../testing/known-bugs.md).
+- Tests run on GitHub Actions (`ci.ps1`, `.github/workflows/ci.yml`; every pull request runs `full`; `release`, with the mutation, runs by hand). Bugs found by the tests (none open): [known bugs](../testing/known-bugs.md).
 
 ## Adding a feature: checklist
 
@@ -868,10 +935,10 @@ Commits go directly to `main`. Production build and IIS deployment: see `DEPLOY.
    a thin controller in `ClinicHub.Api/Features/<Feature>/`, errors in `<Feature>Errors`, migration
    (reviewed, data-preserving).
 2. Frontend: `src/features/<feature>/` with `types.ts`, `api.ts` (keys + hooks), `components/`,
-   `pages/`; lazy route in `CLINIC_ROUTES` (`app/App.tsx`) and a nav item in `NAV_ITEMS` (`app/navigation.tsx`); strings in `en.ts` **and** `ar.ts`.
+   `pages/` (and `contract/` for what other modules may use); lazy route in `CLINIC_ROUTES` (`app/App.tsx`) and a nav item in `NAV_ITEMS` (`app/navigation.tsx`); strings in a file of its own in `locales/en/` **and** `locales/ar/`, joined in both `index.ts`.
 3. Check RTL (switch to Arabic) and mobile width.
 4. Docs: `docs/features/<feature>/tech.md` + `business.md`, and update the overviews.
-5. Test cases: add the feature's cases to the [test catalog](../testing/test-catalog.md) (the area's next IDs, or a new
+5. Test cases: add the feature's cases to the [test catalog](../testing/catalog/README.md) (the area's next IDs, or a new
    area for a new feature) and fix the cases whose behavior changed.
 6. Tests at each case's level (`unit`, `api`, `ui`, `e2e`), tagged with the case IDs
    ([testing README § Adding a test](../testing/README.md#adding-a-test)), in the same commit as the code and docs.

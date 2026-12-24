@@ -1,7 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
 using ClinicHub.Application.Common.Messaging;
 using ClinicHub.Application.Common.Results;
-using ClinicHub.Application.Features.Access.Authorization;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Application.Features.Identity.Sessions;
 using ClinicHub.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +37,7 @@ internal sealed class GetMeQueryHandler(
         var permissionKeys = context is { Type: ContextTypes.Clinic }
             ? (await permissions.GetAsync(cancellationToken)).ToList()
             : [];
-        return new MeDto(new MeUserDto(user.Id, user.Phone, user.IsSuperAdmin), context, staff, permissionKeys);
+        return new MeDto(new MeUserDto(user.Id, user.Phone, user.IsSuperAdmin),
+            await sessions.WithLookAsync(context, cancellationToken), staff, permissionKeys);
     }
 }

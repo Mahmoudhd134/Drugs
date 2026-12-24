@@ -1,5 +1,7 @@
 using System.Reflection;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using ClinicHub.Application.Common.Access;
 
 namespace ClinicHub.Application.Features.Access.Authorization;
 
@@ -9,25 +11,30 @@ namespace ClinicHub.Application.Features.Access.Authorization;
 /// <param name="Action">e.g. <c>update</c></param>
 /// <param name="Requires">Permissions this one needs to be useful (direct ones only).</param>
 public sealed record PermissionDefinition(string Key, string Module, string Resource, string Action,
-    IReadOnlyList<string> Requires);
+    IReadOnlyList<string> Requires)
+{
+    /// <summary>Its feature; null when nobody wrote one (a unit test refuses that). Not part of the API's answer.</summary>
+    [JsonIgnore]
+    public Feature? Feature { get; init; }
+}
 
 /// <summary>
-/// The permission catalog, read once from the constants in <see cref="Permissions"/> (in declaration
-/// order) and validated: keys are unique <c>resource.action</c>, each resource class has a module and
+/// The permission catalog, read once from the constants in <see cref="Permissions"/> (resources in the
+/// order of <see cref="Permissions.Resources"/>, each one's keys in declaration order) and validated: keys are unique <c>resource.action</c>, each resource class has a module and
 /// only holds its own resource's keys, and every requirement is a known key.
 /// </summary>
 public static partial class PermissionCatalog
 {
-    public static readonly IReadOnlyList<PermissionDefinition> All = Build(typeof(Permissions));
+    public static readonly IReadOnlyList<PermissionDefinition> All = Build(typeof(Permissions), Permissions.Resources);
 
     private static readonly Dictionary<string, PermissionDefinition> ByKey = All.ToDictionary(p => p.Key);
 
-    /// <summary>Every key, for "all permissions" (Owner).</summary>
+    /// <summary>Every registered key; what a clinic has of them: <see cref="ClinicPermissions"/>.</summary>
     public static readonly IReadOnlySet<string> Keys = ByKey.Keys.ToHashSet();
 
     public static bool IsKnown(string key) => key is not null && ByKey.ContainsKey(key);
 
-    /// <summary>The catalog grouped by resource, in declaration order (the role editor's sections).</summary>
+    /// <summary>The catalog grouped by resource, in catalog order (the role editor's sections).</summary>
     public static IReadOnlyList<IGrouping<string, PermissionDefinition>> ByResource() =>
         All.GroupBy(p => p.Resource).ToList();
 
@@ -51,9 +58,16 @@ public static partial class PermissionCatalog
     /// resource); throws on a bad declaration, so the app refuses to start. Internal (not private) for the unit tests,
     /// which feed it bad declarations.
     /// </summary>
-    internal static List<PermissionDefinition> Build(Type permissions)
+    /// <param name="permissions">The class that holds the resource classes.</param>
+    /// <param name="resources">Its resource classes in catalog order, each exactly once; null = as reflection returns them.</param>
+    internal static List<PermissionDefinition> Build(Type permissions, IReadOnlyList<Type> resources = null)
     {
-        var definitions = permissions.GetNestedTypes(BindingFlags.Public)
+        var declared = permissions.GetNestedTypes(BindingFlags.Public);
+        resources ??= declared;
+        foreach (var type in declared.Where(t => resources.Count(r => r == t) != 1))
+            throw new InvalidOperationException($"{permissions.Name}.{type.Name} must be listed once in {permissions.Name}.Resources.");
+
+        var definitions = resources
             .SelectMany(type =>
             {
                 var module = type.GetCustomAttribute<PermissionModuleAttribute>()?.Module;
@@ -64,7 +78,8 @@ public static partial class PermissionCatalog
                 return type.GetFields(BindingFlags.Public | BindingFlags.Static)
                     .Where(f => f.IsLiteral && f.FieldType == typeof(string))
                     .Select(f => (Key: (string)f.GetRawConstantValue(), Module: module, Resource: resource,
-                        Requires: f.GetCustomAttribute<RequiresAttribute>()?.Permissions ?? []));
+                        Requires: f.GetCustomAttribute<RequiresAttribute>()?.Permissions ?? [],
+                        Feature: (f.GetCustomAttribute<PartOfAttribute>() ?? type.GetCustomAttribute<PartOfAttribute>())?.Feature));
             })
             .Select(x =>
             {
@@ -73,7 +88,7 @@ public static partial class PermissionCatalog
                 var dot = x.Key.IndexOf('.');
                 if (x.Key[..dot] != x.Resource)
                     throw new InvalidOperationException($"Permission '{x.Key}' must start with '{x.Resource}.' (its class).");
-                return new PermissionDefinition(x.Key, x.Module, x.Resource, x.Key[(dot + 1)..], x.Requires);
+                return new PermissionDefinition(x.Key, x.Module, x.Resource, x.Key[(dot + 1)..], x.Requires) { Feature = x.Feature };
             })
             .ToList();
 

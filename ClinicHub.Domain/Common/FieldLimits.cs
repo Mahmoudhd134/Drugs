@@ -19,4 +19,10 @@ public static class FieldLimits
     public const int AttachmentFileNameMaxLength = 256;
     public const int AttachmentTypeKeyMaxLength = 20;
     public const int AttachmentStorageKeyMaxLength = 200;
+    /// <summary>A fixed name of the code kept as text: a kind, a state, a module.</summary>
+    public const int CodeMaxLength = 50;
+    /// <summary>What a module names a thing or a request by.</summary>
+    public const int KeyMaxLength = 200;
+    /// <summary><c>#RRGGBB</c>.</summary>
+    public const int ColorLength = 7;
 }

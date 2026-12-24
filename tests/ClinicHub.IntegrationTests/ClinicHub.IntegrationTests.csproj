@@ -23,6 +23,9 @@
 
   <ItemGroup>
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The agreed permissions, and their reader shared with the unit tests -->
+    <None Include="..\fixtures\permissions.json" Link="fixtures\permissions.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\ClinicHub.UnitTests\TestSupport\AgreedPermissions.cs" Link="Access\AgreedPermissions.cs" />
   </ItemGroup>
 
   <ItemGroup>

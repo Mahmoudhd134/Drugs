@@ -9,15 +9,15 @@ namespace ClinicHub.Application.Features.Platform.Provisioning;
 internal sealed class ClinicProvisioner(IAppDbContext db, IClinicScope clinicScope, IEnumerable<IClinicSeeder> seeders)
     : IClinicProvisioner
 {
-    public async Task<ClinicDetails> ProvisionAsync(string name, string ownerPhone, string ownerName,
+    public async Task<ClinicDetails> ProvisionAsync(string name, string ownerPhone, string ownerName, bool isTrial,
         CancellationToken cancellationToken)
     {
         // Not clinic-owned: saved without a current clinic
-        var clinic = new Clinic { Name = name };
+        var clinic = new Clinic { Name = name, IsTrial = isTrial };
         db.Clinics.Add(clinic);
         await db.SaveChangesAsync(cancellationToken);
 
-        var context = new ClinicSeedContext(clinic.Id, ownerPhone, ownerName);
+        var context = new ClinicSeedContext(clinic.Id, ownerPhone, ownerName, isTrial);
         using (clinicScope.Use(clinic.Id))
         {
             foreach (var seeder in seeders.OrderBy(s => s.Order))

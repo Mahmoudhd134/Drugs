@@ -1,5 +1,7 @@
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Results;
+using ClinicHub.Application.Features.Access.Contract;
 using ClinicHub.Domain.Platform;
 
 namespace ClinicHub.Application.Features.Access.Authorization;
@@ -7,9 +9,10 @@ namespace ClinicHub.Application.Features.Access.Authorization;
 /// <summary>
 /// Scoped: computed once per request. The permissions are the union of the staff member's roles,
 /// each role's keys cached separately and merged in memory. The Owner role and the super admin in
-/// the template clinic get every permission.
+/// the template clinic get every permission of the clinic
+/// (<see cref="ClinicPermissions"/>).
 /// </summary>
-internal sealed class PermissionService(ICurrentUser currentUser, IAccessCache cache) : IPermissionService
+internal sealed class PermissionService(ICurrentUser currentUser, ISystemCaller system, IClinicContext context, IAccessCache cache) : IPermissionService
 {
     private sealed record Check(PermissionSet Permissions, Error Error);
 
@@ -20,10 +23,21 @@ internal sealed class PermissionService(ICurrentUser currentUser, IAccessCache c
     private Task<Check> check;
 
     public async Task<Error> CheckClinicAccessAsync(CancellationToken cancellationToken = default) =>
-        (await GetCheckAsync(cancellationToken)).Error;
+        system.IsSystem ? await CheckClinicOfSystemAsync(cancellationToken) : (await GetCheckAsync(cancellationToken)).Error;
 
     public async Task<PermissionSet> GetAsync(CancellationToken cancellationToken = default) =>
         (await GetCheckAsync(cancellationToken)).Permissions;
+
+    /// <summary>The clinic its work entered, asked each time: one scope may go from clinic to clinic.</summary>
+    private async Task<Error> CheckClinicOfSystemAsync(CancellationToken cancellationToken)
+    {
+        if (context.ClinicId is not { } clinicId)
+            return CommonErrors.Forbidden;
+        var access = await cache.GetClinicAsync(clinicId, cancellationToken);
+        if (access is null || access.IsDeleted)
+            return AccessErrors.NoAccess;
+        return access.Status == ClinicStatus.Active ? null : AccessErrors.ClinicSuspended;
+    }
 
     // Scoped: one request, not thread safe
     private Task<Check> GetCheckAsync(CancellationToken cancellationToken) =>
@@ -42,7 +56,7 @@ internal sealed class PermissionService(ICurrentUser currentUser, IAccessCache c
             // Deleted → noAccess, never clinicSuspended (that would reveal the clinic); checked first
             if (user is not { IsSuperAdmin: true } || clinic is not { IsTemplate: true } || clinic.IsDeleted)
                 return NoAccess;
-            return clinic.Status == ClinicStatus.Active ? new Check(PermissionSet.All, null) : Suspended;
+            return clinic.Status == ClinicStatus.Active ? new Check(AllOf(clinic.IsTrial), null) : Suspended;
         }
 
         var staff = await cache.GetStaffAsync(staffId, userId, clinicId, cancellationToken);
@@ -55,11 +69,13 @@ internal sealed class PermissionService(ICurrentUser currentUser, IAccessCache c
         if (!staff.IsActive)
             return NoAccess;
         if (staff.IsOwner)
-            return new Check(PermissionSet.All, null);
+            return new Check(AllOf(staff.IsTrial), null);
 
         // One cached entry per role, merged in memory
         var roles = await Task.WhenAll(staff.RoleIds.Select(roleId =>
             cache.GetRolePermissionsAsync(roleId, clinicId, cancellationToken)));
-        return new Check(PermissionSet.Of(roles.Where(r => r is not null).SelectMany(r => r.Permissions)), null);
+        return new Check(PermissionSet.Of(roles.Where(r => r is not null).SelectMany(r => r.Permissions), staff.IsTrial), null);
     }
+
+    private static PermissionSet AllOf(bool isTrial) => isTrial ? PermissionSet.AllInTrial : PermissionSet.All;
 }

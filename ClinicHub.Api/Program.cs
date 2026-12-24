@@ -19,6 +19,7 @@ builder.Services.AddSingleton(appSettings.Auth);
 builder.Services.AddSingleton(appSettings.Otp);
 builder.Services.AddSingleton(appSettings.Platform);
 builder.Services.AddSingleton(appSettings.Attachments);
+builder.Services.AddSingleton(appSettings.Deployment);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -29,6 +30,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityModule(appSettings.Auth);
 builder.Services.AddAccessModule();
 builder.Services.AddApi();
+builder.Services.RunBackgroundWork();
+builder.Services.AddQuietBackgroundLogs();
 
 var app = builder.Build();
 
@@ -67,7 +70,9 @@ app.MapFallbackToFile("{*path:regex(^(?!api(/|$))):nonfile}", "index.html");
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DatabaseVersion.CheckAsync(db);
+    await db.Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<IStartupSeeder>().SeedAsync(app.Environment.IsDevelopment());
 }
 

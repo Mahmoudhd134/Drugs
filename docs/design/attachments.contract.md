@@ -18,7 +18,7 @@ Compiled code, real unless marked **stub** (bodies throw `NotImplementedExceptio
 | `Api/Features/Attachments/` | `[AttachmentUpload]`, **stub** `AttachmentUploadFilter`, `ToAttachmentUpload()` |
 | `Api/Errors/ResultHttpExtensions.cs` | **Stub** `ToFile()` |
 | `Api/Shared/AppSettings.cs`, `Program.cs`, both `DependencyInjection.cs`, `appsettings.json` | Wiring and config |
-| `ClinicHub.Web/src/i18n/locales/en.ts`, `ar.ts` | `errors.attachmentTypeNotAllowed`, `errors.attachmentTooLarge`, `errors.attachmentEmpty` |
+| `ClinicHub.Web/src/i18n/locales/en/errors.ts`, `ar/errors.ts` | `errors.attachmentTypeNotAllowed`, `errors.attachmentTooLarge`, `errors.attachmentEmpty` |
 
 ## 2. Details the design leaves open
 

@@ -12,7 +12,8 @@ namespace ClinicHub.Infrastructure.Database;
 /// <summary>
 /// Before every save: stamps new <see cref="IClinicOwned"/> rows with the current clinic, and throws
 /// if a row is added, changed or deleted with no clinic in context or in another clinic. Guards
-/// <see cref="IClinicOrShared"/> rows (shared drugs) with the table of design M1.7 D2 (<see cref="GuardClinicOrShared"/>).
+/// <see cref="IClinicOrShared"/> rows (shared drugs) with the table of design M1.7 D2 (<see cref="GuardClinicOrShared"/>)
+/// and <see cref="IClinicOrNone"/> rows (<see cref="GuardClinicOrNone"/>).
 /// Fills the search columns (design M1.7 D7, <see cref="SearchNameConfiguration"/>) from their source text. Fills
 /// <see cref="IHasTimestamps"/> in UTC from <see cref="TimeProvider"/>, the clock the use cases compare those stamps
 /// with (a change to an owned value counts as a change to its owner).
@@ -67,6 +68,9 @@ public class ClinicAndTimestampsInterceptor(TimeProvider clock) : SaveChangesInt
 
             if (entry.Entity is IClinicOrShared)
                 GuardClinicOrShared(db, entry, touched);
+
+            if (entry.Entity is IClinicOrNone)
+                GuardClinicOrNone(db, entry);
 
             if (touched && entry.State is EntityState.Added or EntityState.Modified)
                 FillSearchColumns(entry);
@@ -144,6 +148,18 @@ public class ClinicAndTimestampsInterceptor(TimeProvider clock) : SaveChangesInt
             if (current != null && drug.IsWithdrawn)
                 throw new InvalidOperationException($"Cannot save drug {drug.Id} of clinic {current} as withdrawn: only shared drugs are.");
         }
+    }
+
+    /// <summary>A row of a clinic or of none follows the context: a new one is stamped with it, any other must already be its own.</summary>
+    private static void GuardClinicOrNone(AppDbContext db, EntityEntry entry)
+    {
+        var clinicId = entry.Property(nameof(IClinicOrNone.ClinicId));
+        if (entry.State == EntityState.Added && (clinicId.IsTemporary || clinicId.CurrentValue is null or 0))
+            clinicId.CurrentValue = db.ClinicId;
+        else if ((int?)clinicId.CurrentValue != db.ClinicId
+                 || (entry.State != EntityState.Added && (int?)clinicId.OriginalValue != db.ClinicId))
+            throw new InvalidOperationException(
+                $"Cannot save {entry.Metadata.ClrType.Name} of clinic {clinicId.CurrentValue ?? "(none)"} in clinic {db.ClinicId?.ToString() ?? "(none)"}.");
     }
 
     /// <summary>An owned value with any column set (its key columns aside); a removed one counts as none.</summary>

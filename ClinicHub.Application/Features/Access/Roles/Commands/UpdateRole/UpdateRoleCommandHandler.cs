@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicHub.Application.Features.Access.Roles.Commands.UpdateRole;
 
-internal sealed class UpdateRoleCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit)
+internal sealed class UpdateRoleCommandHandler(IAppDbContext db, IAccessCache accessCache, IPostCommitActions postCommit,
+    IClinicPermissionList permissions)
     : ICommandHandler<UpdateRoleCommand, RoleDto>
 {
     public async Task<Result<RoleDto>> Handle(UpdateRoleCommand command, CancellationToken cancellationToken)
@@ -31,6 +32,7 @@ internal sealed class UpdateRoleCommandHandler(IAppDbContext db, IAccessCache ac
         // Design D3: its holders' permissions come from this role's cached entry
         var roleId = role.Id;
         await postCommit.AddAsync(token => accessCache.InvalidateRoleAsync(roleId, token));
-        return role.ToDto(await db.StaffRoles.CountAsync(sr => sr.RoleId == roleId, cancellationToken));
+        return role.ToDto(await db.StaffRoles.CountAsync(sr => sr.RoleId == roleId, cancellationToken),
+            await permissions.GetAsync(cancellationToken));
     }
 }

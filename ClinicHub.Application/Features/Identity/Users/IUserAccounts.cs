@@ -1,3 +1,4 @@
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Domain.Identity;
 
 namespace ClinicHub.Application.Features.Identity.Users;

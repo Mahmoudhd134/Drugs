@@ -1,0 +1,4 @@
+/* The page has nothing of its own round the frame */
+body {
+  margin: 0;
+}

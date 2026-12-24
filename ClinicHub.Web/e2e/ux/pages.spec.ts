@@ -11,9 +11,10 @@ import {IMPORTED} from "../support/shared.ts";
 import {RX_TEXTS, TREE_TEXTS} from "../support/texts-rx.ts";
 import {DOSINGS} from "../support/texts-ux.ts";
 import {DrugTreeUi} from "../support/tree.ts";
+import {expectUntouchedByParts} from "../support/untouched.ts";
 
 test.describe("Every page and dialog of the catalog and prescription @area:ux", () => {
-    test("in the project's language: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text or overlapping buttons @UX-036 @I18N-006",
+    test("in the project's language: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text or overlapping buttons @UX-036 @I18N-006 @LOOK-044",
         async ({page, data}) => {
             // Many pages and scans: three times the usual time
             test.slow();
@@ -24,10 +25,11 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
                 await pageChecks(page, what);
                 const open = dialog(page);
                 await expectNoCutOrOverlap((await open.count()) ? open : page.locator("main"), what);
+                await expectUntouchedByParts(page, what);
             });
         });
 
-    test("the drug tree (prescription, protocol editor; categories, then a subcategory open) and a shared drug's read-only details: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006",
+    test("the drug tree (prescription, protocol editor; categories, then a subcategory open) and a shared drug's read-only details: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006 @LOOK-044",
         async ({page, t, lang, data}) => {
             test.slow();
             const tour = await tourClinic(data);
@@ -36,6 +38,7 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
                 await pageChecks(page, what);
                 const open = dialog(page);
                 await expectNoCutOrOverlap((await open.count()) ? open : page.locator("main"), what);
+                await expectUntouchedByParts(page, what);
             };
 
             await page.getByPlaceholder(t.searchDrugs).fill(IMPORTED.vigamox);
@@ -60,7 +63,7 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
             await check("protocol editor's drug tree with a subcategory open");
         });
 
-    test("the admin drugs and categories pages and their dialogs: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006",
+    test("the admin drugs and categories pages and their dialogs: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006 @LOOK-044",
         async ({page, t, lang}) => {
             test.slow();
             await signInSuperAdmin(page, "/admin");
@@ -68,10 +71,11 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
                 await pageChecks(page, what);
                 const open = dialog(page);
                 await expectNoCutOrOverlap((await open.count()) ? open : page.locator("main"), what);
+                await expectUntouchedByParts(page, what);
             });
         });
 
-    test("the print template designer and its question, or the phone's message: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006",
+    test("the print template designer and its question, or the phone's message: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006 @LOOK-044",
         async ({page, t, lang, data, isMobile}) => {
             test.slow();
             const clinic = await data.clinic();
@@ -91,6 +95,7 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
                 await pageChecks(page, what);
                 const open = dialog(page);
                 await expectNoCutOrOverlap((await open.count()) ? open : page.locator("main"), what);
+                await expectUntouchedByParts(page, what);
             };
             await expect(designer.create).toBeVisible();
             await check("the designer's empty state");
@@ -105,7 +110,7 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
             await expect(designer.question).toHaveCount(0);
         });
 
-    test("the page with Print, the editor with Print and the print pop-up, in the project's language and on a phone in both: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006 @TPL-348",
+    test("the page with Print, the editor with Print and the print pop-up, in the project's language and on a phone in both: dir/lang, no horizontal scroll, no serious axe violation, no console error, no cut text @UX-036 @I18N-006 @TPL-348 @LOOK-044",
         async ({page, data, lang, isMobile}) => {
             test.slow();
             const manual = manualItem({name: longManualName()});
@@ -122,6 +127,7 @@ test.describe("Every page and dialog of the catalog and prescription @area:ux", 
                     const check = async (what: string, scope: Locator) => {
                         await pageChecks(page, `${language} ${what}`);
                         await expectNoCutOrOverlap(scope, `${language} ${what}`);
+                        await expectUntouchedByParts(page, `${language} ${what}`);
                     };
 
                     await expect(printButton(rx.panel, rt)).toBeEnabled();

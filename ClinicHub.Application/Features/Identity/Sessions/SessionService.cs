@@ -3,6 +3,7 @@ using ClinicHub.Application.Common.Results;
 using ClinicHub.Application.Common.Settings;
 using ClinicHub.Application.Features.Access.Authorization;
 using ClinicHub.Application.Features.Access.StaffMembers;
+using ClinicHub.Application.Features.Foundation.Contract;
 using ClinicHub.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +19,7 @@ internal sealed class SessionService(
     ITokenService tokens,
     IMembershipService memberships,
     IAccessCache accessCache,
+    IClinicLooks looks,
     IPostCommitActions postCommit,
     TimeProvider clock) : ISessionService
 {
@@ -26,7 +28,7 @@ internal sealed class SessionService(
     public async Task<List<ContextDto>> GetContextsAsync(User user, CancellationToken cancellationToken)
     {
         var clinics = await memberships.GetEnterableClinicsAsync(user.Id, cancellationToken);
-        var contexts = clinics.Select(c => ContextDto.ForClinic(c.ClinicId, c.ClinicName, false, c.Roles)).ToList();
+        var contexts = clinics.Select(c => ContextDto.ForClinic(c.ClinicId, c.ClinicName, false, c.Roles, c.IsTrial)).ToList();
 
         if (user.IsSuperAdmin)
         {
@@ -40,6 +42,11 @@ internal sealed class SessionService(
         }
         return contexts;
     }
+
+    public async Task<ContextDto> WithLookAsync(ContextDto context, CancellationToken cancellationToken) =>
+        context is { IsTrial: true, ClinicId: { } clinicId }
+            ? context with { Look = await looks.GetAsync(clinicId, cancellationToken) }
+            : context;
 
     public bool IsLive(Session session) => session.RevokedAt is null && session.ExpiresAt > Now;
 
@@ -75,7 +82,8 @@ internal sealed class SessionService(
         var userId = user.Id;
         await postCommit.AddAsync(token => accessCache.InvalidateUserAsync(userId, token));
         var (accessToken, expiresAt) = tokens.CreateAccessToken(user, session, staffId);
-        return new SessionIssue(new AuthResult(accessToken, expiresAt, context, contexts), refreshToken, session.ExpiresAt);
+        return new SessionIssue(
+            new AuthResult(accessToken, expiresAt, await WithLookAsync(context, cancellationToken), contexts), refreshToken, session.ExpiresAt);
     }
 
     public async Task<bool> TrySaveAsync(CancellationToken cancellationToken)

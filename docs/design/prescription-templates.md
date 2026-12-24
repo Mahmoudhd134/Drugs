@@ -3,7 +3,7 @@
 Status: **approved** (user, 2026-11-05), including the proposed limits and font. Nothing is built yet. Companion files:
 [business (Arabic)](prescription-templates.business.md) and [test cases](prescription-templates.test-cases.md). When a
 step is built, its part of these files moves into `docs/features/prescription-templates/`, the overviews and the
-[test catalog](../testing/test-catalog.md).
+[test catalog](../testing/catalog/README.md).
 
 Builds on: [tech overview](../tech/overview.md), [backend architecture](architecture.md), the feature docs of
 [prescription](../features/prescription/tech.md), [clinic scoping](../features/clinic-scoping/tech.md),

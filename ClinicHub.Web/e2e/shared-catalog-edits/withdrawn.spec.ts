@@ -5,7 +5,7 @@ import type {Data} from "../support/data.ts";
 import {expect, settled, signIn, signInSuperAdmin, test} from "../support/fixtures.ts";
 import {unique} from "../support/phones.ts";
 import {dialog as namedDialog, editorLines, protocolCard, search} from "../support/catalog.ts";
-import {dragLine, dropDaily, expectProtocolToast, markClipboard, readClipboard, RxPage, rxDrug, type RxDrug, rxName, rxProtocol} from "../support/rx.ts";
+import {copyAndRead, dragLine, dropDaily, expectProtocolToast, RxPage, rxDrug, type RxDrug, rxName, rxProtocol} from "../support/rx.ts";
 import {runState} from "../support/run.ts";
 import {
     type AdminDrug,
@@ -129,9 +129,7 @@ test.describe("A disabled shared drug in protocols and prescriptions @area:catal
             for (const own of [a, b]) await expect(rx.linesOf(own.name).getByText(st.withdrawnChip, {exact: true})).toHaveCount(0);
 
             // Never in the copied text
-            await markClipboard(page);
-            await rx.panel.getByRole("button", {name: rt.quickCopy, exact: true}).click();
-            const copied = await readClipboard(page);
+            const copied = await copyAndRead(page, rx.panel.getByRole("button", {name: rt.quickCopy, exact: true}), rt.copied);
             expect(copied.text).toContain(w.name);
             for (const text of [st.withdrawnChip, st.withdrawnTooltip]) {
                 expect(copied.text).not.toContain(text);
@@ -251,7 +249,11 @@ const visitMarks = async (page: Page, admin: Page, lang: Lang, w: AdminDrug, pro
     await settled(page);
     const rx = new RxPage(page, rt);
     await rx.openProtocolsTab();
+    // The list before the search has the protocol too: a mark opened there goes with that list when the search's own comes
+    const searched = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/protocols" && new URL(r.url()).searchParams.get("search") === protocolName);
     await rx.search("protocols").fill(protocolName);
+    await searched;
+    await settled(page);
     const option = rx.option(protocolName);
     // Inside the picker option (a control): no Tab stop of its own (contract D17)
     await check(page, markIn(option, st.withdrawnCount(1)), "prescription tab card", true);
@@ -304,10 +306,12 @@ test.describe("The «معطّل من الإدارة» mark and its tooltip every
             // The copied prescription holds neither the chip nor the tooltip
             const rt = RX_TEXTS[lang];
             const st = SHARED_TEXTS[lang];
-            await markClipboard(page);
-            await new RxPage(page, rt).panel.getByRole("button", {name: rt.quickCopy, exact: true}).click();
-            const copied = await readClipboard(page);
-            for (const text of [st.withdrawnChip, st.withdrawnTooltip]) expect(copied.text ?? "").not.toContain(text);
+            const copied = await copyAndRead(page, new RxPage(page, rt).panel.getByRole("button", {name: rt.quickCopy, exact: true}), rt.copied);
+            expect(copied.text).toContain(w.name);
+            for (const text of [st.withdrawnChip, st.withdrawnTooltip]) {
+                expect(copied.text).not.toContain(text);
+                expect(copied.html).not.toContain(text);
+            }
 
             // A touch phone: a tap shows it at once, a tap elsewhere closes it; each 375 px page gets the page checks
             // (RTL, no sideways scroll, axe, cut text): no other project visits these pages on a phone

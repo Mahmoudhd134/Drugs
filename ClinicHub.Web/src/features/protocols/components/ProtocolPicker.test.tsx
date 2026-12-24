@@ -19,7 +19,7 @@ import type {Protocol} from "../types.ts";
 import {ProtocolPicker} from "./ProtocolPicker.tsx";
 
 // The prescription's protocol picker: docs/features/protocols/tech.md "Frontend" (ProtocolPicker: name, line count, drug
-// names); texts from ar.ts / en.ts (protocols.*).
+// names); texts from locales/ar / locales/en (protocols.*).
 
 const renderPicker = (protocols: Protocol[], lang: "ar" | "en" = "ar") => {
     server.use(...protocolsHandlers(protocols));

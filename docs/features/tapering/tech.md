@@ -91,7 +91,7 @@ Invalid schedules return 400 `invalidDosing`.
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[TAPER](../../testing/test-catalog.md#taper--tapering-schedules); a change here adds or fixes its cases and tests.
+[TAPER](../../testing/catalog/taper.md); a change here adds or fixes its cases and tests.
 
 | Level | Tests |
 |---|---|

@@ -70,7 +70,7 @@ with the navigation name (e.g. `Drugs.DefaultDosing_Frequency`). All fields opti
 - `components/DosingText.tsx`: renders the sentence (`dir="rtl"`, aligned with the interface direction).
 
 ### i18n
-- UI labels: `dosing.*` in `en.ts` and `ar.ts` (normal translations).
+- UI labels: `dosing.*` in `locales/en/` and `locales/ar/` (normal translations).
 - Prescription wording: `i18n/locales/rxTextAr.ts`, plugged into **both** locales as `rxText`.
   The output is Arabic in every interface language (business decision). It uses Arabic plural
   suffixes `_zero/_one/_two/_few/_many/_other` (CLDR Arabic, whole numbers by `n % 100`: few = `n % 100` in 3–10,
@@ -87,7 +87,7 @@ with the navigation name (e.g. `Drugs.DefaultDosing_Frequency`). All fields opti
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[DOSE](../../testing/test-catalog.md#dose--structured-dosing); a change here adds or fixes its cases and tests.
+[DOSE](../../testing/catalog/dose.md); a change here adds or fixes its cases and tests.
 
 | Level | Tests |
 |---|---|

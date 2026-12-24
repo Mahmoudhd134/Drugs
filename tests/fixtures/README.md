@@ -1,7 +1,7 @@
 # Test fixtures
 
 Data files shared by the backend and frontend tests. Expected values come from the docs (feature `tech.md` /
-`business.md` and the [test catalog](../../docs/testing/test-catalog.md)), never from running the app.
+`business.md` and the [test catalog](../../docs/testing/catalog/README.md)), never from running the app.
 
 ## `dosing-cases.json`: dosing and taper rule parity
 
@@ -94,3 +94,14 @@ number: those are binding or API rules, proved by the integration tests. Invisib
 An item in a row's `layout` may hold `align` (TPL-738): `right`, `center`, `left` or `null` keep on a manual input, a function and a static text; any other string answers `templateLayoutInvalid` on `items[i].align`, after that item's font and before the calibration; on the prescription text or an unknown kind it's dropped before the rules.
 
 A row's `layout` may hold `calibration` (`{ "xMm": 2, "yMm": -1.5 }`, or `null`, which reads as 0, 0; a row without it reads the same), and `errors` names `calibration.xMm`, `calibration.yMm` after the items' errors: all of rule 9 (X null, then Y null), then all of rule 10 (X out of range, then Y). A number in it may be `null`: both sides hold that rule. These rules run whatever the item count, so the rows over 50 items (TPL-724) answer `templateTooManyItems`, then calibration's.
+
+## `permissions.json`: the agreed permissions
+
+The permission keys exist twice (C# `Permissions`, TypeScript `features/access/permissions.ts`), and the clinic's words for them stand in `PermissionWords`
+([foundation tech](../../docs/features/foundation/tech.md#features-permissions-words)). `keys` is every registered key in order, the 11 of an ordinary clinic first. `words` are
+the 35 base permissions as a clinic reads them, in order: `group`, the `keys` a word stands for, and the ready roles it is `suggestedFor`.
+
+- **xUnit**: `AgreedPermissions` reads it for the unit tests (ACT-002 to ACT-007) and, linked, for the integration tests (the ready roles of a trial clinic, ACT-020 to ACT-027).
+- **Vitest**: `features/access/permissionKeys.test.ts` (ACT-006) and `i18n/locales/permissionWords.test.ts` (ACT-005).
+
+A new permission is added here from the docs, together with its cases.

@@ -1,0 +1,7 @@
+# Fixture catalog (traceability self-test)
+
+| ID | Case | P | Level | Source |
+|---|---|---|---|---|
+| FIX-001 | Given a, when b, then c | P0 | api | x |
+| FIX-002 | Given a unit rule | P1 | unit | x |
+| FIX-003 | Given a server rule shown in the browser | P2 | api+e2e | x |

@@ -12,7 +12,7 @@ export const SimpleLayout = () => {
     const {status} = useAuth();
 
     return (
-        <Box sx={{minHeight: "100vh", bgcolor: "background.default"}}>
+        <Box sx={{minHeight: "calc(100vh - var(--trial-strip-height, 0px))", bgcolor: "background.default"}}>
             <AppBar position="static" color="inherit" elevation={0} sx={{borderBottom: 1, borderColor: "divider"}}>
                 <Toolbar>
                     <Box component="img" src="/drug.png" alt="" sx={{width: 28, height: 28, marginInlineEnd: 1.5}}/>

@@ -1,7 +1,7 @@
 /**
  * The expected UI texts, written out (never imported from the locale files, so a changed message fails a test).
- * Source: the messages of the business docs and the test catalog (docs/testing/test-catalog.md), which quote
- * `ar.ts` and `en.ts`; plain UI labels (buttons, titles) as the locale files have them. A name inside a message sits
+ * Source: the messages of the business docs and the test catalog (docs/testing/catalog/), which quote
+ * `locales/ar` and `locales/en`; plain UI labels (buttons, titles) as the locale files have them. A name inside a message sits
  * in the bidi isolates U+2068/U+2069 (catalog "How to read it").
  */
 export type Lang = "ar" | "en";
@@ -62,6 +62,7 @@ const ar = {
     platform: "إدارة المنصة",
     template: "العيادة النموذجية",
     account: "الحساب",
+    moreOfMenu: "المزيد",
     switchContext: "تبديل العيادة",
     logout: "تسجيل الخروج",
     retry: "إعادة المحاولة",
@@ -203,6 +204,7 @@ const en: Texts = {
     platform: "Platform admin",
     template: "Template clinic",
     account: "Account",
+    moreOfMenu: "More",
     switchContext: "Switch clinic",
     logout: "Log out",
     retry: "Retry",

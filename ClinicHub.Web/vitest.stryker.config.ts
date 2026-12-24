@@ -16,6 +16,12 @@ const pureLogicTests = [
     'src/features/drugs/pages/drugListParams.test.ts',
     'src/features/printTemplates/{layout,unsavedGuard,functions,printHtml,pagination,dragGeometry,layoutHistory,testPrintSample}.test.ts',
     'src/features/attachments/functions.test.ts',
+    'src/ui/theme/derive.test.ts',
+    'src/features/roles/wordChoice.test.ts',
+    'src/ui/text/direction.test.ts',
+    'src/ui/field/{digits,days}.test.ts',
+    'src/features/foundation/look/{letter,choice,firstPaint,kept}.test.ts',
+    'src/features/foundation/contract/formatAmount.test.ts',
 ]
 
 // The Vitest run of StrykerJS: the app's test set-up, without the tests that read files outside ClinicHub.Web (Stryker

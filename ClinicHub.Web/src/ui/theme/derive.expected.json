@@ -1,0 +1,2683 @@
+{
+ "full": [
+  {
+   "choices": {
+    "colour": "#07495d",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#cde4ee",
+     "bar-count": "#07495d",
+     "bar-focus": "#114f63",
+     "bar-lift": "#ffffff",
+     "brand": "#07495d",
+     "edge": "#738085",
+     "focus": "#114f63",
+     "ground": "#eff3f4",
+     "ground-top": "#cde4ee",
+     "ink": "#162125",
+     "ink-soft": "#4f5b60",
+     "line": "#e2e7ea",
+     "main": "#07495d",
+     "main-edge": "#447d93",
+     "main-hover": "#1d586d",
+     "main-ink": "#114f63",
+     "main-press": "#033b4c",
+     "main-soft": "#d2ebf6",
+     "main-soft-strong": "#b0daec",
+     "on-bar": "#162125",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#114f63",
+     "on-bar-soft": "#4f5b60",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#e7edef",
+     "surface": "#ffffff",
+     "surface-quiet": "#f7f9fa"
+    },
+    "dark": {
+     "bar": "#12242c",
+     "bar-count": "#8ec8df",
+     "bar-focus": "#a4dff6",
+     "bar-lift": "#222d31",
+     "brand": "#07495d",
+     "edge": "#87949a",
+     "focus": "#a4dff6",
+     "ground": "#0f191d",
+     "ground-top": "#12242c",
+     "ink": "#ebf2f5",
+     "ink-soft": "#b7c4ca",
+     "line": "#323e42",
+     "main": "#8ec8df",
+     "main-edge": "#6ba5bb",
+     "main-hover": "#9ad5ec",
+     "main-ink": "#a4dff6",
+     "main-press": "#80b9d1",
+     "main-soft": "#23424e",
+     "main-soft-strong": "#235466",
+     "on-bar": "#ebf2f5",
+     "on-bar-count": "#001e29",
+     "on-bar-lift": "#a4dff6",
+     "on-bar-soft": "#b7c4ca",
+     "on-brand": "#ffffff",
+     "on-main": "#001e29",
+     "sunk": "#141f23",
+     "surface": "#222d31",
+     "surface-quiet": "#1a2529"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بهذا اللون نهارًا، وبدرجة أفتح منه ليلًا.",
+     "en": "Buttons use this colour by day and a lighter shade of it at night.",
+     "kind": "as-given",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#8d1c4c",
+    "topBar": "dark",
+    "corners": "very",
+    "font": "rubik"
+   },
+   "theme": {
+    "light": {
+     "bar": "#481829",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#653343",
+     "brand": "#8d1c4c",
+     "edge": "#8b787d",
+     "focus": "#6a0034",
+     "ground": "#f5f1f2",
+     "ground-top": "#e5dddf",
+     "ink": "#2b191e",
+     "ink-soft": "#634f54",
+     "line": "#ebe4e6",
+     "main": "#6e113a",
+     "main-edge": "#9a5c6f",
+     "main-hover": "#802448",
+     "main-ink": "#6a0034",
+     "main-press": "#5d002d",
+     "main-soft": "#e6daee",
+     "main-soft-strong": "#d7c3e4",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#481829",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e6cdd3",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#f0eaeb",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f8"
+    },
+    "dark": {
+     "bar": "#3a0b1d",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#562536",
+     "brand": "#8d1c4c",
+     "edge": "#a38a91",
+     "focus": "#fde6ec",
+     "ground": "#201317",
+     "ground-top": "#351620",
+     "ink": "#f6eef0",
+     "ink-soft": "#cbb9be",
+     "line": "#4c343b",
+     "main": "#e6c8d0",
+     "main-edge": "#cb889c",
+     "main-hover": "#f3d5dd",
+     "main-ink": "#fde6ec",
+     "main-press": "#d7bac1",
+     "main-soft": "#4d3f55",
+     "main-soft-strong": "#584365",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#3a0b1d",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e6cdd3",
+     "on-brand": "#ffffff",
+     "on-main": "#28131a",
+     "sunk": "#27181c",
+     "surface": "#38242a",
+     "surface-quiet": "#2f1e22"
+    },
+    "both": {
+     "font": "Rubik, system-ui, sans-serif",
+     "radius-control": "16px",
+     "radius-field": "16px",
+     "radius-inner": "20px",
+     "radius-mark": "10px",
+     "radius-sheet": "36px",
+     "radius-surface": "28px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «الحساسية والخطر»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Allergy and danger”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "danger"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#00e3ff",
+    "topBar": "light",
+    "corners": "slight",
+    "font": "rubik"
+   },
+   "theme": {
+    "light": {
+     "bar": "#c2e7ef",
+     "bar-count": "#04707e",
+     "bar-focus": "#00515d",
+     "bar-lift": "#ffffff",
+     "brand": "#00e3ff",
+     "edge": "#6d8286",
+     "focus": "#00515d",
+     "ground": "#eff3f4",
+     "ground-top": "#c2e7ef",
+     "ink": "#0b2327",
+     "ink-soft": "#475d61",
+     "line": "#e1e8e9",
+     "main": "#04707e",
+     "main-edge": "#237f8d",
+     "main-hover": "#0e8191",
+     "main-ink": "#00515d",
+     "main-press": "#01606d",
+     "main-soft": "#d0ecf1",
+     "main-soft-strong": "#addce5",
+     "on-bar": "#0b2327",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#00515d",
+     "on-bar-soft": "#475d61",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#e7edee",
+     "surface": "#ffffff",
+     "surface-quiet": "#f6f9f9"
+    },
+    "dark": {
+     "bar": "#01272d",
+     "bar-count": "#59d1e5",
+     "bar-focus": "#99e2f0",
+     "bar-lift": "#162f34",
+     "brand": "#00e3ff",
+     "edge": "#7c989d",
+     "focus": "#99e2f0",
+     "ground": "#0a1a1d",
+     "ground-top": "#01272d",
+     "ink": "#ebf3f4",
+     "ink-soft": "#b2c5c9",
+     "line": "#244146",
+     "main": "#59d1e5",
+     "main-edge": "#54aab9",
+     "main-hover": "#67def3",
+     "main-ink": "#99e2f0",
+     "main-press": "#48c2d6",
+     "main-soft": "#204349",
+     "main-soft-strong": "#1d565f",
+     "on-bar": "#ebf3f4",
+     "on-bar-count": "#011f24",
+     "on-bar-lift": "#99e2f0",
+     "on-bar-soft": "#b2c5c9",
+     "on-brand": "#000000",
+     "on-main": "#011f24",
+     "sunk": "#0d2024",
+     "surface": "#162f34",
+     "surface-quiet": "#12272b"
+    },
+    "both": {
+     "font": "Rubik, system-ui, sans-serif",
+     "radius-control": "6px",
+     "radius-field": "6px",
+     "radius-inner": "8px",
+     "radius-mark": "4px",
+     "radius-sheet": "14px",
+     "radius-surface": "10px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#c8102e",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#4a1919",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#673332",
+     "brand": "#c8102e",
+     "edge": "#8c7877",
+     "focus": "#6e0013",
+     "ground": "#f5f1f1",
+     "ground-top": "#e6dddd",
+     "ink": "#2c1918",
+     "ink-soft": "#64504f",
+     "line": "#ebe5e4",
+     "main": "#72111b",
+     "main-edge": "#9d5d5b",
+     "main-hover": "#842429",
+     "main-ink": "#6e0013",
+     "main-press": "#61000f",
+     "main-soft": "#ddd8d7",
+     "main-soft-strong": "#d1caca",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#4a1919",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e8cdcb",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#f0eaea",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f7"
+    },
+    "dark": {
+     "bar": "#3c0b0e",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#592626",
+     "brand": "#c8102e",
+     "edge": "#a58b89",
+     "focus": "#ffe6e5",
+     "ground": "#211312",
+     "ground-top": "#361716",
+     "ink": "#f7efee",
+     "ink-soft": "#ccb9b8",
+     "line": "#4d3433",
+     "main": "#e8c9c7",
+     "main-edge": "#ce8986",
+     "main-hover": "#f5d6d3",
+     "main-ink": "#ffe6e5",
+     "main-press": "#d9bbb9",
+     "main-soft": "#484443",
+     "main-soft-strong": "#514b4b",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#3c0b0e",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e8cdcb",
+     "on-brand": "#ffffff",
+     "on-main": "#291413",
+     "sunk": "#281817",
+     "surface": "#392423",
+     "surface-quiet": "#2f1e1d"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «الحساسية والخطر»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Allergy and danger”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "danger"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#808080",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "rubik"
+   },
+   "theme": {
+    "light": {
+     "bar": "#dce0e1",
+     "bar-count": "#292f30",
+     "bar-focus": "#41494c",
+     "bar-lift": "#ffffff",
+     "brand": "#808080",
+     "edge": "#7b7e7f",
+     "focus": "#41494c",
+     "ground": "#f0f2f3",
+     "ground-top": "#dce0e1",
+     "ink": "#1e1f20",
+     "ink-soft": "#535657",
+     "line": "#e4e7e7",
+     "main": "#292f30",
+     "main-edge": "#677173",
+     "main-hover": "#373d3e",
+     "main-ink": "#41494c",
+     "main-press": "#1d2324",
+     "main-soft": "#d7e2e5",
+     "main-soft-strong": "#c4ced1",
+     "on-bar": "#1e1f20",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#41494c",
+     "on-bar-soft": "#535657",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#e9eced",
+     "surface": "#ffffff",
+     "surface-quiet": "#f6f9f9"
+    },
+    "dark": {
+     "bar": "#1f2223",
+     "bar-count": "#e2e9eb",
+     "bar-focus": "#d9e3e6",
+     "bar-lift": "#292b2c",
+     "brand": "#808080",
+     "edge": "#909293",
+     "focus": "#d9e3e6",
+     "ground": "#161818",
+     "ground-top": "#1f2223",
+     "ink": "#eff1f2",
+     "ink-soft": "#bfc2c3",
+     "line": "#3a3c3c",
+     "main": "#e2e9eb",
+     "main-edge": "#96a0a3",
+     "main-hover": "#eff7f8",
+     "main-ink": "#d9e3e6",
+     "main-press": "#d4dbdc",
+     "main-soft": "#363f41",
+     "main-soft-strong": "#464f51",
+     "on-bar": "#eff1f2",
+     "on-bar-count": "#171c1d",
+     "on-bar-lift": "#d9e3e6",
+     "on-bar-soft": "#bfc2c3",
+     "on-brand": "#000000",
+     "on-main": "#171c1d",
+     "sunk": "#1b1d1e",
+     "surface": "#292b2c",
+     "surface-quiet": "#222424"
+    },
+    "both": {
+     "font": "Rubik, system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون بلا درجة واضحة، فالأزرار بلون محايد لتظهر جيدًا.",
+     "en": "This colour has no clear hue, so buttons are neutral and stand out.",
+     "kind": "neutral",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#001f3f",
+    "topBar": "dark",
+    "corners": "slight",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#1e2d3d",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#374658",
+     "brand": "#001f3f",
+     "edge": "#767e88",
+     "focus": "#294a6d",
+     "ground": "#f0f2f5",
+     "ground-top": "#d3e1f3",
+     "ink": "#192027",
+     "ink-soft": "#515962",
+     "line": "#e3e7eb",
+     "main": "#163658",
+     "main-edge": "#55779d",
+     "main-hover": "#254569",
+     "main-ink": "#294a6d",
+     "main-press": "#08294a",
+     "main-soft": "#d2e1f4",
+     "main-soft-strong": "#bcd5f3",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#1e2d3d",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#ced5de",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#e9ecf0",
+     "surface": "#ffffff",
+     "surface-quiet": "#f7f8fa"
+    },
+    "dark": {
+     "bar": "#122030",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#2a394a",
+     "brand": "#001f3f",
+     "edge": "#8a939d",
+     "focus": "#e2eefc",
+     "ground": "#11181f",
+     "ground-top": "#18232f",
+     "ink": "#edf1f7",
+     "ink-soft": "#b9c2cd",
+     "line": "#353c45",
+     "main": "#b2c7da",
+     "main-edge": "#7b9fc7",
+     "main-hover": "#bfd4e7",
+     "main-ink": "#e2eefc",
+     "main-press": "#a4b9cb",
+     "main-soft": "#2d3f53",
+     "main-soft-strong": "#344f6d",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#122030",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#ced5de",
+     "on-brand": "#ffffff",
+     "on-main": "#0c1c2a",
+     "sunk": "#171e25",
+     "surface": "#242b33",
+     "surface-quiet": "#1d242c"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "6px",
+     "radius-field": "6px",
+     "radius-inner": "8px",
+     "radius-mark": "4px",
+     "radius-sheet": "14px",
+     "radius-surface": "10px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#ffffff",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#dce0e1",
+     "bar-count": "#292f30",
+     "bar-focus": "#41494c",
+     "bar-lift": "#ffffff",
+     "brand": "#ffffff",
+     "edge": "#7b7e7f",
+     "focus": "#41494c",
+     "ground": "#f0f2f3",
+     "ground-top": "#dce0e1",
+     "ink": "#1e1f20",
+     "ink-soft": "#535657",
+     "line": "#e4e7e7",
+     "main": "#292f30",
+     "main-edge": "#677173",
+     "main-hover": "#373d3e",
+     "main-ink": "#41494c",
+     "main-press": "#1d2324",
+     "main-soft": "#d7e2e5",
+     "main-soft-strong": "#c4ced1",
+     "on-bar": "#1e1f20",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#41494c",
+     "on-bar-soft": "#535657",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#e9eced",
+     "surface": "#ffffff",
+     "surface-quiet": "#f6f9f9"
+    },
+    "dark": {
+     "bar": "#1f2223",
+     "bar-count": "#e2e9eb",
+     "bar-focus": "#d9e3e6",
+     "bar-lift": "#292b2c",
+     "brand": "#ffffff",
+     "edge": "#909293",
+     "focus": "#d9e3e6",
+     "ground": "#161818",
+     "ground-top": "#1f2223",
+     "ink": "#eff1f2",
+     "ink-soft": "#bfc2c3",
+     "line": "#3a3c3c",
+     "main": "#e2e9eb",
+     "main-edge": "#96a0a3",
+     "main-hover": "#eff7f8",
+     "main-ink": "#d9e3e6",
+     "main-press": "#d4dbdc",
+     "main-soft": "#363f41",
+     "main-soft-strong": "#464f51",
+     "on-bar": "#eff1f2",
+     "on-bar-count": "#171c1d",
+     "on-bar-lift": "#d9e3e6",
+     "on-bar-soft": "#bfc2c3",
+     "on-brand": "#000000",
+     "on-main": "#171c1d",
+     "sunk": "#1b1d1e",
+     "surface": "#292b2c",
+     "surface-quiet": "#222424"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون بلا درجة واضحة، فالأزرار بلون محايد لتظهر جيدًا.",
+     "en": "This colour has no clear hue, so buttons are neutral and stand out.",
+     "kind": "neutral",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#000000",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#282c2d",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#424647",
+     "brand": "#000000",
+     "edge": "#7b7e7f",
+     "focus": "#41494c",
+     "ground": "#f0f2f3",
+     "ground-top": "#dce0e1",
+     "ink": "#1e1f20",
+     "ink-soft": "#535657",
+     "line": "#e4e7e7",
+     "main": "#292f30",
+     "main-edge": "#677173",
+     "main-hover": "#373d3e",
+     "main-ink": "#41494c",
+     "main-press": "#1d2324",
+     "main-soft": "#d7e2e5",
+     "main-soft-strong": "#c4ced1",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#282c2d",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#d2d4d5",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#e9eced",
+     "surface": "#ffffff",
+     "surface-quiet": "#f6f9f9"
+    },
+    "dark": {
+     "bar": "#1c2021",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#35393a",
+     "brand": "#000000",
+     "edge": "#909293",
+     "focus": "#d9e3e6",
+     "ground": "#161818",
+     "ground-top": "#1f2223",
+     "ink": "#eff1f2",
+     "ink-soft": "#bfc2c3",
+     "line": "#3a3c3c",
+     "main": "#e2e9eb",
+     "main-edge": "#96a0a3",
+     "main-hover": "#eff7f8",
+     "main-ink": "#d9e3e6",
+     "main-press": "#d4dbdc",
+     "main-soft": "#363f41",
+     "main-soft-strong": "#464f51",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#1c2021",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#d2d4d5",
+     "on-brand": "#ffffff",
+     "on-main": "#171c1d",
+     "sunk": "#1b1d1e",
+     "surface": "#292b2c",
+     "surface-quiet": "#222424"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون بلا درجة واضحة، فالأزرار بلون محايد لتظهر جيدًا.",
+     "en": "This colour has no clear hue, so buttons are neutral and stand out.",
+     "kind": "neutral",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#e8710a",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#e5deda",
+     "bar-count": "#7a420a",
+     "bar-focus": "#5b2700",
+     "bar-lift": "#ffffff",
+     "brand": "#e8710a",
+     "edge": "#8a7a71",
+     "focus": "#5b2700",
+     "ground": "#f5f1ef",
+     "ground-top": "#e5deda",
+     "ink": "#2b1b12",
+     "ink-soft": "#625148",
+     "line": "#ebe5e2",
+     "main": "#7a420a",
+     "main-edge": "#996342",
+     "main-hover": "#8b521f",
+     "main-ink": "#5b2700",
+     "main-press": "#683602",
+     "main-soft": "#e3dfdc",
+     "main-soft-strong": "#d1cbc7",
+     "on-bar": "#2b1b12",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#5b2700",
+     "on-bar-soft": "#625148",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#efeae8",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f7"
+    },
+    "dark": {
+     "bar": "#341a09",
+     "bar-count": "#fad5c0",
+     "bar-focus": "#ffe8db",
+     "bar-lift": "#38261c",
+     "brand": "#e8710a",
+     "edge": "#a38d81",
+     "focus": "#ffe8db",
+     "ground": "#20140e",
+     "ground-top": "#341a09",
+     "ink": "#f6efec",
+     "ink-soft": "#cebdb4",
+     "line": "#4b362a",
+     "main": "#fad5c0",
+     "main-edge": "#c98f6d",
+     "main-hover": "#ffe5d7",
+     "main-ink": "#ffe8db",
+     "main-press": "#ebc7b2",
+     "main-soft": "#484442",
+     "main-soft-strong": "#514c49",
+     "on-bar": "#f6efec",
+     "on-bar-count": "#2b1406",
+     "on-bar-lift": "#ffe8db",
+     "on-bar-soft": "#cebdb4",
+     "on-brand": "#000000",
+     "on-main": "#2b1406",
+     "sunk": "#271912",
+     "surface": "#38261c",
+     "surface-quiet": "#2e1f17"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#ff8c00",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#442100",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#623a17",
+     "brand": "#ff8c00",
+     "edge": "#897a6f",
+     "focus": "#562b00",
+     "ground": "#f4f1ef",
+     "ground-top": "#e4deda",
+     "ink": "#2a1c10",
+     "ink-soft": "#625247",
+     "line": "#eae5e2",
+     "main": "#7a420a",
+     "main-edge": "#97653d",
+     "main-hover": "#8b521f",
+     "main-ink": "#562b00",
+     "main-press": "#683602",
+     "main-soft": "#f0dbcd",
+     "main-soft-strong": "#e6c5ad",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#442100",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e4d0c1",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#efebe7",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f7"
+    },
+    "dark": {
+     "bar": "#331700",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#542d07",
+     "brand": "#ff8c00",
+     "edge": "#a18e7f",
+     "focus": "#fee8d9",
+     "ground": "#1f150d",
+     "ground-top": "#331b06",
+     "ink": "#f6f0eb",
+     "ink-soft": "#cabbb0",
+     "line": "#4a3729",
+     "main": "#f1d9c8",
+     "main-edge": "#c79169",
+     "main-hover": "#fee6d5",
+     "main-ink": "#fee8d9",
+     "main-press": "#e2cab9",
+     "main-soft": "#4e4239",
+     "main-soft-strong": "#5f4735",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#331700",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e4d0c1",
+     "on-brand": "#000000",
+     "on-main": "#271609",
+     "sunk": "#261a11",
+     "surface": "#37271b",
+     "surface-quiet": "#2d2016"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «نداء الدكتور»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Doctor’s call”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "call"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#2e7d32",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#d0e7cf",
+     "bar-count": "#024b0c",
+     "bar-focus": "#003605",
+     "bar-lift": "#ffffff",
+     "brand": "#2e7d32",
+     "edge": "#758274",
+     "focus": "#003605",
+     "ground": "#f0f3f0",
+     "ground-top": "#d0e7cf",
+     "ink": "#162316",
+     "ink-soft": "#4f5d4f",
+     "line": "#e4e8e3",
+     "main": "#024b0c",
+     "main-edge": "#527f51",
+     "main-hover": "#065c13",
+     "main-ink": "#003605",
+     "main-press": "#013c08",
+     "main-soft": "#d4e5d3",
+     "main-soft-strong": "#bfdcbe",
+     "on-bar": "#162316",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#003605",
+     "on-bar-soft": "#4f5d4f",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#e9ede9",
+     "surface": "#ffffff",
+     "surface-quiet": "#f7f9f7"
+    },
+    "dark": {
+     "bar": "#112811",
+     "bar-count": "#b6deb5",
+     "bar-focus": "#cffbce",
+     "bar-lift": "#212f21",
+     "brand": "#2e7d32",
+     "edge": "#879786",
+     "focus": "#cffbce",
+     "ground": "#111a11",
+     "ground-top": "#112811",
+     "ink": "#edf2ed",
+     "ink-soft": "#b9c5b9",
+     "line": "#314031",
+     "main": "#b6deb5",
+     "main-edge": "#7ba97a",
+     "main-hover": "#c3ebc1",
+     "main-ink": "#cffbce",
+     "main-press": "#a8cfa7",
+     "main-soft": "#3b4a3b",
+     "main-soft-strong": "#385638",
+     "on-bar": "#edf2ed",
+     "on-bar-count": "#0c200c",
+     "on-bar-lift": "#cffbce",
+     "on-bar-soft": "#b9c5b9",
+     "on-brand": "#ffffff",
+     "on-main": "#0c200c",
+     "sunk": "#152015",
+     "surface": "#212f21",
+     "surface-quiet": "#1b271b"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#1b8a5a",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#073420",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#254f39",
+     "brand": "#1b8a5a",
+     "edge": "#728278",
+     "focus": "#02351f",
+     "ground": "#f0f3f1",
+     "ground-top": "#cae8d6",
+     "ink": "#12241a",
+     "ink-soft": "#4c5d53",
+     "line": "#e3e8e5",
+     "main": "#004c0e",
+     "main-edge": "#41815f",
+     "main-hover": "#025d14",
+     "main-ink": "#02351f",
+     "main-press": "#003c0a",
+     "main-soft": "#d0e6d8",
+     "main-soft-strong": "#b8ddc7",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#073420",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#c8d9ce",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#e8edea",
+     "surface": "#ffffff",
+     "surface-quiet": "#f7f9f8"
+    },
+    "dark": {
+     "bar": "#002715",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#17412c",
+     "brand": "#1b8a5a",
+     "edge": "#83988b",
+     "focus": "#c3fddb",
+     "ground": "#0e1b13",
+     "ground-top": "#082919",
+     "ink": "#ecf3ef",
+     "ink-soft": "#b6c6bc",
+     "line": "#2e4136",
+     "main": "#aae0c0",
+     "main-edge": "#6cac88",
+     "main-hover": "#b7edcd",
+     "main-ink": "#c3fddb",
+     "main-press": "#9cd1b2",
+     "main-soft": "#3b4941",
+     "main-soft-strong": "#385444",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#002715",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#c8d9ce",
+     "on-brand": "#000000",
+     "on-main": "#042113",
+     "sunk": "#122118",
+     "surface": "#1d2f25",
+     "surface-quiet": "#17271e"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#1a56db",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#d2e0fb",
+     "bar-count": "#0f3ca1",
+     "bar-focus": "#072e84",
+     "bar-lift": "#ffffff",
+     "brand": "#1a56db",
+     "edge": "#767e8d",
+     "focus": "#072e84",
+     "ground": "#f0f2f5",
+     "ground-top": "#d2e0fb",
+     "ink": "#171f2e",
+     "ink-soft": "#515968",
+     "line": "#e4e6eb",
+     "main": "#0f3ca1",
+     "main-edge": "#5a74a7",
+     "main-hover": "#1f4db3",
+     "main-ink": "#072e84",
+     "main-press": "#012c90",
+     "main-soft": "#cfdaee",
+     "main-soft-strong": "#c1d3f4",
+     "on-bar": "#171f2e",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#072e84",
+     "on-bar-soft": "#515968",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#e9ecf0",
+     "surface": "#ffffff",
+     "surface-quiet": "#f7f8fa"
+    },
+    "dark": {
+     "bar": "#15213a",
+     "bar-count": "#bad2ff",
+     "bar-focus": "#e5edfd",
+     "bar-lift": "#222b3b",
+     "brand": "#1a56db",
+     "edge": "#8892a6",
+     "focus": "#e5edfd",
+     "ground": "#121722",
+     "ground-top": "#15213a",
+     "ink": "#eef1f7",
+     "ink-soft": "#bac2d0",
+     "line": "#323c4f",
+     "main": "#bad2ff",
+     "main-edge": "#829fd4",
+     "main-hover": "#cddfff",
+     "main-ink": "#e5edfd",
+     "main-press": "#a3c3ff",
+     "main-soft": "#313d53",
+     "main-soft-strong": "#3c4d6e",
+     "on-bar": "#eef1f7",
+     "on-bar-count": "#0f1a2f",
+     "on-bar-lift": "#e5edfd",
+     "on-bar-soft": "#bac2d0",
+     "on-brand": "#ffffff",
+     "on-main": "#0f1a2f",
+     "sunk": "#161d29",
+     "surface": "#222b3b",
+     "surface-quiet": "#1c2331"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «المتصل والحجز»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Caller and booking”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "caller"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#6a1b9a",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#361f48",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#503964",
+     "brand": "#6a1b9a",
+     "edge": "#817a89",
+     "focus": "#5e2884",
+     "ground": "#f3f1f4",
+     "ground-top": "#e7d9f5",
+     "ink": "#231b2a",
+     "ink-soft": "#5a5162",
+     "line": "#e8e5ea",
+     "main": "#6a1b9a",
+     "main-edge": "#7f6498",
+     "main-hover": "#7a30ac",
+     "main-ink": "#5e2884",
+     "main-press": "#5c008a",
+     "main-soft": "#e5dbef",
+     "main-soft-strong": "#d5c4e6",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#361f48",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#dacfe4",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#edeaef",
+     "surface": "#ffffff",
+     "surface-quiet": "#f9f8fa"
+    },
+    "dark": {
+     "bar": "#29133a",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#432c56",
+     "brand": "#6a1b9a",
+     "edge": "#978da1",
+     "focus": "#f3e8fd",
+     "ground": "#1a141f",
+     "ground-top": "#281b34",
+     "ink": "#f2eff5",
+     "ink-soft": "#c2bbca",
+     "line": "#41374a",
+     "main": "#e1c2fe",
+     "main-edge": "#ad90c8",
+     "main-hover": "#e9d4fd",
+     "main-ink": "#f3e8fd",
+     "main-press": "#d8adfe",
+     "main-soft": "#4b3f57",
+     "main-soft-strong": "#564466",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#29133a",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#dacfe4",
+     "on-brand": "#ffffff",
+     "on-main": "#20142b",
+     "sunk": "#201a27",
+     "surface": "#2f2637",
+     "surface-quiet": "#27202e"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بهذا اللون نهارًا، وبدرجة أفتح منه ليلًا.",
+     "en": "Buttons use this colour by day and a lighter shade of it at night.",
+     "kind": "as-given",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#d81b60",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#e5ddde",
+     "bar-count": "#701030",
+     "bar-focus": "#6b022b",
+     "bar-lift": "#ffffff",
+     "brand": "#d81b60",
+     "edge": "#8b787b",
+     "focus": "#6b022b",
+     "ground": "#f5f1f1",
+     "ground-top": "#e5ddde",
+     "ink": "#2c191c",
+     "ink-soft": "#644f52",
+     "line": "#ebe4e5",
+     "main": "#701030",
+     "main-edge": "#9c5c68",
+     "main-hover": "#82233e",
+     "main-ink": "#6b022b",
+     "main-press": "#5e0224",
+     "main-soft": "#e6daee",
+     "main-soft-strong": "#d7c3e4",
+     "on-bar": "#2c191c",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#6b022b",
+     "on-bar-soft": "#644f52",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#f0eaeb",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f8"
+    },
+    "dark": {
+     "bar": "#35161d",
+     "bar-count": "#e7c8cd",
+     "bar-focus": "#fee6e9",
+     "bar-lift": "#392428",
+     "brand": "#d81b60",
+     "edge": "#a48a8e",
+     "focus": "#fee6e9",
+     "ground": "#201315",
+     "ground-top": "#35161d",
+     "ink": "#f7eff0",
+     "ink-soft": "#ccb9bc",
+     "line": "#4c3438",
+     "main": "#e7c8cd",
+     "main-edge": "#cd8894",
+     "main-hover": "#f4d5da",
+     "main-ink": "#fee6e9",
+     "main-press": "#d8babe",
+     "main-soft": "#4d3f55",
+     "main-soft-strong": "#584365",
+     "on-bar": "#f7eff0",
+     "on-bar-count": "#281317",
+     "on-bar-lift": "#fee6e9",
+     "on-bar-soft": "#ccb9bc",
+     "on-brand": "#ffffff",
+     "on-main": "#281317",
+     "sunk": "#28181b",
+     "surface": "#392428",
+     "surface-quiet": "#2f1e21"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «الحساسية والخطر»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Allergy and danger”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "danger"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#ffd600",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#352b01",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#524409",
+     "brand": "#ffd600",
+     "edge": "#827e6d",
+     "focus": "#433700",
+     "ground": "#f3f2ef",
+     "ground-top": "#e1e0d9",
+     "ink": "#241f0e",
+     "ink-soft": "#5d5847",
+     "line": "#e8e6e1",
+     "main": "#625100",
+     "main-edge": "#847435",
+     "main-hover": "#746000",
+     "main-ink": "#433700",
+     "main-press": "#524403",
+     "main-soft": "#dfd9c3",
+     "main-soft-strong": "#ddd3ae",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#352b01",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#dad4bf",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#edece7",
+     "surface": "#ffffff",
+     "surface-quiet": "#f9f8f6"
+    },
+    "dark": {
+     "bar": "#271f00",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#443700",
+     "brand": "#ffd600",
+     "edge": "#98927c",
+     "focus": "#fcedb4",
+     "ground": "#1a170b",
+     "ground-top": "#292101",
+     "ink": "#f3f1ea",
+     "ink-soft": "#c6c1b1",
+     "line": "#413c26",
+     "main": "#e8dfb9",
+     "main-edge": "#ac9b5c",
+     "main-hover": "#f5ecc6",
+     "main-ink": "#fcedb4",
+     "main-press": "#dad0ab",
+     "main-soft": "#494538",
+     "main-soft-strong": "#544d31",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#271f00",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#dad4bf",
+     "on-brand": "#000000",
+     "on-main": "#211a00",
+     "sunk": "#211d0e",
+     "surface": "#302b18",
+     "surface-quiet": "#272313"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «نداء الدكتور»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Doctor’s call”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "call"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#795548",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#e5dedb",
+     "bar-count": "#563326",
+     "bar-focus": "#4f2e22",
+     "bar-lift": "#ffffff",
+     "brand": "#795548",
+     "edge": "#857b77",
+     "focus": "#4f2e22",
+     "ground": "#f5f1f0",
+     "ground-top": "#e5dedb",
+     "ink": "#251d1a",
+     "ink-soft": "#5c5350",
+     "line": "#ebe5e3",
+     "main": "#563326",
+     "main-edge": "#8a6557",
+     "main-hover": "#664134",
+     "main-ink": "#4f2e22",
+     "main-press": "#47261a",
+     "main-soft": "#e3dedd",
+     "main-soft-strong": "#d1cac8",
+     "on-bar": "#251d1a",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#4f2e22",
+     "on-bar-soft": "#5c5350",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#f0eae8",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f7"
+    },
+    "dark": {
+     "bar": "#2b1e1a",
+     "bar-count": "#e2cbc3",
+     "bar-focus": "#ffe7df",
+     "bar-lift": "#312926",
+     "brand": "#795548",
+     "edge": "#998f8c",
+     "focus": "#ffe7df",
+     "ground": "#1d1513",
+     "ground-top": "#2b1e1a",
+     "ink": "#f6efec",
+     "ink-soft": "#cabfbc",
+     "line": "#423936",
+     "main": "#e2cbc3",
+     "main-edge": "#bc9486",
+     "main-hover": "#efd8d0",
+     "main-ink": "#ffe7df",
+     "main-press": "#d3bdb5",
+     "main-soft": "#484443",
+     "main-soft-strong": "#514c4a",
+     "on-bar": "#f6efec",
+     "on-bar-count": "#261610",
+     "on-bar-lift": "#ffe7df",
+     "on-bar-soft": "#cabfbc",
+     "on-brand": "#ffffff",
+     "on-main": "#261610",
+     "sunk": "#231b18",
+     "surface": "#312926",
+     "surface-quiet": "#29211e"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «الحساسية والخطر»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Allergy and danger”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "danger"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#607d8b",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#212d33",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#3a474e",
+     "brand": "#607d8b",
+     "edge": "#787f82",
+     "focus": "#304c59",
+     "ground": "#eff3f4",
+     "ground-top": "#d5e2e8",
+     "ink": "#1a2023",
+     "ink-soft": "#53595d",
+     "line": "#e2e7ea",
+     "main": "#4c6876",
+     "main-edge": "#5c7987",
+     "main-hover": "#5b7886",
+     "main-ink": "#304c59",
+     "main-press": "#3e5a67",
+     "main-soft": "#d3ebf6",
+     "main-soft-strong": "#b9d8e8",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#212d33",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#cfd5d8",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#e7ecef",
+     "surface": "#ffffff",
+     "surface-quiet": "#f7f9fa"
+    },
+    "dark": {
+     "bar": "#152127",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#2e3a40",
+     "brand": "#607d8b",
+     "edge": "#8c9397",
+     "focus": "#d8f2fe",
+     "ground": "#13181b",
+     "ground-top": "#1a2328",
+     "ink": "#ebf2f6",
+     "ink-soft": "#bbc2c6",
+     "line": "#363d40",
+     "main": "#a4c3d2",
+     "main-edge": "#83a1af",
+     "main-hover": "#b1d0df",
+     "main-ink": "#d8f2fe",
+     "main-press": "#96b5c4",
+     "main-soft": "#26414e",
+     "main-soft-strong": "#36515e",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#152127",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#cfd5d8",
+     "on-brand": "#000000",
+     "on-main": "#031e29",
+     "sunk": "#181e21",
+     "surface": "#262c2f",
+     "surface-quiet": "#1e2427"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#ff00ff",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#e3dee3",
+     "bar-count": "#992b98",
+     "bar-focus": "#701e6f",
+     "bar-lift": "#ffffff",
+     "brand": "#ff00ff",
+     "edge": "#867885",
+     "focus": "#701e6f",
+     "ground": "#f4f1f3",
+     "ground-top": "#e3dee3",
+     "ink": "#271a26",
+     "ink-soft": "#5e505d",
+     "line": "#e9e5e9",
+     "main": "#992b98",
+     "main-edge": "#8d5f8a",
+     "main-hover": "#ab3ea9",
+     "main-ink": "#701e6f",
+     "main-press": "#891788",
+     "main-soft": "#e5d2e3",
+     "main-soft-strong": "#dfc1dd",
+     "on-bar": "#271a26",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#701e6f",
+     "on-bar-soft": "#5e505d",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#eeeaee",
+     "surface": "#ffffff",
+     "surface-quiet": "#f9f8f9"
+    },
+    "dark": {
+     "bar": "#2e182e",
+     "bar-count": "#e4c6e2",
+     "bar-focus": "#fee3fc",
+     "bar-lift": "#342533",
+     "brand": "#ff00ff",
+     "edge": "#9d8b9c",
+     "focus": "#fee3fc",
+     "ground": "#1d141d",
+     "ground-top": "#2e182e",
+     "ink": "#f4eff4",
+     "ink-soft": "#c7b9c6",
+     "line": "#463545",
+     "main": "#e4c6e2",
+     "main-edge": "#bc8cb9",
+     "main-hover": "#f1d3ef",
+     "main-ink": "#fee3fc",
+     "main-press": "#d5b8d3",
+     "main-soft": "#523d50",
+     "main-soft-strong": "#5f415e",
+     "on-bar": "#f4eff4",
+     "on-bar-count": "#261225",
+     "on-bar-lift": "#fee3fc",
+     "on-bar-soft": "#c7b9c6",
+     "on-brand": "#000000",
+     "on-main": "#261225",
+     "sunk": "#241923",
+     "surface": "#342533",
+     "surface-quiet": "#2b1e2a"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#c2185b",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#491826",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#66323f",
+     "brand": "#c2185b",
+     "edge": "#8b787c",
+     "focus": "#6c002d",
+     "ground": "#f5f1f1",
+     "ground-top": "#e5dddf",
+     "ink": "#2c191d",
+     "ink-soft": "#634f53",
+     "line": "#ebe4e5",
+     "main": "#701033",
+     "main-edge": "#9b5c6a",
+     "main-hover": "#822341",
+     "main-ink": "#6c002d",
+     "main-press": "#5f0027",
+     "main-soft": "#e6daee",
+     "main-soft-strong": "#d7c3e4",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#491826",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e7cdd1",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#f0eaeb",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f8"
+    },
+    "dark": {
+     "bar": "#3a0b1a",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#572532",
+     "brand": "#c2185b",
+     "edge": "#a48a8f",
+     "focus": "#fee6ea",
+     "ground": "#201316",
+     "ground-top": "#35161e",
+     "ink": "#f6eff0",
+     "ink-soft": "#ccb9bc",
+     "line": "#4c3439",
+     "main": "#e6c8ce",
+     "main-edge": "#cc8897",
+     "main-hover": "#f4d5da",
+     "main-ink": "#fee6ea",
+     "main-press": "#d8babf",
+     "main-soft": "#4d3f55",
+     "main-soft-strong": "#584365",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#3a0b1a",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e7cdd1",
+     "on-brand": "#ffffff",
+     "on-main": "#281318",
+     "sunk": "#28181b",
+     "surface": "#382428",
+     "surface-quiet": "#2f1e21"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «الحساسية والخطر»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Allergy and danger”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "danger"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#3b5bdb",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#d4dffb",
+     "bar-count": "#2239a1",
+     "bar-focus": "#192b84",
+     "bar-lift": "#ffffff",
+     "brand": "#3b5bdb",
+     "edge": "#777d8d",
+     "focus": "#192b84",
+     "ground": "#f1f2f5",
+     "ground-top": "#d4dffb",
+     "ink": "#191f2e",
+     "ink-soft": "#525868",
+     "line": "#e4e6eb",
+     "main": "#2239a1",
+     "main-edge": "#5f72a7",
+     "main-hover": "#2f4ab3",
+     "main-ink": "#192b84",
+     "main-press": "#182891",
+     "main-soft": "#d0d9ee",
+     "main-soft-strong": "#c4d2f5",
+     "on-bar": "#191f2e",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#192b84",
+     "on-bar-soft": "#525868",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#eaebf0",
+     "surface": "#ffffff",
+     "surface-quiet": "#f8f8fa"
+    },
+    "dark": {
+     "bar": "#17203a",
+     "bar-count": "#bed0ff",
+     "bar-focus": "#e6edfd",
+     "bar-lift": "#242a3b",
+     "brand": "#3b5bdb",
+     "edge": "#8a92a6",
+     "focus": "#e6edfd",
+     "ground": "#131722",
+     "ground-top": "#17203a",
+     "ink": "#eef1f7",
+     "ink-soft": "#b8becd",
+     "line": "#333b4f",
+     "main": "#bed0ff",
+     "main-edge": "#859ad1",
+     "main-hover": "#d0deff",
+     "main-ink": "#e6edfd",
+     "main-press": "#aac1fd",
+     "main-soft": "#343c54",
+     "main-soft-strong": "#3f4c6e",
+     "on-bar": "#eef1f7",
+     "on-bar-count": "#12192f",
+     "on-bar-lift": "#e6edfd",
+     "on-bar-soft": "#b8becd",
+     "on-brand": "#ffffff",
+     "on-main": "#12192f",
+     "sunk": "#181d2a",
+     "surface": "#242a3b",
+     "surface-quiet": "#1d2331"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «المتصل والحجز»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Caller and booking”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "caller"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#0b7285",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#c7e6ee",
+     "bar-count": "#0b7285",
+     "bar-focus": "#09515e",
+     "bar-lift": "#ffffff",
+     "brand": "#0b7285",
+     "edge": "#6f8186",
+     "focus": "#09515e",
+     "ground": "#eff3f4",
+     "ground-top": "#c7e6ee",
+     "ink": "#132226",
+     "ink-soft": "#4b5c60",
+     "line": "#e1e8e9",
+     "main": "#0b7285",
+     "main-edge": "#267e91",
+     "main-hover": "#238093",
+     "main-ink": "#09515e",
+     "main-press": "#016071",
+     "main-soft": "#d1ecf3",
+     "main-soft-strong": "#aedce7",
+     "on-bar": "#132226",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#09515e",
+     "on-bar-soft": "#4b5c60",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#e7edee",
+     "surface": "#ffffff",
+     "surface-quiet": "#f6f9f9"
+    },
+    "dark": {
+     "bar": "#0a262c",
+     "bar-count": "#77cce1",
+     "bar-focus": "#9ae1f3",
+     "bar-lift": "#1e2e31",
+     "brand": "#0b7285",
+     "edge": "#83969b",
+     "focus": "#9ae1f3",
+     "ground": "#0b1a1e",
+     "ground-top": "#0a262c",
+     "ink": "#ebf2f5",
+     "ink-soft": "#b2c5ca",
+     "line": "#2f3f43",
+     "main": "#77cce1",
+     "main-edge": "#56a9bc",
+     "main-hover": "#84d9ee",
+     "main-ink": "#9ae1f3",
+     "main-press": "#68bdd2",
+     "main-soft": "#21434b",
+     "main-soft-strong": "#1e5562",
+     "on-bar": "#ebf2f5",
+     "on-bar-count": "#021f25",
+     "on-bar-lift": "#9ae1f3",
+     "on-bar-soft": "#b2c5ca",
+     "on-brand": "#ffffff",
+     "on-main": "#021f25",
+     "sunk": "#112023",
+     "surface": "#1e2e31",
+     "surface-quiet": "#17262a"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بهذا اللون نهارًا، وبدرجة أفتح منه ليلًا.",
+     "en": "Buttons use this colour by day and a lighter shade of it at night.",
+     "kind": "as-given",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#a61e4d",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#e5ddde",
+     "bar-count": "#701031",
+     "bar-focus": "#6b022c",
+     "bar-lift": "#ffffff",
+     "brand": "#a61e4d",
+     "edge": "#8b787b",
+     "focus": "#6b022c",
+     "ground": "#f5f1f1",
+     "ground-top": "#e5ddde",
+     "ink": "#2c191d",
+     "ink-soft": "#634f53",
+     "line": "#ebe4e5",
+     "main": "#701031",
+     "main-edge": "#9c5c69",
+     "main-hover": "#822340",
+     "main-ink": "#6b022c",
+     "main-press": "#5f0025",
+     "main-soft": "#e6daee",
+     "main-soft-strong": "#d7c3e4",
+     "on-bar": "#2c191d",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#6b022c",
+     "on-bar-soft": "#634f53",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#f0eaeb",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f8"
+    },
+    "dark": {
+     "bar": "#35161e",
+     "bar-count": "#e7c8cd",
+     "bar-focus": "#fee6ea",
+     "bar-lift": "#392428",
+     "brand": "#a61e4d",
+     "edge": "#a48a8e",
+     "focus": "#fee6ea",
+     "ground": "#201315",
+     "ground-top": "#35161e",
+     "ink": "#f7eff0",
+     "ink-soft": "#ccb9bc",
+     "line": "#4c3438",
+     "main": "#e7c8cd",
+     "main-edge": "#cc8895",
+     "main-hover": "#f4d5da",
+     "main-ink": "#fee6ea",
+     "main-press": "#d8babf",
+     "main-soft": "#4d3f55",
+     "main-soft-strong": "#584365",
+     "on-bar": "#f7eff0",
+     "on-bar-count": "#281318",
+     "on-bar-lift": "#fee6ea",
+     "on-bar-soft": "#ccb9bc",
+     "on-brand": "#ffffff",
+     "on-main": "#281318",
+     "sunk": "#28181b",
+     "surface": "#392428",
+     "surface-quiet": "#2f1e21"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "هذا اللون قريب من لون «الحساسية والخطر»، فأخذت الأزرار درجة منه أبعد حتى لا يختلطا.",
+     "en": "This colour is close to “Allergy and danger”, so buttons use a shade of it further away and the two aren't confused.",
+     "kind": "close",
+     "near": "danger"
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#e64980",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#481828",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#663241",
+     "brand": "#e64980",
+     "edge": "#8b787c",
+     "focus": "#6b0031",
+     "ground": "#f5f1f2",
+     "ground-top": "#e5dddf",
+     "ink": "#2b191e",
+     "ink-soft": "#634f54",
+     "line": "#ebe4e6",
+     "main": "#6f1036",
+     "main-edge": "#9b5c6c",
+     "main-hover": "#812345",
+     "main-ink": "#6b0031",
+     "main-press": "#5e002a",
+     "main-soft": "#e6daee",
+     "main-soft-strong": "#d7c3e4",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#481828",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e7cdd2",
+     "on-brand": "#000000",
+     "on-main": "#ffffff",
+     "sunk": "#f0eaeb",
+     "surface": "#ffffff",
+     "surface-quiet": "#faf8f8"
+    },
+    "dark": {
+     "bar": "#3a0b1c",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#572534",
+     "brand": "#e64980",
+     "edge": "#a48a90",
+     "focus": "#fee6eb",
+     "ground": "#201316",
+     "ground-top": "#35161f",
+     "ink": "#f6eef0",
+     "ink-soft": "#ccb9bd",
+     "line": "#4c343a",
+     "main": "#e6c8ce",
+     "main-edge": "#cc8899",
+     "main-hover": "#f3d5dc",
+     "main-ink": "#fee6eb",
+     "main-press": "#d7bac0",
+     "main-soft": "#4d3f55",
+     "main-soft-strong": "#584365",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#3a0b1c",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#e7cdd2",
+     "on-brand": "#000000",
+     "on-main": "#281319",
+     "sunk": "#28181c",
+     "surface": "#382429",
+     "surface-quiet": "#2f1d22"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#a0319e",
+    "topBar": "light",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#e3dee3",
+     "bar-count": "#992b97",
+     "bar-focus": "#701e6f",
+     "bar-lift": "#ffffff",
+     "brand": "#a0319e",
+     "edge": "#867885",
+     "focus": "#701e6f",
+     "ground": "#f4f1f3",
+     "ground-top": "#e3dee3",
+     "ink": "#271a26",
+     "ink-soft": "#5e505d",
+     "line": "#e9e5e9",
+     "main": "#992b97",
+     "main-edge": "#8d5f8a",
+     "main-hover": "#ab3ea9",
+     "main-ink": "#701e6f",
+     "main-press": "#891688",
+     "main-soft": "#e5d2e3",
+     "main-soft-strong": "#dfc1dd",
+     "on-bar": "#271a26",
+     "on-bar-count": "#ffffff",
+     "on-bar-lift": "#701e6f",
+     "on-bar-soft": "#5e505d",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#eeeaee",
+     "surface": "#ffffff",
+     "surface-quiet": "#f9f8f9"
+    },
+    "dark": {
+     "bar": "#2e182d",
+     "bar-count": "#e4c6e2",
+     "bar-focus": "#fee3fb",
+     "bar-lift": "#342533",
+     "brand": "#a0319e",
+     "edge": "#9d8b9c",
+     "focus": "#fee3fb",
+     "ground": "#1d141c",
+     "ground-top": "#2e182d",
+     "ink": "#f4eff4",
+     "ink-soft": "#c7b9c6",
+     "line": "#463545",
+     "main": "#e4c6e2",
+     "main-edge": "#bc8cb9",
+     "main-hover": "#f1d3ef",
+     "main-ink": "#fee3fb",
+     "main-press": "#d5b8d3",
+     "main-soft": "#523d50",
+     "main-soft-strong": "#5f415d",
+     "on-bar": "#f4eff4",
+     "on-bar-count": "#261225",
+     "on-bar-lift": "#fee3fb",
+     "on-bar-soft": "#c7b9c6",
+     "on-brand": "#ffffff",
+     "on-main": "#261225",
+     "sunk": "#241923",
+     "surface": "#342533",
+     "surface-quiet": "#2b1e2a"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  },
+  {
+   "choices": {
+    "colour": "#5800a4",
+    "topBar": "dark",
+    "corners": "medium",
+    "font": "readex-pro"
+   },
+   "theme": {
+    "light": {
+     "bar": "#30214b",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#4a3b68",
+     "brand": "#5800a4",
+     "edge": "#7f7b8b",
+     "focus": "#532d8c",
+     "ground": "#f2f1f5",
+     "ground-top": "#e2dbf8",
+     "ink": "#211c2c",
+     "ink-soft": "#5a5566",
+     "line": "#e7e5eb",
+     "main": "#56179b",
+     "main-edge": "#7a69a0",
+     "main-hover": "#642dad",
+     "main-ink": "#532d8c",
+     "main-press": "#480387",
+     "main-soft": "#dbd5eb",
+     "main-soft-strong": "#d6ccf0",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#30214b",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#d6d0e6",
+     "on-brand": "#ffffff",
+     "on-main": "#ffffff",
+     "sunk": "#ecebef",
+     "surface": "#ffffff",
+     "surface-quiet": "#f8f8fa"
+    },
+    "dark": {
+     "bar": "#24153e",
+     "bar-count": "#ffffff",
+     "bar-focus": "#ffffff",
+     "bar-lift": "#3d2e59",
+     "brand": "#5800a4",
+     "edge": "#948ea3",
+     "focus": "#efe9fd",
+     "ground": "#181520",
+     "ground-top": "#251c36",
+     "ink": "#f1f0f6",
+     "ink-soft": "#bfbbcb",
+     "line": "#3e384c",
+     "main": "#d6c7fd",
+     "main-edge": "#a493cd",
+     "main-hover": "#e2d7fd",
+     "main-ink": "#efe9fd",
+     "main-press": "#cab4fd",
+     "main-soft": "#403851",
+     "main-soft-strong": "#51466a",
+     "on-bar": "#ffffff",
+     "on-bar-count": "#24153e",
+     "on-bar-lift": "#ffffff",
+     "on-bar-soft": "#d6d0e6",
+     "on-brand": "#ffffff",
+     "on-main": "#1d162d",
+     "sunk": "#1e1a28",
+     "surface": "#2c2739",
+     "surface-quiet": "#25202f"
+    },
+    "both": {
+     "font": "\"Readex Pro\", system-ui, sans-serif",
+     "radius-control": "12px",
+     "radius-field": "12px",
+     "radius-inner": "16px",
+     "radius-mark": "8px",
+     "radius-sheet": "30px",
+     "radius-surface": "22px"
+    },
+    "result": {
+     "ar": "الأزرار بدرجة معدّلة من هذا اللون لتظهر ويُقرأ الكلام عليها.",
+     "en": "Buttons use an adjusted shade of this colour so they stand out and their text can be read.",
+     "kind": "adjusted",
+     "near": null
+    }
+   }
+  }
+ ],
+ "measures": [
+  {
+   "a": "#ff0000",
+   "b": "#00ff00",
+   "contrast": 2.9139375476009137,
+   "normal": 51.981288926745236,
+   "protan": 44.086107545640935,
+   "deutan": 22.215467180258738,
+   "lch": [
+    0.6279553606145516,
+    0.2576833077361567,
+    29.233885192342655
+   ]
+  },
+  {
+   "a": "#07495d",
+   "b": "#ffffff",
+   "contrast": 9.905126276770936,
+   "normal": 62.5851999398212,
+   "protan": 60.1221027981127,
+   "deutan": 63.0005338918497,
+   "lch": [
+    0.3779012767443817,
+    0.06843908374577544,
+    224.92398242274533
+   ]
+  },
+  {
+   "a": "#c8102e",
+   "b": "#1b8a5a",
+   "contrast": 1.3530501114243287,
+   "normal": 30.851365139947625,
+   "protan": 17.776265287058855,
+   "deutan": 6.092093924100201,
+   "lch": [
+    0.5303668519576662,
+    0.20739611948840447,
+    22.31743866442912
+   ]
+  },
+  {
+   "a": "#808080",
+   "b": "#818181",
+   "contrast": 1.0137880565702673,
+   "normal": 0.3376586470383527,
+   "protan": 0.3376586756903585,
+   "deutan": 0.3376585841834674,
+   "lch": [
+    0.5998708017071177,
+    2.2359581739618487e-8,
+    89.87556306659991
+   ]
+  },
+  {
+   "a": "#123456",
+   "b": "#123456",
+   "contrast": 1,
+   "normal": 0,
+   "protan": 0,
+   "deutan": 0,
+   "lch": [
+    0.3191684205750771,
+    0.07245451971604455,
+    251.16844905341418
+   ]
+  }
+ ],
+ "rooms": [
+  {
+   "name": "main",
+   "hex": "#c8102e",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": -8.594102859203954
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#e6daee",
+   "mode": "light",
+   "room": {
+    "what": "call",
+    "eye": "normal",
+    "margin": 5.562739103100572
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#07495d",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "protan",
+    "margin": 0.18636965099544334
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#1b8a5a",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "deutan",
+    "margin": 1.342675593820311
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#f0a040",
+   "mode": "light",
+   "room": {
+    "what": "call",
+    "eye": "normal",
+    "margin": -9.73436048483418
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#c8102e",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 0.36521310065291246
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#e6daee",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 39.0479449041339
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#07495d",
+   "mode": "light",
+   "room": {
+    "what": "paid",
+    "eye": "normal",
+    "margin": 1.939725910676013
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#1b8a5a",
+   "mode": "light",
+   "room": {
+    "what": "paid",
+    "eye": "normal",
+    "margin": 12.382961575674443
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#f0a040",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 25.834040877644796
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#c8102e",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 40.67099975799497
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#e6daee",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 0.20085264945017922
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#07495d",
+   "mode": "light",
+   "room": {
+    "what": "caller",
+    "eye": "normal",
+    "margin": 52.62500654882787
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#1b8a5a",
+   "mode": "light",
+   "room": {
+    "what": "owed",
+    "eye": "normal",
+    "margin": 35.21405838603845
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#f0a040",
+   "mode": "light",
+   "room": {
+    "what": "owed",
+    "eye": "normal",
+    "margin": 15.586774653881385
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#c8102e",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 36.07099975799497
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#e6daee",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": -4.39914735054982
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#07495d",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 48.19746266481015
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#1b8a5a",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 31.779764112132206
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#f0a040",
+   "mode": "light",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 12.950588408154065
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#c8102e",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 10.28191176271877
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#e6daee",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 4.874984417378354
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#07495d",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "protan",
+    "margin": 25.068748598807016
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#1b8a5a",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "protan",
+    "margin": 7.5860284735878185
+   }
+  },
+  {
+   "name": "main",
+   "hex": "#f0a040",
+   "mode": "dark",
+   "room": {
+    "what": "call",
+    "eye": "normal",
+    "margin": -9.73436048483418
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#c8102e",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 23.640394638696783
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#e6daee",
+   "mode": "dark",
+   "room": {
+    "what": "caller",
+    "eye": "normal",
+    "margin": -1.1867704998614705
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#07495d",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 38.85675829988062
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#1b8a5a",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 24.88880037572502
+   }
+  },
+  {
+   "name": "main-ink",
+   "hex": "#f0a040",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 4.9727724494964125
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#c8102e",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 18.818139878724374
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#e6daee",
+   "mode": "dark",
+   "room": {
+    "what": "caller",
+    "eye": "normal",
+    "margin": 50.07789607149306
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#07495d",
+   "mode": "dark",
+   "room": {
+    "what": "paid",
+    "eye": "normal",
+    "margin": 2.1711003891983607
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#1b8a5a",
+   "mode": "dark",
+   "room": {
+    "what": "paid",
+    "eye": "normal",
+    "margin": 16.17912441314829
+   }
+  },
+  {
+   "name": "main-soft",
+   "hex": "#f0a040",
+   "mode": "dark",
+   "room": {
+    "what": "owed",
+    "eye": "normal",
+    "margin": 38.15857460385192
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#c8102e",
+   "mode": "dark",
+   "room": {
+    "what": "danger",
+    "eye": "normal",
+    "margin": 16.818139878724374
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#e6daee",
+   "mode": "dark",
+   "room": {
+    "what": "caller",
+    "eye": "normal",
+    "margin": 49.07789607149306
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#07495d",
+   "mode": "dark",
+   "room": {
+    "what": "paid",
+    "eye": "normal",
+    "margin": 1.1711003891983607
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#1b8a5a",
+   "mode": "dark",
+   "room": {
+    "what": "paid",
+    "eye": "normal",
+    "margin": 15.17912441314829
+   }
+  },
+  {
+   "name": "main-soft-strong",
+   "hex": "#f0a040",
+   "mode": "dark",
+   "room": {
+    "what": "owed",
+    "eye": "normal",
+    "margin": 37.15857460385192
+   }
+  }
+ ]
+}

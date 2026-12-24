@@ -47,6 +47,19 @@ describe("clinic picker @area:auth", () => {
         expect(current).toHaveClass("Mui-selected");
     });
 
+    test.each(["ar", "en"] as const)("%s: a trial clinic shows exactly as an ordinary one @TRIAL-018", async (lang) => {
+        const shown = async (clinic: Context) => {
+            server.use(contextsHandler([clinic, clinicB]));
+            const {container, unmount} = await openPicker(clinic, [clinic, clinicB], lang);
+            await screen.findByText("Clinic B");
+            // React's own ids differ from one render to the next
+            const html = container.innerHTML.replace(/_r_\w+_/g, "");
+            unmount();
+            return html;
+        };
+        expect(await shown({...clinicA, isTrial: true} as Context)).toBe(await shown(clinicA));
+    });
+
     test("the template and the platform labels and hints (ar, en) @AUTH-119", async () => {
         server.use(contextsHandler([PLATFORM_CONTEXT, template]));
         await openPicker(null, [PLATFORM_CONTEXT, template]);

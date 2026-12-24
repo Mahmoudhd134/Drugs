@@ -1,3 +1,4 @@
+using ClinicHub.Api.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 

@@ -13,4 +13,4 @@ internal interface IClinicSeeder
 }
 
 /// <summary>What the seeders know about the clinic being created (owner phone in E.164, names trimmed).</summary>
-internal sealed record ClinicSeedContext(int ClinicId, string OwnerPhone, string OwnerName);
+internal sealed record ClinicSeedContext(int ClinicId, string OwnerPhone, string OwnerName, bool IsTrial);

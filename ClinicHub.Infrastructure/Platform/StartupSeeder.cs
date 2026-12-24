@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using ClinicHub.Application.Common.Abstractions;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Common.Settings;
-using ClinicHub.Application.Features.Access;
 using ClinicHub.Application.Features.Access.Roles;
 using ClinicHub.Application.Features.Catalog.Categories;
+using ClinicHub.Application.Features.Identity.Contract;
 using ClinicHub.Application.Features.Identity.Users;
 using ClinicHub.Application.Features.Platform.Clinics.Commands.CreateClinic;
+using ClinicHub.Application.Features.Platform.Provisioning;
 using ClinicHub.Domain.Access;
 using ClinicHub.Domain.Catalog;
 using ClinicHub.Domain.Identity;
@@ -25,6 +27,7 @@ public sealed class StartupSeeder(
     AppDbContext db,
     IClinicScope clinicScope,
     ISender sender,
+    IClinicProvisioner provisioner,
     IIdentitySeeder identitySeeder,
     IUserAccounts userAccounts,
     IPhoneNormalizer phoneNormalizer,
@@ -34,6 +37,8 @@ public sealed class StartupSeeder(
     public const string TemplateClinicName = "Template clinic";
     public const string DemoClinicName = "Demo clinic";
     public const string SecondDemoClinicName = "Second demo clinic";
+    public const string TrialClinicName = "Trial 1";
+    public const string SecondTrialClinicName = "Trial 2";
     public const string DevOwnerName = "Dev Owner";
     public const string DevAssistantName = "Dev Assistant";
     public const string DevViewerRoleName = "Viewer";
@@ -52,7 +57,7 @@ public sealed class StartupSeeder(
 
         await identitySeeder.SeedSuperAdminsAsync();
 
-        // Development, empty DB: sample template content and two clinics provisioned from it, so the app works
+        // Development, empty DB: sample template content and the clinics provisioned from it, so the app works
         // and isolation can be checked by hand
         if (!isDevelopment || await db.Clinics.AnyAsync(c => !c.IsTemplate))
             return;
@@ -84,7 +89,9 @@ public sealed class StartupSeeder(
             logger.LogWarning("Platform:DevOwnerPhone is empty: the demo clinics are not seeded (a clinic needs an owner)");
         else
         {
-            await SeedDemoClinicsAsync(ownerPhone, assistantPhone);
+            var assistant = assistantPhone is null ? null : await userAccounts.GetOrCreateAsync(assistantPhone);
+            await SeedDemoClinicsAsync(ownerPhone, assistant);
+            await SeedTrialClinicsAsync(ownerPhone, assistant);
             seeded = true;
         }
         await transaction.CommitAsync();
@@ -186,10 +193,8 @@ public sealed class StartupSeeder(
     /// read-only "Viewer" role, the assistant as Viewer), both owned by the dev owner. Paging and search are checked on
     /// the shared catalog (23K drugs): no bulk drugs.
     /// </summary>
-    private async Task SeedDemoClinicsAsync(string ownerPhone, string assistantPhone)
+    private async Task SeedDemoClinicsAsync(string ownerPhone, User assistant)
     {
-        var assistant = assistantPhone is null ? null : await userAccounts.GetOrCreateAsync(assistantPhone);
-
         var demoId = await CreateClinicAsync(DemoClinicName, ownerPhone);
         using (clinicScope.Use(demoId))
         {
@@ -212,6 +217,24 @@ public sealed class StartupSeeder(
             db.Roles.Add(viewer);
             AddAssistant(assistant, viewer);
             await db.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// "Trial 1" and "Trial 2": trial clinics with the template copy, the dev owner and the assistant with a trial clinic's
+    /// ready Assistant role. Through the provisioner, in the seed's transaction: no command creates a trial clinic.
+    /// </summary>
+    private async Task SeedTrialClinicsAsync(string ownerPhone, User assistant)
+    {
+        foreach (var name in new[] { TrialClinicName, SecondTrialClinicName })
+        {
+            db.ChangeTracker.Clear();
+            var clinic = await provisioner.ProvisionAsync(name, ownerPhone, DevOwnerName, isTrial: true, CancellationToken.None);
+            using (clinicScope.Use(clinic.Id))
+            {
+                AddAssistant(assistant, await db.Roles.SingleAsync(r => r.Name == DefaultRoles.Assistant));
+                await db.SaveChangesAsync();
+            }
         }
     }
 

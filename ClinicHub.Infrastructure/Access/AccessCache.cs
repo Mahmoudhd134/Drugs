@@ -34,6 +34,7 @@ public sealed class AccessCache(HybridCache cache, IServiceScopeFactory scopes) 
                         x.Staff.Id, x.Staff.UserId, x.Staff.ClinicId, x.Staff.FullName, x.Staff.IsActive,
                         x.Clinic.Status,
                         x.Clinic.DeletedAt != null,
+                        x.Clinic.IsTrial,
                         x.Staff.Roles.Any(r => r.Role.IsOwner),
                         x.Staff.Roles.OrderBy(r => r.RoleId).Select(r => r.RoleId).ToList()))
                     .FirstOrDefaultAsync(token)),
@@ -63,7 +64,7 @@ public sealed class AccessCache(HybridCache cache, IServiceScopeFactory scopes) 
         await cache.GetOrCreateAsync($"access:clinic:{clinicId}", (scopes, clinicId),
             static (state, token) => LoadAsync(state.scopes, db => db.Clinics.AsNoTracking()
                 .Where(c => c.Id == state.clinicId)
-                .Select(c => new ClinicAccess(c.Id, c.Status, c.IsTemplate, c.DeletedAt != null))
+                .Select(c => new ClinicAccess(c.Id, c.Status, c.IsTemplate, c.IsTrial, c.DeletedAt != null))
                 .FirstOrDefaultAsync(token)),
             tags: [ClinicTag(clinicId)],
             cancellationToken: cancellationToken);

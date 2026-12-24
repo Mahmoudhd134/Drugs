@@ -1,0 +1,41 @@
+import type en from "../en/auth.ts";
+
+const auth: typeof en = {
+    auth: {
+        loginTitle: "تسجيل الدخول",
+        loginSubtitle: "أدخل رقم موبايلك لتحصل على كود لمرة واحدة.",
+        phone: "رقم الموبايل",
+        phoneHint: "مثال: 01001234567",
+        sendCode: "إرسال الكود",
+        sending: "جارٍ الإرسال…",
+        codeTitle: "أدخل الكود",
+        codeSentTo: "كود لمرة واحدة للرقم",
+        code: "الكود",
+        verify: "دخول",
+        verifying: "جارٍ التحقق…",
+        resend: "إرسال كود جديد",
+        resendIn: "كود جديد بعد: {{count}} ث",
+        changePhone: "تغيير الرقم",
+        displayModeBanner: "وضع عرض الكود: يظهر الكود هنا بدل إرساله برسالة SMS (للتطوير فقط).",
+        devCode: "الكود الخاص بك:",
+        selectTitle: "اختر العيادة",
+        selectSubtitle: "اختر المكان الذي تريد العمل فيه الآن.",
+        noContexts: "لا توجد عيادة متاحة لرقمك.",
+        current: "الحالي",
+        platform: "إدارة المنصة",
+        platformHint: "العيادات وإعدادات المنصة كلها",
+        template: "العيادة النموذجية",
+        templateHint: "الأدوية والبروتوكولات الافتراضية للعيادات الجديدة",
+        templateBanner: "أنت تعدّل العيادة النموذجية. التغييرات تُنسخ إلى العيادات التي تُنشأ لاحقًا، وليس إلى العيادات الحالية.",
+        account: "الحساب",
+        switchContext: "تبديل العيادة",
+        logout: "تسجيل الخروج",
+        clinicLostChoose: "لم تعد لديك صلاحية دخول «\u2068{{from}}\u2069». اختر أين تريد المتابعة.",
+        otherUserSignedIn: "سجّل مستخدم آخر الدخول من تبويب آخر، وهذا التبويب يستخدم حسابه الآن.",
+        clinicLostMoved: "لم تعد لديك صلاحية دخول «\u2068{{from}}\u2069». أنت الآن في «\u2068{{to}}\u2069».",
+        clinicLostEnded: "لم تعد لديك صلاحية دخول «\u2068{{from}}\u2069» ولا أي عيادة أخرى.",
+        clinicLostSignedOut: "لم تعد لديك صلاحية دخول «\u2068{{from}}\u2069». سجّل الدخول من جديد للمتابعة.",
+    },
+};
+
+export default auth;

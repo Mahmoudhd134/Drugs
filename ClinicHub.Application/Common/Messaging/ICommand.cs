@@ -19,5 +19,8 @@ public interface ICommand<TData> : IRequest<Result<TData>>, ICommandBase;
 /// </summary>
 public interface ICommitOnFailure : ICommandBase;
 
-/// <summary>A use case that only reads: never changes state, never opens a transaction.</summary>
+/// <summary>
+/// A use case that only reads: it changes nothing, and no transaction is opened around it. The one thing it writes: when its act opens patient
+/// data, the access line (<c>IAccessLog</c>, Foundation), before it reads.
+/// </summary>
 public interface IQuery<TData> : IRequest<Result<TData>>;

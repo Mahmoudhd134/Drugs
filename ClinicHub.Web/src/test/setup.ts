@@ -9,7 +9,7 @@ import {server} from "./server.ts";
 import {resetStorage} from "./storage.ts";
 import {installMatchMedia, setViewportWidth} from "./viewport.ts";
 
-// The real i18next set-up (src/i18n: en.ts + ar.ts, the language detector); tests start in English
+// The real i18next set-up (src/i18n: locales/en + locales/ar, the language detector); tests start in English
 await i18n.changeLanguage("en");
 
 // findBy… / waitFor wait up to 20 s instead of Testing Library's 1 s: a whole-app load (session, /me, the page, its
@@ -100,6 +100,9 @@ afterEach(async () => {
     // the next test's toasts time out as they should
     document.querySelectorAll("[data-rht-toaster]").forEach(toaster => fireEvent.pointerLeave(toaster));
     cleanup();
+    // The person has moved on by another key: else Enter and Space stay deaf for half a second after an act whose button is
+    // gone (src/ui/root/everyPress.ts), which would be the next test's first press
+    window.dispatchEvent(new KeyboardEvent("keydown", {key: "Shift"}));
     resetEmotionCaches();
     vi.useRealTimers();
     await settleRequests();

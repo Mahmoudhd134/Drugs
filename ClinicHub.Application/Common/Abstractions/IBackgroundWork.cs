@@ -1,0 +1,12 @@
+namespace ClinicHub.Application.Common.Abstractions;
+
+/// <summary>
+/// Work that runs with nobody pressing, one round after another, each in a scope of its own. Registered with its interval in
+/// <c>AddApplication</c>: <c>services.AddBackgroundWork&lt;TWork&gt;(every)</c>. The
+/// caller is the system (<see cref="ISystemCaller"/>): nobody is signed in and no clinic is set, so a round enters each clinic it works in with
+/// <see cref="IClinicScope.Use"/>. A round that throws, or a work that can't be built, is logged; its next round and the other works still run.
+/// </summary>
+public interface IBackgroundWork
+{
+    Task RunAsync(CancellationToken cancellationToken);
+}

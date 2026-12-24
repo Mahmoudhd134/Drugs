@@ -1,8 +1,8 @@
 using ClinicHub.Api.Controllers;
 using ClinicHub.Api.Errors;
-using ClinicHub.Api.Features.Access;
 using ClinicHub.Api.Features.Identity;
-using ClinicHub.Application.Features.Access;
+using ClinicHub.Api.Shared;
+using ClinicHub.Application.Common.Access;
 using ClinicHub.Application.Features.Catalog.Categories;
 using ClinicHub.Application.Features.Catalog.Categories.Queries.GetCategories;
 using MediatR;

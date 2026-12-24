@@ -1,8 +1,8 @@
 import {describe, expect, test, vi} from "vitest";
 import {PERMISSIONS} from "../../features/access/permissions.ts";
 import {PERMISSION_CATALOG} from "../../test";
-import ar from "./ar.ts";
-import en from "./en.ts";
+import ar from "./ar/index.ts";
+import en from "./en/index.ts";
 import rxTextAr from "./rxTextAr.ts";
 
 // Rules: docs/tech/overview.md "Internationalization (UI text only)", "Conventions"; access/tech.md "Frontend".
@@ -22,12 +22,36 @@ const arTexts = flatten(ar as unknown as Tree);
 const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"];
 
 describe("locale files @area:i18n", () => {
-    test("every key of en.ts is in ar.ts and back, and rxText is the same Arabic in both @I18N-011 @smoke", () => {
+    test("every English key is in Arabic and back, and rxText is the same Arabic in both @I18N-011 @smoke", () => {
         expect(Object.keys(arTexts).sort()).toEqual(Object.keys(enTexts).sort());
         // No forgotten translation (rxText.eye.none is empty on purpose: no eye, no words)
         for (const [key, value] of Object.entries(arTexts)) if (key !== "rxText.eye.none") expect(value.trim(), key).not.toBe("");
         expect(en.rxText).toBe(rxTextAr);
         expect(ar.rxText).toBe(rxTextAr);
+    });
+
+    /** The files of a language by module name, without the index that joins them. */
+    const modulesOf = (files: Record<string, Tree>) =>
+        Object.fromEntries(Object.entries(files).map(([path, texts]) => [path.replace(/^.*\/|\.ts$/g, ""), texts]));
+    const enModules = modulesOf(import.meta.glob<Tree>(["./en/*.ts", "!./en/index.ts"], {import: "default", eager: true}));
+    const arModules = modulesOf(import.meta.glob<Tree>(["./ar/*.ts", "!./ar/index.ts"], {import: "default", eager: true}));
+
+    test.each([["en", enModules, en], ["ar", arModules, ar]] as [string, Record<string, Tree>, unknown][])(
+        "%s: a top-level key lives in one module file, so none replaces another's when joined @I18N-027", (_lang, modules, joined) => {
+            const owners = new Map<string, string[]>();
+            for (const [module, texts] of Object.entries(modules))
+                for (const key of Object.keys(texts)) owners.set(key, [...(owners.get(key) ?? []), module]);
+            expect([...owners].filter(([, files]) => files.length > 1).map(([key, files]) => `${key}: ${files.join(", ")}`)).toEqual([]);
+            // Each module's texts are the joined ones: every file is in the index, and none is changed on the way
+            for (const texts of Object.values(modules)) expect(joined).toMatchObject(texts);
+            expect(Object.keys(joined as Tree).sort()).toEqual([...owners.keys()].sort());
+        });
+
+    test("both languages have the same module files, each with the same keys @I18N-028", () => {
+        expect(Object.keys(enModules).length).toBeGreaterThan(1);
+        expect(Object.keys(arModules).sort()).toEqual(Object.keys(enModules).sort());
+        for (const [module, texts] of Object.entries(enModules))
+            expect(Object.keys(flatten(arModules[module])).sort(), module).toEqual(Object.keys(flatten(texts)).sort());
     });
 
     test("every plural family has the six Arabic plural forms in both files @I18N-012", () => {
@@ -194,9 +218,14 @@ describe("print texts @area:prescription", () => {
 describe("permission keys and labels @area:access", () => {
     const spaKeys = Object.values(PERMISSIONS).flatMap(resource => Object.values(resource) as string[]);
 
-    test("permissions.ts holds exactly the backend's 11 keys @ACC-008", () => {
-        expect(spaKeys.sort()).toEqual(PERMISSION_CATALOG.map(p => p.key).sort());
-        expect(spaKeys).toHaveLength(11);
+    test("permissions.ts holds the backend's 43 keys, the 11 of an ordinary clinic among them @ACC-008", () => {
+        expect(spaKeys).toEqual(expect.arrayContaining(PERMISSION_CATALOG.map(p => p.key)));
+        expect(new Set(spaKeys).size).toBe(43);
+        expect(spaKeys).toHaveLength(43);
+    });
+
+    test("the web copy starts with the keys of an ordinary clinic, in the API's order @ACC-094", () => {
+        expect(spaKeys.slice(0, 11)).toEqual(PERMISSION_CATALOG.map(p => p.key));
     });
 
     test("every permission, resource and module has its label in both files @ACC-009", () => {

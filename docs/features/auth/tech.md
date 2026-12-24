@@ -79,7 +79,11 @@ descriptions are in `IdentityErrors` (+ `AccessErrors` for the 403s, `TooManyReq
 Shapes (`Application/Features/Identity/Sessions/AuthResult.cs`, `ContextDto.cs`, `…/Users/Queries/GetMe/MeDto.cs`,
 `ClinicHub.Web/src/features/auth/types.ts`) follow HLD 8.1:
 `AuthResult { accessToken, expiresAt, context | null, contexts[] }`;
-`Context` = `{ type: "clinic", clinicId, clinicName, isTemplate, roles: string[] }` or `{ type: "platform" }`;
+`Context` = `{ type: "clinic", clinicId, clinicName, isTemplate, roles: string[] }` or `{ type: "platform" }`; a trial clinic
+also has `isTrial: true`, and the field is left out for every other context (the web app gives it the frame of [foundation](../foundation/tech.md#in-the-spa));
+the `context` of an `AuthResult` and of `/me`, when it is a trial clinic that chose its look, also has `look: { theme, color, logoId }`: `color` and `logoId`
+are left out when it chose none, and `look` itself for every other context, never null. `contexts` and `GET /auth/contexts` never carry it. It comes from
+`IClinicLooks` ([foundation](../foundation/tech.md#the-look)), one query, asked for a trial clinic only (`ISessionService.WithLookAsync`);
 `Me { user: { id, phone, isSuperAdmin }, context, staff: { id, fullName } | null, permissions }`.
 `roles` lists the user's role names in that clinic and `permissions` the expanded permission keys in a
 clinic context (`[]` otherwise), both since M1.3 ([access](../access/tech.md)).
@@ -226,10 +230,10 @@ implementations in `ClinicHub.Infrastructure/Identity/`, HTTP and cookie in `Cli
   `ITransactionRunner`; cache invalidated after the commit): every `Platform:SuperAdminPhones` entry
   (normalized; invalid → startup error) gets a user (`IUserAccounts`) with `IsSuperAdmin`; any other user loses the
   flag and their sessions are revoked. Development, no non-template clinic yet: `Platform:DevOwnerPhone` becomes
-  staff "Dev Owner" (Owner) in **both** demo clinics, which the dev seed creates with `CreateClinicCommand` (the
+  staff "Dev Owner" (Owner) in **both** demo clinics, which the dev seed creates with `CreateClinicCommand`, and in both trial clinics (the
   owner's user through `IUserAccounts`), and `Platform:DevAssistantPhone` "Dev Assistant" (`IUserAccounts` too), all
   inside the dev seed transaction ([platform admin](../platform-admin/tech.md#dev-seed)). Invalid dev phones →
-  startup error; an empty `DevOwnerPhone` skips only the demo clinics (warning; the template is still filled when empty).
+  startup error; an empty `DevOwnerPhone` skips only the demo and trial clinics (warning; the template is still filled when empty).
 
 ### Configuration
 
@@ -347,7 +351,7 @@ Startup refuses a configuration outside these ranges (`AppSettings.Validate`, th
 - i18n: `auth.*` and new `errors.*` (`invalidPhone`, `invalidCode`, `codeExpired`, `tooManyAttempts`,
   `tooManyRequests`, `noAccess`, `clinicSuspended`, `forbidden`; M1.6.0: `staffInactive`, and
   `clinicSuspended_named_*` / `staffInactive_named_*`, plural forms with `{{clinics}}`, and `common.quotedName`) in
-  `en.ts` and `ar.ts`. `api/errors.ts` reads `clinicNames` into `ApiError.clinicNames`; `getErrorMessage` then uses
+  `locales/en/` and `locales/ar/`. `api/errors.ts` reads `clinicNames` into `ApiError.clinicNames`; `getErrorMessage` then uses
   `errors.<code>_named` with `count` = the number of names and `clinics` = the names, each quoted
   (`common.quotedName`, bidi isolated) and joined by `Intl.ListFormat` in the UI language (“A” and “B” / «A» و«B»),
   so the login page and the clinic picker name the clinics (`tsconfig.app.json` lib + `ES2021.Intl`).
@@ -375,7 +379,7 @@ Startup refuses a configuration outside these ranges (`AppSettings.Validate`, th
 
 ## Testing notes
 Automated since M1.6 ([testing README](../../testing/README.md)): catalog area
-[AUTH](../../testing/test-catalog.md#auth--login-otp-sessions-contexts) (OTP, verify, tokens, sessions and refresh,
+[AUTH](../../testing/catalog/auth.md) (OTP, verify, tokens, sessions and refresh,
 contexts and the picker, logout, lost contexts, several tabs); a change here adds or fixes its cases and tests.
 
 | Level | Tests |

@@ -13,7 +13,8 @@ import {loadCatalog} from "./support/catalogLoad.ts";
  * (created and migrated by the API's own startup), the SPA built into ClinicHub.Api/wwwroot, the Release API
  * (environment Testing) on a free port from 5080 serving it, and the template's catalog. The attachments harness page
  * (e2e/harness/attachments) is built apart, and only the run's copy of the web root holds it, so the same API serves
- * it at /__harness/attachments/index.html. The returned function is the teardown: it stops the API and drops the database.
+ * it at /__harness/attachments/index.html, the gallery of the parts (e2e/harness/ui) at /__harness/ui/index.html and the example modules (e2e/harness/foundation) at
+ * /__harness/foundation/index.html. The returned function is the teardown: it stops the API and drops the database.
  *
  * Settings on top of appsettings.Testing.json (environment variables):
  * - `Platform:SuperAdminPhones`: a pool of super admin phones, one claimed per test, so the OTP limits of one phone
@@ -247,15 +248,16 @@ export default async function globalSetup() {
     const bin = path.join(apiProject, "bin", "Release", "net9.0");
     if (!fs.existsSync(path.join(bin, "ClinicHub.Api.dll"))) throw new Error(`${bin} has no API build: dotnet build -c Release, or drop CLINICHUB_E2E_NO_BUILD`);
     if (!fs.existsSync(path.join(apiProject, "wwwroot", "index.html"))) throw new Error("ClinicHub.Api/wwwroot has no SPA: npm run build, or drop CLINICHUB_E2E_NO_BUILD");
-    const harnessBuild = path.join(webRoot, "dist-harness", "attachments");
-    if (!fs.existsSync(path.join(harnessBuild, "index.html"))) throw new Error(`${harnessBuild} has no harness build: npm run build:harness, or drop CLINICHUB_E2E_NO_BUILD`);
+    const harnessBuild = path.join(webRoot, "dist-harness");
+    for (const harness of ["attachments", "ui", "foundation"])
+        if (!fs.existsSync(path.join(harnessBuild, harness, "index.html"))) throw new Error(`${harnessBuild} has no ${harness} harness build: npm run build:harness, or drop CLINICHUB_E2E_NO_BUILD`);
     const apiCopy = path.join(runDir, "api");
     const webCopy = path.join(runDir, "wwwroot");
     // Outside the content root and the web root, as the API's startup requires; gone with the run
     const attachmentsRoot = path.join(runDir, "attachments");
     fs.cpSync(bin, apiCopy, {recursive: true});
     fs.cpSync(path.join(apiProject, "wwwroot"), webCopy, {recursive: true});
-    fs.cpSync(harnessBuild, path.join(webCopy, "__harness", "attachments"), {recursive: true});
+    fs.cpSync(harnessBuild, path.join(webCopy, "__harness"), {recursive: true});
     const log = path.join(runDir, "api.log");
     const pidFile = path.join(runDir, "api.pid");
 

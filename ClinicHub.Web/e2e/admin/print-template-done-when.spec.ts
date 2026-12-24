@@ -36,6 +36,7 @@ import {
     openDesigner,
     openDesignerWithPaper,
     opacityTo,
+    expectSectionOpen,
     openSection,
     PT_TEXTS,
     putTemplate,
@@ -247,7 +248,7 @@ test.describe("Paper alignment: the whole journey @area:admin", () => {
 
             await designer.save.click();
 
-            await expect(designer.section("item"), "the first problem's section opens").toHaveAttribute("aria-expanded", "true");
+            await expectSectionOpen(designer, "item", "the first problem's section opens");
             await expect(designer.section("page")).toHaveAttribute("aria-expanded", "false");
             await expect(designer.field(pt.name)).toHaveAttribute("aria-invalid", "true");
             await expect(designer.settings.getByText(pt.nameRequired, {exact: true})).toBeInViewport();
@@ -265,7 +266,7 @@ test.describe("Paper alignment: the whole journey @area:admin", () => {
             await page.evaluate(() => window.scrollTo(0, 0));
             await moveMouseOff(page);
             await designer.testPrint.click();
-            await expect(designer.section("item"), "the first problem's section opens").toHaveAttribute("aria-expanded", "true");
+            await expectSectionOpen(designer, "item", "the first problem's section opens");
             await expect(designer.settings.getByText(pt.nameRequired, {exact: true})).toBeInViewport();
         });
 

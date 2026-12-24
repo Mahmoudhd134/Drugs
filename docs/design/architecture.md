@@ -30,8 +30,9 @@ Module by module, so every part ended with a working app.
   `Behaviors/` (§ 3.5), `Validation/` (`.WithError(error)` = `.WithErrorCode(code)` + the description; the shared
   `ValidName()` rule), `Paging/` (`PagedResult`, `Paging.Normalize`), `Abstractions/ITransactionRunner`.
 - `TransactionRunner` (Infrastructure): EF execution strategy + one transaction; commits only a successful
-  `Result`; on a failed one it rolls back and clears the change tracker; inside an existing transaction it
-  uses a savepoint (released on success, rolled back to on failure).
+  `Result`; on a failed one, or an exception, it rolls back and clears the change tracker; inside an existing transaction it
+  saves what the outer one had waiting, then uses a savepoint (released on success; on failure rolled back to, and the
+  change tracker goes back with it, `TrackedRows`).
 - Catalog (`Application/Features/Catalog/Drugs`, `…/Protocols`): one folder per use case. Create and update
   each have their own validator and handler (no shared interface or base validator: a few repeated lines
   are simpler). `SaveProtocolItem.Normalize` is the one shared helper (validators + handlers).
@@ -111,7 +112,7 @@ A pure refactor that applies the rules in § 3.7 (no behavior, API or schema cha
 in `permissions.ts` changed):
 
 - **Sub-feature folders**: Identity → `Login/`, `Sessions/`, `Users/`; Access → `Authorization/`, `Roles/`,
-  `StaffMembers/`. Module roots keep only `IdentityErrors`, `AccessErrors` and Access's `Permissions.cs`.
+  `StaffMembers/`. Module roots keep only `IdentityErrors`, `AccessErrors` and Access's `Permissions.cs` (in `Common/Access` since modules have borders, § 3.7).
   Files moved with `git mv`; namespaces follow the folders. The Api and Infrastructure folders have no flat roots
   (Api: `Features/Drugs`, `Protocols`, `Identity`, `Access`; Infrastructure: `Database`, `Identity`, `Access`,
   `Platform`) and kept their layout.
@@ -141,10 +142,9 @@ in `permissions.ts` changed):
   them to a background job when one exists.
 - **An exception after a consumed code** (e.g. the database fails while the session is saved) now rolls the
   consumption back too, so the code stays usable; before, it was already committed. Only on a 500.
-- **Catalog order**: `PermissionCatalog.All` follows `GetNestedTypes()`, which in practice returns the resource
-  classes in their declaration order in `Permissions.cs` (catalog, then prescription). .NET doesn't guarantee that
-  order: `/permissions` and `DefaultRoles` don't depend on it for correctness, and the role editor can sort by
-  module if it ever changes.
+- **Catalog order**: `PermissionCatalog.All` follows `Permissions.Resources`, the written list of the resource classes (catalog, then
+  prescription), since reflection gives no order across the files of a partial class. A class missing from the list, or
+  listed twice, stops the app at startup.
 - **Parallel wrong guesses** (unchanged from before): the handler reads `Attempts` before its atomic update, so
   the last of several parallel wrong guesses may answer `invalidCode` instead of `tooManyAttempts`. The limit
   itself holds (the update is conditional).
@@ -154,8 +154,12 @@ in `permissions.ts` changed):
 - **Dev seed in its own transaction** (M1.5.2): the `CreateClinicCommand`s it sends join it through savepoints, so
   their post-commit actions run at once, before the seed commits (none today: a new clinic needs no invalidation).
   Fine while nothing it seeds is cached; don't rely on post-commit ordering there.
-- `TransactionRunner`: a nested command that fails rolls back to its savepoint but leaves the change tracker as
-  is (the outer unit's entities are in it too); revisit if commands start sending commands. A nested
+- `TransactionRunner`: a nested command that fails rolls back to its savepoint, and the change tracker goes back too: what it
+  added or loaded is forgotten, and the outer unit's rows are the same objects with the values they had before it, so the outer
+  handler goes on with them. A row that is still tracked gets its values back in place, so what hangs on it stays; only a
+  deleted one is taken out and put in. Where it can't be done (the nested one emptied the context itself, or changed a key),
+  every later save of the outer one throws. Only fields that aren't columns keep what the nested one wrote. What the outer
+  one had waiting is saved first, and refused when a new row was added in another clinic than the current one. A nested
   `ICommitOnFailure` command releases its savepoint; the outer command still decides the commit.
 - An unknown `/api` route with a non-GET method answers **405** (not 404): the SPA fallback's route matches the
   path for the method check before its constraint rules it out. Harmless; revisit if the fallback changes.
@@ -189,7 +193,7 @@ ClinicHub.Api              → Application, Infrastructure
 | Project | Contains |
 |---|---|
 | **Domain** | Entities (`Drug`, `Protocol`, `ProtocolItem`, `Clinic`, `User`, `OtpCode`, `Session`, `Staff`, `Role`, `RolePermission`, `StaffRole`), owned values (`Dosing`, `TaperStep`), code lists (`DosingCodes`, `ClinicStatus`, `ContextTypes`), pure rules (`DosingRules`), markers (`IClinicOwned`, `IHasTimestamps`), field limits (`FieldLimits`) |
-| **Application** | Use cases (commands, queries, handlers, validators), DTOs, errors, MediatR abstractions and behaviors, `Result`/`Error`, abstractions implemented elsewhere (`IAppDbContext`, `IClinicContext`, `ICurrentUser`, `IAccessCache`, `IOtpSender`, `IOtpLock`, `ITokenService`, `ITransactionRunner`, `IPostCommitActions`, `IStartupSeeder`), `IClinicScope` (implemented in `Features/Platform/Clinics`), application services that are not use cases, each behind an interface (`IPermissionService`, `IMembershipService`, `ISessionService`, `IIdentitySeeder`, `IUserAccounts`, `IPhoneNormalizer`; internal: `IClinicProvisioner` and the `IClinicSeeder`s), the `Permissions` constants and catalog, `DefaultRoles`, the settings classes it reads (`Common/Settings`) |
+| **Application** | Use cases (commands, queries, handlers, validators), DTOs, errors, MediatR abstractions and behaviors, `Result`/`Error`, abstractions implemented elsewhere (`IAppDbContext`, `IClinicContext`, `ICurrentUser`, `IAccessCache`, `IOtpSender`, `IOtpLock`, `ITokenService`, `ITransactionRunner`, `IPostCommitActions`, `IStartupSeeder`), `IClinicScope` (implemented in `Features/Platform/Clinics`), application services that are not use cases, each behind an interface (`IPermissionService`, `IMembershipService`, `ISessionService`, `IIdentitySeeder`, `IUserAccounts`, `IPhoneNormalizer`; `IClinicProvisioner`; internal: the `IClinicSeeder`s), the `Permissions` constants and catalog, `DefaultRoles`, the settings classes it reads (`Common/Settings`) |
 | **Infrastructure** | `AppDbContext` (implements `IAppDbContext`), one `IEntityTypeConfiguration<T>` per entity, the clinic query filter, the clinic/timestamps interceptor, migrations, `TransactionRunner` (also `IPostCommitActions`), `AccessCache` (HybridCache), `TokenService` (JWT) + `AuthClaims`, `DisplayOtpSender` (later SMS), `OtpLock` (advisory lock), `JwtValidation` (the token key and validation, read by the Api), `StartupSeeder` (`IStartupSeeder`; needs EF internals) |
 | **Api** | Thin controllers (+ the refresh cookie in `AuthController`), authentication and authorization setup, `CurrentUser` (claims reader: needs `HttpContext`), `[HasPermission]` and its handlers, the clinic middleware, the `ApiProblemFactory` and every error source, `Result` → HTTP mapping, SPA hosting (`wwwroot`), `Program.cs`, config binding and validation (`AppSettings`), `Database.MigrateAsync()` |
 
@@ -299,13 +303,15 @@ Today's rules and codes are kept exactly.
 
 ### 3.5 Pipeline behaviors
 
-Order: **Logging → Validation → Transaction → handler.**
+Order: **Logging → Act → Validation → Transaction → RunningAct → handler.**
 
 | Behavior | Applies to | Does |
 |---|---|---|
 | `LoggingBehavior` | everything | Request name, duration, and failure codes (no request bodies: they may hold personal data) |
+| `ActBehavior` | requests that declare an act (`IHasAct`) | Refuses a caller who may not do it, before validation ([foundation](../features/foundation/tech.md#acts)) |
 | `ValidationBehavior` | requests with validators | Returns `Result.Failure(all errors)` without calling the handler |
-| `TransactionBehavior` | `ICommandBase` only, never queries | Wraps the handler in one DB transaction through `ITransactionRunner` (EF execution strategy, so retries stay safe); joins an existing transaction instead of nesting; rolls back when the `Result` is a failure, unless the command is `ICommitOnFailure` |
+| `TransactionBehavior` | `ICommandBase` only, never queries | Wraps the handler in one DB transaction through `ITransactionRunner` (EF execution strategy, so retries stay safe); joins an existing transaction instead of nesting; rolls back when the `Result` is a failure, unless the command is `ICommitOnFailure`; before a commit it asks the transaction one trivial thing, so a statement that failed and was caught fails the command instead of committing nothing |
+| `RunningActBehavior` | everything, inside the transaction | After a success: throws when a limited act never asked for its limit, or an act on patient data left no access line |
 
 **Commit on failure.** Some failures must keep what the handler wrote: a wrong login code must stay counted
 (brute-force limit), a right code stays consumed even when the login answers 403, and a session revoked because
@@ -404,7 +410,8 @@ public interface IAppDbContext
 
 ```
 ClinicHub.Application/
-  Common/                      Result, Error, ErrorType, CommonErrors, MediatR abstractions,
+  Common/                      Access/ (every permission: Permissions.cs with their order, Permissions.<Module>.cs, its two attributes),
+                               Result, Error, ErrorType, CommonErrors, MediatR abstractions,
                                behaviors, abstractions (IAppDbContext, ICurrentUser, IStartupSeeder…)
   Features/
    Catalog/
@@ -428,7 +435,7 @@ ClinicHub.Application/
       DrugErrors.cs
     Protocols/ …
    Identity/
-    IdentityErrors.cs            ← the only file at a module root (Access also has Permissions.cs)
+    IdentityErrors.cs            ← the only file at a module root
     Login/                       phone + OTP → session start
       IOtpLock.cs  IOtpSender.cs  OtpHash.cs
       Commands/RequestOtp/  Commands/VerifyOtp/  Queries/GetOtpMode/
@@ -437,14 +444,14 @@ ClinicHub.Application/
       ITokenService.cs
       Commands/RefreshSession/  Commands/SwitchContext/  Commands/Logout/  Queries/GetContexts/
     Users/
-      IPhoneNormalizer.cs  PhoneNormalizer.cs  PhoneValidation.cs  ConfigPhones.cs  IIdentitySeeder.cs  IdentitySeeder.cs
+      PhoneNormalizer.cs  PhoneValidation.cs  ConfigPhones.cs  IIdentitySeeder.cs  IdentitySeeder.cs
       IUserAccounts.cs  UserAccounts.cs   (GetOrCreateAsync(phone): the one way to find or create a user by phone)
       Queries/GetMe/
    Access/
     AccessErrors.cs
-    Permissions.cs               every permission (one class) + RequiresAttribute + PermissionModuleAttribute
+    Contract/                    IPermissionService.cs  PermissionSet.cs   what the other modules may use (Module borders, below)
     Authorization/
-      PermissionCatalog.cs  PermissionSet.cs  IPermissionService.cs  PermissionService.cs  IAccessCache.cs
+      PermissionCatalog.cs  PermissionService.cs  IAccessCache.cs
       Queries/GetPermissions/
     Roles/                       DefaultRoles.cs  RoleDto.cs (+ RoleMappings)  RoleErrors.cs  RoleRules.cs
       Commands/CreateRole/  Commands/UpdateRole/  Commands/DeleteRole/  Queries/GetRoles/
@@ -455,7 +462,7 @@ ClinicHub.Application/
     Clinics/                     ClinicErrors.cs  ClinicDto.cs  ClinicQueries.cs (NotDeleted, Manageable, SelectDetails)  ClinicScope.cs
       Commands/CreateClinic/  Commands/RenameClinic/  Commands/SuspendClinic/  Commands/ActivateClinic/  Commands/DeleteClinic/
       Queries/GetClinics/  Queries/GetClinic/
-    Provisioning/                IClinicProvisioner.cs  ClinicProvisioner.cs  IClinicSeeder.cs (+ ClinicSeedContext), all internal
+    Provisioning/                IClinicProvisioner.cs  ClinicProvisioner.cs  IClinicSeeder.cs (+ ClinicSeedContext); internal but for IClinicProvisioner, which the dev seed calls
       Seeders/                   DefaultRolesSeeder.cs  OwnerSeeder.cs  TemplateCatalogSeeder.cs
 ```
 
@@ -466,10 +473,10 @@ endpoints too); only their admin controllers are Platform's. `RoleRules` and `St
 (no interface, like `ClinicQueries`): `IQueryable` extensions the commands compose and run themselves
 (`db.Roles.WithName(name).AnyAsync()`, `db.Staff.ActiveOwners()`…) plus in-memory rules; they never run a query.
 Role names are compared case-insensitively with provider-neutral LINQ (`Name.ToLower()` in SQL against the new
-name lowered with the invariant culture), so Application references no database provider. The provisioner is internal: only the `CreateClinicCommand` handler
-calls it (so it always runs in that command's transaction); everyone else, the dev seed included, sends the command.
+name lowered with the invariant culture), so Application references no database provider. The provisioner always runs in its caller's transaction: the `CreateClinicCommand`
+handler calls it, and the dev seed for its trial clinics; everyone else sends the command.
 
-- **A module root holds only `<Module>Errors.cs`** (Access also holds `Permissions.cs`, § 7.1). Everything else
+- **A module root holds only `<Module>Errors.cs`**. Everything else
   lives in a **sub-feature folder**: `Module/SubFeature/{Commands,Queries}/UseCase/`, with the sub-feature's
   shared types (DTOs, services, interfaces, helpers) at the sub-feature root.
 - **Sub-feature folder names never equal a type name.** Namespaces follow folders, so a namespace
@@ -488,7 +495,7 @@ calls it (so it always runs in that command's transaction); everyone else, the d
   class next to it (`SessionRules`, Infrastructure's `JwtValidation`). An interface of an `internal` class may
   stay internal.
 - Used concretely on purpose (not services): `ClinicContext`, per-request state that readers use through
-  `IClinicContext`; only its fillers take the settable class (the clinic middleware and `ClinicScope`; the startup
+  `IClinicContext`; only its fillers take the settable class (the clinic middleware, `ClinicScope` and `TransactionRunner`, which runs an `IAfterCommit` action in the clinic it was queued in; the startup
   seeder goes through `IClinicScope.Use` since M1.5.2). Also EF
   plumbing: `AppDbContext` inside Infrastructure where `IAppDbContext` hides what is needed, plus `Program.cs`'s
   `Database.MigrateAsync()`, and `ClinicAndTimestampsInterceptor`.
@@ -500,6 +507,56 @@ calls it (so it always runs in that command's transaction); everyone else, the d
   (`ClinicHub.Application.Features.Catalog.Drugs.Commands.CreateDrug`).
 - No shared interfaces or base validators between create and update: each use case has its own validator
   and handler, even if a few lines repeat.
+
+#### Module borders
+
+**One module uses another only through its contract folder**, in the backend and in the web app:
+
+| | A module is | Its contract | Open to every module |
+|---|---|---|---|
+| Backend | a folder of `ClinicHub.Application/Features`, with its counterparts in Domain, Infrastructure (also `Database/Configurations/<Module>`) and Api (`Features/Drugs` and `Features/Protocols` belong to Catalog) | `Features/<Module>/Contract` | `Common` in Domain, Application and `Database/Configurations`; the rest of `Infrastructure/Database` and the migrations; `Controllers`, `Errors` and `Shared` in Api; the files at a project's root |
+| Web app | a folder of `ClinicHub.Web/src/features` | `features/<module>/contract` | everything outside `src/features`: `api`, `components`, `hooks`, `utils`, `i18n`, `app`, and the test helpers |
+
+- **What a contract holds.** Backend: interfaces and small records, never an entity or another stored type, an `IQueryable` or a `DbSet`; the module's own classes
+  implement the interfaces and are registered under them as usual. Web app: the hooks, components, types and functions the module offers to others.
+- **To use another module**, import from its contract. If the contract doesn't offer what you need, add the smallest thing that answers the
+  question there, and let the module that owns the data do the work. Create the folder when something first lives in it, never empty.
+- **Reading another module's tables is a use of that module too**, even though `IAppDbContext` reaches them all: ask its contract instead.
+- A type-only use counts like any other.
+- **Uses older than the rule** are a written list, from type to type in the backend and from file to file in the web app. The list may only
+  shrink: never add an entry; when a use is gone, its entry goes in the same commit. CI compares both lists with the branch a pull request goes
+  into (by hand, with `main`) and refuses an added entry by name (`tests/tools/crossings/crossings.ps1`, the job "Module borders"). After a
+  rename, an entry may take the place of its old one: the other end stays the same and the list doesn't grow.
+- Something that belongs to no module goes to a shared place, not into a contract.
+
+**In the backend** a unit test checks it (`tests/ClinicHub.UnitTests/Architecture/`: the check is `ModuleBorders.cs`, its cases `ModuleBordersTests.cs`).
+It compiles the source files of the four projects, without the migrations, and asks what each name stands for, so it sees more than `using` lines. It
+refuses:
+
+- a use of another module's type outside its contract, wherever it stands: a signature, a base type, an attribute, a method body, a lambda, a
+  constant, `nameof`, and a type that is never written (`var`, `new()`, a member of a value handed over);
+- a read of another module's table through `IAppDbContext`, or through a navigation to its entity;
+- a contract that holds a class, a struct, an entity, an `IQueryable` or a `DbSet`;
+- a folder that is no module and no shared place, and a table whose entity belongs to no module;
+- a name it can't resolve, since that could hide a use.
+
+The list is `ModuleCrossings.cs` in the same folder (240 uses when the rule came in, 199 now), one `from -> to` line each, sorted, from top-level type to
+top-level type, without the leading `ClinicHub.`. A table has its own line, `-> table <DbSet>`: an entry for the entity doesn't open its table. An
+entry that no longer matches a use fails the test, as does one repeated or out of order. No list allows the last three points above. Shared places
+are not checked: they may name any module's types. The check needs the package `Microsoft.CodeAnalysis.CSharp`, which only the unit test project
+references; the application doesn't ship it.
+
+**In the web app** ESLint checks it (`modules/borders` in `ClinicHub.Web/eslint/moduleBorders.js`, part of `npx eslint src`), over imports, type
+imports, re-exports, `import()` and `import.meta.glob`, on the resolved path. The list is `ClinicHub.Web/eslint/moduleCrossings.js`, one
+`from -> to` line each, sorted, with paths below `src/features`. An entry whose file no longer uses its target is an error in that file; an
+entry whose file no longer exists, or that is repeated or out of order, stops the lint with a message. A path built at run time is refused,
+since its module is unknown. It checks every script file (`.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.cts`, `.mjs`, `.cjs`). Test files (`*.test.ts(x)`, `src/test`, `e2e`) are not checked: a test may set up any module it needs, and
+nothing in the app depends on it. Files outside `src/features` are not checked either: `src/app` and the layouts put the modules together.
+Don't pass one module's code to another through a shared file.
+
+No comment switches the rule off. The lint stops when a comment in `src` names it, disables every rule at once, or sets rules for its file
+(`ClinicHub.Web/eslint/lintComments.js`); a comment that names another rule, such as `react-hooks/exhaustive-deps`, works as usual. It
+reads the plain text, so a string or a sentence that starts like such a comment stops the lint too: write it in another way.
 
 ---
 
@@ -523,7 +580,7 @@ calls it (so it always runs in that command's transaction); everyone else, the d
   as config), `TokenService` (+ the claim names, `AuthClaims`, and the key and validation, `JwtValidation`), `DisplayOtpSender`, `OtpLock`. `CurrentUser`
   is in the Api: it reads `HttpContext`, and Infrastructure has no ASP.NET reference.
 - `StartupSeeder` (`IStartupSeeder`: template clinic, super admins through Application's `IIdentitySeeder`, dev data:
-  template content, then the demo clinics through `CreateClinicCommand` (`ISender`), M1.5 design D6).
+  template content, then the demo clinics through `CreateClinicCommand` (`ISender`), M1.5 design D6, and the trial clinics through `IClinicProvisioner`).
 
 ---
 
@@ -636,16 +693,14 @@ frontend `permissions.ts`. Keys are stored in the database, so they never change
 
 **Changed in M1.4 (part 3, done), so it scales to hundreds of permissions:**
 
-1. **`Permissions` is one class in `Access/Permissions.cs`**, its resource classes grouped by module with
-   `[PermissionModule]`, one `// --- <module> ---` section per module (catalog, then prescription; Access's own
-   resources join in M1.5). Usage is unchanged (`Permissions.Drugs.Create`).
+1. **`Permissions` is one partial class in `Common/Access/`** (a shared place: every module adds its file), one file per module (`Permissions.Catalog.cs`,
+   `Permissions.Prescription.cs`), its resource classes marked with `[PermissionModule]` and listed in catalog order in
+   `Permissions.Resources` (`Permissions.cs`). Usage is unchanged (`Permissions.Drugs.Create`).
 
    ```cs
-   // Application/Features/Access/Permissions.cs
-   public static class Permissions
+   // Application/Common/Access/Permissions.Catalog.cs
+   public static partial class Permissions
    {
-       // --- catalog ---
-
        [PermissionModule("catalog")]
        public static class Drugs
        {
@@ -677,7 +732,7 @@ require (`PermissionCatalog.WithRequirements`), so a role can never hold `drugs.
 
 - One use case = one command or query + handler (+ validator) in its own folder.
 - Handlers return `Result`; expected failures are `Error`s from the feature's error class, never exceptions.
-- Error codes are stable API contracts; the frontend translates them (`errors.<code>` in `en.ts` and `ar.ts`).
+- Error codes are stable API contracts; the frontend translates them (`errors.<code>` in `locales/en/errors.ts` and `locales/ar/errors.ts`).
 - Handlers use `IAppDbContext`; purpose-built query interfaces only for SQL/SP/other stores.
 - Controllers contain no logic: `Send` and map.
 - Every error response is ProblemDetails from `ApiProblemFactory`; success responses are plain data.

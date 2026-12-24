@@ -1,15 +1,16 @@
 using System.ComponentModel;
+using ClinicHub.Application.Common.Access;
 
 namespace ClinicHub.Application.Features.Access.Authorization;
 
 /// <summary>
 /// A staff member's access, as cached. <see cref="IsClinicDeleted"/> = the clinic is soft deleted;
-/// <see cref="IsOwner"/> = one of <see cref="RoleIds"/> is the Owner role.
+/// <see cref="IsTrial"/> = it is a trial clinic; <see cref="IsOwner"/> = one of <see cref="RoleIds"/> is the Owner role.
 /// </summary>
 [ImmutableObject(true)]
 public sealed record StaffAccess(
     int StaffId, int UserId, int ClinicId, string FullName, bool IsActive, string ClinicStatus, bool IsClinicDeleted,
-    bool IsOwner, IReadOnlyList<int> RoleIds);
+    bool IsTrial, bool IsOwner, IReadOnlyList<int> RoleIds);
 
 [ImmutableObject(true)]
 public sealed record RoleAccess(int RoleId, int ClinicId, IReadOnlyList<string> Permissions);
@@ -19,7 +20,7 @@ public sealed record UserAccess(int UserId, bool IsSuperAdmin);
 
 /// <summary><see cref="IsDeleted"/> = the clinic is soft deleted.</summary>
 [ImmutableObject(true)]
-public sealed record ClinicAccess(int ClinicId, string Status, bool IsTemplate, bool IsDeleted);
+public sealed record ClinicAccess(int ClinicId, string Status, bool IsTemplate, bool IsTrial, bool IsDeleted);
 
 /// <summary>
 /// Cached reads for the per-request access checks (implemented in Infrastructure: the only code that

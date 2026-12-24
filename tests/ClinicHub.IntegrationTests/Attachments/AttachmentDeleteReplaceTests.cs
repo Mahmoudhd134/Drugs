@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using ClinicHub.Application.Common.Abstractions;
-using ClinicHub.Application.Features.Attachments.Files;
+using ClinicHub.Application.Features.Attachments.Contract;
 using ClinicHub.IntegrationTests.Attachments.TestHost;
 using ClinicHub.IntegrationTests.Harness.Assertions;
 using Microsoft.EntityFrameworkCore;

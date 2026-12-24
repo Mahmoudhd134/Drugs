@@ -100,6 +100,22 @@ public class AccessCacheLoadTests(AppFixture app) : IntegrationTest(app)
         }
     }
 
+    [Theory]
+    [Trait("Case", "TRIAL-019")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_cached_access_of_a_clinic_carries_its_trial_mark(bool trial)
+    {
+        var clinic = trial ? await Data.Clinic().Trial() : await Data.Clinic();
+        var cache = App.Factory.Services.GetRequiredService<IAccessCache>();
+
+        var loaded = await cache.GetClinicAsync(clinic.Id);
+        var cached = await cache.GetClinicAsync(clinic.Id);
+
+        loaded.ShouldBe(new ClinicAccess(clinic.Id, "active", IsTemplate: false, IsTrial: trial, IsDeleted: false));
+        cached.ShouldBe(loaded);
+    }
+
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private static Task<HttpResponseMessage> SendAsync(ApiClient client, CancellationToken cancellationToken)
