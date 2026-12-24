@@ -19,6 +19,7 @@ Source: [foundation tech](../../features/foundation/tech.md). All in a trial cli
 | DAY-011 | Given a session nobody closed, when the module says at 6:05 PM on Sunday that it is over, then the day is Sunday 3 January | P1 | unit | [foundation tech](../../features/foundation/tech.md) |
 | DAY-017 | Given a session that began two days ago and was never closed, then it doesn't hold the day back: only yesterday's can | P0 | unit | [foundation tech](../../features/foundation/tech.md) |
 | DAY-018 | Given any member of a trial clinic asks for the clinic's day, then the server's answer, whatever the device's clock; in an ordinary clinic `notReleased` | P0 | api | [foundation tech](../../features/foundation/tech.md) |
+| DAY-021 | Given a screen left open, then it asks for the clinic's day again every 5 minutes, and when its tab is looked at again, and shows the new one | P1 | ui | [foundation tech](../../features/foundation/tech.md) |
 
 ## How it is written
 
