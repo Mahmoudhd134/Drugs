@@ -62,7 +62,7 @@ A command or query declares what it does: `IHasAct`, `static Act Act` (`Features
   `InvalidOperationException` **inside the command's transaction**, so nothing is saved, it is logged and the answer is a 500 without a detail. A failed `Result` isn't checked.
   - A command may send another: each has its own entry, the innermost on top, and must ask for its own limit. A line saved by an inner one that ended well counts for the outer one too; that of one that failed is rolled back and doesn't.
   - `LimitedTo()` throws where no act runs, also in a command without one. For an act without `Own` it is null.
-  - **Not covered:** an endpoint or a job that asks `IActCheck` itself. It reads `YesOwnOnly` and writes the access line itself, and nothing notices when it forgets. Whoever implements `IAccessLog` calls `AccessLineSaved()` after each line.
+  - **Not covered:** an endpoint or a job that asks `IActCheck` itself. It reads `YesOwnOnly` and writes the access line itself, and nothing notices when it forgets. Whoever implements `IAccessLog` calls `AccessLineSaved()` after each line. A line that is rolled back, with a savepoint too, doesn't count (`IRolledBack`).
 - **The system** is the application's timed and background work, with nobody signed in. Its unit of trust is one rule, written at `ISystemCaller` (`Common/Abstractions`): `Enter()` is called only by whoever starts such work, in the scope made for it (`BackgroundWorkService`,
   `TimedWorkRound`), never by what serves a request, and it reads nothing a client sends. It throws when someone is signed in. In a clinic the system is asked the clinic, the release and the feature like anyone; then the act's word counts: `SystemToo` or
   `TheSystem`, else `forbidden`. It holds no permission and is never limited to "its own". What it writes has no staff member.
@@ -122,21 +122,22 @@ the 35 by group and counts them ("Selected: 23 of 35"), and the role's line in t
 - A key without a word is shown last, under "Other permissions".
 
 ## Places
-A place is an interface of the foundation that other modules implement (`Features/Foundation/Contract/Places.cs`): `ISetupLine`, `ISetupLeft`, `IDownloadPart`,
-`IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup`, `IUsedIn`. The screen that gathers names no module. The setup page asks for no announced lines: no module announces one, and there is no server route for them.
+A place is an interface of the foundation that other modules implement (`Features/Foundation/Contract/Places.cs`). At `ISetupLine` and `ISetupLeft` a module announces at its line of the setup page
+(`IAtSetupLine`); at `IDownloadPart`, `IOpenWork`, `IPaperFields`, `IWorthALook`, `ICopiedSetup` and `IUsedIn` by its own name (`IByModule`), so a module without a line there announces too. The screen that gathers names no module. The setup page asks for no announced lines: no module announces one, and there is no server route for them.
 
-**Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`; at `IUsedIn` with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line is said there, not by the class.
-These throw when the application starts: two announcers at one place and line, a line that isn't one of the setup page, and an announcer registered as any other service. The last one also throws when its place is read.
+**Registering** (`AnnouncerSetup`, `Features/Foundation/Places`), in `AddApplication`: `services.AddAnnouncer<ISetupLine, ServicesLine>(Part.Services)`, or with the module's name: `services.AddAnnouncer<IUsedIn, BookingUses>("booking")`. The line or the name is said there, not by the class.
+These throw when the application starts: a name where a line belongs or a line where a name does, two announcers at one place with the same line or name, a line that isn't one of the setup page, an empty name, and an announcer registered as any other service. One of the last kind that is
+added past that check is logged when its place is read, and the others are shown.
 
 `IPlaceReader.ReadAsync` (`PlaceReader`):
 - builds and asks each on its own, one after another (they share a `DbContext`), in the order of `Part`, whatever the order of registration;
 - an announcer that throws, in its constructor too, or answers null gives `Failed` at its own line and the others stay. The log names the announcer; the answer never carries the exception's text;
-- each is asked through `ITransactionRunner.ReadAsync`: inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down, and what a failed one had added to the context is forgotten, so the caller's next save doesn't write it;
+- each is asked through `ITransactionRunner.ReadAsync`: inside a transaction, behind a savepoint, so a failed query doesn't take the transaction down, and what a failed one had added to the context or changed in it is forgotten, so the caller's next save doesn't write it;
 - a cancelled request goes up, never becomes `Failed`;
 - nobody announces: an empty list. `only` asks one line again;
 - there is no time limit: a slow announcer holds the page.
 
-`ReadByModuleAsync` is the same for `IUsedIn`, in the order of the modules' names.
+`ReadByModuleAsync` is the same for the places read by name, in the order of the modules' names.
 
 ## Mechanisms and their temporary answers
 Each is an interface in `Features/Foundation/Contract` with a `Temporary…` class (`Features/Foundation/Temporary`). Replacing one is its line in `AddApplication`. In a clinic that isn't a

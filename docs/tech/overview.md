@@ -41,7 +41,7 @@ ClinicHub.Domain/              entities and pure rules; no references (no EF Cor
 ClinicHub.Application/         → Domain. Use cases (MediatR), validators, DTOs, errors; no ASP.NET
   Common/Abstractions/         IAppDbContext, IClinicContext (+ ClinicContext), ICurrentUser, ITransactionRunner,
                                IPostCommitActions (side effects once the transaction ended, committed or not), IAfterCommit (only once
-                               it committed), IBackgroundWork (work with nobody pressing), ISystemCaller (that work as the caller), IClinicScope (sets the current
+                               it committed), IRolledBack (what is kept in memory about saved rows, put back at a rollback), IBackgroundWork (work with nobody pressing), ISystemCaller (that work as the caller), IClinicScope (sets the current
                                clinic: EnterAsync, Use; implemented in Features/Platform/Clinics), IStartupSeeder
   Common/Messaging/            ICommand, ICommand<T>, IQuery<T> (+ ICommandBase, ICommitOnFailure) and their
                                handler interfaces
@@ -108,6 +108,7 @@ ClinicHub.Infrastructure/      → Application, Domain. EF Core + PostgreSQL
                                       SearchNameConfiguration: the search columns and their source annotation)
   Database/ClinicAndTimestampsInterceptor.cs   fills ClinicId + CreatedAt/UpdatedAt and the search columns on save;
                                                guards shared drugs (M1.7 D2)
+  Database/TrackedRows.cs                      the rows a context tracked at one moment, to go back to after a rollback
   Database/TransactionRunner.cs                ITransactionRunner (EF execution strategy + savepoints),
                                                IPostCommitActions and IAfterCommit (their queues run when its outermost transaction ends)
   Database/DatabaseVersion.cs  stops the start on a PostgreSQL older than 15, before migrating
@@ -332,6 +333,7 @@ deploy.ps1, DEPLOY.md          production build + IIS guide
   `await postCommit.AddAsync(token => accessCache.InvalidateX(id, token))` (`IPostCommitActions`).
 - **After the commit:** `IPostCommitActions` also runs after a rollback, so only for what is harmless then (clearing a cache entry). What may happen only when the data was really saved is
   queued with `IAfterCommit`. A transaction is opened with `ITransactionRunner`: `IAfterCommit` refuses one opened elsewhere.
+- **A command that sends another**, or uses a service that opens a transaction: what it hasn't saved yet is saved first. When the inner one fails and the outer one goes on, the rows it had loaded have the values of before (`ITransactionRunner`).
 - **A query that may fail inside a command** goes through `ITransactionRunner.ReadAsync` (a savepoint). PostgreSQL refuses everything after a failed statement, so a command that only catches the failure and answers success throws before its commit instead of saving nothing. A failed `SaveChanges` has EF's own savepoint and may be caught.
 - **Work with nobody pressing** is an `IBackgroundWork` registered in `AddApplication` with `AddBackgroundWork<T>(every)`; something to do once at a time is an `ITimedWork` (`AddTimedWork<T>(name)`) asked for through `ITimedRequests`. The caller of both is the
   system (`ISystemCaller`): enter each clinic with `IClinicScope.Use`. The rounds over every clinic's timed tasks and send requests are the one other `IgnoreQueryFilters()` ([operations](../features/operations/tech.md)).

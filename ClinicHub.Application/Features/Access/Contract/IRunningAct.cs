@@ -13,6 +13,6 @@ public interface IRunningAct
     /// </summary>
     int? LimitedTo();
 
-    /// <summary>Said by the access log itself, when it saved a line. A module never calls it.</summary>
+    /// <summary>Said by the access log itself, when it saved a line; taken back when that line is rolled back. A module never calls it.</summary>
     void AccessLineSaved();
 }
