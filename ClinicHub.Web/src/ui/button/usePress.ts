@@ -1,4 +1,5 @@
-import {type KeyboardEvent, type MouseEvent, useContext, useRef, useState} from "react";
+import {type MouseEvent, useContext, useRef, useState} from "react";
+import {ignoreHeld} from "../root/heldKey.ts";
 import {runPress} from "../root/runPress.ts";
 import type {Outcome, Press} from "../types.ts";
 import {GuardContext} from "./guard.ts";
@@ -32,10 +33,7 @@ export const usePress = (onPress: Press, isOff = false) => {
         isWorking,
         handlers: {
             onClick: press,
-            /** A key held down is one press. */
-            onKeyDown: (event: KeyboardEvent) => {
-                if (event.repeat && event.key === "Enter") event.preventDefault();
-            },
+            onKeyDown: ignoreHeld,
         },
     };
 };
