@@ -16,7 +16,7 @@ import {useAnnounced} from "../contract/useAnnounced.ts";
 import {FROM_SETUP, type SetupPlace, SetupPlaces} from "./setupPlace.ts";
 
 const SURFACE = cx("line-between rounded-surface bg-surface px-4 shadow-raised");
-const ROW = cx("relative flex min-h-row-setting flex-wrap items-center gap-x-4 gap-y-1 py-2 outline-none");
+const ROW = cx("relative flex min-h-row-setting items-center gap-x-4 py-2 outline-none");
 
 type SetupPageProps = {
     pages: readonly PartPage[];
@@ -121,10 +121,12 @@ type RowProps = { name: string; path?: string; onOpen: (path: string) => void; c
 
 const Row = ({name, path, onOpen, children}: RowProps) => (
     <li data-line tabIndex={-1} className={ROW}>
-        {path === undefined
-            ? <span className="min-w-0 grow wrap-break-word"><Words>{name}</Words></span>
-            : <RowLink name={name} path={path} onOpen={onOpen}/>}
-        {children}
+        <div className="flex min-w-0 grow flex-wrap items-center gap-x-4 gap-y-1">
+            {path === undefined
+                ? <span className="min-w-0 grow wrap-break-word"><Words>{name}</Words></span>
+                : <RowLink name={name} path={path} onOpen={onOpen}/>}
+            {children}
+        </div>
         {path !== undefined && <Onward/>}
     </li>
 );

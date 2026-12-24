@@ -93,7 +93,7 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  [data-clinic-ui] :where(*, ::before, ::after) {
+  [data-clinic-ui] :where(*), [data-clinic-ui] ::before, [data-clinic-ui] ::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -132,7 +132,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-clinic-ui] :where(*, ::before, ::after) {
+    [data-clinic-ui] :where(*), [data-clinic-ui] ::before, [data-clinic-ui] ::after {
       animation: none !important;
       transition-property: color, background-color, border-color !important;
     }

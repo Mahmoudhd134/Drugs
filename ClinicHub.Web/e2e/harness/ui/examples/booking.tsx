@@ -5,6 +5,8 @@ import {ChoiceField} from "../../../../src/ui/field/ChoiceField.tsx";
 import {DateField} from "../../../../src/ui/field/DateField.tsx";
 import {MoneyField} from "../../../../src/ui/field/MoneyField.tsx";
 import {SearchField} from "../../../../src/ui/field/SearchField.tsx";
+import {dayOf} from "../../../../src/ui/field/days.ts";
+import {focusFirstWrong} from "../../../../src/ui/field/focusFirstWrong.ts";
 import type {Day} from "../../../../src/ui/field/types.ts";
 import {Frame} from "../../../../src/ui/frame/Frame.tsx";
 import {PageTop} from "../../../../src/ui/frame/PageTop.tsx";
@@ -15,8 +17,8 @@ import {InLanguage, type Say} from "../InLanguage.tsx";
 
 /** The parts at work together: a booking in the panel of a page. A Frame fills the page: open it with `example`. */
 
-const TODAY = "2027-01-02";
-const NEAR = [TODAY, "2027-01-03", "2027-01-04"];
+const [TODAY, ...NEXT] = ["2027-01-02", "2027-01-03", "2027-01-04"].map(day => dayOf(day)!);
+const NEAR = [TODAY, ...NEXT];
 const FEES = {first: 300, again: 150, free: 0};
 type Kind = keyof typeof FEES;
 type Person = { id: number; name: string; age: number; mobile: string };
@@ -41,7 +43,10 @@ const Page = ({say, log, answer}: ExampleTools & { say: Say }) => {
     const missing = (isMissing: boolean, ar: string, en: string) => isChecked && isMissing ? say(ar, en) : undefined;
     const book = async () => {
         setChecked(true);
-        if (!person || !kind || !day || fee === null) return "notDone";
+        if (!person || !kind || !day || fee === null) {
+            focusFirstWrong();
+            return "notDone";
+        }
         log(`book ${person.id} ${kind} ${day} ${fee}`);
         const outcome = await answer();
         if (outcome) return outcome;

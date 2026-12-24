@@ -1,5 +1,6 @@
 import {Ellipsis} from "lucide-react";
 import {useTranslation} from "react-i18next";
+import {WorkingMark} from "../button/WorkingMark.tsx";
 import {cx} from "../cx.ts";
 import {Words} from "../text/Words.tsx";
 import {MenuItems} from "./MenuItems.tsx";
@@ -15,18 +16,21 @@ export const Menu = ({items, label, of}: MenuProps) => {
     const {t} = useTranslation();
     const name = of === undefined ? undefined : t("ui.moreOptionsOf", {name: of});
 
-    const trigger = name === undefined
-        ? <button type="button" className={cx(TRIGGER, "min-h-control min-w-target px-3 py-1")}>
-            <Ellipsis className="size-icon" aria-hidden/>
-            <span className="min-w-0 wrap-break-word"><Words>{label ?? t("ui.moreOptions")}</Words></span>
-        </button>
-        : <button type="button" aria-label={name} className={cx(TRIGGER, "min-h-control-line min-w-control-line")}>
-            <Ellipsis className="size-icon" aria-hidden/>
-        </button>;
+    const trigger = (isWorking: boolean) => {
+        const mark = isWorking ? <WorkingMark sizeClassName="size-icon"/> : <Ellipsis className="size-icon" aria-hidden/>;
+        return name === undefined
+            ? <button type="button" aria-busy={isWorking || undefined} className={cx(TRIGGER, "min-h-control min-w-target px-3 py-1")}>
+                {mark}
+                <span className="min-w-0 wrap-break-word"><Words>{label ?? t("ui.moreOptions")}</Words></span>
+            </button>
+            : <button type="button" aria-label={name} aria-busy={isWorking || undefined} className={cx(TRIGGER, "min-h-control-line min-w-control-line")}>
+                {mark}
+            </button>;
+    };
 
     return (
         <OpenMenu trigger={trigger} tooltip={name}>
-            {choose => <MenuItems items={items} choose={choose}/>}
+            {(choose, isRunning) => <MenuItems items={items} choose={choose} isRunning={isRunning}/>}
         </OpenMenu>
     );
 };

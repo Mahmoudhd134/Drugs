@@ -21,6 +21,13 @@ export const examples: Example[] = [
         title: "At the end side",
         show: tools => <InLanguage>{say => <div className="flex justify-end"><Menu of={say("منى سعيد", "Mona Said")} items={items(say, tools)}/></div>}</InLanguage>,
     },
+    {
+        title: "Working",
+        show: tools => <InLanguage>{say => <div className="flex"><Menu items={[
+            {id: "send", label: say("أرسل الموعد للمريض", "Send the time to the patient"), icon: UserCheck, onPress: () => { tools.log("send"); return tools.answer(); }},
+            ...items(say, tools),
+        ]}/></div>}</InLanguage>,
+    },
     {title: "Offline", show: tools => <InLanguage>{say => <OfflineContext value><div className="flex"><Menu items={[
         {id: "arrived", label: say("سجّل الوصول", "Mark as arrived"), icon: UserCheck, records: true, onPress: () => tools.log("arrived")},
         ...items(say, tools),

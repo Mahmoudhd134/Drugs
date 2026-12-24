@@ -8,10 +8,14 @@ import {useTakenPlace} from "../root/useTakenPlace.ts";
 import {Tooltip} from "../tooltip/Tooltip.tsx";
 import type {Press} from "../types.ts";
 
+/** The act of the item `id`. While it runs the same item does nothing. */
+export type Choose = (id: string, act: Press) => void;
+
 type OpenMenuProps = {
-    trigger: ReactElement<Record<string, unknown>>;
-    /** Closes the menu, gives the focus back to its button, then does the act: what the act opens returns to that button. */
-    children: (choose: (act: Press) => void) => ReactNode;
+    /** `isWorking`: an act chosen in it still runs. */
+    trigger: (isWorking: boolean) => ReactElement<Record<string, unknown>>;
+    /** `choose` closes the menu, gives the focus back to its button, then does the act: what the act opens returns to that button. */
+    children: (choose: Choose, isRunning: (id: string) => boolean) => ReactNode;
     side?: "top" | "bottom";
     /** The name of a button that is an icon alone. */
     tooltip?: string;
@@ -27,16 +31,25 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
     /** Opened by mouse the menu itself has the focus first, and again each time the mouse leaves an item. */
     const isFresh = useRef(false);
     useTakenPlace(button);
+    const running = useRef(new Set<string>());
+    const [shownRunning, setShownRunning] = useState<ReadonlySet<string>>(new Set());
 
-    const choose = (act: Press) => {
+    const choose: Choose = async (id, act) => {
+        if (running.current.has(id)) return;
         isChosen.current = true;
         tell(false);
         flushSync(() => setIsOpen(false));
         button.current?.focus({preventScroll: true});
-        void runPress(act);
+        const answer = runPress(act);
+        if (!(answer instanceof Promise)) return;
+        running.current.add(id);
+        setShownRunning(new Set(running.current));
+        await answer;
+        running.current.delete(id);
+        setShownRunning(new Set(running.current));
     };
 
-    const opener = <Base.Trigger ref={button} render={trigger}/>;
+    const opener = <Base.Trigger ref={button} render={trigger(shownRunning.size > 0)}/>;
     return (
         <Base.Root
             open={isOpen}
@@ -60,7 +73,7 @@ export const OpenMenu = ({trigger, children, side = "bottom", tooltip}: OpenMenu
                         }}
                         className="enter-fade max-h-[var(--available-height)] max-w-[var(--available-width)] min-w-field-short overflow-y-auto rounded-inner bg-surface p-1 text-ink shadow-panel outline-none data-starting-style:-translate-y-2 data-ending-style:-translate-y-2 data-[side=top]:data-starting-style:translate-y-2 data-[side=top]:data-ending-style:translate-y-2"
                     >
-                        {children(choose)}
+                        {children(choose, id => shownRunning.has(id))}
                     </Base.Popup>
                 </Base.Positioner>
             </Base.Portal>

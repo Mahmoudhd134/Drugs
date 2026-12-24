@@ -146,6 +146,9 @@ ClinicHub.Api/                 → Application, Infrastructure. ASP.NET Core API
   Program.cs                   settings, DI, middleware, migrate-on-startup, seeding (IStartupSeeder)
 ClinicHub.Web/                 React SPA (Vite); builds into ClinicHub.Api/wwwroot. Also holds a stub
                                ClinicHub.Web.csproj (in the solution; its Program.cs "Hello World" is unused)
+  tools/notices/               writes THIRD-PARTY-NOTICES.txt beside index.html at every build: the licence of each package and
+                               font the build itself says went into it. One without a licence text stops the build and says
+                               where to put the text (notices.ts)
   src/app/                     App (routes), AppProviders, theme, chunkReload (reload once after a new deployment), ClinicLayout (today's frame or a trial
                                clinic's), partPages.ts (the modules' pages in a trial clinic)
   src/api/                     axios client, error → message, shared API types

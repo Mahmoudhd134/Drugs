@@ -15,8 +15,9 @@ const isTypedIn = (target: EventTarget | null) =>
  * The place is the line's rectangle on the screen when it was pressed. It doesn't follow the page: a finger that presses
  * twice stays where it is, while the lines under it move, are scrolled, or are covered by a panel. For the same reason it
  * listens on the window and not on the list, and goes on to its end when the list is gone.
+ * `everywhere`: the keys are deaf in the whole page, not in the list alone.
  */
-export const createGuard = () => {
+export const createGuard = ({everywhere = false} = {}) => {
     const places = new Set<Place>();
     let list: Element | null = null;
     let running = 0;
@@ -29,7 +30,7 @@ export const createGuard = () => {
         // The press before the click moves the focus: out of a field someone types in, never; into one, as usual
         if (event.type === "click" || event.type === "auxclick" || (event.type === "mousedown" && !isTypedIn(event.target))) event.preventDefault();
     };
-    const areKeysDeaf = (event: Event) => performance.now() < keysUntil && event.target instanceof Node && !!list?.contains(event.target);
+    const areKeysDeaf = (event: Event) => performance.now() < keysUntil && (everywhere || (event.target instanceof Node && !!list?.contains(event.target)));
 
     const onPress = (event: MouseEvent) => {
         if (event.type === "pointerdown") pointer = (event as PointerEvent).pointerType;
